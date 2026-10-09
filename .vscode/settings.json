@@ -1,0 +1,8 @@
+{
+  "cmake.configureOnOpen": false,
+  "cmake.configureOnEdit": false,
+  "files.encoding": "utf8",
+  "json.schemas": [
+    {"fileMatch": ["/assets/data/viewer.json", "/modtemplate/data/viewer.json"], "url": "./assets/data/schema/viewer.schema.json"}
+  ]
+}

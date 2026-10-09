@@ -1,0 +1,131 @@
+#define SDL_MAIN_HANDLED
+#include "Version.h"
+#include "core/civ1/Resources.h"
+#include "scrp/PixelWindow.h"
+#include "scrp/Vfs.h"
+#include <algorithm>
+#include <cstdlib>
+#include <filesystem>
+#include <iostream>
+
+namespace fs = std::filesystem;
+namespace civ = firstdawn::civ1;
+
+int run(int argc, char** argv) {
+    SDL_SetMainReady();
+    fs::path base = fs::current_path();
+    if (char* path = SDL_GetBasePath()) {
+        const auto exe = fs::u8path(path); SDL_free(path);
+        if (fs::exists(exe/"assets/data/viewer.json")) base = exe;
+        else if (fs::exists(exe.parent_path()/"assets/data/viewer.json")) base = exe.parent_path();
+    }
+    std::string resourceDir = (base/"Source_Resources").u8string();
+    if (const char* env = std::getenv("FIRSTDAWN_RESOURCES")) resourceDir = env;
+    std::string assetsDir = (base/"assets").u8string(), imageName, exportPath;
+    std::vector<std::string> mods;
+    bool verify = false, list = false, smoke = false;
+    for (int i = 1; i < argc; ++i) {
+        const std::string arg = argv[i];
+        if (arg == "--help") {
+            std::cout << "FirstDawn " FIRSTDAWN_VERSION " - Civ1 resource laboratory on SCRP\n"
+                      << "  --resources DIR   Original DOS game files (read-only)\n"
+                      << "  --assets DIR      FirstDawn assets directory\n  --mod DIR         Resource/data overlay (repeatable)\n"
+                      << "  --image NAME      Initial PIC/MAP\n  --list            List images\n"
+                      << "  --verify          Decode all PIC/MAP/PAL, no window\n"
+                      << "  --export FILE.bmp Export selected image, no window\n"
+                      << "  --smoke-test      Render once and exit\n"
+                      << "Gallery: Left/Right, Home/End, Escape to exit.\n";
+            return 0;
+        }
+        if (arg == "--verify") verify = true;
+        else if (arg == "--list") list = true;
+        else if (arg == "--smoke-test") smoke = true;
+        else if (arg == "--resources" || arg == "--assets" || arg == "--mod" || arg == "--image" || arg == "--export") {
+            if (++i == argc) { std::cerr << "Missing value for " << arg << '\n'; return 2; }
+            if (arg == "--resources") resourceDir = argv[i];
+            if (arg == "--assets") assetsDir = argv[i];
+            if (arg == "--mod") mods.emplace_back(argv[i]);
+            if (arg == "--image") imageName = argv[i];
+            if (arg == "--export") exportPath = argv[i];
+        } else { std::cerr << "Unknown argument: " << arg << '\n'; return 2; }
+    }
+    if (!scrp::Vfs::mountDir(resourceDir)) {
+        std::cerr << "Original resources not found: " << resourceDir << "\nUse --resources DIR or FIRSTDAWN_RESOURCES.\n";
+        return 1;
+    }
+    if (!scrp::Vfs::mountDir(assetsDir)) { std::cerr << "Assets directory not found: " << assetsDir << '\n'; return 1; }
+    for (const auto& mod : mods)
+        if (!scrp::Vfs::mountDir(mod)) { std::cerr << "Mod directory not found: " << mod << '\n'; return 1; }
+    civ::ViewerConfig config;
+    std::string error;
+    if (!civ::loadViewerConfig(config, error)) { std::cerr << error << '\n'; return 1; }
+    const auto names = civ::imageNames();
+    if (names.empty()) { std::cerr << "No PIC/MAP images in resources\n"; return 1; }
+    if (list) { for (const auto& name : names) std::cout << name << '\n'; return 0; }
+    if (verify) {
+        int good = 0, bad = 0, palettes = 0, fallback = 0;
+        for (const auto& name : names) {
+            civ::PicImage image; std::string source;
+            if (civ::loadImage(name, config, image, source, error)) {
+                ++good;
+                if (source.find("fallback") != std::string::npos || source == "diagnostic") ++fallback;
+            } else { ++bad; std::cerr << error << '\n'; }
+        }
+        for (const auto& name : scrp::Vfs::list()) {
+            if (fs::u8path(name).extension() != ".PAL") continue;
+            std::vector<uint8_t> bytes; auto palette = scrp::diagnosticPalette();
+            if (scrp::Vfs::read(name, bytes) && civ::decodePalette(bytes, palette, error)) ++palettes;
+            else { ++bad; std::cerr << name << ": " << error << '\n'; }
+        }
+        std::cout << "Decoded " << good << '/' << names.size() << " images; " << palettes
+                  << " palettes; " << bad << " errors.\n"
+                  << "Images with unverified inherited palette: " << fallback << ".\n";
+        return bad ? 1 : 0;
+    }
+    if (imageName.empty()) imageName = config.initialImage;
+    auto it = std::find(names.begin(), names.end(), imageName);
+    if (it == names.end()) { std::cerr << "Unknown image: " << imageName << '\n'; return 1; }
+    size_t index = size_t(it-names.begin());
+    civ::PicImage image; std::string source;
+    if (!civ::loadImage(names[index], config, image, source, error)) { std::cerr << error << '\n'; return 1; }
+    if (!exportPath.empty()) {
+        if (!image.image.writeBmp(exportPath, error)) { std::cerr << error << '\n'; return 1; }
+        std::cout << "Exported " << names[index] << " -> " << exportPath << "; palette: " << source << '\n';
+        return 0;
+    }
+    scrp::PixelWindow window;
+    if (!window.open("FirstDawn / SCRP", config.width, config.height, config.scale, error)) {
+        std::cerr << error << '\n'; return 1;
+    }
+    auto display = [&]() {
+        if (!civ::loadImage(names[index], config, image, source, error) || !window.upload(image.image, error)) return false;
+        window.setTitle("FirstDawn / SCRP | " + names[index] + " | " + std::to_string(index+1) + "/" +
+                        std::to_string(names.size()) + " | " + source + " | Left/Right: browse, Esc: exit");
+        return window.present(error);
+    };
+    if (!display()) { std::cerr << error << '\n'; return 1; }
+    if (smoke) { std::cout << "SDL render smoke test passed\n"; return 0; }
+    bool running = true;
+    while (running) {
+        SDL_Event event;
+        if (!SDL_WaitEvent(&event)) { std::cerr << SDL_GetError() << '\n'; return 1; }
+        if (event.type == SDL_QUIT) running = false;
+        if (event.type == SDL_KEYDOWN) {
+            switch (event.key.keysym.sym) {
+                case SDLK_ESCAPE: running = false; break;
+                case SDLK_RIGHT: index = (index+1)%names.size(); break;
+                case SDLK_LEFT: index = (index+names.size()-1)%names.size(); break;
+                case SDLK_HOME: index = 0; break;
+                case SDLK_END: index = names.size()-1; break;
+                default: break;
+            }
+            if (running && !display()) { std::cerr << error << '\n'; return 1; }
+        }
+        if (event.type == SDL_WINDOWEVENT && !window.present(error)) { std::cerr << error << '\n'; return 1; }
+    }
+    return 0;
+}
+int main(int argc, char** argv) {
+    try { return run(argc, argv); }
+    catch (const std::exception& e) { std::cerr << "FirstDawn: " << e.what() << '\n'; return 1; }
+}

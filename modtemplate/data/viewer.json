@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "logical_width": 320,
+  "logical_height": 200,
+  "window_scale": 4,
+  "initial_image": "SP257.PIC",
+  "fallback_palette": "SP257.PAL",
+  "palette_overrides": {}
+}

@@ -1,0 +1,46 @@
+name: build
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Repository boundary
+        run: python3 tools/check_repository.py
+      - name: Dependencies
+        run: sudo apt-get update && sudo apt-get install -y libsdl2-dev cmake ninja-build
+      - name: Build and test
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build
+          ctest --test-dir build --output-on-failure
+      - name: Standalone SCRP core
+        run: |
+          SCRP_DIR=$(python3 tools/sync_engine.py --ensure --print-path)
+          cmake -S "$SCRP_DIR" -B build/scrp-core -G Ninja -DSCRP_WITH_SDL2=OFF
+          cmake --build build/scrp-core
+          ctest --test-dir build/scrp-core --output-on-failure
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            git
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-SDL2
+      - name: Build and test
+        shell: pwsh
+        run: |
+          ./build.ps1 -Test
+          ./build.ps1 -Release

@@ -1,0 +1,16 @@
+#pragma once
+#include "PicDecoder.h"
+#include "scrp/Json.h"
+
+namespace firstdawn::civ1 {
+struct ViewerConfig {
+    int width = 320, height = 200, scale = 3;
+    std::string initialImage = "LOGO.PIC";
+    std::string fallbackPalette;
+    scrp::JsonValue paletteOverrides;
+};
+bool loadViewerConfig(ViewerConfig& config, std::string& error);
+bool loadImage(const std::string& name, const ViewerConfig& config, PicImage& out,
+               std::string& paletteSource, std::string& error);
+std::vector<std::string> imageNames();
+} // namespace firstdawn::civ1

@@ -1,0 +1,69 @@
+param([switch]$Release, [switch]$Test, [switch]$Run, [switch]$Offline, [string]$EngineDir = '')
+$ErrorActionPreference = 'Stop'
+$root = $PSScriptRoot
+$syncArgs = @((Join-Path $root 'tools\sync_engine.py'), '--project', $root, '--ensure', '--print-path')
+if ($EngineDir) { $syncArgs += @('--engine-dir', $EngineDir) }
+if ($Offline) { $syncArgs += '--offline' }
+$EngineDir = & python @syncArgs
+if ($LASTEXITCODE -ne 0) { throw 'SCRP synchronization failed' }
+$EngineDir = ([string]$EngineDir).Trim()
+$outputDir = Join-Path $root 'build'
+New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
+$compiler = $null
+foreach ($prefix in @($env:MSYS2_ROOT, 'C:\msys64', 'D:\msys64')) {
+    if ($prefix -and (Test-Path (Join-Path $prefix 'ucrt64\bin\g++.exe'))) {
+        $compiler = Join-Path $prefix 'ucrt64\bin\g++.exe'; break
+    }
+}
+if (-not $compiler) {
+    $found = Get-Command g++ -ErrorAction SilentlyContinue
+    if ($found) { $compiler = $found.Source }
+}
+if (-not $compiler) { throw 'g++ not found. Install MSYS2 UCRT64 GCC and SDL2.' }
+$toolchainBin = Split-Path $compiler
+$env:PATH = $toolchainBin + ';' + $env:PATH
+$flags = @('-std=c++17', '-Wall', '-Wextra', '-Wpedantic', "-I$EngineDir\include", "-I$root\src")
+if ($Release) { $flags += @('-O2', '-DNDEBUG') } else { $flags += @('-g', '-O0') }
+$core = @('Json.cpp', 'Vfs.cpp', 'IndexedImage.cpp') | ForEach-Object { Join-Path $EngineDir "src\$_" }
+$civ = @(Join-Path $root 'src\core\civ1\PicDecoder.cpp'; Join-Path $root 'src\core\civ1\Resources.cpp')
+function Compile([string[]]$sources, [string]$target, [string[]]$extra = @(), [string]$destination = $outputDir) {
+    Write-Host "Building $target"
+    & $compiler @flags @sources @extra '-o' (Join-Path $destination $target)
+    if ($LASTEXITCODE -ne 0) { throw "Compilation failed: $target" }
+}
+if ($Test) {
+    Compile ($core + @(Join-Path $EngineDir 'tests\main.cpp')) 'scrp_tests.exe'
+    & (Join-Path $outputDir 'scrp_tests.exe')
+    if ($LASTEXITCODE -ne 0) { throw 'SCRP tests failed' }
+    Compile ($core + $civ + @(Join-Path $root 'tests\main.cpp')) 'firstdawn_tests.exe'
+    & (Join-Path $outputDir 'firstdawn_tests.exe')
+    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn tests failed' }
+    & python '-m' 'unittest' 'discover' '-s' (Join-Path $root 'tests') '-p' 'test_sync_engine.py'
+    if ($LASTEXITCODE -ne 0) { throw 'SCRP bootstrap tests failed' }
+    exit 0
+}
+$sdlRoot = $null
+$sdlInclude = $null
+foreach ($candidate in @($env:SDL2_DIR, (Split-Path $toolchainBin), (Join-Path $root 'libs\SDL2'))) {
+    if (-not $candidate) { continue }
+    foreach ($inc in @((Join-Path $candidate 'include\SDL2'), (Join-Path $candidate 'include'))) {
+        if ((Test-Path (Join-Path $inc 'SDL.h')) -and
+            (Test-Path (Join-Path $candidate 'lib\libSDL2.dll.a'))) {
+            $sdlRoot = $candidate; $sdlInclude = $inc; break
+        }
+    }
+    if ($sdlRoot) { break }
+}
+if (-not $sdlRoot) { throw 'SDL2 not found. Set SDL2_DIR or provide libs\SDL2 (include, lib, bin).' }
+$extra = @("-I$sdlInclude", "-L$sdlRoot\lib", '-lSDL2', '-static-libgcc', '-static-libstdc++')
+Compile ($core + $civ + @(Join-Path $EngineDir 'src\PixelWindow.cpp'; Join-Path $root 'src\main.cpp')) 'firstdawn.exe' $extra $root
+foreach ($dll in @('SDL2.dll', 'libwinpthread-1.dll')) {
+    $sourceDll = Join-Path $sdlRoot "bin\$dll"
+    if (-not (Test-Path $sourceDll)) { $sourceDll = Join-Path $toolchainBin $dll }
+    if (Test-Path $sourceDll) { Copy-Item -LiteralPath $sourceDll -Destination $root -Force }
+}
+Write-Host 'Build complete: firstdawn.exe'
+if ($Run) {
+    Push-Location $root
+    try { & (Join-Path $root 'firstdawn.exe') } finally { Pop-Location }
+}
