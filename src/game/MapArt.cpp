@@ -86,6 +86,21 @@ bool MapArt::drawUnit(scrp::Gfx& gfx, const SpriteLayer& layer, const UnitActivi
     }
     return true;
 }
+bool MapArt::drawImprovements(scrp::Gfx& gfx,const ImprovementVisual& visual,bool road,bool irrigation,
+                              bool mine,unsigned connections,int x,int y,int size,SDL_Color tint) const {
+    if (irrigation && !draw(gfx,visual.irrigation,x,y,size,tint)) return false;
+    if (mine && !draw(gfx,visual.mine,x,y,size,tint)) return false;
+    if (!road) return true;
+    if (connections) {
+        for (size_t i=0;i<8;++i) if ((connections & (1u<<i)) && !draw(gfx,visual.roads[i],x,y,size,tint)) return false;
+    } else {
+        const auto& dot=visual.isolatedRoad;const auto& d=dot.destination;const auto& c=palette_[dot.palette];
+        const int left=d.x*size/16,top=d.y*size/16;
+        gfx.fillRectScreen(x+left,y+top,(d.x+d.w)*size/16-left,(d.y+d.h)*size/16-top,
+            {Uint8(c.r*tint.r/255),Uint8(c.g*tint.g/255),Uint8(c.b*tint.b/255),Uint8(c.a*tint.a/255)});
+    }
+    return true;
+}
 bool MapArt::drawCity(scrp::Gfx& gfx, const CityVisual& v, uint64_t population, bool walls, bool garrison, int x, int y, int size) const {
     auto fill = [&](const FlatLayer& l) {
         const auto& d = l.destination; const auto& c = palette_[l.palette];

@@ -57,6 +57,31 @@ Loading an idle save also waits rather than advancing it on arrival.
 interface settings, outside saved rules, so changing confirmation preserves saves.
 Simulations still advance only through explicit `end_turn` commands.
 
+## Settler engineering
+
+Each terrain has `work.road`, `work.irrigation` and `work.mine` records:
+`turns`, `bonus` and `result`. Zero turns disables an action. A null result keeps
+the terrain; bonuses affect trade/food/shields respectively. A terrain ID as the
+result converts the cell, clears irrigation/mines and preserves roads. Unit
+`work_per_turn` controls capability and progress; zero disables engineering.
+Counters accept exact decimal strings. There is no small work-duration cap.
+
+`improvements` defines road movement in thirds, automatic city roads/irrigation,
+water-source terrain IDs, self-supplying terrain, offsets and whether cities can
+supply water. The default uses cardinal water/irrigation neighbors; cities interrupt
+the chain. Clearing forest/jungle/swamp does not require water. River road work is
+disabled until bridge technology is modeled; city roads still work on rivers.
+
+Irrigation and mining exclude each other. Work starts by spending the current turn;
+it continues after city processing on subsequent turns. A completed worker has
+spent that turn and regains movement next turn. Activation cancels the task without
+refund. Concurrent workers keep separate progress; obsolete tasks are canceled,
+without applying a bonus twice. This scheduling policy awaits original comparisons.
+
+Saves record tile flags and each worker's task, origin terrain and remaining work.
+Matching 0.4.x saves migrate missing improvement fields and city-center improvements;
+unrelated ruleset changes still prevent restore.
+
 ## Overlay example
 
 ```text
@@ -87,6 +112,9 @@ The gallery's `viewer.json` follows whole-file VFS replacement. The included
 and saved positions use whole tiles. Subsequent input waits for a slide to finish.
 `visuals.json` supplies `unit_activity.sentry_tint`, `fortify_color` and
 `fortify_thickness` in native tile pixels. City garrison and wall layers remain separate.
+Its `improvements` object supplies eight road layers in the standard neighbor order,
+an isolated-road palette rectangle, and irrigation/mine layers. Map and city previews
+compose these above terrain and below cities/units.
 
 Sprite names and filenames belong to `sprites.json`. Atlas palette, transparent
 index and simultaneous palette remaps belong to `visuals.json`. Terrain backgrounds,

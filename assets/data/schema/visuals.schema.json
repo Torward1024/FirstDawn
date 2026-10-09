@@ -854,6 +854,248 @@
         }
       },
       "additionalProperties": false
+    },
+    "improvements": {
+      "type": "object",
+      "properties": {
+        "road": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "atlas": {
+                "type": "string",
+                "minLength": 1
+              },
+              "region": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                ],
+                "minItems": 4,
+                "maxItems": 4,
+                "items": false
+              },
+              "destination": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                ],
+                "minItems": 4,
+                "maxItems": 4,
+                "items": false
+              }
+            },
+            "required": [
+              "atlas",
+              "region"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 8,
+          "maxItems": 8
+        },
+        "isolated_road": {
+          "type": "object",
+          "properties": {
+            "destination": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              ],
+              "minItems": 4,
+              "maxItems": 4,
+              "items": false
+            },
+            "palette_index": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            }
+          },
+          "required": [
+            "destination",
+            "palette_index"
+          ],
+          "additionalProperties": false
+        },
+        "irrigation": {
+          "type": "object",
+          "properties": {
+            "atlas": {
+              "type": "string",
+              "minLength": 1
+            },
+            "region": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              ],
+              "minItems": 4,
+              "maxItems": 4,
+              "items": false
+            },
+            "destination": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              ],
+              "minItems": 4,
+              "maxItems": 4,
+              "items": false
+            }
+          },
+          "required": [
+            "atlas",
+            "region"
+          ],
+          "additionalProperties": false
+        },
+        "mine": {
+          "type": "object",
+          "properties": {
+            "atlas": {
+              "type": "string",
+              "minLength": 1
+            },
+            "region": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              ],
+              "minItems": 4,
+              "maxItems": 4,
+              "items": false
+            },
+            "destination": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              ],
+              "minItems": 4,
+              "maxItems": 4,
+              "items": false
+            }
+          },
+          "required": [
+            "atlas",
+            "region"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "road",
+        "isolated_road",
+        "irrigation",
+        "mine"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -867,7 +1109,8 @@
     "font",
     "coast",
     "fonts",
-    "unit_activity"
+    "unit_activity",
+    "improvements"
   ],
   "additionalProperties": false
 }

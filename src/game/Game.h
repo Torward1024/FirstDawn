@@ -5,10 +5,17 @@
 #include <cstdint>
 
 namespace firstdawn {
-struct Tile { int terrain = 0; bool explored = false, visible = false; };
+struct Tile {
+    int terrain = 0; bool explored = false, visible = false;
+    bool road = false, irrigation = false, mine = false;
+};
 using EntityId = uint64_t;
-enum class Activity { Active, Sentry, Fortified };
-struct Unit { EntityId id = 0; int type = 0, x = 0, y = 0, moves = 0; Activity activity = Activity::Active; EntityId home = 0; };
+enum class Activity { Active, Sentry, Fortified, Working };
+struct Unit {
+    EntityId id = 0; int type = 0, x = 0, y = 0, moves = 0;
+    Activity activity = Activity::Active; EntityId home = 0;
+    Work work = Work::None; uint64_t workRemaining = 0; int workTerrain = -1;
+};
 struct City {
     EntityId id = 0; int x = 0, y = 0; uint64_t population = 1;
     std::string name; bool walls = false;
@@ -20,7 +27,7 @@ struct CityOutput {
     std::vector<std::pair<int,int>> worked;
 };
 struct TurnEvent { std::string key; std::vector<std::pair<std::string,std::string>> arguments; };
-enum class Order { Move, FoundCity, Skip, EndTurn, Production, Sentry, Fortify, Activate };
+enum class Order { Move, FoundCity, Skip, EndTurn, Production, Sentry, Fortify, Activate, Road, Irrigate, Mine };
 struct Command { Order order; EntityId unit = 0; int dx = 0, dy = 0; std::string name{}; EntityId city = 0; };
 
 class Game {
@@ -35,6 +42,8 @@ public:
     const std::vector<City>& cities() const { return cities_; }
     const Unit* unit(EntityId id) const;
     bool hasReadyUnit() const;
+    bool irrigationWater(int x,int y) const;
+    std::array<uint64_t,3> tileYield(int x,int y,bool center = false) const;
     const City* cityAt(int x, int y) const;
     CityOutput cityOutput(EntityId id) const;
     const std::vector<TurnEvent>& turnEvents() const { return turnEvents_; }
@@ -63,6 +72,10 @@ private:
     std::vector<TurnEvent> turnEvents_;
     std::vector<CityOutput> cityOutputs() const;
     void advanceCities();
+    void advanceWork();
+    void workStep(Unit& unit,bool recordEvent = true);
+    void cancelWork(Unit& unit);
+    void improveCityTile(int x,int y);
     void updateVision();
 };
 } // namespace firstdawn

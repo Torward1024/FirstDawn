@@ -31,7 +31,7 @@ Unit blinking, smooth movement, scaled mouse coordinates and independent minimap
 navigation work. Sentry/fortify icons and map activation use the documented unit-list flow.
 
 This is an initial despotism economy. Trade is displayed; buildings, happiness,
-special resources, improvements and other governments still need implementation.
+special resources and other governments still need implementation.
 Worker selection and minimum city yields are prototype policies awaiting DOS comparison.
 
 ## Available: turn confirmation (0.4.1)
@@ -40,6 +40,15 @@ Space skips the active unit or confirms an idle turn. Automatic completion follo
 the last active unit, waits for animation/dialogs, and can require confirmation
 through JSON. Empty/all-inactive turns wait, including the first-city tutorial.
 The idle prompt blinks; queued confirmations cannot skip the following turn.
+
+## Available: settler engineering (0.5.0)
+
+Roads, irrigation, mines, clearing and planting forest use JSON terrain work tables.
+Projects consume turns, persist in saves and can be canceled by activating the unit.
+Roads connect in eight directions and accelerate travel between paved cells.
+Improved yields feed city production; new cities receive roads and eligible irrigation.
+Irrigation/mining effects and durations were checked against the local executable's table.
+Work phase timing, irrigation routing and parallel-worker policy still need DOS comparisons.
 
 ## Next: establish an original reference
 
@@ -51,7 +60,7 @@ layouts and original world/save import from MAP/SVE when their structures are kn
 ## City and civilization simulation
 
 Complete the original city screen, production buildings and units, resource
-specials and improvements. Add settler roads, irrigation and mining, transport
+specials and further improvements. Add railroads, fortresses, pollution, transport
 and stacking orders. Replace prototype worker policies with verified behaviour.
 Implement the original calendar, technology, government and happiness rules from
 verified references rather than invented formulas.

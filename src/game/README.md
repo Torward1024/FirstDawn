@@ -1,7 +1,7 @@
 # Game modules
 
 `Game` holds pure C++ state and applies movement, exploration, turns, city founding,
-production, sleep, fortify and activation. JSON scenarios and save/restore work without SDL or original
+production, settler projects, sleep, fortify and activation. JSON scenarios and save/restore work without SDL or original
 resources. Entity IDs, turns, money and city population use exact unsigned 64-bit
 storage. Caps are supplied by the separate JSON Limits adapter.
 
@@ -17,7 +17,11 @@ outside the pure command model, so simulations and saves have explicit turn boun
 
 Cities assign worked tiles, store food/shields, grow or starve and produce units.
 Production and end-turn updates use exact counters; a failed turn is not published.
-The world generator and UI are development scaffolds. Buildings, improvements,
+Settler work consumes the issuing turn and subsequent worker turns. Roads,
+irrigation/mines, conversions and pending progress are saved. Completed workers
+regain movement next turn. Tile yields apply improvement bonuses before government
+penalties. Numerical parameters, water sources and city-center improvements are JSON.
+The world generator and UI are development scaffolds. Buildings, railroads,
 combat, research, diplomacy and AI remain future work. Sleep/fortify activity and
 city wall state control independent city frames; wall construction is still absent.
 The memorial screen is presentation only.

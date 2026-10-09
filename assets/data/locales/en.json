@@ -106,6 +106,21 @@
     "unit_picker.hint": "Select an icon to activate. Esc: close",
     "activity.active": "Active",
     "activity.sentry": "Sentry",
-    "activity.fortified": "Fortified"
+    "activity.fortified": "Fortified",
+    "work.road": "Road",
+    "work.irrigation": "Irrigation",
+    "work.mine": "Mine",
+    "work.road.marker": "R",
+    "work.irrigation.marker": "I",
+    "work.mine.marker": "M",
+    "activity.working": "Working",
+    "panel.work_remaining": "{job}: {count} left",
+    "notice.not_worker": "This unit cannot improve terrain.",
+    "notice.work_city": "The city manages its own center tile.",
+    "notice.work_unavailable": "{job} is unavailable on this terrain.",
+    "notice.work_exists": "This improvement is already present.",
+    "notice.no_water": "Irrigation needs adjacent water or irrigation.",
+    "notice.work_started": "{job} work started.",
+    "notice.work_complete": "{job} completed."
   }
 }

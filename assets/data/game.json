@@ -94,6 +94,15 @@
     "continue_turn": [
       "Space",
       "Return"
+    ],
+    "road": [
+      "R"
+    ],
+    "irrigate": [
+      "I"
+    ],
+    "mine": [
+      "M"
     ]
   },
   "selection": {

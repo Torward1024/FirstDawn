@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.4.1: city development** is a playable development slice: settlers,
+Version **0.5.0: terrain development** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. Full Civ1 reproduction is still ahead.
 
@@ -35,6 +35,8 @@ growth, unit production and saving/loading. Full Civ1 reproduction is still ahea
   are in `limits.json`; `null` removes a cap.
 - Cities accumulate food and shields, grow or lose population, and produce settlers
   or militia. The city panel shows output, worked tiles and production choices.
+- Settlers build roads, irrigate, mine and convert terrain. Connected roads speed
+  travel; improvements change worked-tile yields and construction progress is saved.
 - Active selected units blink and slide between tiles. Sleep/fortify orders persist;
   sentries use faded icons and fortified units have thick borders. Map unit lists
   and city garrison icons wake units. Minimap navigation respects UI boundaries.
@@ -45,7 +47,7 @@ The local resource set has 106 PIC images, 10 MAP images, 38 palettes and nine f
 sets. MAP files currently decode as indexed images; original world/save import is
 not implemented.
 
-The generator is a development placeholder. Buildings, settler improvements,
+The generator is a development placeholder. Buildings, further terrain improvements,
 combat, research, governments, happiness, diplomacy, AI, victory and audio remain
 to be implemented. Trade is calculated but does not yet generate taxes or science.
 Top menus are an interface scaffold; the city panel is a compact development UI.
@@ -138,6 +140,7 @@ are read-only and never belong in this repository.
 | Skip selected unit | Space while active units still have movement |
 | Next active unit | W or Tab |
 | Sleep / fortify | S / F |
+| Settler road / agriculture / mining or forest | R / I / M |
 | Center selected unit | C |
 | Save / load | F5 / F9 |
 | New development game | F2 |
@@ -153,6 +156,10 @@ By default the turn advances after the last active unit uses its movement or rec
 a skip/sleep/fortify order, once animations and dialogs finish. Turns without active
 units wait for Space/Enter. Set `turn_flow.confirm_end_of_turn` to `true` in `game.json`
 to always wait for confirmation. The waiting sidebar shows a blinking End of Turn.
+Settlers build roads, irrigate or mine, and clear/plant forest where the terrain
+permits. Work spans turns and survives saves; activate a working unit through its
+map icon to cancel. Roads connect in eight directions and use one third of a
+movement point between paved cells. Improvements affect the city's worked tiles.
 A small hidden memorial honors my father.
 
 ## Resource and development tools

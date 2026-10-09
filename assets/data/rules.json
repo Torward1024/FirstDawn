@@ -164,6 +164,23 @@
         "food": 1,
         "shields": 0,
         "trade": 2
+      },
+      "work": {
+        "road": {
+          "turns": 0,
+          "bonus": 0,
+          "result": null
+        },
+        "irrigation": {
+          "turns": 0,
+          "bonus": 0,
+          "result": null
+        },
+        "mine": {
+          "turns": 0,
+          "bonus": 0,
+          "result": null
+        }
       }
     },
     {
@@ -180,6 +197,23 @@
         "food": 2,
         "shields": 0,
         "trade": 0
+      },
+      "work": {
+        "road": {
+          "turns": 2,
+          "bonus": 1,
+          "result": null
+        },
+        "irrigation": {
+          "turns": 5,
+          "bonus": 1,
+          "result": null
+        },
+        "mine": {
+          "turns": 10,
+          "bonus": 0,
+          "result": "forest"
+        }
       }
     },
     {
@@ -196,6 +230,23 @@
         "food": 1,
         "shields": 1,
         "trade": 0
+      },
+      "work": {
+        "road": {
+          "turns": 2,
+          "bonus": 1,
+          "result": null
+        },
+        "irrigation": {
+          "turns": 5,
+          "bonus": 1,
+          "result": null
+        },
+        "mine": {
+          "turns": 15,
+          "bonus": 0,
+          "result": "forest"
+        }
       }
     },
     {
@@ -212,6 +263,23 @@
         "food": 0,
         "shields": 1,
         "trade": 0
+      },
+      "work": {
+        "road": {
+          "turns": 2,
+          "bonus": 1,
+          "result": null
+        },
+        "irrigation": {
+          "turns": 5,
+          "bonus": 1,
+          "result": null
+        },
+        "mine": {
+          "turns": 5,
+          "bonus": 1,
+          "result": null
+        }
       }
     },
     {
@@ -228,6 +296,23 @@
         "food": 1,
         "shields": 2,
         "trade": 0
+      },
+      "work": {
+        "road": {
+          "turns": 4,
+          "bonus": 0,
+          "result": null
+        },
+        "irrigation": {
+          "turns": 5,
+          "bonus": 0,
+          "result": "plains"
+        },
+        "mine": {
+          "turns": 0,
+          "bonus": 0,
+          "result": null
+        }
       }
     },
     {
@@ -244,6 +329,23 @@
         "food": 1,
         "shields": 0,
         "trade": 0
+      },
+      "work": {
+        "road": {
+          "turns": 4,
+          "bonus": 0,
+          "result": null
+        },
+        "irrigation": {
+          "turns": 10,
+          "bonus": 1,
+          "result": null
+        },
+        "mine": {
+          "turns": 10,
+          "bonus": 3,
+          "result": null
+        }
       }
     },
     {
@@ -260,6 +362,23 @@
         "food": 0,
         "shields": 1,
         "trade": 0
+      },
+      "work": {
+        "road": {
+          "turns": 6,
+          "bonus": 0,
+          "result": null
+        },
+        "irrigation": {
+          "turns": 0,
+          "bonus": 0,
+          "result": null
+        },
+        "mine": {
+          "turns": 10,
+          "bonus": 1,
+          "result": null
+        }
       }
     },
     {
@@ -276,6 +395,23 @@
         "food": 1,
         "shields": 0,
         "trade": 0
+      },
+      "work": {
+        "road": {
+          "turns": 4,
+          "bonus": 0,
+          "result": null
+        },
+        "irrigation": {
+          "turns": 15,
+          "bonus": 0,
+          "result": "grassland"
+        },
+        "mine": {
+          "turns": 15,
+          "bonus": 0,
+          "result": "forest"
+        }
       }
     },
     {
@@ -292,6 +428,23 @@
         "food": 1,
         "shields": 0,
         "trade": 0
+      },
+      "work": {
+        "road": {
+          "turns": 4,
+          "bonus": 0,
+          "result": null
+        },
+        "irrigation": {
+          "turns": 15,
+          "bonus": 0,
+          "result": "grassland"
+        },
+        "mine": {
+          "turns": 15,
+          "bonus": 0,
+          "result": "forest"
+        }
       }
     },
     {
@@ -308,6 +461,23 @@
         "food": 1,
         "shields": 0,
         "trade": 0
+      },
+      "work": {
+        "road": {
+          "turns": 2,
+          "bonus": 0,
+          "result": null
+        },
+        "irrigation": {
+          "turns": 0,
+          "bonus": 0,
+          "result": null
+        },
+        "mine": {
+          "turns": 0,
+          "bonus": 0,
+          "result": null
+        }
       }
     },
     {
@@ -324,6 +494,23 @@
         "food": 0,
         "shields": 0,
         "trade": 0
+      },
+      "work": {
+        "road": {
+          "turns": 4,
+          "bonus": 0,
+          "result": null
+        },
+        "irrigation": {
+          "turns": 0,
+          "bonus": 0,
+          "result": null
+        },
+        "mine": {
+          "turns": 0,
+          "bonus": 0,
+          "result": null
+        }
       }
     },
     {
@@ -340,6 +527,23 @@
         "food": 2,
         "shields": 0,
         "trade": 1
+      },
+      "work": {
+        "road": {
+          "turns": 0,
+          "bonus": 0,
+          "result": null
+        },
+        "irrigation": {
+          "turns": 5,
+          "bonus": 1,
+          "result": null
+        },
+        "mine": {
+          "turns": 0,
+          "bonus": 0,
+          "result": null
+        }
       }
     }
   ],
@@ -352,7 +556,8 @@
       "found_city": true,
       "shield_cost": 40,
       "population_cost": 1,
-      "food_support": 1
+      "food_support": 1,
+      "work_per_turn": 1
     },
     {
       "id": "militia",
@@ -362,7 +567,45 @@
       "found_city": false,
       "shield_cost": 10,
       "population_cost": 0,
-      "food_support": 0
+      "food_support": 0,
+      "work_per_turn": 0
     }
-  ]
+  ],
+  "improvements": {
+    "road_movement_thirds": 1,
+    "city_road": true,
+    "city_irrigation": [
+      "plains",
+      "grassland",
+      "river"
+    ],
+    "irrigation_water": {
+      "terrains": [
+        "ocean",
+        "river"
+      ],
+      "self_terrains": [
+        "river"
+      ],
+      "cities_supply_water": false,
+      "offsets": [
+        [
+          0,
+          -1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          0
+        ]
+      ]
+    }
+  }
 }

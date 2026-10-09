@@ -41,6 +41,22 @@ City garrison and wall frames are independent of the background/icon/population
 layers. `--tile-catalog` displays isolated/joined terrain and four city states for
 local comparison. Exported resources and native frame captures stay ignored.
 
+## Local engineering table
+
+The local `CIV.EXE` is 304512 bytes, with SHA-256
+`68c4ef132963b066fbeb42314047856ff8f9792a5fde2bdbc05bb23a0ec54970`.
+At offset `0x24FEB`, twelve 12-byte records contain six little-endian signed
+16-bit values: irrigation effect/duration, mining effect/duration and two AI flags.
+Record order is desert, plains, grassland, forest, hills, mountains, tundra,
+arctic, swamp, jungle, ocean and river. Negative effects encode disabled work (-1)
+or a yield bonus (-2 means +1, -4 means +3). Positive conversion IDs are map codes:
+2 is forest, 6 is plains and 10 is grassland, rather than indices in that record order.
+
+These effects/durations were checked locally before supplying the JSON work rules.
+The road duration policy is twice terrain movement cost; road phase timing still
+requires a DOS comparison. The table matches published executable research, but
+its location alone does not identify the exact build. Original binaries stay local.
+
 ## Remaining research
 
 Identify the exact executable build; establish MAP/SVE state structures, CVL and
@@ -53,6 +69,7 @@ resource decoding alone does not imply reproduced rules or screens.
 - [Civ1 extractor LZW implementation](https://github.com/civ-clone/civ1-asset-extractor/blob/master/LZW.ts)
 - [CivOne map tile composition](https://github.com/Solen1985/CivOne/blob/master/src/Graphics/Sprites/MapTile.cs)
 - [CivOne font layout](https://github.com/Solen1985/CivOne/blob/master/src/Graphics/FontSet.cs)
+- [Civ1 executable table research](https://forums.civfanatics.com/threads/modding-civilization-i-data-tables.331078/)
 
 Executable inspection found no reliable plain-text version marker. Two local
 executables differ; their names, sizes and fingerprints remain in local research

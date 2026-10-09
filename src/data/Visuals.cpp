@@ -76,6 +76,14 @@ bool Visuals::parse(const J& root, const Rules& rules, std::string& error) {
             next.terrains.emplace(t.id, std::move(v));
         }
         for (const auto& u : rules.units) next.units.emplace(u.id, layer(root["units"][u.id.c_str()]));
+        const auto& improvements=root["improvements"];
+        if (!improvements["road"].isArray() || improvements["road"].size()!=8) throw std::runtime_error("Road requires eight directional layers");
+        for (size_t i=0;i<8;++i) next.improvements.roads[i]=layer(improvements["road"].at(i));
+        const auto& isolated=improvements["isolated_road"];
+        const auto dot=rect(isolated["destination"]);
+        if (!dot.w || dot.x>16-dot.w || dot.y>16-dot.h) throw std::runtime_error("Isolated road exceeds tile");
+        next.improvements.isolatedRoad={dot,number(isolated["palette_index"],255)};
+        next.improvements.irrigation=layer(improvements["irrigation"]);next.improvements.mine=layer(improvements["mine"]);
         const auto& activity = root["unit_activity"];
         for (const auto* name : {"sentry_tint", "fortify_color"}) {
             const auto& color = activity[name];
@@ -156,6 +164,8 @@ std::vector<SpriteLayer> Visuals::tileLayers(const std::string& terrain, const s
 }
 std::vector<SpriteLayer> Visuals::allLayers() const {
     std::vector<SpriteLayer> layers{city.icon, city.walls};
+    layers.insert(layers.end(),improvements.roads.begin(),improvements.roads.end());
+    layers.push_back(improvements.irrigation);layers.push_back(improvements.mine);
     for (const auto& u : units) layers.push_back(u.second);
     for (const auto& t : terrains) { layers.insert(layers.end(), t.second.base.begin(), t.second.base.end()); for (const auto& r : t.second.variants) if (r.w) layers.push_back({t.second.atlas, r, {}}); }
     for (const auto& q : quadrants) for (const auto& r : q.variants) if (r.w) layers.push_back({coastAtlas, r, q.destination});

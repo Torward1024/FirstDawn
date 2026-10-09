@@ -43,6 +43,14 @@ void arrayInts(const J& node, const char* name, int* out, int count, int max) {
     }
 }
 }
+const char* workName(Work work) {
+    static const char* names[]={"none","road","irrigation","mine"};
+    return names[size_t(work)];
+}
+Work workKind(const std::string& name) {
+    for (const auto work:{Work::Road,Work::Irrigation,Work::Mine}) if (name==workName(work)) return work;
+    return Work::None;
+}
 int Rules::terrain(const std::string& name) const {
     for (size_t i = 0; i < terrains.size(); ++i) if (terrains[i].id == name) return int(i);
     return -1;
@@ -83,6 +91,57 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             }
             next.terrains.push_back(t);
         }
+        for (size_t i=0;i<next.terrains.size();++i) {
+            const auto& node=root["terrains"].at(i);
+            for (const auto kind:{Work::Road,Work::Irrigation,Work::Mine}) {
+                auto& spec=next.terrains[i].work[size_t(kind)-1];
+                const auto& value=node["work"][workName(kind)];
+                spec.turns=counter(value,"turns");spec.bonus=counter(value,"bonus");
+                if (!value["result"].isNull()) {
+                    spec.result=next.terrain(string(value,"result"));
+                    if (spec.result<0 || !next.terrains[size_t(spec.result)].land || kind==Work::Road || spec.bonus)
+                        throw std::runtime_error("Invalid work terrain result");
+                }
+                if ((!next.terrains[i].land && spec.turns) ||
+                    (!spec.turns && (spec.bonus || spec.result>=0))) throw std::runtime_error("Invalid disabled terrain work");
+            }
+        }
+        const auto& improvements=root["improvements"];
+        next.improvements.roadMovement=integer(improvements,"road_movement_thirds",1,std::numeric_limits<int>::max());
+        next.improvements.cityRoad=boolean(improvements,"city_road");
+        const auto& water=improvements["irrigation_water"];
+        next.improvements.citiesSupplyWater=boolean(water,"cities_supply_water");
+        auto terrainList=[&](const J& list,std::vector<int>& out) {
+            if (!list.isArray()) throw std::runtime_error("Invalid improvement terrain list");
+            std::unordered_set<int> seen;
+            for (const auto& value:list.array) {
+                const int id=next.terrain(value.asString());
+                if (value.type!=J::Type::String || id<0 || !seen.insert(id).second) throw std::runtime_error("Unknown or duplicate improvement terrain");
+                out.push_back(id);
+            }
+        };
+        terrainList(improvements["city_irrigation"],next.improvements.cityIrrigation);
+        terrainList(water["terrains"],next.improvements.waterTerrains);
+        terrainList(water["self_terrains"],next.improvements.selfWaterTerrains);
+        for (const int id:next.improvements.cityIrrigation)
+            if (!next.terrains[size_t(id)].work[1].turns || next.terrains[size_t(id)].work[1].result>=0)
+                throw std::runtime_error("City irrigation requires an irrigable terrain");
+        if (!water["offsets"].isArray()) throw std::runtime_error("Invalid irrigation water offsets");
+        std::unordered_set<std::string> waterPositions;
+        for (const auto& offset:water["offsets"].array) {
+            if (!offset.isArray() || offset.size()!=2) throw std::runtime_error("Invalid irrigation water offset");
+            int xy[2];
+            for (size_t i=0;i<2;++i) {
+                const auto& n=offset.at(i);
+                if (n.type!=J::Type::Number || !std::isfinite(n.number) || std::floor(n.number)!=n.number ||
+                    n.number < -std::numeric_limits<int>::max() || n.number > std::numeric_limits<int>::max())
+                    throw std::runtime_error("Invalid irrigation water coordinate");
+                xy[i]=n.asInt();
+            }
+            if ((!xy[0] && !xy[1]) || !waterPositions.insert(std::to_string(xy[0])+","+std::to_string(xy[1])).second)
+                throw std::runtime_error("Duplicate or central irrigation water offset");
+            next.improvements.waterOffsets.emplace_back(xy[0],xy[1]);
+        }
         if (!root["units"].isArray() || root["units"].array.empty())
             throw std::runtime_error("Missing units");
         ids.clear();
@@ -94,6 +153,7 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             u.cost = counter(node, "shield_cost", 1);
             u.populationCost = counter(node, "population_cost");
             u.foodSupport = counter(node, "food_support");
+            u.workPerTurn = counter(node,"work_per_turn");
             next.units.push_back(u);
         }
         for (const auto* name : {"ocean", "grassland", "arctic"})

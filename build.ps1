@@ -59,6 +59,10 @@ if ($Test) {
     Push-Location $root
     try { & (Join-Path $outputDir 'firstdawn_game_tests.exe') } finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw 'FirstDawn game tests failed' }
+    Compile ($core + $game + @(Join-Path $root 'tests\improvements.cpp')) 'firstdawn_improvement_tests.exe'
+    Push-Location $root
+    try { & (Join-Path $outputDir 'firstdawn_improvement_tests.exe') } finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn improvement tests failed' }
     Compile ($core + $presentation + @(Join-Path $root 'tests\input.cpp')) 'firstdawn_input_tests.exe' $extra
     $previousVideoDriver = $env:SDL_VIDEODRIVER
     try {

@@ -257,7 +257,9 @@ int main() {
         CHECK(cappedCity.apply({Order::EndTurn},error)); CHECK(cappedCity.cities()[0].shields==10);
         // A food deficit consumes stores first, then removes one citizen.
         field(savedCity,"population")=scrp::Json::uint64Value(3);field(savedCity,"food")=scrp::Json::uint64Value(0);
-        for (auto& t:field(capSave,"tiles").array) t.array[0].str="arctic";
+        for (auto& t:field(capSave,"tiles").array) {
+            t.array[0].str="arctic";for (size_t i=2;i<5;++i) t.array[i].number=0;
+        }
         Game starving(rules,limits);CHECK(starving.restore(capSave,error));
         CHECK(starving.apply({Order::EndTurn},error)); CHECK(starving.cities()[0].population==2);
         CHECK(starving.turnEvents().front().key=="notice.city_starvation");

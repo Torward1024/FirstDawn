@@ -1,0 +1,186 @@
+#include "game/Game.h"
+#include "game/TurnFlow.h"
+#include "data/Visuals.h"
+#include "scrp/Vfs.h"
+#include <algorithm>
+#include <filesystem>
+#include <chrono>
+#include <iostream>
+#include <stdexcept>
+
+namespace {
+using namespace firstdawn;
+using J=scrp::JsonValue;
+int checks=0;
+#define CHECK(x) do { ++checks;if (!(x)) throw std::runtime_error(#x); } while(false)
+J& field(J& node,const char* name) {
+    for (auto& item:node.object) if (item.first==name) return item.second;
+    throw std::runtime_error(name);
+}
+void erase(J& node,const char* name) {
+    node.object.erase(std::remove_if(node.object.begin(),node.object.end(),[&](const auto& item){return item.first==name;}),node.object.end());
+}
+std::string encoded(const J& value) {
+    std::string text,error;CHECK(scrp::Json::stringify(value,text,&error));return text;
+}
+J& cell(J& save,const Rules& rules,int dx=0,int dy=0) {
+    return field(save,"tiles").array[size_t(rules.startY+dy)*rules.width+rules.startX+dx];
+}
+J flat(Game& game,const Rules& rules,const char* terrain="grassland") {
+    game.newGame(1);auto save=game.snapshot();
+    for (auto& tile:field(save,"tiles").array) {
+        tile.array[0].str=terrain;for (size_t i=2;i<5;++i) tile.array[i].number=0;
+    }
+    CHECK(save["units"].array[0]["x"].asInt()==rules.startX);return save;
+}
+}
+int main() {
+    try {
+        CHECK(scrp::Vfs::mountDir("assets"));std::string error;
+        Rules rules;Limits limits;Visuals visuals;
+        CHECK(rules.load(error));CHECK(limits.load(error));CHECK(visuals.load(rules,error));
+        CHECK(rules.terrains[size_t(rules.terrain("hills"))].work[2].turns==10);
+        CHECK(rules.terrains[size_t(rules.terrain("plains"))].work[2].turns==15);
+        CHECK(visuals.improvements.irrigation.source.x==64 && visuals.improvements.mine.source.x==80);
+        CHECK(visuals.improvements.roads[4].source.x==16 && visuals.improvements.roads[1].source.x==32);
+        Game game(rules,limits),restored(rules,limits);
+        auto save=flat(game,rules);CHECK(game.restore(save,error));
+        J config;CHECK(scrp::Json::parse(R"({"confirm_end_of_turn":false})",config));
+        TurnFlow flow;CHECK(flow.configure(config,error));
+        auto dispatch=[&](Command command) {
+            const bool ready=game.hasReadyUnit();const bool accepted=game.apply(command,error);
+            flow.observe(command.order,accepted,ready,game);return accepted;
+        };
+        CHECK(dispatch({Order::Road,1}));CHECK(flow.shouldAdvance(game,false));CHECK(!flow.shouldAdvance(game,true));
+        CHECK(game.unit(1)->activity==Activity::Working && game.unit(1)->workRemaining==1);
+        CHECK(!game.tile(rules.startX,rules.startY)->road && !game.hasReadyUnit());
+        City referenceCity;referenceCity.x=rules.startX;referenceCity.y=rules.startY;CHECK(!game.hasGarrison(referenceCity));
+        CHECK(!game.apply({Order::Move,1,1,0},error));CHECK(error=="notice.unit_inactive");
+        const auto pending=game.snapshot();CHECK(restored.restore(pending,error));
+        CHECK(encoded(pending)==encoded(restored.snapshot()));
+        CHECK(dispatch({Order::EndTurn}));CHECK(game.turn()==1 && game.tile(rules.startX,rules.startY)->road);
+        CHECK(game.unit(1)->activity==Activity::Active && game.unit(1)->moves==0);
+        CHECK(!flow.shouldAdvance(game,false));CHECK(game.turnEvents().back().key=="notice.work_complete");
+        CHECK(game.apply({Order::EndTurn},error));CHECK(game.unit(1)->moves==3);
+        const auto complete=encoded(game.snapshot());CHECK(!game.apply({Order::Road,1},error));
+        CHECK(error=="notice.work_exists" && complete==encoded(game.snapshot()));
+        CHECK(game.tileYield(rules.startX,rules.startY)[2]==1);
+
+        // Road travel needs both endpoints and supports diagonals/world wrapping.
+        save=flat(game,rules);
+        for (int x=0;x<4;++x) cell(save,rules,x).array[2].number=1;
+        CHECK(game.restore(save,error));
+        for (int n=0;n<3;++n) CHECK(game.apply({Order::Move,1,1,0},error));
+        CHECK(game.unit(1)->x==rules.startX+3 && game.unit(1)->moves==0);
+        save=flat(game,rules);cell(save,rules).array[2].number=cell(save,rules,1,1).array[2].number=1;
+        CHECK(game.restore(save,error));CHECK(game.apply({Order::Move,1,1,1},error));CHECK(game.unit(1)->moves==2);
+        CHECK(game.apply({Order::Move,1,1,0},error));CHECK(game.unit(1)->moves==0 && game.unit(1)->x==rules.startX+1);
+        save=flat(game,rules);field(field(save,"units").array[0],"x").number=rules.width-1;
+        field(save,"tiles").array[size_t(rules.startY)*rules.width].array[2].number=1;
+        field(save,"tiles").array[size_t(rules.startY)*rules.width+rules.width-1].array[2].number=1;
+        CHECK(game.restore(save,error));CHECK(game.apply({Order::Move,1,1,0},error));CHECK(game.unit(1)->x==0 && game.unit(1)->moves==2);
+
+        save=flat(game,rules);CHECK(game.restore(save,error));const auto dry=encoded(game.snapshot());
+        CHECK(!game.apply({Order::Irrigate,1},error));CHECK(error=="notice.no_water" && encoded(game.snapshot())==dry);
+        cell(save,rules,1,1).array[0].str="ocean";CHECK(game.restore(save,error));CHECK(!game.irrigationWater(rules.startX,rules.startY));
+        cell(save,rules,1).array[0].str="ocean";CHECK(game.restore(save,error));CHECK(game.irrigationWater(rules.startX,rules.startY));
+        CHECK(game.apply({Order::Irrigate,1},error));CHECK(game.unit(1)->workRemaining==4);
+        for (int n=0;n<3;++n) CHECK(game.apply({Order::EndTurn},error));
+        CHECK(!game.tile(rules.startX,rules.startY)->irrigation && game.unit(1)->workRemaining==1);
+        CHECK(game.apply({Order::EndTurn},error));CHECK(game.tile(rules.startX,rules.startY)->irrigation);
+        CHECK(game.unit(1)->moves==0 && game.tileYield(rules.startX,rules.startY)[0]==2); // despotism penalty after the bonus
+        CHECK(game.apply({Order::EndTurn},error));CHECK(game.unit(1)->moves==3);
+        save=flat(game,rules,"plains");cell(save,rules,-1).array[0].str="river";CHECK(game.restore(save,error));
+        CHECK(game.apply({Order::Irrigate,1},error));
+        for (int n=0;n<4;++n) CHECK(game.apply({Order::EndTurn},error));
+        CHECK(game.tileYield(rules.startX,rules.startY)[0]==2);
+        CHECK(game.irrigationWater(rules.startX+1,rules.startY)); // irrigation carries the chain
+
+        // Mines and irrigation exclude each other; conversion preserves roads.
+        save=flat(game,rules,"desert");cell(save,rules).array[3].number=1;CHECK(game.restore(save,error));
+        CHECK(game.apply({Order::Mine,1},error));
+        for (int n=0;n<4;++n) CHECK(game.apply({Order::EndTurn},error));
+        CHECK(game.tile(rules.startX,rules.startY)->mine && !game.tile(rules.startX,rules.startY)->irrigation);
+        CHECK(game.tileYield(rules.startX,rules.startY)[1]==2);
+        save=flat(game,rules,"hills");CHECK(game.restore(save,error));CHECK(game.apply({Order::Mine,1},error));
+        CHECK(game.unit(1)->workRemaining==9);CHECK(restored.restore(game.snapshot(),error));
+        for (int n=0;n<9;++n) CHECK(game.apply({Order::EndTurn},error));
+        CHECK(game.tile(rules.startX,rules.startY)->mine);
+        const auto baseShield=rules.terrains[size_t(rules.terrain("hills"))].yield[1];
+        CHECK(game.tileYield(rules.startX,rules.startY)[1]==baseShield+2);
+        for (const auto terrain:{"grassland","plains","swamp","jungle"}) {
+            save=flat(game,rules,terrain);cell(save,rules).array[2].number=1;CHECK(game.restore(save,error));
+            CHECK(game.apply({Order::Mine,1},error));const auto remaining=game.unit(1)->workRemaining;
+            for (uint64_t n=0;n<remaining;++n) CHECK(game.apply({Order::EndTurn},error));
+            const auto* t=game.tile(rules.startX,rules.startY);
+            CHECK(t->terrain==rules.terrain("forest") && t->road && !t->mine && !t->irrigation);
+        }
+        for (const auto terrain:{"forest","swamp","jungle"}) {
+            save=flat(game,rules,terrain);CHECK(game.restore(save,error));
+            CHECK(game.apply({Order::Irrigate,1},error)); // clearing terrain does not require water
+            const auto remaining=game.unit(1)->workRemaining;
+            for (uint64_t n=0;n<remaining;++n) CHECK(game.apply({Order::EndTurn},error));
+            const auto* t=game.tile(rules.startX,rules.startY);
+            CHECK(t->terrain==rules.terrain(std::string(terrain)=="forest" ? "plains" : "grassland") && !t->irrigation);
+        }
+
+        save=flat(game,rules,"river");CHECK(game.restore(save,error));CHECK(!game.apply({Order::Road,1},error));
+        CHECK(error=="notice.work_unavailable");CHECK(game.irrigationWater(rules.startX,rules.startY));
+        CHECK(game.apply({Order::Irrigate,1},error));
+        save=flat(game,rules,"mountains");CHECK(game.restore(save,error));CHECK(!game.apply({Order::Irrigate,1},error));
+        field(field(save,"units").array[0],"type").str="militia";CHECK(game.restore(save,error));
+        CHECK(!game.apply({Order::Mine,1},error));CHECK(error=="notice.not_worker");
+        save=flat(game,rules,"hills");CHECK(game.restore(save,error));CHECK(game.apply({Order::Mine,1},error));
+        CHECK(game.apply({Order::Activate,1},error));CHECK(game.unit(1)->work==Work::None && game.unit(1)->moves==0);
+        CHECK(game.apply({Order::EndTurn},error));CHECK(game.apply({Order::Mine,1},error));CHECK(game.unit(1)->workRemaining==9);
+
+        // Multiple independent workers cannot apply a completed bonus twice.
+        save=flat(game,rules);auto extra=field(save,"units").array[0];field(extra,"id")=scrp::Json::uint64Value(2);
+        field(save,"units").array.push_back(extra);field(save,"next_id")=scrp::Json::uint64Value(3);
+        CHECK(game.restore(save,error));CHECK(game.apply({Order::Road,1},error));CHECK(game.apply({Order::Road,2},error));
+        CHECK(game.apply({Order::EndTurn},error));CHECK(game.turnEvents().size()==1 && game.tileYield(rules.startX,rules.startY)[2]==1);
+        CHECK(game.unit(1)->work==Work::None && game.unit(2)->work==Work::None);
+        CHECK(restored.restore(game.snapshot(),error));
+
+        save=flat(game,rules);CHECK(game.restore(save,error));CHECK(game.apply({Order::FoundCity,1,0,0,"Rome"},error));
+        const auto* center=game.tile(rules.startX,rules.startY);CHECK(center->road && center->irrigation);
+        CHECK(game.tileYield(rules.startX,rules.startY,true)[2]==1);
+        auto legacy=game.snapshot();auto& oldRules=field(legacy,"rules");erase(oldRules,"improvements");
+        for (auto& node:field(oldRules,"terrains").array) erase(node,"work");
+        for (auto& node:field(oldRules,"units").array) erase(node,"work_per_turn");
+        for (auto& node:field(legacy,"tiles").array) node.array.resize(2);
+        CHECK(restored.restore(legacy,error));CHECK(restored.tile(rules.startX,rules.startY)->road && restored.tile(rules.startX,rules.startY)->irrigation);
+        const auto migrated=encoded(restored.snapshot());field(field(field(legacy,"rules"),"units").array[0],"shield_cost").number=99;
+        CHECK(!restored.restore(legacy,error));CHECK(migrated==encoded(restored.snapshot()));
+
+        save=flat(game,rules);CHECK(game.restore(save,error));CHECK(game.apply({Order::Road,1},error));
+        const auto working=game.snapshot();CHECK(restored.restore(working,error));const auto unchanged=encoded(restored.snapshot());
+        for (int corruption=0;corruption<5;++corruption) {
+            auto broken=working;auto& u=field(broken,"units").array[0];auto& task=field(u,"work");
+            if (corruption==0) field(task,"remaining")=scrp::Json::uint64Value(0);
+            if (corruption==1) field(task,"kind").str="unknown";
+            if (corruption==2) field(task,"terrain").str="ocean";
+            if (corruption==3) field(u,"moves").number=1;
+            if (corruption==4) field(u,"activity").str="active";
+            CHECK(!restored.restore(broken,error));CHECK(encoded(restored.snapshot())==unchanged);
+        }
+        for (int corruption=0;corruption<3;++corruption) {
+            auto broken=working;auto& t=cell(broken,rules);
+            if (corruption==0) { t.array[3].number=1;t.array[4].number=1; }
+            if (corruption==1) t.array[2].number=2;
+            if (corruption==2) { t.array[0].str="ocean";t.array[2].number=1; }
+            CHECK(!restored.restore(broken,error));CHECK(encoded(restored.snapshot())==unchanged);
+        }
+        Limits cap=limits;cap.turns=0;Game bounded(rules,cap);CHECK(bounded.restore(working,error));
+        const auto cappedState=encoded(bounded.snapshot());CHECK(!bounded.apply({Order::EndTurn},error));
+        CHECK(error=="notice.turn_limit" && cappedState==encoded(bounded.snapshot()));
+        auto changedRules=rules.source;
+        field(field(changedRules,"units").array[0],"work_per_turn")=scrp::Json::uint64Value(UINT64_MAX);
+        Rules fast;CHECK(fast.parse(changedRules,error));Game instant(fast,limits);save=flat(instant,fast);CHECK(instant.restore(save,error));
+        CHECK(instant.apply({Order::Road,1},error));CHECK(instant.tile(fast.startX,fast.startY)->road && instant.unit(1)->moves==0);
+        changedRules=rules.source;auto& grass=field(changedRules,"terrains").array[size_t(rules.terrain("grassland"))];
+        field(field(field(grass,"work"),"mine"),"result").str="missing";CHECK(!fast.parse(changedRules,error));
+        CHECK(fast.units[0].workPerTurn==UINT64_MAX);
+        std::cout<<"FirstDawn improvements: "<<checks<<" checks passed\n";scrp::Vfs::unmountAll();return 0;
+    } catch(const std::exception& e) { scrp::Vfs::unmountAll();std::cerr<<"Improvement test failure: "<<e.what()<<'\n';return 1; }
+}

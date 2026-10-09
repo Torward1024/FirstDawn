@@ -358,6 +358,26 @@
               "trade"
             ],
             "additionalProperties": false
+          },
+          "work": {
+            "type": "object",
+            "properties": {
+              "road": {
+                "$ref": "#/$defs/work"
+              },
+              "irrigation": {
+                "$ref": "#/$defs/work"
+              },
+              "mine": {
+                "$ref": "#/$defs/work"
+              }
+            },
+            "required": [
+              "road",
+              "irrigation",
+              "mine"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -366,7 +386,8 @@
           "movement",
           "land",
           "color",
-          "yield"
+          "yield",
+          "work"
         ],
         "additionalProperties": false
       },
@@ -434,6 +455,19 @@
                 "pattern": "^(0|[1-9][0-9]*)$"
               }
             ]
+          },
+          "work_per_turn": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)$"
+              }
+            ]
           }
         },
         "required": [
@@ -444,11 +478,82 @@
           "found_city",
           "shield_cost",
           "population_cost",
-          "food_support"
+          "food_support",
+          "work_per_turn"
         ],
         "additionalProperties": false
       },
       "minItems": 1
+    },
+    "improvements": {
+      "type": "object",
+      "properties": {
+        "road_movement_thirds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "city_road": {
+          "type": "boolean"
+        },
+        "city_irrigation": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "irrigation_water": {
+          "type": "object",
+          "properties": {
+            "terrains": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            },
+            "self_terrains": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            },
+            "cities_supply_water": {
+              "type": "boolean"
+            },
+            "offsets": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "terrains",
+            "self_terrains",
+            "cities_supply_water",
+            "offsets"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "road_movement_thirds",
+        "city_road",
+        "city_irrigation",
+        "irrigation_water"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -460,7 +565,54 @@
     "cities",
     "generator",
     "terrains",
-    "units"
+    "units",
+    "improvements"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "work": {
+      "type": "object",
+      "properties": {
+        "turns": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)$"
+            }
+          ]
+        },
+        "bonus": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)$"
+            }
+          ]
+        },
+        "result": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      },
+      "required": [
+        "turns",
+        "bonus",
+        "result"
+      ],
+      "additionalProperties": false
+    }
+  }
 }

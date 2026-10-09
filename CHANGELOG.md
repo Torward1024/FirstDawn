@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-10-09
+
+- Added R/I/M settler projects: roads, irrigation/mines and terrain clearing/forest
+  planting. Irrigation/mining durations and effects were checked against the local
+  executable's table.
+- Terrain work rules, worker rates, road movement, water routing and automatic city
+  improvements are JSON. Projects persist across turns/saves and activation cancels them.
+- Connected original road, irrigation and mine atlas layers in the map and city
+  preview. Roads accelerate eight-direction movement between paved cells; improved
+  tile yields feed existing city growth and production.
+- Added working-unit markers/status, localized notices, explicit scenario orders
+  and matching 0.4.x save migration. Turn updates remain transactional.
+- Added independent engineering regressions for timing, water, roads, conversions,
+  cancellation, saves, caps, parallel workers and data validation.
+
+Scheduling and parallel-worker behaviour remain development policies pending DOS
+comparisons. Bridge research, railroads, fortresses and pollution are not implemented.
+
 ## [0.4.1] - 2026-10-09
 
 - Added automatic completion after the last active unit finishes, with the original

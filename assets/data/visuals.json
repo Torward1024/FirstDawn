@@ -307,5 +307,108 @@
       "atlas": "civ1_font_small",
       "index": 1
     }
+  },
+  "improvements": {
+    "road": [
+      {
+        "atlas": "civ1_map",
+        "region": [
+          0,
+          48,
+          16,
+          16
+        ]
+      },
+      {
+        "atlas": "civ1_map",
+        "region": [
+          32,
+          48,
+          16,
+          16
+        ]
+      },
+      {
+        "atlas": "civ1_map",
+        "region": [
+          64,
+          48,
+          16,
+          16
+        ]
+      },
+      {
+        "atlas": "civ1_map",
+        "region": [
+          96,
+          48,
+          16,
+          16
+        ]
+      },
+      {
+        "atlas": "civ1_map",
+        "region": [
+          16,
+          48,
+          16,
+          16
+        ]
+      },
+      {
+        "atlas": "civ1_map",
+        "region": [
+          48,
+          48,
+          16,
+          16
+        ]
+      },
+      {
+        "atlas": "civ1_map",
+        "region": [
+          80,
+          48,
+          16,
+          16
+        ]
+      },
+      {
+        "atlas": "civ1_map",
+        "region": [
+          112,
+          48,
+          16,
+          16
+        ]
+      }
+    ],
+    "isolated_road": {
+      "destination": [
+        7,
+        7,
+        2,
+        2
+      ],
+      "palette_index": 6
+    },
+    "irrigation": {
+      "atlas": "civ1_map",
+      "region": [
+        64,
+        32,
+        16,
+        16
+      ]
+    },
+    "mine": {
+      "atlas": "civ1_map",
+      "region": [
+        80,
+        32,
+        16,
+        16
+      ]
+    }
   }
 }

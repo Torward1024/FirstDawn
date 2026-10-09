@@ -36,11 +36,17 @@ struct UnitActivityVisual {
     std::array<int,3> sentryTint{144,144,144}, fortifyColor{0,0,0};
     int fortifyThickness = 2;
 };
+struct ImprovementVisual {
+    std::array<SpriteLayer,8> roads; // N, E, S, W, NE, SE, SW, NW
+    FlatLayer isolatedRoad;
+    SpriteLayer irrigation, mine;
+};
 struct Visuals {
     std::vector<AtlasRule> atlases;
     std::map<std::string, TerrainVisual> terrains;
     std::map<std::string, SpriteLayer> units;
     UnitActivityVisual unitActivity;
+    ImprovementVisual improvements;
     CityVisual city;
     std::string fontAtlas;
     int fontIndex = 0;

@@ -30,10 +30,10 @@ constexpr char memorialHeading[] = "In memory of my father";
 constexpr char memorialName[] = "Georgij Rudnitskij";
 constexpr const char* memorialLines[] = {"13.VII.1946 - 13.VII.2020", "Your love of Civilization", "started this journey.", "Thank you for every adventure."};
 constexpr char memorialHint[] = "Enter or Esc to return";
-enum class Action { North, South, West, East, NW, NE, SW, SE, Found, End, Skip, Next, Center, Save, Load, New, Quit, Sentry, Fortify, Continue, Count };
+enum class Action { North, South, West, East, NW, NE, SW, SE, Found, End, Skip, Next, Center, Save, Load, New, Quit, Sentry, Fortify, Continue, Road, Irrigate, Mine, Count };
 const char* actionName(Action value) {
     static const char* names[] = {"north", "south", "west", "east", "northwest", "northeast", "southwest", "southeast",
-                                  "found_city", "end_turn", "skip", "next_unit", "center", "save", "load", "new_game", "quit", "sentry", "fortify", "continue_turn"};
+                                  "found_city", "end_turn", "skip", "next_unit", "center", "save", "load", "new_game", "quit", "sentry", "fortify", "continue_turn", "road", "irrigate", "mine"};
     return names[size_t(value)];
 }
 int dimension(const J& value, const char* field, int min, int max) {
@@ -165,6 +165,16 @@ int play(const PlayOptions& options) {
         }
         if (!game.unit(selected)) selected = game.units().front().id;
     };
+    auto translatedArguments = [&](std::vector<std::pair<std::string,std::string>> arguments) {
+        for (auto& argument:arguments) {
+            if (argument.first=="job") argument.second=dataName("work."+argument.second,argument.second);
+            else if (argument.first=="item") {
+                const int type=rules.unit(argument.second);
+                if (type>=0) argument.second=dataName("unit."+argument.second,rules.units[size_t(type)].name);
+            }
+        }
+        return arguments;
+    };
     auto order = [&](Command command) {
         command.unit = selected;
         const auto* previous = game.unit(selected);
@@ -173,7 +183,7 @@ int play(const PlayOptions& options) {
         std::string key;
         const bool accepted = game.apply(command, key);
         turnFlow.observe(command.order,accepted,hadReadyUnit,game);
-        message = locale.text(key, game.noticeArguments());
+        message = locale.text(key, translatedArguments(game.noticeArguments()));
         if (key.rfind("terrain.", 0) == 0) {
             const auto id = rules.terrain(key.substr(8));
             if (id >= 0) message = dataName(key, rules.terrains[id].name);
@@ -198,12 +208,7 @@ int play(const PlayOptions& options) {
             }
             blinkStart = SDL_GetTicks64();
             if (command.order==Order::EndTurn && !game.turnEvents().empty()) {
-                const auto& e=game.turnEvents().back(); auto arguments=e.arguments;
-                for (auto& argument : arguments) if (argument.first=="item") {
-                    const int type=rules.unit(argument.second);
-                    if (type>=0) argument.second=dataName("unit."+argument.second,rules.units[size_t(type)].name);
-                }
-                message=locale.text(e.key,arguments);
+                const auto& e=game.turnEvents().back();message=locale.text(e.key,translatedArguments(e.arguments));
             }
         }
     };
@@ -252,6 +257,25 @@ int play(const PlayOptions& options) {
                 for(int n=0;n<thickness && size-2*n>0;++n) gfx.drawRectScreen(x+n,y+n,size-2*n,size-2*n,{Uint8(border[0]),Uint8(border[1]),Uint8(border[2]),255});
             }
         }
+        if (unit.activity==Activity::Working)
+            label(gfx,x+1,y+1,locale.text(std::string("work.")+workName(unit.work)+".marker"),{255,255,255,255},3,"small");
+    };
+    auto tileImprovements = [&](int wx,int wy,int x,int y,int size,SDL_Color tint) {
+        const auto& cell=*game.tile(wx,wy);unsigned connections=0;
+        static const int dx[]={0,1,0,-1,1,1,-1,-1},dy[]={-1,0,1,0,-1,1,1,-1};
+        if (cell.road) for (size_t i=0;i<8;++i) if (const auto* adjacent=game.tile(game.wrap(int64_t(wx)+dx[i]),wy+dy[i]))
+            if (adjacent->road && (adjacent->explored || options.reveal)) connections|=1u<<i;
+        if (nativeAtlas) require(art.drawImprovements(gfx,visuals.improvements,cell.road,cell.irrigation,cell.mine,connections,x,y,size,tint),SDL_GetError());
+        else {
+            if (cell.irrigation) gfx.drawRectScreen(x+1,y+1,size-2,size-2,{67,161,194,255});
+            if (cell.mine) gfx.fillRectScreen(x+size/3,y+size/3,std::max(1,size/3),std::max(1,size/3),{108,83,57,255});
+            if (cell.road) {
+                const int cx=x+size/2,cy=y+size/2;const SDL_Color color{134,104,63,255};
+                if (!connections) gfx.fillRectScreen(cx,cy,2,2,color);
+                for (size_t i=0;i<8;++i) if (connections & (1u<<i))
+                    gfx.drawLineScreen(cx,cy,cx+dx[i]*(size/2-1),cy+dy[i]*(size/2-1),color);
+            }
+        }
     };
     auto draw = [&]() {
         const uint64_t now=SDL_GetTicks64();
@@ -296,6 +320,8 @@ int play(const PlayOptions& options) {
             if (selectionVisible(now-blinkStart,blinkMs,!options.smoke))
                 label(gfx,4,info+35,locale.text("panel.end_of_turn"),{255,255,255,255},sidebar/4-2);
             label(gfx,4,info+47,locale.text("hint.continue_turn",{{"key",config["keys"]["continue_turn"].at(0).asString()}}),{239,232,182,255},sidebar/4-2,"small");
+            if (const auto* unit=game.unit(selected);unit && unit->activity==Activity::Working)
+                label(gfx,4,info+59,locale.text("panel.work_remaining",{{"job",dataName(std::string("work.")+workName(unit->work),workName(unit->work))}},unit->workRemaining),{239,232,182,255},sidebar/4-2,"small");
         } else if (const auto* unit = game.unit(selected)) {
             label(gfx, 4, info + 35, dataName("unit."+rules.units[unit->type].id, rules.units[unit->type].name), {255, 255, 255, 255}, sidebar / 4 - 2);
             label(gfx, 4, info + 45, locale.text("panel.moves", {{"whole",std::to_string(unit->moves/3)},{"fraction",std::to_string(unit->moves%3)}}), {239,232,182,255}, sidebar/4-2);
@@ -318,6 +344,7 @@ int play(const PlayOptions& options) {
                     if (n->explored || options.reveal) neighbors[i] = rules.terrains[n->terrain].id;
                 for (const auto& layer : visuals.tileLayers(terrain.id, neighbors)) require(art.draw(gfx, layer, x, y, tileSize, tint), SDL_GetError());
             } else gfx.fillRectScreen(x, y, tileSize, tileSize, {Uint8(terrain.color[0] * tint.r / 255), Uint8(terrain.color[1] * tint.g / 255), Uint8(terrain.color[2] * tint.b / 255), 255});
+            tileImprovements(wx,wy,x,y,tileSize,tint);
             if (const auto* city = game.cityAt(wx, wy)) {
                 if (nativeAtlas) require(art.drawCity(gfx, visuals.city, city->population, city->walls, game.hasGarrison(*city), x, y, tileSize), SDL_GetError());
                 else gfx.fillRectScreen(x + 3, y + 3, std::max(1, tileSize - 6), std::max(1, tileSize - 6), {225, 220, 153, 255});
@@ -396,8 +423,12 @@ int play(const PlayOptions& options) {
                     const int ox[]={0,1,0,-1,1,1,-1,-1},oy[]={-1,0,1,0,-1,1,1,-1};
                     for (int n=0;n<8;++n) if (const auto* adjacent=game.tile(game.wrap(int64_t(wx)+ox[n]),wy+oy[n])) neighbors[size_t(n)]=rules.terrains[adjacent->terrain].id;
                     for (const auto& layer:visuals.tileLayers(terrain.id,neighbors)) require(art.draw(gfx,layer,x,y,16),SDL_GetError());
+                    tileImprovements(wx,wy,x,y,16,{255,255,255,255});
                     if (centerTile) require(art.drawCity(gfx,visuals.city,city.population,city.walls,game.hasGarrison(city),x,y,16),SDL_GetError());
-                } else gfx.fillRectScreen(x,y,16,16,{Uint8(terrain.color[0]),Uint8(terrain.color[1]),Uint8(terrain.color[2]),255});
+                } else {
+                    gfx.fillRectScreen(x,y,16,16,{Uint8(terrain.color[0]),Uint8(terrain.color[1]),Uint8(terrain.color[2]),255});
+                    tileImprovements(wx,wy,x,y,16,{255,255,255,255});
+                }
                 if (centerTile || std::find(output.worked.begin(),output.worked.end(),std::make_pair(wx,wy))!=output.worked.end())
                     gfx.drawRectScreen(x,y,16,16,{255,255,255,255});
             }
@@ -421,7 +452,7 @@ int play(const PlayOptions& options) {
                 if (index==pickerIndex) gfx.fillRectScreen(pickerX+4,y-1,pickerWidth-8,18,{77,76,60,255});
                 unitIcon(*unit,pickerX+8,y,16);
                 label(gfx,pickerX+32,y+4,dataName("unit."+rules.units[unit->type].id,rules.units[unit->type].name),{239,232,182,255},(pickerWidth-120)/4,"small");
-                label(gfx,pickerX+pickerWidth-88,y+4,locale.text(unit->activity==Activity::Sentry ? "activity.sentry" : unit->activity==Activity::Fortified ? "activity.fortified" : "activity.active"),{239,232,182,255},20,"small");
+                label(gfx,pickerX+pickerWidth-88,y+4,locale.text(unit->activity==Activity::Sentry ? "activity.sentry" : unit->activity==Activity::Fortified ? "activity.fortified" : unit->activity==Activity::Working ? "activity.working" : "activity.active"),{239,232,182,255},20,"small");
             }
             label(gfx,pickerX+8,pickerY+pickerHeight-12,locale.text("unit_picker.hint"),{239,232,182,255},(pickerWidth-16)/4,"small");
         }
@@ -572,6 +603,9 @@ int play(const PlayOptions& options) {
                 else if (action == Action::Skip) order({Order::Skip, 0, 0, 0, {}});
                 else if (action == Action::Sentry) order({Order::Sentry});
                 else if (action == Action::Fortify) order({Order::Fortify});
+                else if (action == Action::Road) order({Order::Road});
+                else if (action == Action::Irrigate) order({Order::Irrigate});
+                else if (action == Action::Mine) order({Order::Mine});
                 else if (action == Action::Next) choose(true);
                 else if (action == Action::Center) center();
                 else if (action == Action::Save) {

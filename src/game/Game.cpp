@@ -35,6 +35,17 @@ uint64_t multiply(uint64_t a, uint64_t b) {
     if (b && a > UINT64_MAX/b) throw std::runtime_error("City counter overflow");
     return a*b;
 }
+void eraseField(J& value,const char* name) {
+    value.object.erase(std::remove_if(value.object.begin(),value.object.end(),[&](const auto& field){return field.first==name;}),value.object.end());
+}
+J beforeImprovements(J rules) {
+    eraseField(rules,"improvements");
+    for (auto& field:rules.object) {
+        if (field.first=="terrains") for (auto& node:field.second.array) eraseField(node,"work");
+        if (field.first=="units") for (auto& node:field.second.array) eraseField(node,"work_per_turn");
+    }
+    return rules;
+}
 }
 int Game::wrap(int64_t x) const {
     if (!rules_.wrapX) return x < std::numeric_limits<int>::min() || x > std::numeric_limits<int>::max() ? -1 : int(x);
@@ -54,12 +65,42 @@ bool Game::hasReadyUnit() const {
         return unit.activity==Activity::Active && unit.moves>0;
     });
 }
+bool Game::irrigationWater(int x,int y) const {
+    const auto* current=tile(x,y);if (!current) return false;
+    const auto& water=rules_.improvements;
+    auto includes=[](const auto& list,int id){return std::find(list.begin(),list.end(),id)!=list.end();};
+    if (includes(water.selfWaterTerrains,current->terrain)) return true;
+    for (const auto& offset:water.waterOffsets) {
+        const int nx=wrap(int64_t(x)+offset.first);const int64_t ny=int64_t(y)+offset.second;
+        if (ny<0 || ny>=rules_.height) continue;
+        const auto* n=tile(nx,int(ny));if (!n) continue;
+        if (!water.citiesSupplyWater && cityAt(nx,int(ny))) continue;
+        if (n->irrigation || includes(water.waterTerrains,n->terrain)) return true;
+    }
+    return false;
+}
+std::array<uint64_t,3> Game::tileYield(int x,int y,bool center) const {
+    std::array<uint64_t,3> out{};
+    const auto* cell=tile(x,y);if (!cell) return out;
+    const auto& terrain=rules_.terrains[size_t(cell->terrain)];
+    for (size_t i=0;i<3;++i) {
+        out[i]=terrain.yield[i];
+        if (i==0 && cell->irrigation) out[i]=add(out[i],terrain.work[1].bonus);
+        if (i==1 && cell->mine) out[i]=add(out[i],terrain.work[2].bonus);
+        if (i==2 && cell->road) out[i]=add(out[i],terrain.work[0].bonus);
+        if (center) out[i]=std::max(out[i],rules_.economy.centerMinimum[i]);
+        if (out[i]>=rules_.economy.despotismThreshold) --out[i];
+    }
+    return out;
+}
 const City* Game::cityAt(int x, int y) const {
     x = wrap(x); for (const auto& city : cities_) if (city.x == x && city.y == y) return &city;
     return nullptr;
 }
 bool Game::hasGarrison(const City& city) const {
-    return std::any_of(units_.begin(), units_.end(), [&](const Unit& u) { return u.x == city.x && u.y == city.y && u.activity != Activity::Active; });
+    return std::any_of(units_.begin(), units_.end(), [&](const Unit& u) {
+        return u.x==city.x && u.y==city.y && (u.activity==Activity::Sentry || u.activity==Activity::Fortified);
+    });
 }
 std::vector<CityOutput> Game::cityOutputs() const {
     std::vector<CityOutput> result;
@@ -67,16 +108,7 @@ std::vector<CityOutput> Game::cityOutputs() const {
     for (const auto& c : cities_) claimed.insert(size_t(c.y)*rules_.width+c.x);
     for (const auto& c : cities_) {
         CityOutput out;
-        auto yield = [&](int x,int y,bool center) {
-            std::array<uint64_t,3> values{};
-            const auto& t = rules_.terrains[tile(x,y)->terrain];
-            for (int i=0;i<3;++i) {
-                values[i] = center ? std::max(t.yield[i],rules_.economy.centerMinimum[i]) : t.yield[i];
-                if (values[i] >= rules_.economy.despotismThreshold) --values[i];
-            }
-            return values;
-        };
-        const auto center = yield(c.x,c.y,true);
+        const auto center = tileYield(c.x,c.y,true);
         out.food=center[0]; out.shields=center[1]; out.trade=center[2];
         struct Candidate { int x,y; std::array<uint64_t,3> values; long double score; };
         std::vector<Candidate> candidates;
@@ -87,7 +119,7 @@ std::vector<CityOutput> Game::cityOutputs() const {
             if (y<0 || y>=rules_.height || !tile(x,int(y))) continue;
             const size_t index = size_t(y)*rules_.width+x;
             if (claimed.count(index) || !seen.insert(index).second) continue;
-            const auto values = yield(x,int(y),false);
+            const auto values = tileYield(x,int(y));
             long double score = 0;
             for (int i=0;i<3;++i) score += static_cast<long double>(values[i])*rules_.economy.priority[i];
             candidates.push_back({x,int(y),values,score});
@@ -115,6 +147,48 @@ CityOutput Game::cityOutput(EntityId id) const {
     const auto outputs = cityOutputs();
     for (size_t i=0;i<cities_.size();++i) if (cities_[i].id==id) return outputs[i];
     return {};
+}
+void Game::improveCityTile(int x,int y) {
+    auto& cell=tiles_[size_t(y)*rules_.width+x];
+    if (rules_.improvements.cityRoad) cell.road=true;
+    const auto& irrigable=rules_.improvements.cityIrrigation;
+    if (std::find(irrigable.begin(),irrigable.end(),cell.terrain)!=irrigable.end()) {
+        cell.irrigation=true;cell.mine=false;
+    }
+}
+void Game::cancelWork(Unit& u) {
+    u.work=Work::None;u.workRemaining=0;u.workTerrain=-1;u.activity=Activity::Active;
+}
+void Game::workStep(Unit& u,bool recordEvent) {
+    auto& cell=tiles_[size_t(u.y)*rules_.width+u.x];
+    const auto kind=u.work;
+    if (cell.terrain!=u.workTerrain || cityAt(u.x,u.y) ||
+        (kind==Work::Road && cell.road) || (kind==Work::Irrigation && cell.irrigation) || (kind==Work::Mine && cell.mine)) {
+        u.moves=0;cancelWork(u);return;
+    }
+    const auto& spec=rules_.terrains[size_t(cell.terrain)].work[size_t(kind)-1];
+    if (!spec.turns) { u.moves=0;cancelWork(u);return; }
+    if (kind==Work::Irrigation && spec.result<0 && !irrigationWater(u.x,u.y)) { u.moves=0;cancelWork(u);return; }
+    u.moves=0;
+    u.workRemaining-=std::min(u.workRemaining,rules_.units[size_t(u.type)].workPerTurn);
+    if (u.workRemaining) return;
+    if (spec.result>=0) { cell.terrain=spec.result;cell.irrigation=false;cell.mine=false; }
+    else if (kind==Work::Road) cell.road=true;
+    else if (kind==Work::Irrigation) { cell.irrigation=true;cell.mine=false; }
+    else { cell.mine=true;cell.irrigation=false; }
+    if (recordEvent) turnEvents_.push_back({"notice.work_complete",{{"job",workName(kind)},{"unit",std::to_string(u.id)}}});
+    cancelWork(u);
+}
+void Game::advanceWork() {
+    for (auto& u:units_) if (u.activity==Activity::Working) workStep(u);
+    // Another worker may have completed or converted this cell later in saved order.
+    for (auto& u:units_) if (u.activity==Activity::Working) {
+        const auto& cell=*tile(u.x,u.y);
+        if (cell.terrain!=u.workTerrain || cityAt(u.x,u.y) ||
+            (u.work==Work::Road && cell.road) || (u.work==Work::Irrigation && cell.irrigation) || (u.work==Work::Mine && cell.mine)) {
+            u.moves=0;cancelWork(u);
+        }
+    }
 }
 void Game::advanceCities() {
     const auto outputs = cityOutputs();
@@ -204,9 +278,12 @@ bool Game::apply(const Command& command, std::string& message) {
         if (turn_ == std::numeric_limits<uint64_t>::max() || !Limits::allows(limits_.turns, turn_ + 1)) return fail("notice.turn_limit");
         // Publish a whole turn only after all city/counter updates succeed.
         Game next = *this; next.turnEvents_.clear();
-        try { next.advanceCities(); }
+        try {
+            next.advanceCities();++next.turn_;
+            for (auto& u:next.units_) u.moves=rules_.units[u.type].movement;
+            next.advanceWork();
+        }
         catch (const std::exception&) { return fail("notice.economy_overflow"); }
-        ++next.turn_; for (auto& u : next.units_) u.moves = rules_.units[u.type].movement;
         next.updateVision(); *this = std::move(next); message = "notice.new_turn"; return true;
     }
     if (command.order == Order::Production) {
@@ -217,7 +294,7 @@ bool Game::apply(const Command& command, std::string& message) {
     }
     auto it = std::find_if(units_.begin(), units_.end(), [&](const Unit& u) { return u.id == command.unit; });
     if (it == units_.end()) return fail("notice.no_unit");
-    if (command.order == Order::Activate) { it->activity=Activity::Active; message="notice.unit_active"; return true; }
+    if (command.order == Order::Activate) { cancelWork(*it); message="notice.unit_active"; return true; }
     if (it->activity!=Activity::Active) return fail("notice.unit_inactive");
     if (it->moves <= 0) return fail("notice.no_movement");
     if (command.order==Order::Sentry || command.order==Order::Fortify) {
@@ -225,6 +302,21 @@ bool Game::apply(const Command& command, std::string& message) {
         it->moves=0; message="notice.unit_waiting"; return true;
     }
     if (command.order == Order::Skip) { it->moves = 0; message = "notice.skipped"; return true; }
+    if (command.order==Order::Road || command.order==Order::Irrigate || command.order==Order::Mine) {
+        const Work kind=command.order==Order::Road ? Work::Road : command.order==Order::Irrigate ? Work::Irrigation : Work::Mine;
+        noticeArguments_={{"job",workName(kind)}};
+        if (!rules_.units[size_t(it->type)].workPerTurn) return fail("notice.not_worker");
+        const auto& cell=*tile(it->x,it->y);
+        const auto& spec=rules_.terrains[size_t(cell.terrain)].work[size_t(kind)-1];
+        if (cityAt(it->x,it->y)) return fail("notice.work_city");
+        if (!spec.turns) return fail("notice.work_unavailable");
+        if ((kind==Work::Road && cell.road) || (kind==Work::Irrigation && cell.irrigation) || (kind==Work::Mine && cell.mine))
+            return fail("notice.work_exists");
+        if (kind==Work::Irrigation && spec.result<0 && !irrigationWater(it->x,it->y)) return fail("notice.no_water");
+        it->activity=Activity::Working;it->work=kind;it->workTerrain=cell.terrain;it->workRemaining=spec.turns;
+        workStep(*it,false);
+        message=it->work==Work::None ? "notice.work_complete" : "notice.work_started";return true;
+    }
     if (command.order == Order::Move) {
         if (command.dx < -1 || command.dx > 1 || command.dy < -1 || command.dy > 1 || (command.dx == 0 && command.dy == 0)) return fail("notice.invalid_direction");
         const int x = wrap(int64_t(it->x) + command.dx), y = it->y + command.dy;
@@ -232,7 +324,7 @@ bool Game::apply(const Command& command, std::string& message) {
         if (!target) return fail("notice.world_edge");
         const auto& terrain = rules_.terrains[target->terrain];
         if (!terrain.land) return fail("notice.needs_ship");
-        const int cost = terrain.movement * 3;
+        const int cost = target->road && tile(it->x,it->y)->road ? rules_.improvements.roadMovement : terrain.movement * 3;
         if (cost > it->moves && !(rules_.allowFirstStep && it->moves == rules_.units[it->type].movement)) {
             it->moves = 0; message = "notice.insufficient_movement"; return true;
         }
@@ -250,6 +342,8 @@ bool Game::apply(const Command& command, std::string& message) {
         if (nextId_ == std::numeric_limits<EntityId>::max()) return fail("notice.id_overflow");
         City city; city.id=nextId_++; city.x=it->x; city.y=it->y; city.name=name; city.production=rules_.economy.defaultProduction;
         cities_.push_back(std::move(city));
+        improveCityTile(it->x,it->y);
+        for (auto& u:units_) if (u.activity==Activity::Working && u.x==it->x && u.y==it->y) cancelWork(u);
         units_.erase(it); updateVision(); noticeArguments_ = {{"city", name}}; message = "notice.city_founded"; return true;
     }
     return fail("notice.unsupported_order");
@@ -265,12 +359,21 @@ scrp::JsonValue Game::snapshot() const {
     put(root, "turn", scrp::Json::uint64Value(turn_)); put(root, "money", scrp::Json::uint64Value(money_));
     put(root, "seed", num(seed_)); put(root, "next_id", scrp::Json::uint64Value(nextId_));
     auto tiles = array();
-    for (const auto& t : tiles_) { auto node = array(); node.array = {text(rules_.terrains[t.terrain].id), num(t.explored ? 1 : 0)}; tiles.array.push_back(std::move(node)); }
+    for (const auto& t : tiles_) {
+        auto node=array();node.array={text(rules_.terrains[t.terrain].id),num(t.explored ? 1 : 0),
+            num(t.road ? 1 : 0),num(t.irrigation ? 1 : 0),num(t.mine ? 1 : 0)};
+        tiles.array.push_back(std::move(node));
+    }
     put(root, "tiles", std::move(tiles)); auto units = array();
     for (const auto& u : units_) {
         auto node = object(); put(node, "id", scrp::Json::uint64Value(u.id)); put(node, "type", text(rules_.units[u.type].id));
         put(node, "x", num(u.x)); put(node, "y", num(u.y)); put(node, "moves", num(u.moves));
-        put(node, "activity", text(u.activity == Activity::Sentry ? "sentry" : u.activity == Activity::Fortified ? "fortified" : "active")); units.array.push_back(std::move(node));
+        put(node, "activity", text(u.activity == Activity::Sentry ? "sentry" : u.activity == Activity::Fortified ? "fortified" : u.activity==Activity::Working ? "working" : "active"));
+        if (u.activity==Activity::Working) {
+            auto task=object();put(task,"kind",text(workName(u.work)));put(task,"remaining",scrp::Json::uint64Value(u.workRemaining));
+            put(task,"terrain",text(rules_.terrains[size_t(u.workTerrain)].id));put(node,"work",std::move(task));
+        }
+        units.array.push_back(std::move(node));
         put(units.array.back(),"home",scrp::Json::uint64Value(u.home));
     }
     put(root, "units", std::move(units)); auto cities = array();
@@ -287,7 +390,8 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
     try {
         Game next(rules_, limits_);
         integer(root, "schema_version", 1, 1);
-        if (signature(root["rules"]) != signature(rules_.source)) throw std::runtime_error("Save uses a different ruleset");
+        const bool legacy=!root["rules"].contains("improvements") && signature(root["rules"])==signature(beforeImprovements(rules_.source));
+        if (!legacy && signature(root["rules"]) != signature(rules_.source)) throw std::runtime_error("Save uses a different ruleset");
         if (!scrp::Json::readUInt64(root["turn"], next.turn_) || !Limits::allows(limits_.turns, next.turn_) ||
             !scrp::Json::readUInt64(root["money"], next.money_) || !Limits::allows(limits_.money, next.money_) ||
             !scrp::Json::readUInt64(root["next_id"], next.nextId_) || next.nextId_ == 0)
@@ -299,10 +403,23 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         const auto& tiles = root["tiles"];
         if (!tiles.isArray() || tiles.size() != size_t(rules_.width) * rules_.height) throw std::runtime_error("Invalid saved map dimensions");
         for (const auto& node : tiles.array) {
-            if (!node.isArray() || node.size() != 2 || node.at(0).type != J::Type::String || node.at(1).type != J::Type::Number ||
+            if (!node.isArray() || (node.size()!=2 && node.size()!=5) || (legacy && node.size()!=2) || node.at(0).type != J::Type::String || node.at(1).type != J::Type::Number ||
                 (node.at(1).number != 0 && node.at(1).number != 1)) throw std::runtime_error("Invalid saved tile");
             const int type = rules_.terrain(node.at(0).str); if (type < 0) throw std::runtime_error("Unknown saved terrain");
-            next.tiles_.push_back({type, node.at(1).number == 1, false});
+            Tile saved{type,node.at(1).number==1,false};
+            if (node.size()==5) {
+                bool* flags[]={&saved.road,&saved.irrigation,&saved.mine};
+                for (size_t i=0;i<3;++i) {
+                    const auto& flag=node.at(i+2);
+                    if (flag.type!=J::Type::Number || (flag.number!=0 && flag.number!=1)) throw std::runtime_error("Invalid saved improvement flag");
+                    *flags[i]=flag.number==1;
+                }
+                const auto& terrain=rules_.terrains[size_t(type)];
+                if ((!terrain.land && (saved.road || saved.irrigation || saved.mine)) || (saved.irrigation && saved.mine) ||
+                    (saved.irrigation && (!terrain.work[1].turns || terrain.work[1].result>=0)) ||
+                    (saved.mine && (!terrain.work[2].turns || terrain.work[2].result>=0))) throw std::runtime_error("Invalid saved terrain improvements");
+            }
+            next.tiles_.push_back(saved);
         }
         if (!Limits::allows(limits_.mapWidth, rules_.width) || !Limits::allows(limits_.mapHeight, rules_.height) ||
             !Limits::allows(limits_.mapTiles, tiles.size()) || !root["units"].isArray() || !Limits::allows(limits_.units, root["units"].size()) ||
@@ -318,9 +435,21 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             Unit u; position(node, u.id, u.x, u.y);
             if (node["type"].type != J::Type::String || (u.type = rules_.unit(node["type"].str)) < 0) throw std::runtime_error("Unknown saved unit");
             const auto activity = node["activity"].asString();
-            if (activity != "active" && activity != "sentry" && activity != "fortified") throw std::runtime_error("Invalid saved unit activity");
-            u.activity = activity == "sentry" ? Activity::Sentry : activity == "fortified" ? Activity::Fortified : Activity::Active;
+            if (activity != "active" && activity != "sentry" && activity != "fortified" && activity!="working") throw std::runtime_error("Invalid saved unit activity");
+            u.activity = activity == "sentry" ? Activity::Sentry : activity == "fortified" ? Activity::Fortified : activity=="working" ? Activity::Working : Activity::Active;
             u.moves = integer(node, "moves", 0, rules_.units[u.type].movement);
+            if (u.activity==Activity::Working) {
+                const auto& task=node["work"];u.work=workKind(task["kind"].asString());
+                u.workTerrain=rules_.terrain(task["terrain"].asString());
+                if (legacy || !task.isObject() || task["kind"].type!=J::Type::String || task["terrain"].type!=J::Type::String ||
+                    u.work==Work::None || u.workTerrain!=next.tile(u.x,u.y)->terrain ||
+                    !scrp::Json::readUInt64(task["remaining"],u.workRemaining) || !u.workRemaining || u.moves || !rules_.units[u.type].workPerTurn)
+                    throw std::runtime_error("Invalid saved worker task");
+                const auto& spec=rules_.terrains[size_t(u.workTerrain)].work[size_t(u.work)-1];
+                const auto& cell=*next.tile(u.x,u.y);
+                if (u.workRemaining>spec.turns || (u.work==Work::Road && cell.road) ||
+                    (u.work==Work::Irrigation && cell.irrigation) || (u.work==Work::Mine && cell.mine)) throw std::runtime_error("Invalid saved worker progress");
+            } else if (node.contains("work")) throw std::runtime_error("Task on a non-working unit");
             if (node.contains("home") && !scrp::Json::readUInt64(node["home"],u.home)) throw std::runtime_error("Invalid saved home city");
             next.units_.push_back(u);
         }
@@ -342,8 +471,12 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             }
             next.cities_.push_back(c);
         }
-        for (const auto& u : next.units_) if (u.home && std::none_of(next.cities_.begin(),next.cities_.end(),[&](const City& c){return c.id==u.home;}))
-            throw std::runtime_error("Unknown saved home city");
+        for (const auto& u : next.units_) {
+            if (u.home && std::none_of(next.cities_.begin(),next.cities_.end(),[&](const City& c){return c.id==u.home;}))
+                throw std::runtime_error("Unknown saved home city");
+            if (u.activity==Activity::Working && next.cityAt(u.x,u.y)) throw std::runtime_error("Worker task inside a city");
+        }
+        if (legacy) for (const auto& c:next.cities_) next.improveCityTile(c.x,c.y);
         next.updateVision(); *this = std::move(next); error.clear(); return true;
     } catch (const std::exception& e) { error = e.what(); return false; }
 }
@@ -368,6 +501,9 @@ bool Game::scenario(const scrp::JsonValue& script, std::string& error) {
         else if (kind == "sentry") command.order=Order::Sentry;
         else if (kind == "fortify") command.order=Order::Fortify;
         else if (kind == "activate") command.order=Order::Activate;
+        else if (kind == "road") command.order=Order::Road;
+        else if (kind == "irrigate") command.order=Order::Irrigate;
+        else if (kind == "mine") command.order=Order::Mine;
         else if (kind != "end_turn") { error = "Unknown scenario order"; return false; }
         command.unit = units_.empty() ? 0 : units_.front().id;
         if (node.has("unit") && !scrp::Json::readUInt64(node["unit"], command.unit)) { error = "Invalid scenario unit id"; return false; }

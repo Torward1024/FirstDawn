@@ -47,7 +47,7 @@ against CivOne's reconstruction, pending a controlled DOS turn comparison.
 The current simulation reserves city centers, then assigns workers in city order
 to the highest weighted food/shield/trade output. Center minimum yields and scoring
 weights are development policies, not established original algorithms. Grassland
-shield specials, resource specials, improvements, buildings, happiness, specialists,
+shield specials, resource specials, buildings, happiness, specialists,
 other governments and treasury/science allocation are absent. Trade is calculated
 for display only. The city panel is a development interface, not the original layout.
 
@@ -57,6 +57,26 @@ sufficient population rather than abandoning a size-one city. Insufficient unit
 support clamps shield output at zero; automatic disbanding is not implemented.
 Configured growth/unit caps retain a completed box until the restriction is lifted.
 These edge cases need original reference sequences before parity can be claimed.
+
+## Settler engineering
+
+The manual describes R/I/M engineering, terrain conversions, automatic city roads
+and irrigation on eligible city centers. Roads use one third of a movement point
+between paved cells. Irrigation/mining bonuses apply before the despotism penalty.
+The local executable's improvement table supplies numeric effects and durations;
+see [the data notes](ORIGINAL_DATA.md) for its fingerprint and table offset.
+
+Work occupies the issuing turn, continues after city processing, and consumes the
+completion turn. Activating a worker cancels its progress without returning spent
+movement. Workers track projects independently; completed/converting cells cancel
+obsolete projects rather than applying duplicate bonuses. These phase/cancellation
+and parallel-worker policies need controlled DOS sequences.
+
+Cardinal water sources and city interruption follow CivOne's reconstruction,
+pending DOS verification. Clearing terrain bypasses water requirements. River roads
+remain unavailable before bridge technology, which is not modeled yet. The current
+city-center policy prevents settler projects inside cities. Railroads, fortresses,
+pollution and resource specials remain future work.
 
 ## Input and selection
 
@@ -112,6 +132,8 @@ still require comparison against the identified DOS executable.
   [food](https://civilization.fandom.com/wiki/Food_(Civ1)) and
   [production](https://civilization.fandom.com/wiki/Production_(Civ1))
 - [CivOne city simulation](https://github.com/Solen1985/CivOne/blob/master/src/City.cs)
+- [CivOne settler reconstruction](https://github.com/Solen1985/CivOne/blob/master/src/Units/Settlers.cs)
+- [Executable table research](https://forums.civfanatics.com/threads/modding-civilization-i-data-tables.331078/)
 - [SDL logical rendering and mouse events](https://wiki.libsdl.org/SDL2/SDL_RenderSetLogicalSize)
 - [CivOne map tile composition](https://github.com/Solen1985/CivOne/blob/master/src/Graphics/Sprites/MapTile.cs)
 - [CivOne unit graphics](https://github.com/Solen1985/CivOne/blob/master/src/Graphics/Sprites/Unit.cs)
