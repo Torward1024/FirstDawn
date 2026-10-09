@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Localization configuration",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "language",
+    "fallback",
+    "catalogues"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "language": {
+      "type": "string",
+      "minLength": 1
+    },
+    "fallback": {
+      "type": "string",
+      "minLength": 1
+    },
+    "catalogues": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "additionalProperties": false
+}

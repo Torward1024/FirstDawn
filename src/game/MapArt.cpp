@@ -32,7 +32,40 @@ bool MapArt::load(scrp::Gfx& gfx, const Visuals& visuals, std::string& error) {
     std::vector<uint8_t> bytes;
     if (!scrp::Vfs::read(gfx.assets().def(fontAtlas_).file, bytes)) { error = "Missing original FONTS file"; return false; }
     if (!civ1::decodeFont(bytes, visuals.fontIndex, font_, error) || !gfx.assets().setIndexedImage(fontAtlas_, font_.image, 0, &error)) return false;
+    std::map<std::string, int> fontIndices{{visuals.fontAtlas, visuals.fontIndex}};
+    for (const auto& role : visuals.fonts) {
+        const auto id = gfx.assets().find(role.second.atlas);
+        if (!id.valid()) { error = "Missing UI font registry entry: " + role.second.atlas; return false; }
+        auto existing = fontIndices.find(role.second.atlas);
+        if (existing != fontIndices.end() && existing->second != role.second.index) {
+            error = "Different font sets cannot share an atlas registry ID"; return false;
+        }
+        std::vector<uint8_t> fontBytes;
+        if (!scrp::Vfs::read(gfx.assets().def(id).file, fontBytes)) { error = "Missing UI font resource"; return false; }
+        civ1::FontImage decoded;
+        if (!civ1::decodeFont(fontBytes, role.second.index, decoded, error) ||
+            !gfx.assets().setIndexedImage(id, decoded.image, 0, &error)) return false;
+        std::map<uint32_t, scrp::BitmapGlyph> glyphs;
+        for (int code = decoded.first; code <= decoded.last; ++code) {
+            const auto& glyph = decoded.glyphs[code];
+            glyphs[uint32_t(code)] = {{glyph.x, glyph.y, glyph.width, decoded.height}, glyph.advance};
+        }
+        for (const auto& mapping : role.second.codepoints) {
+            if (mapping.second < decoded.first || mapping.second > decoded.last) { error = "Font mapping references an unavailable character"; return false; }
+            const auto& glyph = decoded.glyphs[mapping.second];
+            glyphs[mapping.first] = {{glyph.x, glyph.y, glyph.width, decoded.height}, glyph.advance};
+        }
+        if (!fonts_[role.first].configure(id, decoded.height + decoded.spacingY, std::move(glyphs))) { error = "Invalid UI font metrics"; return false; }
+        fontIndices[role.second.atlas] = role.second.index;
+    }
     error.clear(); return true;
+}
+int MapArt::textWidth(const std::string& text, const std::string& role) const {
+    return fonts_.at(role).textWidth(text);
+}
+bool MapArt::drawText(scrp::Gfx& gfx, int x, int y, const std::string& text, SDL_Color color,
+                      int maxWidth, const std::string& role) const {
+    return fonts_.at(role).draw(gfx, x, y, text, color, maxWidth);
 }
 bool MapArt::draw(scrp::Gfx& gfx, const SpriteLayer& l, int x, int y, int size, SDL_Color tint) const {
     const auto& r = l.source; const auto& d = l.destination;

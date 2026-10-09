@@ -14,6 +14,7 @@ bool decodeFont(const std::vector<uint8_t>& bytes, size_t index, FontImage& out,
     const int stride = bytes[offset - 6], top = bytes[offset - 5], bottom = bytes[offset - 4];
     if (next.last < next.first || !stride || bottom < top) return fail("Invalid FONTS metrics");
     next.height = bottom - top + 1;
+    next.spacingX = bytes[offset - 3]; next.spacingY = bytes[offset - 2];
     const size_t chars = size_t(next.last - next.first + 1), rowBytes = chars * stride;
     if (offset < 8 + chars || offset - 8 - chars < 2 + count * 2 || rowBytes > (bytes.size() - offset) / size_t(next.height)) return fail("Truncated FONTS widths or glyph rows");
     const int cellWidth = stride * 8;
@@ -25,7 +26,7 @@ bool decodeFont(const std::vector<uint8_t>& bytes, size_t index, FontImage& out,
         // Some shipped/localized sets declare widths beyond their stored row bits.
         const int width = std::min<int>(bytes[offset - 8 - chars + c], cellWidth);
         const int gx = int(c % 16) * cellWidth, gy = int(c / 16) * next.height;
-        next.glyphs[next.first + c] = {gx, gy, width, width + 1};
+        next.glyphs[next.first + c] = {gx, gy, width, width + next.spacingX};
         for (int y = 0; y < next.height; ++y) for (int x = 0; x < width; ++x) {
             const auto bits = bytes[offset + size_t(y) * rowBytes + c * stride + x / 8];
             next.image.pixels[size_t(gy + y) * next.image.width + gx + x] = (bits & (0x80u >> (x % 8))) ? 1 : 0;

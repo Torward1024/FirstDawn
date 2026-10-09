@@ -27,8 +27,8 @@ FONTS.CV contains a little-endian font count/offset table. Each selected set has
 character widths, an eight-byte header and row-major glyph data with the original
 bit order. Decoding builds an indexed glyph atlas with advances. One declared
 width in the local font exceeds its physical row width; decoding clamps it to the
-available row bits. Only city population digits currently use the original font
-in the game UI.
+available row bits. Population digits and the map interface now use original fonts. Header spacing
+is preserved; roles and optional Unicode-to-slot mappings are JSON bindings.
 
 ## Map composition
 
@@ -53,3 +53,7 @@ resource decoding alone does not imply reproduced rules or screens.
 - [Civ1 extractor LZW implementation](https://github.com/civ-clone/civ1-asset-extractor/blob/master/LZW.ts)
 - [CivOne map tile composition](https://github.com/Solen1985/CivOne/blob/master/src/Graphics/Sprites/MapTile.cs)
 - [CivOne font layout](https://github.com/Solen1985/CivOne/blob/master/src/Graphics/FontSet.cs)
+
+Executable inspection found no reliable plain-text version marker. Two local
+executables differ; their names, sizes and fingerprints remain in local research
+files. Their exact version must not be inferred from filenames alone.

@@ -30,6 +30,7 @@ public:
     int wrap(int64_t x) const;
     void newGame(uint32_t seed);
     bool apply(const Command& command, std::string& message);
+    const std::vector<std::pair<std::string, std::string>>& noticeArguments() const { return noticeArguments_; }
     std::string suggestedCityName() const;
     scrp::JsonValue snapshot() const;
     bool restore(const scrp::JsonValue& value, std::string& error);
@@ -45,6 +46,7 @@ private:
     std::vector<Tile> tiles_;
     std::vector<Unit> units_;
     std::vector<City> cities_;
+    std::vector<std::pair<std::string, std::string>> noticeArguments_;
     void updateVision();
 };
 } // namespace firstdawn

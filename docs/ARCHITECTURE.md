@@ -43,6 +43,11 @@ are independent. A city without either state has neither frame. The map can show
 `+` when a modded population no longer fits its badge; the full value remains in
 state and the city panel.
 
+Gameplay commands return stable notice keys and interpolation arguments. Play
+formats them with SCRP Localization; language never changes saved game state.
+Catalogues and plural rules are game JSON, while UTF-8 and bitmap text are shared
+engine facilities. Technical errors go to diagnostics; player notices use translations.
+
 The hidden memorial belongs to FirstDawn presentation. Its dedication and trigger
 are built into the game; it does not affect game state or engine APIs.
 

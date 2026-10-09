@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "plural_rules": [
+    {
+      "form": "one",
+      "conditions": [
+        {
+          "in": [
+            [
+              1,
+              1
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "messages": {
+    "menu.game": "GAME",
+    "menu.orders": "ORDERS",
+    "menu.advisors": "ADVISORS",
+    "menu.world": "WORLD",
+    "menu.civilopedia": "CIVILOPEDIA",
+    "panel.turn": "Turn {count}",
+    "panel.cities": "Cities {count}",
+    "panel.moves": "Moves {whole}.{fraction}",
+    "panel.no_units": "No active units",
+    "hint.found": "{key} Found city",
+    "hint.end_turn": "{key} End turn",
+    "hint.save_load": "{save} Save {load} Load",
+    "dialog.found": "Found a new city",
+    "dialog.confirm": "Enter Confirm  Esc Cancel",
+    "dialog.return": "Enter or Esc to return",
+    "catalog.title": "Civ1 terrain: isolated / joined",
+    "catalog.city": "City",
+    "catalog.garrison": "Garrison",
+    "catalog.walls": "Walls",
+    "catalog.both": "Both",
+    "notice.await_orders": "Your settlers await orders",
+    "notice.no_game": "No game in progress",
+    "notice.turn_limit": "Turn limit reached",
+    "notice.new_turn": "A new turn begins",
+    "notice.no_unit": "No active unit",
+    "notice.no_movement": "End the turn to move again",
+    "notice.skipped": "Unit waits this turn",
+    "notice.invalid_direction": "Invalid movement direction",
+    "notice.world_edge": "The edge of the world",
+    "notice.needs_ship": "A land unit needs a ship to cross the ocean",
+    "notice.insufficient_movement": "Not enough movement; unit waits",
+    "notice.cannot_found": "This unit cannot found a city",
+    "notice.city_exists": "There is already a city here",
+    "notice.land_city": "Cities must be founded on land",
+    "notice.invalid_name": "Invalid city name or name limit exceeded",
+    "notice.city_limit": "City limit reached",
+    "notice.id_overflow": "Entity identifier overflow",
+    "notice.unsupported_order": "Unsupported order",
+    "notice.city_founded": "{city} founded",
+    "notice.select_settler": "Select a settler with movement remaining",
+    "notice.saved": "Game saved",
+    "notice.loaded": "Game loaded",
+    "notice.save_failed": "Could not save the game",
+    "notice.load_failed": "Could not load the game",
+    "notice.new_game": "A new civilization begins",
+    "gallery.title": "FirstDawn - original resources",
+    "gallery.image": "{name} ({index}/{count})",
+    "gallery.controls": "Arrows switch image; Escape exits",
+    "terrain.ocean": "Ocean",
+    "terrain.grassland": "Grassland",
+    "terrain.plains": "Plains",
+    "terrain.desert": "Desert",
+    "terrain.forest": "Forest",
+    "terrain.hills": "Hills",
+    "terrain.mountains": "Mountains",
+    "terrain.jungle": "Jungle",
+    "terrain.swamp": "Swamp",
+    "terrain.tundra": "Tundra",
+    "terrain.arctic": "Arctic",
+    "terrain.river": "River",
+    "unit.settlers": "Settlers",
+    "window.title": "FirstDawn - Civilization",
+    "civilization.Romans": "Romans",
+    "dialog.population_label": "Population"
+  }
+}

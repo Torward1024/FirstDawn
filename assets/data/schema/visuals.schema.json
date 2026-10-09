@@ -780,6 +780,44 @@
         "river_mouths"
       ],
       "additionalProperties": false
+    },
+    "fonts": {
+      "type": "object",
+      "required": [
+        "body",
+        "menu",
+        "small"
+      ],
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "atlas",
+          "index"
+        ],
+        "properties": {
+          "atlas": {
+            "type": "string",
+            "minLength": 1
+          },
+          "index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+          },
+          "codepoints": {
+            "type": "object",
+            "propertyNames": {
+              "pattern": "^[0-9]+$"
+            },
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            }
+          }
+        },
+        "additionalProperties": false
+      }
     }
   },
   "required": [
@@ -791,7 +829,8 @@
     "units",
     "city",
     "font",
-    "coast"
+    "coast",
+    "fonts"
   ],
   "additionalProperties": false
 }

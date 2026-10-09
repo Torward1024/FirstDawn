@@ -40,6 +40,12 @@ int main() {
         const auto mouth = visuals.tileLayers("ocean",neighbors);
         CHECK(mouth.size() == 4 && mouth.back().source.x == 128);
         J visualJson; CHECK(scrp::Json::parseAsset("data/visuals.json",visualJson,&error));
+        J mapping; CHECK(scrp::Json::parse(R"({"1046":65})",mapping));
+        field(field(visualJson,"fonts"),"body").object.emplace_back("codepoints",mapping);
+        CHECK(visuals.parse(visualJson,rules,error)); CHECK(visuals.fonts.at("body").codepoints.at(1046) == 65);
+        field(field(field(visualJson,"fonts"),"body"),"codepoints").object.front().first = "55296";
+        CHECK(!visuals.parse(visualJson,rules,error)); CHECK(visuals.fonts.at("body").codepoints.at(1046) == 65);
+        CHECK(scrp::Json::parseAsset("data/visuals.json",visualJson,&error));
         field(field(field(visualJson,"terrains"),"hills"),"atlas").str = "missing";
         CHECK(!visuals.parse(visualJson,rules,error)); CHECK(visuals.tileLayers("ocean",{}).size() == 1);
         CHECK(!limits.units && !limits.cities && !limits.mapWidth && !limits.population && !limits.money && !limits.turns);
@@ -136,6 +142,11 @@ int main() {
         auto giantSight = rules.source; field(field(giantSight,"units").array[0],"sight").number = std::numeric_limits<int>::max();
         Rules fullVision; CHECK(fullVision.parse(giantSight,error)); Game visible(fullVision,limits); visible.newGame(1);
         CHECK(visible.tile(0,0)->visible && visible.tile(rules.width-1,rules.height-1)->visible);
+        game.newGame(1); const auto beforeName = encoded(game.snapshot());
+        CHECK(!game.apply({Order::FoundCity,1,0,0,"\x80"},error)); CHECK(encoded(game.snapshot()) == beforeName);
+        CHECK(game.apply({Order::FoundCity,1,0,0,u8"\u0420\u0438\u043c"},error));
+        CHECK(game.save(store,"test.json",error)); CHECK(restored.load(store,"test.json",error));
+        CHECK(restored.cities().front().name == u8"\u0420\u0438\u043c");
         // The same partial JSON overlay can cap units and explicitly clear a city cap.
         std::filesystem::create_directories(temp/"data");
         { std::ofstream(temp/"data/limits.json") << "{\"units\":512,\"cities\":null}"; }

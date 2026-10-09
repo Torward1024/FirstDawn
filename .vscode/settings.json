@@ -44,6 +44,20 @@
         "/modtemplate/data/sprites.json"
       ],
       "url": "./assets/data/schema/sprites.schema.json"
+    },
+    {
+      "fileMatch": [
+        "/assets/data/localization.json",
+        "/modtemplate/data/localization.json"
+      ],
+      "url": "./assets/data/schema/localization.schema.json"
+    },
+    {
+      "fileMatch": [
+        "/assets/data/locales/*.json",
+        "/modtemplate/data/locales/*.json"
+      ],
+      "url": "./assets/data/schema/locale.schema.json"
     }
   ]
 }

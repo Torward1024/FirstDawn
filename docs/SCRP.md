@@ -6,9 +6,9 @@ checkout is `E:\Dev\SCRP`. Games contain rules, content, format decoders and thi
 typed adapters; shared implementations are maintained only in SCRP.
 
 Core contains JSON/XML/VFS, layered configuration, math/RNG, animation, events,
-signals/stats, grid/collision/navigation, saves and fixed-step timing.
+signals/stats, grid/collision/navigation, saves, localization, UTF-8 and fixed-step timing.
 `SCRP::SDL2` contains windows, pixel output, sprite registries, rendering/cameras,
-input, a microfont, lighting, particles and decals. `SCRP::Audio` is separate.
+input, diagnostic/Unicode bitmap fonts, lighting, particles and decals. `SCRP::Audio` is separate.
 
 ## Pinned builds
 
@@ -47,7 +47,8 @@ Scrapheart uses `scrapheart.json` for mount order and `assets/data/engine.json` 
 window/timing, input, sprite/sound roles and effects. Game enums remain in the game.
 
 FirstDawn keeps Civ decoders, gameplay and its own JSON documents: `game.json`,
-`rules.json`, `limits.json`, `visuals.json`, `sprites.json` and `viewer.json`.
+`rules.json`, `limits.json`, `visuals.json`, `sprites.json`, `viewer.json` and
+`localization.json` with language catalogues.
 SCRP accepts decoded indexed textures and atlas regions without knowing Civ file
 formats or coordinates. Shared JSON serialization and exact unsigned counters
 support FirstDawn saves without putting game rules into the engine.

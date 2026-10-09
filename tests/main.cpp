@@ -113,6 +113,7 @@ void fontTests() {
     civ::FontImage font; std::string error;
     CHECK(civ::decodeFont(bytes,0,font,error)); CHECK(font.first == 65 && font.last == 66 && font.height == 2);
     CHECK(font.glyphs[65].width == 3 && font.glyphs[66].advance == 3);
+    CHECK(font.spacingX == 1 && font.spacingY == 1);
     CHECK(font.image.pixels[0] == 1 && font.image.pixels[1] == 0 && font.image.pixels[2] == 1);
     CHECK(font.image.pixels[8] == 1 && font.image.pixels[9] == 1);
     CHECK(font.image.pixels[font.image.width + 8] == 0 && font.image.pixels[font.image.width + 9] == 1);
@@ -120,6 +121,7 @@ void fontTests() {
     CHECK(!civ::decodeFont(bytes,1,font,error)); CHECK(font.image.pixels == before);
     for (size_t n = 0; n < bytes.size(); ++n) CHECK(!civ::decodeFont(std::vector<uint8_t>(bytes.begin(),bytes.begin()+n),0,font,error));
     auto wide = bytes; wide[4] = 9; CHECK(civ::decodeFont(wide,0,font,error)); CHECK(font.glyphs[65].width == 8);
+    auto spaced = bytes; spaced[11] = 2; CHECK(civ::decodeFont(spaced,0,font,error)); CHECK(font.glyphs[66].advance == 4);
     auto bad = bytes; bad[2] = 5; CHECK(!civ::decodeFont(bad,0,font,error));
     bad = bytes; bad[7] = 0; CHECK(!civ::decodeFont(bad,0,font,error));
     bad = bytes; bad[10] = 255; CHECK(!civ::decodeFont(bad,0,font,error));

@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-10-09
+
+- Added shared SCRP localization: UTF-8 catalogues, regional/base/fallback language
+  lookup, placeholders and exact integer plural conditions supplied by JSON.
+- Moved game interface and gameplay notices into `data/locales/en.json`; added
+  `--language`, mod merging and editor schemas. Technical diagnostics remain English.
+- Connected original FONTS.CV body, menu and small fonts through JSON roles and
+  shared Unicode bitmap rendering; added optional Unicode-to-slot font mappings.
+- City names accept, erase and save complete UTF-8 characters. Invalid UTF-8 is
+  rejected transactionally. Font spacing now uses original header metrics.
+- The hidden dedication and trigger remain built into FirstDawn, outside catalogues.
+
 ## [0.2.0] - 2026-10-09
 
 - First game loop: settler, eight-direction movement, exploration, turns, founding

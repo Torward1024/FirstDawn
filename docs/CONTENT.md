@@ -9,6 +9,8 @@
 | `limits.json` | Optional gameplay caps |
 | `visuals.json` | Scene palette, atlas regions and terrain/city composition |
 | `sprites.json` | Registry IDs and resource paths |
+| `localization.json` | Selected/fallback languages and catalogue paths |
+| `locales/*.json` | Interface text, placeholders and integer plural rules |
 | `viewer.json` | Original resource gallery settings |
 
 Schemas live under `data/schema/` and VS Code associates them automatically. Base
@@ -76,3 +78,7 @@ layers. The font registry points to the user's `FONTS.CV`.
 
 Create `local/exports` before capturing. Catalogues and captures are local derived
 resources and must not be committed. Game saves contain state and IDs, not artwork.
+
+UI fonts use the `body`, `menu` and `small` roles in `visuals.json`. Each role
+selects a registry atlas and FONTS.CV index; optional `codepoints` maps decimal
+Unicode values to stored glyph slots. See [localization](LOCALIZATION.md).

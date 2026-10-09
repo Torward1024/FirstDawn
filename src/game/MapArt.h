@@ -1,6 +1,7 @@
 #pragma once
 #include "data/Visuals.h"
 #include "scrp/Gfx.h"
+#include "scrp/BitmapFont.h"
 #include "core/civ1/FontDecoder.h"
 #include <map>
 
@@ -12,10 +13,14 @@ public:
               SDL_Color tint = {255, 255, 255, 255}) const;
     bool drawCity(scrp::Gfx& gfx, const CityVisual& visual, uint64_t population, bool walls,
                   bool garrison, int x, int y, int size) const;
+    int textWidth(const std::string& text, const std::string& role = "body") const;
+    bool drawText(scrp::Gfx& gfx, int x, int y, const std::string& text, SDL_Color color,
+                  int maxWidth, const std::string& role = "body") const;
 private:
     std::map<std::string, scrp::SpriteId> atlases_;
     scrp::Palette palette_;
     civ1::FontImage font_;
     scrp::SpriteId fontAtlas_;
+    std::map<std::string, scrp::BitmapFont> fonts_;
 };
 }

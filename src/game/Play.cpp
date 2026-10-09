@@ -6,6 +6,8 @@
 #include "scrp/Gfx.h"
 #include "scrp/Input.h"
 #include "scrp/MicroFont.h"
+#include "scrp/Localization.h"
+#include "scrp/Utf8.h"
 #include "scrp/Window.h"
 #include <algorithm>
 #include <cmath>
@@ -38,7 +40,7 @@ int dimension(const J& value, const char* field, int min, int max) {
 }
 void require(bool value, const std::string& error) { if (!value) throw std::runtime_error(error); }
 std::string upper(std::string text) { for (char& c : text) if (c >= 'a' && c <= 'z') c -= 'a' - 'A'; return text; }
-void label(scrp::Gfx& gfx, int x, int y, const std::string& text, SDL_Color color = {239, 232, 182, 255}, int length = 100) {
+void debugLabel(scrp::Gfx& gfx, int x, int y, const std::string& text, SDL_Color color = {239, 232, 182, 255}, int length = 100) {
     scrp::MicroFont::draw(gfx, x, y, upper(text.substr(0, size_t(std::max(0, length)))).c_str(), color);
 }
 bool loadScript(const std::string& filename, J& out, std::string& error) {
@@ -61,6 +63,8 @@ int play(const PlayOptions& options) {
     std::string error;
     Rules rules; Limits limits;
     require(rules.load(error), error); require(limits.load(error), error);
+    scrp::Localization locale;
+    require(locale.load("data/localization.json", &error, options.language), error);
     Game game(rules, limits); game.newGame(options.seed);
     if (!options.script.empty()) {
         J script; require(loadScript(options.script, script, error), error); require(game.scenario(script, error), error);
@@ -107,16 +111,24 @@ int play(const PlayOptions& options) {
             set(field.second, "hidden", J::Type::Bool, true); set(field.second, "software", J::Type::Bool, true);
         }
     }
-    require(display.window.open("FirstDawn - Civilization", config["window"], 0, !options.smoke), SDL_GetError());
+    require(display.window.open(locale.text("window.title").c_str(), config["window"], 0, !options.smoke), SDL_GetError());
     display.gfx.configure(config["gfx"]); require(display.gfx.init(display.window.renderer(), width, height), SDL_GetError());
     auto& gfx = display.gfx;
     require(gfx.assets().loadRegistry(), "Missing sprite registry");
     MapArt art; const bool nativeAtlas = !options.diagnostic;
     if (nativeAtlas) require(art.load(gfx, visuals, error), error);
+    auto label = [&](scrp::Gfx& target, int x, int y, const std::string& text,
+                     SDL_Color color = SDL_Color{239, 232, 182, 255}, int length = 100, const std::string& role = "body") {
+        if (nativeAtlas) require(art.drawText(target, x, y, text, color, std::min(width - x, length * 4), role), SDL_GetError());
+        else debugLabel(target, x, y, text, color, length);
+    };
+    auto dataName = [&](const std::string& key, const std::string& fallback) {
+        const auto translated = locale.text(key); return translated == key ? fallback : translated;
+    };
     EntityId selected = game.units().empty() ? 0 : game.units().front().id;
     int focusX = rules.startX, focusY = rules.startY, cameraX = 0, cameraY = 0;
     size_t selectedCity = std::numeric_limits<size_t>::max();
-    std::string message = "Your settlers await orders", name;
+    std::string message = locale.text("notice.await_orders"), name;
     bool naming = false, nameEdited = false, cityOpen = false, running = true, memorialOpen = false;
     std::string secret;
     auto center = [&]() {
@@ -136,7 +148,14 @@ int play(const PlayOptions& options) {
     };
     auto order = [&](Command command) {
         command.unit = selected;
-        if (game.apply(command, message)) {
+        std::string key;
+        const bool accepted = game.apply(command, key);
+        message = locale.text(key, game.noticeArguments());
+        if (key.rfind("terrain.", 0) == 0) {
+            const auto id = rules.terrain(key.substr(8));
+            if (id >= 0) message = dataName(key, rules.terrains[id].name);
+        }
+        if (accepted) {
             if (command.order == Order::FoundCity) {
                 selectedCity = game.cities().size() - 1; const auto& city = game.cities().back();
                 focusX = city.x; focusY = city.y; cityOpen = true;
@@ -147,13 +166,18 @@ int play(const PlayOptions& options) {
     center();
     if (!game.cities().empty() && game.units().empty()) {
         const auto& city = game.cities().back(); focusX = city.x; focusY = city.y; selectedCity = game.cities().size() - 1;
-        center(); message = city.name + " founded";
+        center(); message = locale.text("notice.city_founded", {{"city", city.name}});
     }
     const int miniHeight = std::min(50, height - top - 72);
     auto draw = [&]() {
         gfx.beginFrame({21, 22, 24, 255});
         gfx.fillRectScreen(0, 0, width, top, {165, 164, 148, 255});
-        label(gfx, 4, 5, "Game  Orders  Advisors  World  Civilopedia", {20, 20, 20, 255}, (width - 8) / 4);
+        static const char* menuKeys[] = {"menu.game", "menu.orders", "menu.advisors", "menu.world", "menu.civilopedia"};
+        int menuX = 4;
+        for (const auto* key : menuKeys) {
+            const auto text = locale.text(key); label(gfx, menuX, 4, text, {20,20,20,255}, (width-menuX)/4, "menu");
+            menuX += nativeAtlas ? art.textWidth(text, "menu") + 12 : int(text.size()) * 4 + 12;
+        }
         gfx.fillRectScreen(0, top, sidebar, height - top - bottom, {49, 48, 40, 255});
         for (int my = 0; my < miniHeight; ++my) for (int mx = 0; mx < sidebar; ++mx) {
             const auto* tile = game.tile(int(int64_t(mx) * rules.width / sidebar), int(int64_t(my) * rules.height / miniHeight));
@@ -164,16 +188,16 @@ int play(const PlayOptions& options) {
         const int miniX = int(int64_t(game.wrap(focusX)) * sidebar / rules.width), miniY = int(int64_t(focusY) * miniHeight / rules.height);
         gfx.drawRectScreen(std::clamp(miniX - 2, 0, sidebar - 4), top + std::clamp(miniY - 2, 0, miniHeight - 4), 4, 4, {255, 255, 255, 255});
         const int info = top + miniHeight + 6;
-        label(gfx, 4, info, visuals.civilization); label(gfx, 4, info + 10, "Turn " + std::to_string(game.turn()));
-        label(gfx, 4, info + 20, "Cities " + std::to_string(game.cities().size()));
+        label(gfx, 4, info, dataName("civilization."+visuals.civilization, visuals.civilization), {239,232,182,255}, sidebar/4-2); label(gfx, 4, info + 10, locale.text("panel.turn", {}, game.turn()), {239,232,182,255}, sidebar/4-2);
+        label(gfx, 4, info + 20, locale.text("panel.cities", {}, game.cities().size()), {239,232,182,255}, sidebar/4-2);
         if (const auto* unit = game.unit(selected)) {
-            label(gfx, 4, info + 35, rules.units[unit->type].name, {255, 255, 255, 255}, sidebar / 4 - 2);
-            label(gfx, 4, info + 45, "Moves " + std::to_string(unit->moves / 3) + "." + std::to_string(unit->moves % 3));
-            label(gfx, 4, info + 55, rules.terrains[game.tile(unit->x, unit->y)->terrain].name, {209, 207, 188, 255}, sidebar / 4 - 2);
-        } else label(gfx, 4, info + 35, "No active units");
-        label(gfx, 4, height - bottom - 30, "B Found city");
-        label(gfx, 4, height - bottom - 20, "Enter End turn");
-        label(gfx, 4, height - bottom - 10, "F5 Save  F9 Load");
+            label(gfx, 4, info + 35, dataName("unit."+rules.units[unit->type].id, rules.units[unit->type].name), {255, 255, 255, 255}, sidebar / 4 - 2);
+            label(gfx, 4, info + 45, locale.text("panel.moves", {{"whole",std::to_string(unit->moves/3)},{"fraction",std::to_string(unit->moves%3)}}), {239,232,182,255}, sidebar/4-2);
+            label(gfx, 4, info + 55, dataName("terrain."+rules.terrains[game.tile(unit->x, unit->y)->terrain].id, rules.terrains[game.tile(unit->x, unit->y)->terrain].name), {209, 207, 188, 255}, sidebar / 4 - 2);
+        } else label(gfx, 4, info + 35, locale.text("panel.no_units"), {239,232,182,255}, sidebar/4-2, "small");
+        label(gfx, 4, height - bottom - 30, locale.text("hint.found", {{"key",config["keys"]["found_city"].at(0).asString()}}), {239,232,182,255}, sidebar/4-2, "small");
+        label(gfx, 4, height - bottom - 20, locale.text("hint.end_turn", {{"key",config["keys"]["end_turn"].at(0).asString()}}), {239,232,182,255}, sidebar/4-2, "small");
+        label(gfx, 4, height - bottom - 10, locale.text("hint.save_load", {{"save",config["keys"]["save"].at(0).asString()},{"load",config["keys"]["load"].at(0).asString()}}), {239,232,182,255}, sidebar/4-2, "small");
         for (int row = 0; row < rows; ++row) for (int col = 0; col < cols; ++col) {
             const int wx = game.wrap(int64_t(cameraX) + col), wy = cameraY + row;
             const auto* tile = game.tile(wx, wy);
@@ -205,7 +229,7 @@ int play(const PlayOptions& options) {
             if (rules.wrapX) col = (col % rules.width + rules.width) % rules.width;
             const int row = city.y - cameraY;
             if (col >= 0 && col < cols && row >= 0 && row < rows - 1)
-                label(gfx, sidebar + int(col) * tileSize, top + (row + 1) * tileSize, city.name, {12, 227, 235, 255}, (width - sidebar - int(col) * tileSize) / 4);
+                label(gfx, sidebar + int(col) * tileSize, top + (row + 1) * tileSize, city.name, {12, 227, 235, 255}, (width - sidebar - int(col) * tileSize) / 4, "small");
         }
         gfx.fillRectScreen(0, height - bottom, width, bottom, {165, 164, 148, 255});
         label(gfx, 4, height - bottom + 5, message, {20, 20, 20, 255}, (width - 8) / 4);
@@ -213,22 +237,23 @@ int play(const PlayOptions& options) {
             const int x = width / 2 - 80, y = height / 2 - 30;
             gfx.fillRectScreen(x, y, 160, 60, {49, 48, 40, 255}); gfx.drawRectScreen(x, y, 160, 60, {239, 232, 182, 255});
             if (naming) {
-                label(gfx, x + 8, y + 8, "Found a new city"); label(gfx, x + 8, y + 25, name + "_", {255, 255, 255, 255}, 35);
-                label(gfx, x + 8, y + 46, "Enter Confirm   Esc Cancel");
+                label(gfx, x + 8, y + 8, locale.text("dialog.found")); label(gfx, x + 8, y + 25, name + "_", {255, 255, 255, 255}, 35);
+                label(gfx, x + 8, y + 46, locale.text("dialog.confirm"), {239,232,182,255}, 35, "small");
             } else if (selectedCity < game.cities().size()) {
                 const auto& city = game.cities()[size_t(selectedCity)];
                 label(gfx, x + 8, y + 8, city.name, {255, 255, 255, 255}, 35);
-                label(gfx, x + 8, y + 24, "Population " + std::to_string(city.population), {239, 232, 182, 255}, 35);
-                label(gfx, x + 8, y + 46, "Enter or Esc to return");
+                label(gfx, x + 8, y + 22, locale.text("dialog.population_label"), {239,232,182,255}, 35, "small");
+                label(gfx, x + 8, y + 32, std::to_string(city.population), {239,232,182,255}, 35);
+                label(gfx, x + 8, y + 46, locale.text("dialog.return"), {239,232,182,255}, 35, "small");
             }
         }
         if (options.catalog) {
             gfx.fillRectScreen(0, 0, width, height, {0, 0, 0, 255});
-            label(gfx, 4, 4, "Civ1 terrain layers - isolated / joined");
+            label(gfx, 4, 4, locale.text("catalog.title"));
             const int cellW = width / 4, cellH = (height - 20) / 4;
             for (size_t i = 0; i < rules.terrains.size(); ++i) {
                 const auto& t = rules.terrains[i]; const int x = int(i % 4) * cellW, y = 20 + int(i / 4) * cellH;
-                label(gfx, x + 2, y, t.name);
+                label(gfx, x + 2, y, dataName("terrain."+t.id,t.name), {239,232,182,255}, cellW/4-1, "small");
                 for (int joined = 0; joined < 2; ++joined) {
                     std::array<std::string, 8> neighbors;
                     if (joined) neighbors.fill(t.land ? t.id : "grassland");
@@ -238,13 +263,13 @@ int play(const PlayOptions& options) {
                 }
             }
             const int y = 20 + 3 * cellH;
-            label(gfx, 4, y, "Settlers");
+            label(gfx, 4, y, dataName("unit."+rules.units.front().id,rules.units.front().name), {239,232,182,255}, 18, "small");
             if (nativeAtlas) {
                 for (const auto& l : visuals.terrains.at("grassland").base) require(art.draw(gfx, l, 4, y + 8, 32), SDL_GetError());
                 require(art.draw(gfx, visuals.units.at(rules.units.front().id), 4, y + 8, 32), SDL_GetError());
                 for (int state = 0; state < 4; ++state) {
                     const int cx = cellW + state * 50;
-                    label(gfx, cx, y, state == 0 ? "City" : state == 1 ? "Garrison" : state == 2 ? "Walls" : "Both");
+                    label(gfx, cx, y, locale.text(state == 0 ? "catalog.city" : state == 1 ? "catalog.garrison" : state == 2 ? "catalog.walls" : "catalog.both"), {239,232,182,255}, 12, "small");
                     for (const auto& l : visuals.terrains.at("grassland").base) require(art.draw(gfx, l, cx, y + 8, 32), SDL_GetError());
                     require(art.drawCity(gfx, visuals.city, 1, state >= 2, state % 2, cx, y + 8, 32), SDL_GetError());
                 }
@@ -256,8 +281,8 @@ int play(const PlayOptions& options) {
             gfx.fillRectScreen(x, y, panelWidth, panelHeight, {21, 22, 24, 255});
             gfx.drawRectScreen(x, y, panelWidth, panelHeight, {239, 232, 182, 255});
             auto centered = [&](int dy, const std::string& text, SDL_Color color) {
-                const int count = std::min(int(text.size()), (panelWidth - 16) / 4);
-                label(gfx, x + (panelWidth - count * 4) / 2, y + dy, text, color, count);
+                const int textWidth = std::min(nativeAtlas ? art.textWidth(text) : int(text.size())*4, panelWidth-16);
+                label(gfx, x + (panelWidth-textWidth)/2, y+dy, text, color, (panelWidth-16)/4);
             };
             centered(12, memorialHeading, {239, 232, 182, 255});
             centered(28, memorialName, {255, 255, 255, 255});
@@ -276,13 +301,18 @@ int play(const PlayOptions& options) {
             if (event.type == SDL_KEYDOWN && !event.key.repeat &&
                 (event.key.keysym.sym == SDLK_ESCAPE || event.key.keysym.sym == SDLK_RETURN)) memorialOpen = false;
         } else if (naming) {
-            if (event.type == SDL_TEXTINPUT) for (unsigned char c : std::string(event.text.text))
-                if (c >= 32 && c < 127) {
+            if (event.type == SDL_TEXTINPUT) {
+                const std::string input = event.text.text;
+                for (size_t pos = 0; pos < input.size();) {
+                    const size_t start = pos; uint32_t code;
+                    if (!scrp::Utf8::next(input, pos, code)) break;
+                    if (code < 32 || code == 127) continue;
                     if (!nameEdited) { name.clear(); nameEdited = true; }
-                    if (Limits::allows(limits.cityNameBytes, uint64_t(name.size()) + 1)) name += char(c);
+                    if (Limits::allows(limits.cityNameBytes, uint64_t(name.size()) + pos - start)) name.append(input, start, pos-start);
                 }
+            }
             if (event.type == SDL_KEYDOWN && !event.key.repeat) {
-                if (event.key.keysym.sym == SDLK_BACKSPACE && !name.empty()) { name.pop_back(); nameEdited = true; }
+                if (event.key.keysym.sym == SDLK_BACKSPACE && !name.empty()) { scrp::Utf8::popBack(name); nameEdited = true; }
                 if (event.key.keysym.sym == SDLK_ESCAPE) { naming = false; SDL_StopTextInput(); }
                 if (event.key.keysym.sym == SDLK_RETURN && !name.empty()) { naming = false; SDL_StopTextInput(); order({Order::FoundCity, 0, 0, 0, name}); }
             }
@@ -305,19 +335,22 @@ int play(const PlayOptions& options) {
                     const auto* unit = game.unit(selected);
                     if (unit && unit->moves > 0 && rules.units[unit->type].foundCity && !game.cityAt(unit->x, unit->y)) {
                         name = game.suggestedCityName(); nameEdited = false; naming = true; SDL_StartTextInput();
-                    } else message = "Select a settler with movement remaining";
+                    } else message = locale.text("notice.select_settler");
                 } else if (action == Action::End) order({Order::EndTurn, 0, 0, 0, {}});
                 else if (action == Action::Skip) order({Order::Skip, 0, 0, 0, {}});
                 else if (action == Action::Next) choose(true);
                 else if (action == Action::Center) center();
-                else if (action == Action::Save) message = game.save(saves, slot, error) ? "Game saved" : error;
+                else if (action == Action::Save) {
+                    const bool saved = game.save(saves, slot, error); message = locale.text(saved ? "notice.saved" : "notice.save_failed");
+                    if (!saved) std::cerr << error << '\n';
+                }
                 else if (action == Action::Load) {
                     if (game.load(saves, slot, error)) { selected = 0; selectedCity = std::numeric_limits<size_t>::max(); choose(false);
                         if (!game.cities().empty()) { focusX = game.cities().front().x; focusY = game.cities().front().y; }
-                        center(); message = "Game loaded";
-                    } else message = error;
+                        center(); message = locale.text("notice.loaded");
+                    } else { message = locale.text("notice.load_failed"); std::cerr << error << '\n'; }
                 } else if (action == Action::New) { Game next(rules, limits); next.newGame(options.seed); game = std::move(next);
-                    selected = game.units().front().id; selectedCity = std::numeric_limits<size_t>::max(); center(); message = "A new civilization begins";
+                    selected = game.units().front().id; selectedCity = std::numeric_limits<size_t>::max(); center(); message = locale.text("notice.new_game");
                 } else if (action == Action::Quit) running = false;
                 break;
             }

@@ -4,7 +4,7 @@
 
 namespace firstdawn {
 struct PlayOptions {
-    std::string base, resources, saveDirectory, script, capture;
+    std::string base, resources, saveDirectory, script, capture, language;
     uint32_t seed = 1;
     bool smoke = false, diagnostic = false, reveal = false, simulate = false, catalog = false;
 };

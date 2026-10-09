@@ -25,6 +25,7 @@ struct CoastQuadrant {
 };
 struct CoastCorner { unsigned required = 0, forbidden = 0; SpriteLayer layer; };
 struct FlatLayer { Rect destination; int palette = 0; };
+struct FontVisual { std::string atlas; int index = 0; std::map<uint32_t, int> codepoints; };
 struct CityVisual {
     std::vector<FlatLayer> background;
     SpriteLayer icon, walls;
@@ -38,6 +39,7 @@ struct Visuals {
     CityVisual city;
     std::string fontAtlas;
     int fontIndex = 0;
+    std::map<std::string, FontVisual> fonts;
     std::string coastAtlas, waterTerrain;
     std::vector<CoastQuadrant> quadrants;
     std::vector<CoastCorner> corners;

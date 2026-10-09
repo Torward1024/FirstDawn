@@ -11,9 +11,15 @@ verified original behaviour, with parameters and caps exposed as JSON.
 - JSON rules, visual bindings and optional limits; independent command scenarios.
 - A memorial easter egg for my father, George Rudnitskij.
 
-This is a development slice, not a complete game. The terrain generator, most
-text and menus are scaffolds. Sleeping/fortified garrisons and walls have state
-and visual support but no gameplay commands yet.
+This is a development slice, not a complete game. The terrain generator and menus
+are scaffolds. Text uses native fonts and localization. Sleeping/fortified
+garrisons and walls have state and visual support but no gameplay commands yet.
+
+## Available: localization and native fonts (0.3.0)
+
+Shared language fallback, UTF-8, JSON plural rules, translated notices and original
+map fonts are implemented. English is supplied; other languages provide catalogues
+and any additional glyph resources they need. City-name editing preserves UTF-8.
 
 ## Next: establish an original reference
 

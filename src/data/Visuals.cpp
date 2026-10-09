@@ -1,6 +1,7 @@
 #include "Visuals.h"
 #include "scrp/Config.h"
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <limits>
 #include <stdexcept>
@@ -88,6 +89,22 @@ bool Visuals::parse(const J& root, const Rules& rules, std::string& error) {
         const auto& pop = root["city"]["population"];
         next.city.populationX = number(pop["x"], 15); next.city.populationY = number(pop["y"], 15); next.city.populationColor = number(pop["palette_index"], 255);
         next.fontAtlas = string(root["font"]["atlas"]); next.fontIndex = number(root["font"]["index"], 65535);
+        if (!root["fonts"].isObject()) throw std::runtime_error("Missing UI font roles");
+        for (const auto& field : root["fonts"].object) {
+            if (field.first.empty()) throw std::runtime_error("Empty UI font role");
+            FontVisual font; font.atlas = string(field.second["atlas"]); font.index = number(field.second["index"], 65535);
+            if (field.second.contains("codepoints") && !field.second["codepoints"].isObject()) throw std::runtime_error("Invalid font character mapping");
+            for (const auto& mapping : field.second["codepoints"].object) {
+                uint32_t code;
+                const auto result = std::from_chars(mapping.first.data(), mapping.first.data()+mapping.first.size(), code);
+                if (result.ec != std::errc{} || result.ptr != mapping.first.data()+mapping.first.size() || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff))
+                    throw std::runtime_error("Invalid font Unicode code point");
+                if (!font.codepoints.emplace(code, number(mapping.second, 255)).second) throw std::runtime_error("Duplicate font Unicode mapping");
+            }
+            next.fonts[field.first] = std::move(font);
+        }
+        for (const auto* role : {"body", "menu", "small"})
+            if (!next.fonts.count(role)) throw std::runtime_error("Missing UI font role");
         const auto& coast = root["coast"]; next.waterTerrain = string(coast["water_terrain"]);
         if (rules.terrain(next.waterTerrain) < 0 || rules.terrains[rules.terrain(next.waterTerrain)].land) throw std::runtime_error("Invalid coastal water terrain");
         next.coastAtlas = atlas(coast["atlas"]); next.rivers = ids(coast["rivers"], rules);

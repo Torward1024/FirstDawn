@@ -283,5 +283,19 @@
   "font": {
     "atlas": "civ1_font",
     "index": 0
+  },
+  "fonts": {
+    "body": {
+      "atlas": "civ1_font",
+      "index": 0
+    },
+    "menu": {
+      "atlas": "civ1_font",
+      "index": 0
+    },
+    "small": {
+      "atlas": "civ1_font_small",
+      "index": 1
+    }
   }
 }

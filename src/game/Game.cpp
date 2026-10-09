@@ -1,5 +1,6 @@
 #include "Game.h"
 #include "scrp/Rng.h"
+#include "scrp/Utf8.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -51,7 +52,7 @@ void Game::newGame(uint32_t seed) {
         !Limits::allows(limits_.mapTiles, uint64_t(rules_.width) * rules_.height) || !Limits::allows(limits_.units, 1))
         throw std::runtime_error("Starting world exceeds limits.json");
     if (size_t(rules_.width) > tiles_.max_size() / size_t(rules_.height)) throw std::runtime_error("Map allocation size overflow");
-    seed_ = seed; turn_ = money_ = 0; nextId_ = 1; units_.clear(); cities_.clear();
+    seed_ = seed; turn_ = money_ = 0; nextId_ = 1; units_.clear(); cities_.clear(); noticeArguments_.clear();
     tiles_.assign(size_t(rules_.width) * rules_.height, {});
     scrp::Rng rng(seed);
     const auto& generator = rules_.source["generator"];
@@ -98,50 +99,51 @@ void Game::updateVision() {
     for (const auto& c : cities_) reveal(c.x, c.y, rules_.citySight);
 }
 bool Game::apply(const Command& command, std::string& message) {
+    noticeArguments_.clear();
     auto fail = [&](const char* reason) { message = reason; return false; };
-    if (tiles_.empty()) return fail("No game in progress");
+    if (tiles_.empty()) return fail("notice.no_game");
     if (command.order == Order::EndTurn) {
-        if (turn_ == std::numeric_limits<uint64_t>::max() || !Limits::allows(limits_.turns, turn_ + 1)) return fail("Turn limit reached");
+        if (turn_ == std::numeric_limits<uint64_t>::max() || !Limits::allows(limits_.turns, turn_ + 1)) return fail("notice.turn_limit");
         ++turn_; for (auto& u : units_) u.moves = rules_.units[u.type].movement;
-        updateVision(); message = "A new turn begins"; return true;
+        updateVision(); message = "notice.new_turn"; return true;
     }
     auto it = std::find_if(units_.begin(), units_.end(), [&](const Unit& u) { return u.id == command.unit; });
-    if (it == units_.end()) return fail("No active unit");
-    if (it->moves <= 0) return fail("End the turn to move again");
-    if (command.order == Order::Skip) { it->moves = 0; message = "Unit waits this turn"; return true; }
+    if (it == units_.end()) return fail("notice.no_unit");
+    if (it->moves <= 0) return fail("notice.no_movement");
+    if (command.order == Order::Skip) { it->moves = 0; message = "notice.skipped"; return true; }
     if (command.order == Order::Move) {
-        if (command.dx < -1 || command.dx > 1 || command.dy < -1 || command.dy > 1 || (command.dx == 0 && command.dy == 0)) return fail("Invalid movement direction");
+        if (command.dx < -1 || command.dx > 1 || command.dy < -1 || command.dy > 1 || (command.dx == 0 && command.dy == 0)) return fail("notice.invalid_direction");
         const int x = wrap(int64_t(it->x) + command.dx), y = it->y + command.dy;
         const Tile* target = tile(x, y);
-        if (!target) return fail("The edge of the world");
+        if (!target) return fail("notice.world_edge");
         const auto& terrain = rules_.terrains[target->terrain];
-        if (!terrain.land) return fail("A land unit needs a ship to cross the ocean");
+        if (!terrain.land) return fail("notice.needs_ship");
         const int cost = terrain.movement * 3;
         if (cost > it->moves && !(rules_.allowFirstStep && it->moves == rules_.units[it->type].movement)) {
-            it->moves = 0; message = "Not enough movement; unit waits"; return true;
+            it->moves = 0; message = "notice.insufficient_movement"; return true;
         }
         it->x = x; it->y = y; it->moves = std::max(0, it->moves - cost);
-        updateVision(); message = terrain.name; return true;
+        updateVision(); message = "terrain." + terrain.id; return true;
     }
     if (command.order == Order::FoundCity) {
-        if (!rules_.units[it->type].foundCity) return fail("This unit cannot found a city");
-        if (cityAt(it->x, it->y)) return fail("There is already a city here");
-        if (!rules_.terrains[tile(it->x, it->y)->terrain].land) return fail("Cities must be founded on land");
+        if (!rules_.units[it->type].foundCity) return fail("notice.cannot_found");
+        if (cityAt(it->x, it->y)) return fail("notice.city_exists");
+        if (!rules_.terrains[tile(it->x, it->y)->terrain].land) return fail("notice.land_city");
         const auto name = command.name.empty() ? suggestedCityName() : command.name;
-        if (!Limits::allows(limits_.cityNameBytes, name.size()) || std::any_of(name.begin(), name.end(), [](unsigned char c) { return c < 32 || c == 127; }))
-            return fail("Invalid city name or name limit exceeded");
-        if (!Limits::allows(limits_.cities, uint64_t(cities_.size()) + 1) || !Limits::allows(limits_.population, 1)) return fail("City limit reached");
-        if (nextId_ == std::numeric_limits<EntityId>::max()) return fail("Entity identifier overflow");
+        if (!scrp::Utf8::valid(name) || !Limits::allows(limits_.cityNameBytes, name.size()) || std::any_of(name.begin(), name.end(), [](unsigned char c) { return c < 32 || c == 127; }))
+            return fail("notice.invalid_name");
+        if (!Limits::allows(limits_.cities, uint64_t(cities_.size()) + 1) || !Limits::allows(limits_.population, 1)) return fail("notice.city_limit");
+        if (nextId_ == std::numeric_limits<EntityId>::max()) return fail("notice.id_overflow");
         cities_.push_back({nextId_++, it->x, it->y, 1, name});
-        units_.erase(it); updateVision(); message = name + " founded"; return true;
+        units_.erase(it); updateVision(); noticeArguments_ = {{"city", name}}; message = "notice.city_founded"; return true;
     }
-    return fail("Unsupported order");
+    return fail("notice.unsupported_order");
 }
 std::string Game::suggestedCityName() const {
     for (const auto& name : rules_.cityNames) {
         if (std::none_of(cities_.begin(), cities_.end(), [&](const City& c) { return c.name == name; })) return name;
     }
-    return "City " + std::to_string(cities_.size() + 1);
+    return rules_.cityNames.front() + " " + std::to_string(cities_.size() + 1);
 }
 scrp::JsonValue Game::snapshot() const {
     auto root = object(); put(root, "schema_version", num(1)); put(root, "rules", rules_.source);
@@ -206,7 +208,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             City c; position(node, c.id, c.x, c.y);
             if (!scrp::Json::readUInt64(node["population"], c.population) || c.population == 0 || !Limits::allows(limits_.population, c.population))
                 throw std::runtime_error("Invalid saved population");
-            if (node["name"].type != J::Type::String || node["name"].str.empty() || !Limits::allows(limits_.cityNameBytes, node["name"].str.size()) ||
+            if (node["name"].type != J::Type::String || node["name"].str.empty() || !scrp::Utf8::valid(node["name"].str) || !Limits::allows(limits_.cityNameBytes, node["name"].str.size()) ||
                 std::any_of(node["name"].str.begin(), node["name"].str.end(), [](unsigned char ch) { return ch < 32 || ch == 127; }) || next.cityAt(c.x, c.y))
                 throw std::runtime_error("Invalid saved city");
             if (node["walls"].type != J::Type::Bool) throw std::runtime_error("Invalid saved walls flag");

@@ -15,7 +15,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.2.0: first city** is a playable development slice: one settler,
+Version **0.3.0: localized first-city slice** is a playable development slice: one settler,
 eight-direction movement, exploration, ending turns, founding and naming a city,
 and saving/loading. Full Civ1 reproduction is still ahead.
 
@@ -37,8 +37,9 @@ not implemented.
 
 The generator is a development placeholder. City economy/production, settler
 improvements, combat, research, diplomacy, AI, victory and audio remain to be
-implemented. Top menus and the city panel are an interface scaffold. Most text
-still uses a diagnostic font. Garrison and wall states are stored and rendered,
+implemented. Top menus and the city panel are an interface scaffold. The map
+interface uses original FONTS.CV fonts; diagnostic mode retains a separate fallback
+font. Garrison and wall states are stored and rendered,
 but sleep, fortify and wall-building commands are not available yet.
 See the [roadmap](docs/ROADMAP.md) and [behaviour notes](docs/ORIGINAL_LOGIC.md).
 
@@ -164,6 +165,9 @@ resource replacement. See [content and modding](docs/CONTENT.md).
 ## Development
 
 Documentation, comments and service text are in English, stored as UTF-8.
+Game UI text is a JSON localization catalogue, currently supplied in English.
+Use `--language TAG` or `data/localization.json` to select a configured language.
+See [localization](docs/LOCALIZATION.md) for fallback, plural forms and font mappings.
 [CONTRIBUTING](CONTRIBUTING.md) describes checks and shared engine changes.
 [Original data notes](docs/ORIGINAL_DATA.md) record format support and limitations.
 Builds, original assets, derived images, saves and local instructions stay ignored.

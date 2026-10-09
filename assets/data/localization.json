@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "language": "en",
+  "fallback": "en",
+  "catalogues": {
+    "en": "data/locales/en.json"
+  }
+}

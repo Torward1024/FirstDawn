@@ -1,4 +1,4 @@
-﻿param([switch]$Release, [switch]$Test, [switch]$Run, [switch]$Offline, [string]$EngineDir = '')
+param([switch]$Release, [switch]$Test, [switch]$Run, [switch]$Offline, [string]$EngineDir = '')
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $syncArgs = @((Join-Path $root 'tools\sync_engine.py'), '--project', $root, '--ensure', '--print-path')
@@ -24,7 +24,7 @@ $toolchainBin = Split-Path $compiler
 $env:PATH = $toolchainBin + ';' + $env:PATH
 $flags = @('-std=c++17', '-Wall', '-Wextra', '-Wpedantic', "-I$EngineDir\include", "-I$root\src")
 if ($Release) { $flags += @('-O2', '-DNDEBUG') } else { $flags += @('-g', '-O0') }
-$core = @('Json.cpp', 'Vfs.cpp', 'IndexedImage.cpp', 'Config.cpp', 'SaveStore.cpp') | ForEach-Object { Join-Path $EngineDir "src\$_" }
+$core = @('Json.cpp', 'Localization.cpp', 'Vfs.cpp', 'IndexedImage.cpp', 'Config.cpp', 'SaveStore.cpp') | ForEach-Object { Join-Path $EngineDir "src\$_" }
 $civ = @(Join-Path $root 'src\core\civ1\PicDecoder.cpp'; Join-Path $root 'src\core\civ1\FontDecoder.cpp'; Join-Path $root 'src\core\civ1\Resources.cpp')
 $game = @('data\Rules.cpp', 'data\Limits.cpp', 'data\Visuals.cpp', 'game\Game.cpp') | ForEach-Object { Join-Path $root "src\$_" }
 function Compile([string[]]$sources, [string]$target, [string[]]$extra = @(), [string]$destination = $outputDir) {
@@ -61,7 +61,7 @@ foreach ($candidate in @($env:SDL2_DIR, (Split-Path $toolchainBin), (Join-Path $
 }
 if (-not $sdlRoot) { throw 'SDL2 not found. Set SDL2_DIR or provide libs\SDL2 (include, lib, bin).' }
 $extra = @("-I$sdlInclude", "-L$sdlRoot\lib", '-lSDL2', '-static-libgcc', '-static-libstdc++')
-$presentation = @('PixelWindow', 'Assets', 'Gfx', 'MicroFont', 'Window') | ForEach-Object { Join-Path $EngineDir "src\$_.cpp" }
+$presentation = @('PixelWindow', 'Assets', 'Gfx', 'MicroFont', 'BitmapFont', 'Window') | ForEach-Object { Join-Path $EngineDir "src\$_.cpp" }
 Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'src\main.cpp')) 'firstdawn.exe' $extra $root
 foreach ($dll in @('SDL2.dll', 'libwinpthread-1.dll')) {
     $sourceDll = Join-Path $sdlRoot "bin\$dll"

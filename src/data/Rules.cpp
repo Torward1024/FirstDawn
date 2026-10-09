@@ -1,5 +1,6 @@
 #include "Rules.h"
 #include "scrp/Config.h"
+#include "scrp/Utf8.h"
 #include <cmath>
 #include <stdexcept>
 #include <unordered_set>
@@ -17,7 +18,7 @@ int integer(const J& node, const char* name, int min, int max) {
 }
 std::string string(const J& node, const char* name) {
     const auto& value = node[name];
-    if (value.type != J::Type::String || value.str.empty())
+    if (value.type != J::Type::String || value.str.empty() || !scrp::Utf8::valid(value.str))
         throw std::runtime_error(std::string("Invalid string: ") + name);
     return value.str;
 }
@@ -59,7 +60,7 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
         const auto& names = root["cities"]["names"];
         if (!names.isArray() || names.array.empty()) throw std::runtime_error("Missing city names");
         for (const auto& name : names.array) {
-            if (name.type != J::Type::String || name.str.empty()) throw std::runtime_error("Invalid city name");
+            if (name.type != J::Type::String || name.str.empty() || !scrp::Utf8::valid(name.str)) throw std::runtime_error("Invalid city name");
             next.cityNames.push_back(name.str);
         }
         if (!root["terrains"].isArray() || root["terrains"].array.empty())

@@ -4,6 +4,7 @@
 #include "core/civ1/FontDecoder.h"
 #include "scrp/PixelWindow.h"
 #include "scrp/Vfs.h"
+#include "scrp/Localization.h"
 #include "game/Play.h"
 #include <charconv>
 #include <algorithm>
@@ -34,6 +35,7 @@ int run(int argc, char** argv) {
             std::cout << "FirstDawn " FIRSTDAWN_VERSION " - Civ1 first-city prototype on SCRP\n"
                       << "  --game / --gallery  Play (default) or browse original images\n"
                       << "  --seed NUMBER     Development world seed\n"
+                      << "  --language TAG    Select a configured language (default from JSON)\n"
                       << "  --script FILE     Execute a JSON command scenario\n"
                       << "  --simulate FILE   Verify a scenario without SDL or original assets\n"
                       << "  --diagnostic      Use placeholder graphics for independent testing\n"
@@ -60,7 +62,7 @@ int run(int argc, char** argv) {
         else if (arg == "--tile-catalog") play.catalog = true;
         else if (arg == "--smoke-test") smoke = true;
         else if (arg == "--resources" || arg == "--assets" || arg == "--mod" || arg == "--image" || arg == "--export" ||
-                 arg == "--script" || arg == "--simulate" || arg == "--capture" || arg == "--seed" || arg == "--save-dir") {
+                 arg == "--script" || arg == "--simulate" || arg == "--capture" || arg == "--seed" || arg == "--save-dir" || arg == "--language") {
             if (++i == argc) { std::cerr << "Missing value for " << arg << '\n'; return 2; }
             if (arg == "--resources") resourceDir = argv[i];
             if (arg == "--assets") assetsDir = argv[i];
@@ -71,6 +73,7 @@ int run(int argc, char** argv) {
             if (arg == "--simulate") play.simulate = true;
             if (arg == "--capture") play.capture = argv[i];
             if (arg == "--save-dir") play.saveDirectory = argv[i];
+            if (arg == "--language") play.language = argv[i];
             if (arg == "--seed") {
                 const std::string value = argv[i];
                 const auto parsed = std::from_chars(value.data(), value.data() + value.size(), play.seed);
@@ -135,13 +138,16 @@ int run(int argc, char** argv) {
         return 0;
     }
     scrp::PixelWindow window;
-    if (!window.open("FirstDawn / SCRP", config.width, config.height, config.scale, error)) {
+    scrp::Localization locale;
+    if (!locale.load("data/localization.json", &error, play.language)) { std::cerr << error << '\n'; return 1; }
+    if (!window.open(locale.text("gallery.title"), config.width, config.height, config.scale, error)) {
         std::cerr << error << '\n'; return 1;
     }
     auto display = [&]() {
         if (!civ::loadImage(names[index], config, image, source, error) || !window.upload(image.image, error)) return false;
-        window.setTitle("FirstDawn / SCRP | " + names[index] + " | " + std::to_string(index+1) + "/" +
-                        std::to_string(names.size()) + " | " + source + " | Left/Right: browse, Esc: exit");
+        window.setTitle(locale.text("gallery.title") + " | " +
+            locale.text("gallery.image", {{"name",names[index]},{"index",std::to_string(index+1)},{"count",std::to_string(names.size())}}) +
+            " | " + source + " | " + locale.text("gallery.controls"));
         return window.present(error);
     };
     if (!display()) { std::cerr << error << '\n'; return 1; }

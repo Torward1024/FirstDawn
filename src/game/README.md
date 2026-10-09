@@ -13,3 +13,7 @@ The world generator and UI are development scaffolds. City economy, production,
 combat, research, diplomacy and AI remain future work. Unit sleeping/fortified
 activity and city walls persist and control independent city frames; orders for
 those states are not yet exposed. The memorial screen is presentation only.
+
+Commands return notice keys/arguments for SCRP Localization. Native UI font roles
+and Unicode slot mappings are visuals.json data. City-name input/save validation
+uses shared UTF-8 helpers; game state and identifiers do not depend on language.

@@ -76,5 +76,18 @@
       0
     ],
     "fallback": "#FFFFFF"
+  },
+  "civ1_font_small": {
+    "file": "FONTS.CV",
+    "frame": [
+      8,
+      6
+    ],
+    "columns": 16,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#FFFFFF"
   }
 }
