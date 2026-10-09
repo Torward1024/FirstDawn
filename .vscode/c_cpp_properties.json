@@ -2,7 +2,7 @@
   "configurations": [
     {
       "name": "MSYS2 UCRT64",
-      "includePath": ["${workspaceFolder}/src", "${workspaceFolder}/../SCRP/include", "${workspaceFolder}/.deps/SCRP/include", "C:/msys64/ucrt64/include/SDL2"],
+      "includePath": ["${workspaceFolder}/src", "${workspaceFolder}/engine/SCRP/include", "C:/msys64/ucrt64/include/SDL2"],
       "compilerPath": "C:/msys64/ucrt64/bin/g++.exe",
       "cppStandard": "c++17",
       "intelliSenseMode": "windows-gcc-x64"
