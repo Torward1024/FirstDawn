@@ -1,0 +1,21 @@
+#pragma once
+#include "data/Visuals.h"
+#include "scrp/Gfx.h"
+#include "core/civ1/FontDecoder.h"
+#include <map>
+
+namespace firstdawn {
+class MapArt {
+public:
+    bool load(scrp::Gfx& gfx, const Visuals& visuals, std::string& error);
+    bool draw(scrp::Gfx& gfx, const SpriteLayer& layer, int x, int y, int size,
+              SDL_Color tint = {255, 255, 255, 255}) const;
+    bool drawCity(scrp::Gfx& gfx, const CityVisual& visual, uint64_t population, bool walls,
+                  bool garrison, int x, int y, int size) const;
+private:
+    std::map<std::string, scrp::SpriteId> atlases_;
+    scrp::Palette palette_;
+    civ1::FontImage font_;
+    scrp::SpriteId fontAtlas_;
+};
+}

@@ -24,8 +24,9 @@ $toolchainBin = Split-Path $compiler
 $env:PATH = $toolchainBin + ';' + $env:PATH
 $flags = @('-std=c++17', '-Wall', '-Wextra', '-Wpedantic', "-I$EngineDir\include", "-I$root\src")
 if ($Release) { $flags += @('-O2', '-DNDEBUG') } else { $flags += @('-g', '-O0') }
-$core = @('Json.cpp', 'Vfs.cpp', 'IndexedImage.cpp') | ForEach-Object { Join-Path $EngineDir "src\$_" }
-$civ = @(Join-Path $root 'src\core\civ1\PicDecoder.cpp'; Join-Path $root 'src\core\civ1\Resources.cpp')
+$core = @('Json.cpp', 'Vfs.cpp', 'IndexedImage.cpp', 'Config.cpp', 'SaveStore.cpp') | ForEach-Object { Join-Path $EngineDir "src\$_" }
+$civ = @(Join-Path $root 'src\core\civ1\PicDecoder.cpp'; Join-Path $root 'src\core\civ1\FontDecoder.cpp'; Join-Path $root 'src\core\civ1\Resources.cpp')
+$game = @('data\Rules.cpp', 'data\Limits.cpp', 'data\Visuals.cpp', 'game\Game.cpp') | ForEach-Object { Join-Path $root "src\$_" }
 function Compile([string[]]$sources, [string]$target, [string[]]$extra = @(), [string]$destination = $outputDir) {
     Write-Host "Building $target"
     & $compiler @flags @sources @extra '-o' (Join-Path $destination $target)
@@ -38,6 +39,10 @@ if ($Test) {
     Compile ($core + $civ + @(Join-Path $root 'tests\main.cpp')) 'firstdawn_tests.exe'
     & (Join-Path $outputDir 'firstdawn_tests.exe')
     if ($LASTEXITCODE -ne 0) { throw 'FirstDawn tests failed' }
+    Compile ($core + $game + @(Join-Path $root 'tests\game.cpp')) 'firstdawn_game_tests.exe'
+    Push-Location $root
+    try { & (Join-Path $outputDir 'firstdawn_game_tests.exe') } finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn game tests failed' }
     & python '-m' 'unittest' 'discover' '-s' (Join-Path $root 'tests') '-p' 'test_sync_engine.py'
     if ($LASTEXITCODE -ne 0) { throw 'SCRP bootstrap tests failed' }
     exit 0
@@ -56,7 +61,8 @@ foreach ($candidate in @($env:SDL2_DIR, (Split-Path $toolchainBin), (Join-Path $
 }
 if (-not $sdlRoot) { throw 'SDL2 not found. Set SDL2_DIR or provide libs\SDL2 (include, lib, bin).' }
 $extra = @("-I$sdlInclude", "-L$sdlRoot\lib", '-lSDL2', '-static-libgcc', '-static-libstdc++')
-Compile ($core + $civ + @(Join-Path $EngineDir 'src\PixelWindow.cpp'; Join-Path $root 'src\main.cpp')) 'firstdawn.exe' $extra $root
+$presentation = @('PixelWindow', 'Assets', 'Gfx', 'MicroFont', 'Window') | ForEach-Object { Join-Path $EngineDir "src\$_.cpp" }
+Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'src\main.cpp')) 'firstdawn.exe' $extra $root
 foreach ($dll in @('SDL2.dll', 'libwinpthread-1.dll')) {
     $sourceDll = Join-Path $sdlRoot "bin\$dll"
     if (-not (Test-Path $sourceDll)) { $sourceDll = Join-Path $toolchainBin $dll }

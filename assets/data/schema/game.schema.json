@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FirstDawn game",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "window": {
+      "type": "object",
+      "required": [
+        "width",
+        "height",
+        "art_scale",
+        "scale"
+      ],
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 160,
+          "maximum": 4096
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 128,
+          "maximum": 4096
+        },
+        "art_scale": {
+          "const": 1
+        },
+        "scale": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "resizable": {
+          "type": "boolean"
+        },
+        "hidden": {
+          "type": "boolean"
+        },
+        "software": {
+          "type": "boolean"
+        },
+        "fullscreen": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
+    },
+    "gfx": {
+      "type": "object"
+    },
+    "layout": {
+      "type": "object",
+      "properties": {
+        "sidebar": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "top": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bottom": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tile_size": {
+          "type": "integer",
+          "minimum": 4,
+          "maximum": 64
+        }
+      },
+      "required": [
+        "sidebar",
+        "top",
+        "bottom",
+        "tile_size"
+      ],
+      "additionalProperties": false
+    },
+    "save": {
+      "type": "object",
+      "properties": {
+        "directory": {
+          "type": "string",
+          "minLength": 1
+        },
+        "slot": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "directory",
+        "slot"
+      ],
+      "additionalProperties": false
+    },
+    "keys": {
+      "type": "object",
+      "minProperties": 17,
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "minItems": 1
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "window",
+    "gfx",
+    "layout",
+    "save",
+    "keys"
+  ],
+  "additionalProperties": false
+}

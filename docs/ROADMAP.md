@@ -1,32 +1,42 @@
-# План FirstDawn
+# Roadmap
 
-Цель первой версии — воспроизвести DOS Civilization 1 целиком. Каждый этап
-заканчивается рабочим результатом и проверкой против оригинала. Новые правила
-появятся после базовой совместимости.
+My first goal is complete reproduction of DOS Civilization. Expansions follow
+verified original behaviour, with parameters and caps exposed as JSON.
 
-| Этап | Результат | Статус / проверка |
-|---|---|---|
-| 0. Основа | SCRP, сборка, ресурсы, галерея, тесты | Готово для текущего локального набора; CI пока не запускался |
-| 1. Эталон | Fingerprint версии, журнал наблюдений, сценарии DOS | Отпечатки файлов готовы; версию и поведение надо установить |
-| 2. Форматы и интерфейс | Шрифты, звук, атласы, оригинальные меню и начало партии | Не начато; сравнение экранов с оригиналом |
-| 3. Карта | MAP/SVE import, Земля, генерация мира, обзор и туман | Не начато; проверка загруженных клеток и полей сохранения |
-| 4. Ход и юниты | Выбор, движение, поселенцы, работа с местностью, бой | Не начато; эталонные последовательности команд |
-| 5. Города | Основание, граждане, ресурсы, производство, рост, содержание | Не начато; сравнение расчётов по ходам |
-| 6. Развитие | Технологии, правительства, налоги, торговля, чудеса | Не начато; таблицы и зависимости в JSON |
-| 7. Противники | Дипломатия, AI, варвары и события | Не начато; наблюдения и трассировка решений |
-| 8. Полная партия | Победа, поражение, космос, отчёты, сохранения | Не начато; партии от начала до завершения |
-| 9. Совместимость | Все базовые экраны и механики, проверенные сценарии | Не начато; закрытие матрицы различий |
-| 10. Расширения | Новые rulesets, удобства, реиграбельность, собственные ресурсы | После воспроизведения базовой игры |
+## Available: first city (0.2.0)
 
-Следующий практический шаг: установить точную версию DOS-оригинала,
-разобрать `FONTS.CV` и структуру `MAP/SVE`, затем собрать оригинальное начало
-партии и карту. Сохранения из локального набора пригодятся для проверки
-состояния без необходимости сначала реализовать весь игровой цикл.
+- Pinned shared SCRP runtime and original resource laboratory.
+- Settler movement/exploration, turn changes, founding/naming a city and saves.
+- Layered terrain, native settler/city graphics and original population digits.
+- JSON rules, visual bindings and optional limits; independent command scenarios.
+- A memorial easter egg for my father, George Rudnitskij.
 
-## SCRP параллельно развитию игры
+This is a development slice, not a complete game. The terrain generator, most
+text and menus are scaffolds. Sleeping/fortified garrisons and walls have state
+and visual support but no gameplay commands yet.
 
-Сначала общий JSON/VFS используется двумя играми. Затем переносим только
-подтверждённо общие возможности: сохранения, настройку ввода, атласы, звук,
-события, инструменты контента. Realtime- и пошаговые циклы остаются отдельными
-стратегиями приложения. SCRP уже выделен в собственный репозиторий;
-игры закрепляют коммит и автоматически получают нужную версию при сборке.
+## Next: establish an original reference
+
+Identify the DOS build/localization, capture representative original screens and
+turn sequences, and compare native terrain variants, palettes and city states.
+Document confirmed behaviour separately from hypotheses. Add original UI font
+layouts and original world/save import from MAP/SVE when their structures are known.
+
+## City and civilization simulation
+
+Reproduce worked tiles, food, shields, trade, growth, production and city screens.
+Add settler roads, irrigation and mining; unit orders, transport and stacking.
+Implement the original calendar, technology, government and happiness rules from
+verified references rather than invented formulas.
+
+## Complete game
+
+Add combat, diplomacy, AI, wonders, advisers, Civilopedia, victories and sound.
+Validate complete scenarios against the identified DOS version. Original resource
+files remain supplied by the user throughout this work.
+
+## Extensions after parity
+
+Add optional expanded rules, larger worlds and new content through JSON and mods.
+Create an original open source asset set. Keep generic facilities in SCRP and
+Civ-specific behaviour in FirstDawn.

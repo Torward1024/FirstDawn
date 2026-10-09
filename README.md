@@ -1,72 +1,76 @@
-# FirstDawn (в разработке)
+# FirstDawn (work in progress)
 
-Я воссоздаю **Sid Meier's Civilization (DOS, 1991)** на C++17 и SDL2.
-Делаю этот проект в память о моём отце — он очень любил эту игру на старом PC.
+I am recreating **Sid Meier's Civilization (DOS, 1991)** in C++17 and SDL2.
+I am making this project in memory of my father, **George Rudnitskij**, who loved
+playing Civilization on his old PC.
 
-Сначала хочу полностью повторить оригинальную игру: её правила, интерфейс и поведение.
-После этого добавлю новые возможности и займусь повышением реиграбельности.
-Подход как у OpenTTD: приложение читает ресурсы из установленной копии игры
-пользователя. Позже появится собственный альтернативный набор ресурсов.
+My first goal is to reproduce the original rules, interface and behaviour. After
+that, I want to add new features and improve replayability. Like OpenTTD, FirstDawn
+reads original resources from the user's own game installation. A separate set of
+original open source assets is planned for later.
 
-Общий движок называется **SCRP** и живёт в отдельном
-[репозитории](https://github.com/Torward1024/SCRP). FirstDawn и Scrapheart
-используют его через закреплённый коммит в `scrp.lock.json`.
+The shared engine, **SCRP**, lives in its own
+[repository](https://github.com/Torward1024/SCRP). FirstDawn and Scrapheart use an
+exact engine commit recorded in `scrp.lock.json`.
 
-## Что уже готово
+## Current state
 
-Текущий этап **0.1.0 — ресурсная лаборатория**, полноценной партии ещё нет.
+Version **0.2.0: first city** is a playable development slice: one settler,
+eight-direction movement, exploration, ending turns, founding and naming a city,
+and saving/loading. Full Civ1 reproduction is still ahead.
 
-- Общий SCRP: JSON, слои ресурсов/модов, совместимые пакеты SCRP v1.
-- Отдельный модуль SDL2: окно, целочисленный масштаб, вывод индексной графики.
-- Чтение оригинальных PIC v3: X0/X1, LZW, RLE и палитры M0.
-- Галерея оригинальной графики: стрелки переключают изображения.
-- Проверка всех PIC/MAP/PAL без открытия окна и локальный экспорт BMP.
-- JSON-настройки, схема полей для VS Code и пример мода.
-- Сборка PowerShell/CMake, тесты без оригинальных ресурсов, описание CI.
+- SCRP provides JSON, layered resources/configuration, saves and SDL2 presentation.
+- Original PIC v3/PAL decoding supports X0/X1, LZW, RLE and M0 palettes.
+- The resource gallery, verification and local BMP export remain available.
+- Map graphics combine ground, terrain variants, coast quadrants and river mouths.
+- Settlers use the original wagon sprite and the map scene uses its original palette.
+- Cities combine their background, icon and original FONTS.CV population digits.
+  A thin frame indicates a sleeping or fortified garrison; walls are an independent layer.
+- World, terrain, unit parameters and visual bindings are JSON data. Gameplay caps
+  are in `limits.json`; `null` removes a cap.
+- Synthetic tests and JSON scenarios run without proprietary files. VS Code has
+  launch profiles, build tasks and JSON schemas.
 
-На локальном наборе из 199 файлов проверены **106 PIC, 10 MAP и 38 PAL**:
-ошибок декодирования нет. MAP пока отображается как массив индексов;
-импорт игровой карты и состояния из MAP/SVE ещё не реализован.
+The local resource set has 106 PIC images, 10 MAP images, 38 palettes and nine font
+sets. MAP files currently decode as indexed images; original world/save import is
+not implemented.
 
-### Чего ещё нет
+The generator is a development placeholder. City economy/production, settler
+improvements, combat, research, diplomacy, AI, victory and audio remain to be
+implemented. Top menus and the city panel are an interface scaffold. Most text
+still uses a diagnostic font. Garrison and wall states are stored and rendered,
+but sleep, fortify and wall-building commands are not available yet.
+See the [roadmap](docs/ROADMAP.md) and [behaviour notes](docs/ORIGINAL_LOGIC.md).
 
-Генерации мира, начала партии, юнитов, городов, исследований, дипломатии,
-AI, победы, оригинальных шрифтов и звука. Корректность декодирования
-ресурсов не означает, что воспроизведены правила или все экраны оригинала.
-Порядок работ — в [ROADMAP](docs/ROADMAP.md).
+## Project layout
 
-## Структура проекта
-
-Структура повторяет Scrapheart. Исходный SCRP находится отдельно от игры.
+The layout follows Scrapheart. The engine implementation stays outside the game.
 
 ```text
-scrp.lock.json      закреплённый коммит общего движка
-src/
-  core/civ1/        адаптер оригинальных форматов и ресурсов Civ1
-  data/             будущий типизированный реестр игровых правил
-  game/             будущая пошаговая симуляция и экраны
-  main.cpp          запуск ресурсной лаборатории
-  Version.h         версия приложения
-assets/
-  data/             JSON и схемы; только наши файлы
-  gfx/ audio/ maps/  место для собственных ресурсов
-docs/               архитектура, исследования, контент и план
-tests/              синтетические тесты форматов Civ1
-tools/              инструменты исследования и разработки
-modtemplate/        пример пользовательского мода
-libs/SDL2/          локальная зависимость, не в Git
-engine/SCRP/         автоматически полученная версия движка, не в Git
-Source_Resources/   оригинальные файлы пользователя, не в Git
-local/              результаты анализа/экспорта, не в Git
-save/               пользовательские сохранения, не в Git
-build/ dist/        сборка и будущие дистрибутивы, не в Git
+scrp.lock.json      Exact shared engine revision
+src/core/civ1/      Civ1 resource and format adapters
+src/data/           Typed rules, limits and visual bindings
+src/game/           Game state, commands, layered graphics and SDL screen
+assets/data/        Project JSON content and schemas
+assets/gfx/         Future original project artwork
+assets/audio/       Future original project audio
+assets/maps/        Future original project maps
+docs/               Architecture, content, research and roadmap
+tests/              Synthetic fixtures and command scenarios
+tools/              Development and resource inspection tools
+modtemplate/        Example resource overlay
+engine/SCRP/        Managed engine cache, ignored
+libs/               Local dependencies, ignored
+Source_Resources/   User's original game files, ignored and read-only
+local/              Research reports and exports, ignored
+save/               User saves, ignored
+build/ dist/        Build output and future packages, ignored
 ```
 
-## Сборка на Windows
+## Windows build
 
-Используем MSYS2 **UCRT64**, как в Scrapheart. Нужны GCC, SDL2, Git и Python 3.
-На этой машине `libs/SDL2` перенесена из Scrapheart. Можно использовать
-SDL2 из MSYS2 либо другой каталог через `SDL2_DIR`.
+Use MSYS2 **UCRT64**, GCC, SDL2, Git and Python 3. SDL2 can come from MSYS2,
+`libs/SDL2`, or a directory selected through `SDL2_DIR`. SDL2_mixer is not required.
 
 ```powershell
 .\build.ps1
@@ -75,92 +79,91 @@ SDL2 из MSYS2 либо другой каталог через `SDL2_DIR`.
 .\firstdawn.exe
 ```
 
-Скрипт ищет GCC в MSYS2 и затем в PATH. SDL2 ищется в `SDL2_DIR`, рядом
-с выбранным компилятором и в `libs/SDL2`; нужны `include`, `lib` и DLL.
-Exe и runtime DLL создаются в корне проекта, как в Scrapheart.
-SDL2_mixer пока не требуется. SCRP синхронизируется автоматически до сборки:
-используется закреплённая копия в `engine/SCRP`.
-Если коммит уже есть локально, сеть не нужна.
+The executable and runtime DLLs are placed in the project root, as in Scrapheart.
+Normal builds fetch the pinned engine into `engine/SCRP`. An already cached commit
+can be used offline with `-Offline`.
 
-Для разработки локальных изменений движка можно явно обойти lock-файл:
+For local engine development, explicitly select the shared checkout:
 
 ```powershell
 .\build.ps1 -EngineDir E:\Dev\SCRP
 ```
 
-### VS Code
+Publish and test an engine change before adopting it in the game:
 
-- `Ctrl+Shift+B` — собрать приложение.
-- `F5` — собрать и запустить галерею под GDB.
-- Задача `Test SCRP and FirstDawn` — тесты ядра и форматов.
-- Задача `Verify local Civ1 resources` — проверка оригинальных файлов.
+```powershell
+python tools/sync_engine.py --update
+.\build.ps1 -Test
+.\build.ps1
+```
 
-Нужен extension **C/C++**; путь к GDB указан для `C:/msys64/ucrt64`.
-При другой установке поправь `.vscode/launch.json` и IntelliSense.
+Commit the updated lock with the consumer change. Builds never silently follow a
+moving branch. See [SCRP integration](docs/SCRP.md).
 
-### CMake / Linux
+## CMake build
 
-Нужны CMake 3.16+, компилятор C++17, SDL2 development package, Git и Python 3.
+With SDL2 development libraries, CMake, a C++17 compiler, Git and Python installed:
 
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ctest --test-dir build --output-on-failure
-./firstdawn --resources /path/to/civ1
 ```
 
-CI получает тот же закреплённый SCRP автоматически. Оригинальные ресурсы
-для сборки и тестов не требуются.
+`-DSCRP_ENGINE_DIR=/path/to/SCRP` selects an explicit development override.
+On Windows the executable is also placed in the project root.
 
-## Ресурсы и управление
+## Original resources and controls
 
-Положи DOS-файлы своей копии в `Source_Resources`, либо укажи другой путь:
+Put files from your own DOS game installation in `Source_Resources/`, or select
+another directory with `--resources DIR` / `FIRSTDAWN_RESOURCES`. Original files
+are read-only and never belong in this repository.
+
+| Action | Default input |
+| --- | --- |
+| Move | Arrow keys or numeric keypad (eight directions) |
+| Found and name a city | B, then Enter to confirm |
+| End turn | Enter |
+| Skip unit | Space |
+| Next active unit | W or Tab |
+| Center selected unit | C |
+| Save / load | F5 / F9 |
+| New development game | F2 |
+| Quit / close dialog | Escape |
+
+Click the minimap to move the view. Left-click selects a unit or opens a city;
+right-click orders a move to an adjacent tile. Bindings are in `data/game.json`.
+A small hidden memorial honors my father.
+
+## Resource and development tools
 
 ```powershell
-.\firstdawn.exe --resources E:\Games\CIV
-.\firstdawn.exe --verify
-.\firstdawn.exe --list
+.\firstdawn.exe --gallery
 .\firstdawn.exe --image SP257.PIC
-.\firstdawn.exe --mod modtemplate
-```
-
-Поддерживается также переменная `FIRSTDAWN_RESOURCES`. Файлы оригинала
-читаются напрямую; автоматический импорт и установщик появятся позже.
-
-| Действие | Клавиша |
-|---|---|
-| Предыдущее / следующее изображение | `Left` / `Right` |
-| Первое / последнее изображение | `Home` / `End` |
-| Выход | `Esc` |
-
-Название файла, номер и источник палитры видны в заголовке окна.
-Разрешение и масштаб задаются в `assets/data/viewer.json`.
-
-Экспорт и отпечатки файлов остаются локально:
-
-```powershell
-New-Item -ItemType Directory -Force local
-.\firstdawn.exe --image LOGO.PIC --export local/logo.bmp
-python tools/inspect_resources.py
+.\firstdawn.exe --list
+.\firstdawn.exe --verify
+.\firstdawn.exe --image SP257.PIC --export local/exports/SP257.bmp
+.\firstdawn.exe --tile-catalog
+.\firstdawn.exe --reveal-map --seed 1
+.\firstdawn.exe --simulate tests/scenarios/first_city.json
+.\firstdawn.exe --diagnostic --smoke-test
+.\firstdawn.exe --mod modtemplate --gallery
 python tools/check_repository.py
 ```
 
-## Что попадает в Git
+`--capture local/exports/frame.bmp --smoke-test` saves a rendered frame locally.
+Create the export directory first. `--diagnostic` uses placeholder graphics for
+independent testing; `--simulate` runs commands without SDL or original resources.
+Use `--help` for all options. The gallery uses arrows to switch images and Escape
+to exit.
 
-Код игры, lock-файл SCRP, наши JSON, документация, инструменты и синтетические тесты.
-`Source_Resources/`, SDL2, сборки, сохранения и производные оригинальных
-ресурсов исключены. Экспортированную графику храним только в `local/`.
+Game JSON objects merge across mounts, with later fields taking priority; arrays
+and explicit `null` replace the earlier value. Gallery settings use whole-file
+resource replacement. See [content and modding](docs/CONTENT.md).
 
-## Документация
+## Development
 
-- [ARCHITECTURE](docs/ARCHITECTURE.md) — SCRP, границы модулей и симуляция.
-- [ROADMAP](docs/ROADMAP.md) — этапы до воспроизведения Civ1.
-- [ORIGINAL_DATA](docs/ORIGINAL_DATA.md) — изученные форматы и ограничения.
-- [ORIGINAL_LOGIC](docs/ORIGINAL_LOGIC.md) — как подтверждаем правила оригинала.
-- [CONTENT](docs/CONTENT.md) — данные и моды.
-- [SCRP](docs/SCRP.md) — общий движок и синхронизация обоих проектов.
-- [CONTRIBUTING](CONTRIBUTING.md) — рабочие соглашения.
-- [CHANGELOG](CHANGELOG.md) — что действительно изменилось.
-
-Общий движок подключается автоматически в `engine/SCRP/` по закреплённому коммиту.
-Привязки и процесс обновления описаны в [docs/SCRP.md](docs/SCRP.md).
+Documentation, comments and service text are in English, stored as UTF-8.
+[CONTRIBUTING](CONTRIBUTING.md) describes checks and shared engine changes.
+[Original data notes](docs/ORIGINAL_DATA.md) record format support and limitations.
+Builds, original assets, derived images, saves and local instructions stay ignored.

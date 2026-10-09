@@ -1,48 +1,55 @@
-# Правила разработки
+# Contributing
 
-## Подход
+FirstDawn aims to reproduce DOS Civilization before expanding its rules. Prefer
+small changes with evidence of original behaviour. Record an unverified assumption
+as a hypothesis rather than claiming exact compatibility.
 
-Используем структуру и рабочий стиль Scrapheart. `main` должен собираться;
-для отдельных изменений подходят `feat/...`, `fix/...`, `chore/...`.
-Сначала подтверждаем поведение оригинала, затем реализуем и проверяем.
-Гипотезы и незавершённые этапы явно отмечаем в `docs/`.
+## Code and data
 
-Общее помещаем в отдельный репозиторий SCRP; правила и форматы Civ остаются в FirstDawn.
-Параметры и декларативные правила выносим в JSON с проверкой типов и ссылок.
-Не добавляем в движок зависимости на конкретную игру.
+Use C++17. Reusable facilities belong in the standalone SCRP repository under the
+`scrp` namespace. Civ formats, gameplay, typed data adapters and presentation stay
+in FirstDawn. Core game state must run without SDL and without original resources.
 
-## Коммиты и версии
+Keep moddable parameters, caps, input/resource bindings and graphics coordinates
+in JSON. Objects merge recursively; arrays and explicit null replace earlier data.
+Do not duplicate engine implementations in the game or edit `engine/SCRP` caches.
 
-Conventional Commits: `feat(civ1): ...`, `fix(scrp): ...`, `docs(orig): ...`.
-Области: `scrp`, `core`, `civ1`, `data`, `game`, `ui`, `audio`, `tools`, `orig`.
-Версия приложения находится в `src/Version.h` и CMakeLists; изменения
-описываем в CHANGELOG. Пока формат правил и API развиваются, версия меньше 1.0.
-Автоматический выпуск дистрибутивов ещё не настроен.
+Documentation, comments and diagnostics use English and UTF-8. PowerShell scripts
+may use UTF-8 with BOM when required by Windows PowerShell 5.1.
 
-## Перед завершением изменения
+## Validation
 
 ```powershell
 .\build.ps1 -Test
 .\build.ps1
 python tools/check_repository.py
+.\firstdawn.exe --simulate tests/scenarios/first_city.json
 ```
 
-При изменениях форматов дополнительно выполняем `--verify` на своей копии
-оригинала. CI использует синтетические тесты, оригинальных ресурсов там нет.
-Проверяем подходящие сценарии; новые тесты нужны для значимого поведения,
-границ бинарных форматов и регрессий.
+For decoder or resource-binding changes, also run `--verify` against a local copy
+of the original game and inspect relevant native frames. CI uses synthetic data
+and diagnostic graphics. Add meaningful boundary/regression tests when changing
+binary parsing, saved state or gameplay; avoid tests that merely repeat code.
 
-## Файлы и совместная работа
+## Shared engine changes
 
-Текст — UTF-8, PowerShell-скрипты при необходимости UTF-8 с BOM для PS 5.1.
-Не стираем чужие незавершённые изменения. Общий SCRP может использоваться
-параллельно из Scrapheart, поэтому после изменения его API проверяем обоих
-потребителей. В мосте сохраняется прежний API Scrapheart.
+Explicitly use `-EngineDir E:\Dev\SCRP` while developing. Check SCRP and both
+consumers, publish the engine, then run `python tools/sync_engine.py --update` in
+the consumer. Test the pinned build and commit its lock. Normal builds must remain
+reproducible and must not switch a sibling developer checkout automatically.
 
-Обычная сборка использует SHA из `scrp.lock.json`. Локальные изменения
-движка проверяем с `-EngineDir E:\Dev\SCRP`. После публикации новой версии
-запускаем `python tools/sync_engine.py --update`, тестируем и коммитим lock.
+Preserve concurrent work in all repositories. Never reset unrelated changes.
 
-В Git не добавляем `Source_Resources`, извлечённые оригинальные изображения,
-SDL-бинарники, сохранения и результаты сборки. Снимки и исследовательские
-артефакты храним в `local/`; тестовые данные создаём самостоятельно.
+## Commits and releases
+
+Use concise `feat`, `fix`, `docs` or `chore` messages, with a scope when useful.
+Keep public descriptions accurate for the final implementation. Update
+`src/Version.h`, CMake and the changelog together when changing the game version.
+A version bump does not automatically publish a distribution.
+
+## Repository boundary
+
+Original resources, extracted images, runtime libraries, saves and build output
+must not enter Git. Keep inspection reports and captures under ignored `local/`.
+Create synthetic test fixtures yourself. Local instructions, tool settings and
+internal change journals also remain ignored.

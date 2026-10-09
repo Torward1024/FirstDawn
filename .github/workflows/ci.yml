@@ -48,3 +48,6 @@ jobs:
         run: |
           ./build.ps1 -Test
           ./build.ps1 -Release
+          ./firstdawn.exe --simulate tests/scenarios/first_city.json
+          $env:SDL_VIDEODRIVER = 'dummy'
+          ./firstdawn.exe --diagnostic --smoke-test --script tests/scenarios/first_city.json

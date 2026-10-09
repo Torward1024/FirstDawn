@@ -5,25 +5,62 @@
       "label": "Build FirstDawn",
       "type": "shell",
       "command": "powershell",
-      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/build.ps1"],
-      "group": {"kind": "build", "isDefault": true},
-      "problemMatcher": ["$gcc"]
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}/build.ps1"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": [
+        "$gcc"
+      ]
     },
     {
       "label": "Test SCRP and FirstDawn",
       "type": "shell",
       "command": "powershell",
-      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/build.ps1", "-Test"],
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}/build.ps1",
+        "-Test"
+      ],
       "group": "test",
-      "problemMatcher": ["$gcc"]
+      "problemMatcher": [
+        "$gcc"
+      ]
     },
     {
       "label": "Verify local Civ1 resources",
       "type": "process",
       "command": "${workspaceFolder}/firstdawn.exe",
-      "args": ["--verify"],
+      "args": [
+        "--verify"
+      ],
       "dependsOn": "Build FirstDawn",
-      "options": {"cwd": "${workspaceFolder}"},
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Inspect Civ1 tile layers",
+      "type": "process",
+      "command": "${workspaceFolder}/firstdawn.exe",
+      "args": [
+        "--tile-catalog"
+      ],
+      "dependsOn": "Build FirstDawn",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
       "problemMatcher": []
     }
   ]

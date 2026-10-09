@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "window": {
+    "width": 320,
+    "height": 200,
+    "art_scale": 1,
+    "scale": 3,
+    "resizable": true
+  },
+  "gfx": {
+    "assets": {
+      "registry": "data/sprites.json",
+      "roles": {},
+      "color_key": null
+    }
+  },
+  "layout": {
+    "sidebar": 80,
+    "top": 16,
+    "bottom": 16,
+    "tile_size": 16
+  },
+  "save": {
+    "directory": "save",
+    "slot": "first-city.json"
+  },
+  "keys": {
+    "north": [
+      "Up",
+      "Keypad 8"
+    ],
+    "south": [
+      "Down",
+      "Keypad 2"
+    ],
+    "west": [
+      "Left",
+      "Keypad 4"
+    ],
+    "east": [
+      "Right",
+      "Keypad 6"
+    ],
+    "northwest": [
+      "Home",
+      "Keypad 7"
+    ],
+    "northeast": [
+      "PageUp",
+      "Keypad 9"
+    ],
+    "southwest": [
+      "End",
+      "Keypad 1"
+    ],
+    "southeast": [
+      "PageDown",
+      "Keypad 3"
+    ],
+    "found_city": [
+      "B"
+    ],
+    "end_turn": [
+      "Return"
+    ],
+    "skip": [
+      "Space"
+    ],
+    "next_unit": [
+      "W",
+      "Tab"
+    ],
+    "center": [
+      "C"
+    ],
+    "save": [
+      "F5"
+    ],
+    "load": [
+      "F9"
+    ],
+    "new_game": [
+      "F2"
+    ],
+    "quit": [
+      "Escape"
+    ]
+  }
+}

@@ -1,21 +1,22 @@
-# SCRP: общий движок
+# SCRP integration
 
-Общие системы выделены в [самостоятельный репозиторий SCRP](https://github.com/Torward1024/SCRP).
-Исходный рабочий каталог — `E:\Dev\SCRP`. Игра содержит правила, данные,
-специфичные форматы и тонкие адаптеры API. Повторных реализаций ядра здесь нет.
+The complete reusable runtime lives in the standalone
+[SCRP repository](https://github.com/Torward1024/SCRP). My local development
+checkout is `E:\Dev\SCRP`. Games contain rules, content, format decoders and thin
+typed adapters; shared implementations are maintained only in SCRP.
 
-Core содержит JSON/XML/VFS, конфигурацию, математику/RNG, анимацию,
-события/сигналы/статы, сетку/коллизии/навигацию, сохранения и фиксированный шаг.
-SDL2 содержит окна/пиксельный вывод, спрайты/роли, рендер/камеру, ввод,
-микрошрифт, свет, частицы и следы. Звук доступен отдельным модулем SCRP::Audio.
+Core contains JSON/XML/VFS, layered configuration, math/RNG, animation, events,
+signals/stats, grid/collision/navigation, saves and fixed-step timing.
+`SCRP::SDL2` contains windows, pixel output, sprite registries, rendering/cameras,
+input, a microfont, lighting, particles and decals. `SCRP::Audio` is separate.
 
-## Сборка и версии
+## Pinned builds
 
-`scrp.lock.json` закрепляет полный SHA. Обычная сборка автоматически получает
-этот коммит в игнорируемый `engine/SCRP/`. В `engine/README.md` описана роль папки.
-Bootstrap в обеих играх идентичен каноническому скрипту SCRP. Нужны Git/Python;
-уже полученную версию можно использовать без сети. Чужой origin и локальные
-правки в кэше приводят к ошибке без перезаписи.
+`scrp.lock.json` records a full commit SHA. Normal builds automatically resolve it
+into the ignored `engine/SCRP/` cache. The bootstrap in each game is identical to
+the canonical SCRP script. Git and Python are needed; an existing cached revision
+works offline. An unexpected origin or local cache modifications cause an error
+without overwriting the checkout.
 
 ```powershell
 .\build.ps1
@@ -23,14 +24,13 @@ Bootstrap в обеих играх идентичен каноническому
 .\build.ps1 -Offline
 ```
 
-Рабочие изменения движка проверяем явно:
+Explicitly select a development checkout to test unpublished changes:
 
 ```powershell
 .\build.ps1 -EngineDir E:\Dev\SCRP
 ```
 
-Обычная сборка не выбирает соседний checkout и не меняет его ветку/файлы.
-После проверки и публикации SCRP в каталоге игры:
+After testing and publishing SCRP, adopt its current remote revision deliberately:
 
 ```powershell
 python tools/sync_engine.py --update
@@ -38,17 +38,20 @@ python tools/sync_engine.py --update
 .\build.ps1
 ```
 
-Коммитим lock-файл вместе с проверенным переходом. Игры могут обновляться
-независимо; свежий main никогда не подтягивается молча перед каждой сборкой.
+Commit the tested lock update. Games may adopt revisions independently; builds
+never silently fetch a moving main branch or modify a sibling working checkout.
 
-## JSON и ресурсы
+## JSON boundary
 
-Scrapheart: `scrapheart.json` объявляет порядок монтирования; `assets/data/engine.json`
-задаёт окно/тайминг, клавиши, роли спрайтов/звуков, цвета и рецепты эффектов.
-Последующие слои рекурсивно перекрывают поля объектов, массивы заменяются целиком.
-Изменение окна и тайминга требует перезапуска. Игровые enum остаются в игре,
-сопоставление этих идентификаторов с ресурсами задаётся данными.
+Scrapheart uses `scrapheart.json` for mount order and `assets/data/engine.json` for
+window/timing, input, sprite/sound roles and effects. Game enums remain in the game.
 
-FirstDawn: декодеры Civ и конфигурация просмотрщика остаются в игре. Оригиналы
-находятся в игнорируемом `Source_Resources/`, отчёты/экспорт — в `local/`.
-Ни оригиналы, ни производные файлы, ни runtime-библиотеки в SCRP не входят.
+FirstDawn keeps Civ decoders, gameplay and its own JSON documents: `game.json`,
+`rules.json`, `limits.json`, `visuals.json`, `sprites.json` and `viewer.json`.
+SCRP accepts decoded indexed textures and atlas regions without knowing Civ file
+formats or coordinates. Shared JSON serialization and exact unsigned counters
+support FirstDawn saves without putting game rules into the engine.
+
+Original resources are read-only in ignored `Source_Resources/`. Analysis and
+exports go into ignored `local/`. Neither originals, derived assets nor bundled
+runtime libraries belong in SCRP.

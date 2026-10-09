@@ -3,6 +3,47 @@
   "cmake.configureOnEdit": false,
   "files.encoding": "utf8",
   "json.schemas": [
-    {"fileMatch": ["/assets/data/viewer.json", "/modtemplate/data/viewer.json"], "url": "./assets/data/schema/viewer.schema.json"}
+    {
+      "fileMatch": [
+        "/assets/data/viewer.json",
+        "/modtemplate/data/viewer.json"
+      ],
+      "url": "./assets/data/schema/viewer.schema.json"
+    },
+    {
+      "fileMatch": [
+        "/assets/data/rules.json",
+        "/modtemplate/data/rules.json"
+      ],
+      "url": "./assets/data/schema/rules.schema.json"
+    },
+    {
+      "fileMatch": [
+        "/assets/data/limits.json",
+        "/modtemplate/data/limits.json"
+      ],
+      "url": "./assets/data/schema/limits.schema.json"
+    },
+    {
+      "fileMatch": [
+        "/assets/data/game.json",
+        "/modtemplate/data/game.json"
+      ],
+      "url": "./assets/data/schema/game.schema.json"
+    },
+    {
+      "fileMatch": [
+        "/assets/data/visuals.json",
+        "/modtemplate/data/visuals.json"
+      ],
+      "url": "./assets/data/schema/visuals.schema.json"
+    },
+    {
+      "fileMatch": [
+        "/assets/data/sprites.json",
+        "/modtemplate/data/sprites.json"
+      ],
+      "url": "./assets/data/schema/sprites.schema.json"
+    }
   ]
 }

@@ -1,0 +1,139 @@
+#include "Visuals.h"
+#include "scrp/Config.h"
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <stdexcept>
+#include <unordered_set>
+
+namespace firstdawn {
+namespace {
+using J = scrp::JsonValue;
+int number(const J& n, int max = std::numeric_limits<int>::max()) {
+    if (n.type != J::Type::Number || !std::isfinite(n.number) || std::floor(n.number) != n.number || n.number < 0 || n.number > max)
+        throw std::runtime_error("Invalid visual integer");
+    return n.asInt();
+}
+std::string string(const J& n) {
+    if (n.type != J::Type::String || n.str.empty()) throw std::runtime_error("Missing visual identifier");
+    return n.str;
+}
+Rect rect(const J& n) {
+    if (n.isNull()) return {0, 0, 0, 0};
+    if (!n.isArray() || n.size() != 4) throw std::runtime_error("Invalid visual rectangle");
+    Rect r{number(n.at(0)), number(n.at(1)), number(n.at(2)), number(n.at(3))};
+    if (!r.w || !r.h) throw std::runtime_error("Empty visual rectangle");
+    return r;
+}
+bool includes(const std::vector<std::string>& v, const std::string& id) { return std::find(v.begin(), v.end(), id) != v.end(); }
+std::vector<std::string> ids(const J& node, const Rules& rules) {
+    if (!node.isArray()) throw std::runtime_error("Invalid terrain connection list");
+    std::vector<std::string> out;
+    for (const auto& n : node.array) { const auto id = string(n); if (rules.terrain(id) < 0) throw std::runtime_error("Unknown visual terrain: " + id); out.push_back(id); }
+    return out;
+}
+}
+bool Visuals::parse(const J& root, const Rules& rules, std::string& error) {
+    try {
+        Visuals next;
+        if (!root.isObject() || number(root["schema_version"]) != 1) throw std::runtime_error("Unsupported visual schema");
+        next.civilization = string(root["civilization"]);
+        const auto& tint = root["remembered_tint"];
+        if (!tint.isArray() || tint.size() != 3) throw std::runtime_error("Invalid remembered tint");
+        for (size_t i = 0; i < 3; ++i) next.unexploredTint[i] = number(tint.at(i), 255);
+        std::unordered_set<std::string> atlasIds;
+        if (!root["atlases"].isArray() || root["atlases"].array.empty()) throw std::runtime_error("Missing visual atlases");
+        for (const auto& node : root["atlases"].array) {
+            AtlasRule a; a.id = string(node["id"]); a.palette = string(node["palette"]); a.transparent = number(node["transparent_index"], 255);
+            if (!atlasIds.insert(a.id).second) throw std::runtime_error("Duplicate visual atlas");
+            if (!node["remap"].isArray()) throw std::runtime_error("Invalid palette remap");
+            std::unordered_set<int> sources;
+            for (const auto& pair : node["remap"].array) {
+                if (!pair.isArray() || pair.size() != 2) throw std::runtime_error("Invalid palette remap pair");
+                const int from = number(pair.at(0), 255), to = number(pair.at(1), 255);
+                if (!sources.insert(from).second) throw std::runtime_error("Duplicate palette remap source");
+                a.remap.emplace_back(from, to);
+            }
+            next.atlases.push_back(a);
+        }
+        auto atlas = [&](const J& n) { const auto id = string(n); if (!atlasIds.count(id)) throw std::runtime_error("Unknown visual atlas: " + id); return id; };
+        auto layer = [&](const J& n) {
+            SpriteLayer l; l.atlas = atlas(n["atlas"]); l.source = rect(n["region"]);
+            if (!l.source.w) throw std::runtime_error("Missing sprite region");
+            l.destination = n.has("destination") ? rect(n["destination"]) : Rect{};
+            if (l.destination.x > 16 - l.destination.w || l.destination.y > 16 - l.destination.h) throw std::runtime_error("Layer exceeds 16-pixel tile");
+            return l;
+        };
+        for (const auto& t : rules.terrains) {
+            const auto& node = root["terrains"][t.id.c_str()]; TerrainVisual v;
+            if (!node.isObject() || !node["base"].isArray() || node["base"].array.empty()) throw std::runtime_error("Missing terrain visual: " + t.id);
+            for (const auto& n : node["base"].array) v.base.push_back(layer(n));
+            v.connects = ids(node["connects"], rules);
+            if (!node["variants"].isArray() || (node["variants"].size() != 0 && node["variants"].size() != 16)) throw std::runtime_error("Terrain requires zero or sixteen variants");
+            if (node["variants"].size()) v.atlas = atlas(node["atlas"]);
+            for (const auto& n : node["variants"].array) v.variants.push_back(rect(n));
+            next.terrains.emplace(t.id, std::move(v));
+        }
+        for (const auto& u : rules.units) next.units.emplace(u.id, layer(root["units"][u.id.c_str()]));
+        next.city.icon = layer(root["city"]["icon"]); next.city.walls = layer(root["city"]["walls"]);
+        const auto& frame = root["city"]["garrison_frame"];
+        next.city.garrisonFrame = {rect(frame["destination"]), number(frame["palette_index"], 255)};
+        if (next.city.garrisonFrame.destination.x != 0 || next.city.garrisonFrame.destination.y != 0 || next.city.garrisonFrame.destination.w != 16 || next.city.garrisonFrame.destination.h != 16) throw std::runtime_error("Invalid city garrison frame");
+        if (!root["city"]["background"].isArray() || root["city"]["background"].array.empty()) throw std::runtime_error("Missing city background");
+        for (const auto& n : root["city"]["background"].array) {
+            const auto r = rect(n["destination"]);
+            if (!r.w || r.x > 16 - r.w || r.y > 16 - r.h) throw std::runtime_error("City background exceeds tile");
+            next.city.background.push_back({r, number(n["palette_index"], 255)});
+        }
+        const auto& pop = root["city"]["population"];
+        next.city.populationX = number(pop["x"], 15); next.city.populationY = number(pop["y"], 15); next.city.populationColor = number(pop["palette_index"], 255);
+        next.fontAtlas = string(root["font"]["atlas"]); next.fontIndex = number(root["font"]["index"], 65535);
+        const auto& coast = root["coast"]; next.waterTerrain = string(coast["water_terrain"]);
+        if (rules.terrain(next.waterTerrain) < 0 || rules.terrains[rules.terrain(next.waterTerrain)].land) throw std::runtime_error("Invalid coastal water terrain");
+        next.coastAtlas = atlas(coast["atlas"]); next.rivers = ids(coast["rivers"], rules);
+        if (!coast["quadrants"].isArray() || coast["quadrants"].size() != 4) throw std::runtime_error("Coast requires four quadrants");
+        for (const auto& node : coast["quadrants"].array) {
+            CoastQuadrant q; q.destination = rect(node["destination"]);
+            if (q.destination.w != 8 || q.destination.h != 8 || q.destination.x > 8 || q.destination.y > 8) throw std::runtime_error("Invalid coast quadrant destination");
+            if (!node["bits"].isArray() || node["bits"].size() != 3 || !node["variants"].isArray() || node["variants"].size() != 8) throw std::runtime_error("Invalid coast quadrant lookup");
+            for (size_t i = 0; i < 3; ++i) { q.bits[i] = number(node["bits"].at(i), 128); if (!q.bits[i] || (q.bits[i] & (q.bits[i] - 1))) throw std::runtime_error("Invalid neighbor bit"); }
+            for (size_t i = 0; i < 8; ++i) { q.variants[i] = rect(node["variants"].at(i)); if (q.variants[i].w && (q.variants[i].w != 8 || q.variants[i].h != 8)) throw std::runtime_error("Invalid coast source size"); }
+            next.quadrants.push_back(q);
+        }
+        if (!coast["corners"].isArray()) throw std::runtime_error("Invalid coast corners");
+        for (const auto& n : coast["corners"].array) next.corners.push_back({unsigned(number(n["required"], 255)), unsigned(number(n["forbidden"], 255)), layer(n)});
+        if (!coast["river_mouths"].isArray() || coast["river_mouths"].size() != 4) throw std::runtime_error("Invalid river mouth list");
+        for (size_t i = 0; i < 4; ++i) next.riverMouths[i] = layer(coast["river_mouths"].at(i));
+        *this = std::move(next); error.clear(); return true;
+    } catch (const std::exception& e) { error = std::string("visuals.json: ") + e.what(); return false; }
+}
+bool Visuals::load(const Rules& rules, std::string& error) { J root; return scrp::loadConfig("data/visuals.json", root, &error) && parse(root, rules, error); }
+std::vector<SpriteLayer> Visuals::tileLayers(const std::string& terrain, const std::array<std::string, 8>& neighbors) const {
+    const auto& v = terrains.at(terrain); auto layers = v.base;
+    unsigned mask = 0;
+    if (!v.variants.empty()) {
+        for (size_t i = 0; i < 4; ++i) if (includes(v.connects, neighbors[i])) mask |= 1u << i;
+        const auto& r = v.variants[mask]; if (r.w) layers.push_back({v.atlas, r, {}});
+    }
+    if (terrain == waterTerrain) {
+        mask = 0;
+        for (size_t i = 0; i < 8; ++i) if (!neighbors[i].empty() && neighbors[i] != waterTerrain) mask |= 1u << i;
+        bool corner = false;
+        for (const auto& c : corners) if ((mask & c.required) == c.required && !(mask & c.forbidden)) { layers.push_back(c.layer); corner = true; break; }
+        for (const auto& q : quadrants) {
+            unsigned index = 0; for (size_t i = 0; i < 3; ++i) if (mask & q.bits[i]) index |= 1u << i;
+            if ((!corner || index == 4) && q.variants[index].w) layers.push_back({coastAtlas, q.variants[index], q.destination});
+        }
+        for (size_t i = 0; i < 4; ++i) if (includes(rivers, neighbors[i])) layers.push_back(riverMouths[i]);
+    }
+    return layers;
+}
+std::vector<SpriteLayer> Visuals::allLayers() const {
+    std::vector<SpriteLayer> layers{city.icon, city.walls};
+    for (const auto& u : units) layers.push_back(u.second);
+    for (const auto& t : terrains) { layers.insert(layers.end(), t.second.base.begin(), t.second.base.end()); for (const auto& r : t.second.variants) if (r.w) layers.push_back({t.second.atlas, r, {}}); }
+    for (const auto& q : quadrants) for (const auto& r : q.variants) if (r.w) layers.push_back({coastAtlas, r, q.destination});
+    for (const auto& c : corners) layers.push_back(c.layer);
+    layers.insert(layers.end(), riverMouths.begin(), riverMouths.end()); return layers;
+}
+} // namespace firstdawn

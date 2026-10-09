@@ -1,0 +1,196 @@
+{
+  "schema_version": 1,
+  "id": "civ1-first-city-development",
+  "start_unit": "settlers",
+  "world": {
+    "width": 80,
+    "height": 50,
+    "wrap_x": true,
+    "start_x": 16,
+    "start_y": 25
+  },
+  "movement": {
+    "allow_first_step": true
+  },
+  "cities": {
+    "sight": 2,
+    "names": [
+      "Rome",
+      "Caesarea",
+      "Carthage",
+      "Nicopolis",
+      "Byzantium",
+      "Brundisium"
+    ]
+  },
+  "generator": {
+    "continents": [
+      {
+        "x": 16,
+        "y": 25,
+        "radius_x": 13,
+        "radius_y": 19
+      },
+      {
+        "x": 53,
+        "y": 22,
+        "radius_x": 18,
+        "radius_y": 18
+      }
+    ],
+    "land_weights": {
+      "grassland": 36,
+      "plains": 25,
+      "forest": 13,
+      "desert": 8,
+      "hills": 6,
+      "mountains": 4,
+      "jungle": 3,
+      "swamp": 3,
+      "tundra": 2
+    }
+  },
+  "terrains": [
+    {
+      "id": "ocean",
+      "name": "Ocean",
+      "movement": 1,
+      "land": false,
+      "color": [
+        26,
+        49,
+        119
+      ]
+    },
+    {
+      "id": "grassland",
+      "name": "Grassland",
+      "movement": 1,
+      "land": true,
+      "color": [
+        50,
+        118,
+        25
+      ]
+    },
+    {
+      "id": "plains",
+      "name": "Plains",
+      "movement": 1,
+      "land": true,
+      "color": [
+        116,
+        114,
+        40
+      ]
+    },
+    {
+      "id": "desert",
+      "name": "Desert",
+      "movement": 1,
+      "land": true,
+      "color": [
+        176,
+        155,
+        58
+      ]
+    },
+    {
+      "id": "forest",
+      "name": "Forest",
+      "movement": 2,
+      "land": true,
+      "color": [
+        34,
+        72,
+        21
+      ]
+    },
+    {
+      "id": "hills",
+      "name": "Hills",
+      "movement": 2,
+      "land": true,
+      "color": [
+        50,
+        104,
+        32
+      ]
+    },
+    {
+      "id": "mountains",
+      "name": "Mountains",
+      "movement": 3,
+      "land": true,
+      "color": [
+        66,
+        96,
+        60
+      ]
+    },
+    {
+      "id": "jungle",
+      "name": "Jungle",
+      "movement": 2,
+      "land": true,
+      "color": [
+        19,
+        59,
+        27
+      ]
+    },
+    {
+      "id": "swamp",
+      "name": "Swamp",
+      "movement": 2,
+      "land": true,
+      "color": [
+        49,
+        76,
+        55
+      ]
+    },
+    {
+      "id": "tundra",
+      "name": "Tundra",
+      "movement": 1,
+      "land": true,
+      "color": [
+        106,
+        110,
+        104
+      ]
+    },
+    {
+      "id": "arctic",
+      "name": "Arctic",
+      "movement": 2,
+      "land": true,
+      "color": [
+        218,
+        224,
+        218
+      ]
+    },
+    {
+      "id": "river",
+      "name": "River",
+      "movement": 1,
+      "land": true,
+      "color": [
+        50,
+        118,
+        25
+      ]
+    }
+  ],
+  "units": [
+    {
+      "id": "settlers",
+      "name": "Settlers",
+      "movement_thirds": 3,
+      "sight": 1,
+      "found_city": true
+    }
+  ]
+}

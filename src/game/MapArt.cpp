@@ -1,0 +1,67 @@
+#include "MapArt.h"
+#include "core/civ1/Resources.h"
+#include "scrp/Vfs.h"
+
+namespace firstdawn {
+bool MapArt::load(scrp::Gfx& gfx, const Visuals& visuals, std::string& error) {
+    civ1::ViewerConfig viewer;
+    if (!civ1::loadViewerConfig(viewer, error)) return false;
+    for (const auto& a : visuals.atlases) {
+        const auto id = gfx.assets().find(a.id);
+        if (!id.valid()) { error = "Missing atlas registry entry: " + a.id; return false; }
+        civ1::PicImage image; std::string paletteSource;
+        if (!civ1::loadImage(gfx.assets().def(id).file, viewer, image, paletteSource, error)) return false;
+        // The world scene uses one palette even when a PIC carries another M0 block.
+        std::vector<uint8_t> bytes;
+        if (!scrp::Vfs::read(a.palette, bytes)) { error = "Missing scene palette: " + a.palette; return false; }
+        if (!civ1::decodePalette(bytes, image.image.palette, error)) return false;
+        const auto originalPalette = image.image.palette;
+        palette_ = originalPalette;
+        for (const auto& remap : a.remap) image.image.palette[remap.first] = originalPalette[remap.second];
+        for (const auto& layer : visuals.allLayers()) if (layer.atlas == a.id) {
+            const auto& r = layer.source;
+            if (r.w > image.image.width || r.h > image.image.height || r.x > image.image.width - r.w || r.y > image.image.height - r.h) {
+                error = "Sprite region exceeds atlas: " + a.id; return false;
+            }
+        }
+        if (!gfx.assets().setIndexedImage(id, image.image, a.transparent, &error)) return false;
+        atlases_[a.id] = id;
+    }
+    fontAtlas_ = gfx.assets().find(visuals.fontAtlas);
+    if (!fontAtlas_.valid()) { error = "Missing font registry entry"; return false; }
+    std::vector<uint8_t> bytes;
+    if (!scrp::Vfs::read(gfx.assets().def(fontAtlas_).file, bytes)) { error = "Missing original FONTS file"; return false; }
+    if (!civ1::decodeFont(bytes, visuals.fontIndex, font_, error) || !gfx.assets().setIndexedImage(fontAtlas_, font_.image, 0, &error)) return false;
+    error.clear(); return true;
+}
+bool MapArt::draw(scrp::Gfx& gfx, const SpriteLayer& l, int x, int y, int size, SDL_Color tint) const {
+    const auto& r = l.source; const auto& d = l.destination;
+    const int left = d.x * size / 16, top = d.y * size / 16;
+    const int right = (d.x + d.w) * size / 16, bottom = (d.y + d.h) * size / 16;
+    return gfx.drawRegionScreen(atlases_.at(l.atlas), {r.x, r.y, r.w, r.h}, {x + left, y + top, right - left, bottom - top}, tint);
+}
+bool MapArt::drawCity(scrp::Gfx& gfx, const CityVisual& v, uint64_t population, bool walls, bool garrison, int x, int y, int size) const {
+    auto fill = [&](const FlatLayer& l) {
+        const auto& d = l.destination; const auto& c = palette_[l.palette];
+        const int left = d.x * size / 16, top = d.y * size / 16;
+        gfx.fillRectScreen(x + left, y + top, (d.x + d.w) * size / 16 - left, (d.y + d.h) * size / 16 - top, {c.r, c.g, c.b, c.a});
+    };
+    if (garrison) fill(v.garrisonFrame);
+    for (const auto& b : v.background) fill(b);
+    if (!draw(gfx, v.icon, x, y, size)) return false;
+    auto text = std::to_string(population);
+    auto width = [&]() { int w = 0; for (unsigned char c : text) w += font_.glyphs[c].advance; return w ? w - 1 : 0; };
+    // The badge is sixteen pixels wide; the city panel retains the full count.
+    if (width() > 14) text = "+";
+    int cursor = v.populationX - width() / 2;
+    const auto& color = palette_[v.populationColor];
+    for (unsigned char c : text) {
+        const auto& glyph = font_.glyphs[c];
+        const int glyphWidth = glyph.width * size / 16, glyphHeight = font_.height * size / 16;
+        if (glyphWidth && glyphHeight && !gfx.drawRegionScreen(fontAtlas_, {glyph.x, glyph.y, glyph.width, font_.height},
+            {x + cursor * size / 16, y + v.populationY * size / 16, glyphWidth, glyphHeight}, {color.r, color.g, color.b, color.a})) return false;
+        cursor += glyph.advance;
+    }
+    return !walls || draw(gfx, v.walls, x, y, size);
+}
+}

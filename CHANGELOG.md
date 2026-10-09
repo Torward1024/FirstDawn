@@ -1,31 +1,47 @@
-# История изменений
+# Changelog
 
 ## [Unreleased]
 
-- SCRP перенесён в E:\Dev\SCRP и собственный публичный репозиторий.
-- Игры используют scrp.lock.json и автоматическую синхронизацию закреплённого SHA.
-- Встроенные копии движка и legacy fallback убраны; рабочий SCRP не переключается автоматически.
-- FirstDawn.exe и runtime DLL теперь создаются в корне проекта.
-- Обновлены сборки, CI, настройки VS Code и документация.
+## [0.2.0] - 2026-10-09
 
-## [0.1.0] — 2026-10-09
+- First game loop: settler, eight-direction movement, exploration, turns, founding
+  and naming a city, save/load.
+- World, terrain and unit parameters in JSON. Map, entity, population, money, turn
+  and city-name caps are separate `limits.json` fields; `null` means no gameplay cap.
+- Layered original map graphics: ground and ocean, connected terrain variants,
+  coast quadrants, river connections and mouths.
+- Corrected settler binding and scene palette. Civilization colors remap palette
+  indices simultaneously; transparency preserves the separate black color.
+- City background, icon, original FONTS.CV population digits, and independent
+  garrison/wall frames. Sleep, fortify and construction commands remain future work.
+- Synthetic codec, state, limit, mod and visual-binding checks, console scenarios,
+  a tile catalogue, JSON schemas and VS Code profiles.
+- English documentation, comments and service text throughout FirstDawn.
+- A hidden memorial easter egg for my father, George Rudnitskij.
 
-Первый рабочий этап: ресурсная лаборатория, до реализации игровой партии.
+The generator and interface are development scaffolds. Economy, production, AI
+and combat are not implemented; full parity with DOS Civilization is not claimed.
 
-- Выделено общее ядро SCRP на основе JSON/VFS Scrapheart.
-- Добавлены индексные изображения, BMP-экспорт и модуль окна SDL2.
-- Реализован адаптер PIC v3/PAL для DOS Civ1: LZW, RLE, X0/X1, M0.
-- Добавлены просмотр, проверка ресурсов и JSON-моды настроек.
-- Подготовлены сборки PowerShell/CMake, VS Code, тесты и конфигурация CI.
-- Добавлены локальные отпечатки ресурсов и проверка границ Git.
-- Подключён совместимый мост Scrapheart к общему JSON/VFS.
-- Описаны архитектура, исследованные данные и этапы воспроизведения Civ1.
+## Shared engine extraction - 2026-10-09
 
-Проверено на Windows: 106 PIC, 10 MAP, 38 PAL. Игровая логика, импорт
-MAP/SVE, звук, оригинальные шрифты и экраны партии пока не реализованы.
+- Moved the complete SCRP runtime into its own public repository.
+- Games use an exact commit in `scrp.lock.json`, synchronized automatically.
+- Removed embedded engine implementations and legacy fallback paths.
+- The game executable and runtime DLLs are built into the project root.
+- Updated builds, CI, VS Code settings and documentation.
 
-## Общее ядро SCRP
+## [0.1.0] - 2026-10-09
 
-- Подключён полностью выделенный общий runtime SCRP через закреплённый коммит.
-- Управляемая копия движка размещается в игнорируемом `engine/SCRP/`.
-- Сохранены игровые данные и адаптеры; привязки ресурсов задаются JSON.
+Initial resource laboratory, before playable game state.
+
+- Extracted shared SCRP JSON/VFS facilities from Scrapheart.
+- Added indexed images, BMP export and an SDL2 window module.
+- Implemented Civ1 PIC v3/PAL adapters: LZW, RLE, X0/X1 and M0.
+- Added gallery, resource verification and JSON setting overlays.
+- Added PowerShell/CMake builds, synthetic tests and CI configuration.
+- Added local resource fingerprints and Git repository boundary checks.
+- Connected Scrapheart adapters to shared JSON/VFS APIs.
+- Documented architecture, original resource research and reproduction milestones.
+
+Validated locally on Windows: 106 PIC, 10 MAP and 38 PAL files. At this milestone,
+gameplay, original MAP/SVE import, audio, fonts and game screens were not available.

@@ -1,0 +1,225 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FirstDawn rules",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "start_unit": {
+      "type": "string",
+      "minLength": 1
+    },
+    "world": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 8
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 8
+        },
+        "wrap_x": {
+          "type": "boolean"
+        },
+        "start_x": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "start_y": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "width",
+        "height",
+        "wrap_x",
+        "start_x",
+        "start_y"
+      ],
+      "additionalProperties": false
+    },
+    "movement": {
+      "type": "object",
+      "properties": {
+        "allow_first_step": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "allow_first_step"
+      ],
+      "additionalProperties": false
+    },
+    "cities": {
+      "type": "object",
+      "properties": {
+        "sight": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "sight",
+        "names"
+      ],
+      "additionalProperties": false
+    },
+    "generator": {
+      "type": "object",
+      "properties": {
+        "continents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "y": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "radius_x": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "radius_y": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "radius_x",
+              "radius_y"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "land_weights": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          }
+        }
+      },
+      "required": [
+        "continents",
+        "land_weights"
+      ],
+      "additionalProperties": false
+    },
+    "terrains": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "movement": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "land": {
+            "type": "boolean"
+          },
+          "color": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "minItems": 3,
+            "maxItems": 3
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "movement",
+          "land",
+          "color"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "units": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "movement_thirds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sight": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "found_city": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "movement_thirds",
+          "sight",
+          "found_city"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "start_unit",
+    "world",
+    "movement",
+    "cities",
+    "generator",
+    "terrains",
+    "units"
+  ],
+  "additionalProperties": false
+}

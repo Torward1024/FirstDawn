@@ -2,11 +2,25 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "FirstDawn resource gallery",
+      "name": "FirstDawn first city",
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/firstdawn.exe",
       "args": [],
+      "cwd": "${workspaceFolder}",
+      "MIMode": "gdb",
+      "miDebuggerPath": "C:/msys64/ucrt64/bin/gdb.exe",
+      "externalConsole": false,
+      "preLaunchTask": "Build FirstDawn"
+    },
+    {
+      "name": "FirstDawn resource gallery",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/firstdawn.exe",
+      "args": [
+        "--gallery"
+      ],
       "cwd": "${workspaceFolder}",
       "MIMode": "gdb",
       "miDebuggerPath": "C:/msys64/ucrt64/bin/gdb.exe",

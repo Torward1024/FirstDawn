@@ -1,0 +1,10 @@
+{
+  "commands": [
+    {"order": "move", "dx": 1, "dy": 0},
+    {"order": "move", "dx": 1, "dy": 0, "accepted": false},
+    {"order": "end_turn"},
+    {"order": "found_city", "name": "Rome"},
+    {"order": "end_turn"}
+  ],
+  "expect": {"turn": 2, "units": 0, "cities": 1}
+}

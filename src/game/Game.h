@@ -1,0 +1,50 @@
+#pragma once
+#include "data/Rules.h"
+#include "data/Limits.h"
+#include "scrp/SaveStore.h"
+#include <cstdint>
+
+namespace firstdawn {
+struct Tile { int terrain = 0; bool explored = false, visible = false; };
+using EntityId = uint64_t;
+enum class Activity { Active, Sentry, Fortified };
+struct Unit { EntityId id = 0; int type = 0, x = 0, y = 0, moves = 0; Activity activity = Activity::Active; };
+struct City { EntityId id = 0; int x = 0, y = 0; uint64_t population = 1; std::string name; bool walls = false; };
+enum class Order { Move, FoundCity, Skip, EndTurn };
+struct Command { Order order; EntityId unit = 0; int dx = 0, dy = 0; std::string name{}; };
+
+class Game {
+public:
+    explicit Game(Rules rules, Limits limits = {}) : rules_(std::move(rules)), limits_(std::move(limits)) {}
+    const Rules& rules() const { return rules_; }
+    uint64_t turn() const { return turn_; }
+    uint64_t money() const { return money_; }
+    uint32_t seed() const { return seed_; }
+    const std::vector<Tile>& tiles() const { return tiles_; }
+    const std::vector<Unit>& units() const { return units_; }
+    const std::vector<City>& cities() const { return cities_; }
+    const Unit* unit(EntityId id) const;
+    const City* cityAt(int x, int y) const;
+    bool hasGarrison(const City& city) const;
+    const Tile* tile(int x, int y) const;
+    int wrap(int64_t x) const;
+    void newGame(uint32_t seed);
+    bool apply(const Command& command, std::string& message);
+    std::string suggestedCityName() const;
+    scrp::JsonValue snapshot() const;
+    bool restore(const scrp::JsonValue& value, std::string& error);
+    bool save(const scrp::SaveStore& store, const std::string& name, std::string& error) const;
+    bool load(const scrp::SaveStore& store, const std::string& name, std::string& error);
+    bool scenario(const scrp::JsonValue& script, std::string& error);
+private:
+    Rules rules_;
+    Limits limits_;
+    uint64_t turn_ = 0, money_ = 0;
+    EntityId nextId_ = 1;
+    uint32_t seed_ = 1;
+    std::vector<Tile> tiles_;
+    std::vector<Unit> units_;
+    std::vector<City> cities_;
+    void updateVision();
+};
+} // namespace firstdawn

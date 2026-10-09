@@ -1,0 +1,80 @@
+{
+  "civ1_map": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_terrain": {
+    "file": "TER257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_coast": {
+    "file": "SP299.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_units": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_city": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_font": {
+    "file": "FONTS.CV",
+    "frame": [
+      8,
+      8
+    ],
+    "columns": 16,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#FFFFFF"
+  }
+}

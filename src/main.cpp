@@ -1,8 +1,11 @@
 #define SDL_MAIN_HANDLED
 #include "Version.h"
 #include "core/civ1/Resources.h"
+#include "core/civ1/FontDecoder.h"
 #include "scrp/PixelWindow.h"
 #include "scrp/Vfs.h"
+#include "game/Play.h"
+#include <charconv>
 #include <algorithm>
 #include <cstdlib>
 #include <filesystem>
@@ -23,39 +26,69 @@ int run(int argc, char** argv) {
     if (const char* env = std::getenv("FIRSTDAWN_RESOURCES")) resourceDir = env;
     std::string assetsDir = (base/"assets").u8string(), imageName, exportPath;
     std::vector<std::string> mods;
-    bool verify = false, list = false, smoke = false;
+    bool verify = false, list = false, smoke = false, gallery = false;
+    firstdawn::PlayOptions play;
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
         if (arg == "--help") {
-            std::cout << "FirstDawn " FIRSTDAWN_VERSION " - Civ1 resource laboratory on SCRP\n"
+            std::cout << "FirstDawn " FIRSTDAWN_VERSION " - Civ1 first-city prototype on SCRP\n"
+                      << "  --game / --gallery  Play (default) or browse original images\n"
+                      << "  --seed NUMBER     Development world seed\n"
+                      << "  --script FILE     Execute a JSON command scenario\n"
+                      << "  --simulate FILE   Verify a scenario without SDL or original assets\n"
+                      << "  --diagnostic      Use placeholder graphics for independent testing\n"
+                      << "  --reveal-map      Development map preview\n"
+                      << "  --tile-catalog    Inspect original terrain layers and map sprites\n"
+                      << "  --capture FILE.bmp Capture a local rendered frame\n"
+                      << "  --save-dir DIR    Relative save directory (default from JSON)\n"
                       << "  --resources DIR   Original DOS game files (read-only)\n"
                       << "  --assets DIR      FirstDawn assets directory\n  --mod DIR         Resource/data overlay (repeatable)\n"
                       << "  --image NAME      Initial PIC/MAP\n  --list            List images\n"
                       << "  --verify          Decode all PIC/MAP/PAL, no window\n"
                       << "  --export FILE.bmp Export selected image, no window\n"
                       << "  --smoke-test      Render once and exit\n"
+                      << "Play: arrows/keypad move, B found city, Enter end turn, F5 save, F9 load.\n"
                       << "Gallery: Left/Right, Home/End, Escape to exit.\n";
             return 0;
         }
-        if (arg == "--verify") verify = true;
-        else if (arg == "--list") list = true;
+        if (arg == "--verify") { verify = true; gallery = true; }
+        else if (arg == "--list") { list = true; gallery = true; }
+        else if (arg == "--gallery") gallery = true;
+        else if (arg == "--game") gallery = false;
+        else if (arg == "--diagnostic") play.diagnostic = true;
+        else if (arg == "--reveal-map") play.reveal = true;
+        else if (arg == "--tile-catalog") play.catalog = true;
         else if (arg == "--smoke-test") smoke = true;
-        else if (arg == "--resources" || arg == "--assets" || arg == "--mod" || arg == "--image" || arg == "--export") {
+        else if (arg == "--resources" || arg == "--assets" || arg == "--mod" || arg == "--image" || arg == "--export" ||
+                 arg == "--script" || arg == "--simulate" || arg == "--capture" || arg == "--seed" || arg == "--save-dir") {
             if (++i == argc) { std::cerr << "Missing value for " << arg << '\n'; return 2; }
             if (arg == "--resources") resourceDir = argv[i];
             if (arg == "--assets") assetsDir = argv[i];
             if (arg == "--mod") mods.emplace_back(argv[i]);
-            if (arg == "--image") imageName = argv[i];
-            if (arg == "--export") exportPath = argv[i];
+            if (arg == "--image") { imageName = argv[i]; gallery = true; }
+            if (arg == "--export") { exportPath = argv[i]; gallery = true; }
+            if (arg == "--script" || arg == "--simulate") play.script = argv[i];
+            if (arg == "--simulate") play.simulate = true;
+            if (arg == "--capture") play.capture = argv[i];
+            if (arg == "--save-dir") play.saveDirectory = argv[i];
+            if (arg == "--seed") {
+                const std::string value = argv[i];
+                const auto parsed = std::from_chars(value.data(), value.data() + value.size(), play.seed);
+                if (parsed.ec != std::errc{} || parsed.ptr != value.data() + value.size()) { std::cerr << "Invalid seed\n"; return 2; }
+            }
         } else { std::cerr << "Unknown argument: " << arg << '\n'; return 2; }
     }
-    if (!scrp::Vfs::mountDir(resourceDir)) {
+    if (!scrp::Vfs::mountDir(resourceDir) && (gallery || (!play.diagnostic && !play.simulate))) {
         std::cerr << "Original resources not found: " << resourceDir << "\nUse --resources DIR or FIRSTDAWN_RESOURCES.\n";
         return 1;
     }
     if (!scrp::Vfs::mountDir(assetsDir)) { std::cerr << "Assets directory not found: " << assetsDir << '\n'; return 1; }
     for (const auto& mod : mods)
         if (!scrp::Vfs::mountDir(mod)) { std::cerr << "Mod directory not found: " << mod << '\n'; return 1; }
+    if (play.simulate || !gallery) {
+        play.base = base.u8string(); play.resources = resourceDir; play.smoke = smoke;
+        return firstdawn::play(play);
+    }
     civ::ViewerConfig config;
     std::string error;
     if (!civ::loadViewerConfig(config, error)) { std::cerr << error << '\n'; return 1; }
@@ -63,7 +96,7 @@ int run(int argc, char** argv) {
     if (names.empty()) { std::cerr << "No PIC/MAP images in resources\n"; return 1; }
     if (list) { for (const auto& name : names) std::cout << name << '\n'; return 0; }
     if (verify) {
-        int good = 0, bad = 0, palettes = 0, fallback = 0;
+        int good = 0, bad = 0, palettes = 0, fallback = 0, fonts = 0;
         for (const auto& name : names) {
             civ::PicImage image; std::string source;
             if (civ::loadImage(name, config, image, source, error)) {
@@ -77,8 +110,16 @@ int run(int argc, char** argv) {
             if (scrp::Vfs::read(name, bytes) && civ::decodePalette(bytes, palette, error)) ++palettes;
             else { ++bad; std::cerr << name << ": " << error << '\n'; }
         }
+        std::vector<uint8_t> fontBytes;
+        if (scrp::Vfs::read("FONTS.CV",fontBytes)) {
+            const size_t count = fontBytes.size() < 2 ? 1 : size_t(fontBytes[0]) | size_t(fontBytes[1]) << 8;
+            for (size_t i = 0; i < count; ++i) { civ::FontImage font;
+                if (civ::decodeFont(fontBytes,i,font,error)) ++fonts; else { ++bad; std::cerr << "FONTS.CV: " << error << '\n'; }
+            }
+        }
         std::cout << "Decoded " << good << '/' << names.size() << " images; " << palettes
                   << " palettes; " << bad << " errors.\n"
+                  << "Decoded font sets: " << fonts << ".\n"
                   << "Images with unverified inherited palette: " << fallback << ".\n";
         return bad ? 1 : 0;
     }

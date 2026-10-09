@@ -1,0 +1,54 @@
+#pragma once
+#include "Rules.h"
+#include <array>
+#include <functional>
+#include <map>
+
+namespace firstdawn {
+struct Rect { int x = 0, y = 0, w = 16, h = 16; };
+struct SpriteLayer { std::string atlas; Rect source, destination; };
+struct AtlasRule {
+    std::string id, palette;
+    int transparent = 0;
+    std::vector<std::pair<int, int>> remap;
+};
+struct TerrainVisual {
+    std::vector<SpriteLayer> base;
+    std::string atlas;
+    std::vector<Rect> variants;
+    std::vector<std::string> connects;
+};
+struct CoastQuadrant {
+    std::array<int, 3> bits{};
+    Rect destination;
+    std::array<Rect, 8> variants{};
+};
+struct CoastCorner { unsigned required = 0, forbidden = 0; SpriteLayer layer; };
+struct FlatLayer { Rect destination; int palette = 0; };
+struct CityVisual {
+    std::vector<FlatLayer> background;
+    SpriteLayer icon, walls;
+    FlatLayer garrisonFrame;
+    int populationX = 8, populationY = 5, populationColor = 5;
+};
+struct Visuals {
+    std::vector<AtlasRule> atlases;
+    std::map<std::string, TerrainVisual> terrains;
+    std::map<std::string, SpriteLayer> units;
+    CityVisual city;
+    std::string fontAtlas;
+    int fontIndex = 0;
+    std::string coastAtlas, waterTerrain;
+    std::vector<CoastQuadrant> quadrants;
+    std::vector<CoastCorner> corners;
+    std::array<SpriteLayer, 4> riverMouths;
+    std::vector<std::string> rivers;
+    std::array<int, 3> unexploredTint{255, 255, 255};
+    std::string civilization;
+    bool parse(const scrp::JsonValue& root, const Rules& rules, std::string& error);
+    bool load(const Rules& rules, std::string& error);
+    // Neighbor order: N, E, S, W, NE, SE, SW, NW; empty means undiscovered/outside.
+    std::vector<SpriteLayer> tileLayers(const std::string& terrain, const std::array<std::string, 8>& neighbors) const;
+    std::vector<SpriteLayer> allLayers() const;
+};
+} // namespace firstdawn

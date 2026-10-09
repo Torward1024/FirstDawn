@@ -1,73 +1,64 @@
-# Архитектура
+# Architecture
 
-## Два приложения, один SCRP
+## Engine and game
 
-SCRP — библиотека для воссоздания старых игр. Сейчас она находится в
-`E:\Dev\SCRP`, имеет собственный репозиторий/CMake-проект и пространство имён `scrp`.
-Её исходники не зависят от `src/`, `assets/` или `Source_Resources` FirstDawn.
+SCRP is the only source of reusable runtime implementations. `SCRP::Core` is
+independent of SDL and game rules; SDL presentation is a separate target.
+FirstDawn provides Civ resource codecs, typed JSON adapters, game state and UI.
 
-```text
-Scrapheart ── адаптер прежнего API ──┐
-                                  ├── SCRP::Core
-FirstDawn ── адаптер Civ1 ──────────┘       JSON / VFS / IndexedImage
-        └── представление ─────────────── SCRP::SDL2
-                                             окно / пиксельный вывод
-```
+| Component | Responsibility |
+| --- | --- |
+| `src/core/civ1` | PIC/PAL and font decoding; original resource lookup |
+| `src/data/Rules` | World, terrain, unit and city parameters |
+| `src/data/Limits` | Optional gameplay caps and exact unsigned values |
+| `src/data/Visuals` | JSON atlas, palette and layered map bindings |
+| `src/game/Game` | Deterministic commands, exploration, state and save validation |
+| `src/game/MapArt` | Indexed textures, atlas regions and original city digits |
+| `src/game/Play` | SDL events, viewport, selection and dialogs |
 
-`SCRP::Core` — чистый C++17. `SCRP::SDL2` добавляет SDL2; игровое приложение
-использует оба модуля. Разделение позволяет проверять форматы и в будущем
-симуляцию без окна. SDL остаётся основой графики и ввода игры.
+Game commands and JSON scenarios run without SDL or original artwork. Rendering
+reads state; it does not advance turns. The current world generator is a development
+placeholder, and the calendar shows a turn counter until original dates are verified.
 
-JSON и VFS выделены из Scrapheart commit
-`1941a7f01d2a8784ca9c9aafbfb6c1574c8f78ef`. При переносе добавлены namespace,
-строгие числа/Unicode/дубликаты полей, ограничения чтения и проверка паков.
-Текущий пиксельный вывод добавлен для FirstDawn. Специфичные для Scrapheart
-камера, эффекты, атлас, аудио и realtime-цикл ещё не перенесены в SCRP.
+## Content layers
 
-## Ответственность модулей
+Original files and project assets are mounted separately; later mods have higher
+priority. Game configuration merges objects recursively, while arrays and explicit
+null replace earlier values. The gallery resolves its settings as a whole file.
+Original files remain read-only. Save slots are handled by SCRP's atomic SaveStore.
 
-| Модуль | Ответственность |
-|---|---|
-| SCRP `include/scrp`, `src` | Общие инструменты из отдельного репозитория |
-| `src/core/civ1` | PIC/PAL, затем FONTS/CVL/MAP/SVE и сопоставление версий |
-| `src/data` | Загрузка и проверка типизированных таблиц правил; пока план |
-| `src/game` | Команды партии, состояние, ход, AI и экраны; пока план |
-| `assets/data` | Настройки, затем подтверждённые таблицы и правила |
-| `tests` | Проверки адаптера Civ1, затем эталонные сценарии |
+## Indexed scene composition
 
-Формат PIC не входит в SCRP: другая игра подключит свой адаптер.
-SDL-типы не входят в состояние партии и таблицы игровых правил.
+Decode each atlas, then apply the scene's external palette and simultaneous index
+remapping from JSON. Transparency is an index rather than an RGB color; a separate
+black palette entry remains visible. Source rectangles are validated before upload.
 
-## Ресурсы и моды
+Tiles start with land/ocean background. Terrain uses 16 cardinal-neighbor variants,
+followed by coast quadrants, diagonal corners and river mouths where configured.
+Unknown neighbors are excluded from the mask to avoid revealing hidden terrain.
 
-VFS работает только на чтение. Порядок текущих слоёв:
+City background, icon and population digit are separate layers. A sleeping or
+fortified unit at the city position enables its thin garrison frame. City walls
+are independent. A city without either state has neither frame. The map can show
+`+` when a modded population no longer fits its badge; the full value remains in
+state and the city panel.
 
-1. Оригинальные ресурсы из указанного пользователем каталога.
-2. Наши `assets/`.
-3. Каталоги `--mod` в порядке аргументов.
+The hidden memorial belongs to FirstDawn presentation. Its dedication and trigger
+are built into the game; it does not affect game state or engine APIs.
 
-Последний слой имеет больший приоритет. Сейчас файл JSON заменяется целиком.
-VFS умеет читать все слои; слияние записей по стабильному `id` будет задачей
-реестра, а не файловой системы. Пользовательские сохранения пишутся отдельным
-модулем, которого пока нет. `Source_Resources` не используется для записи.
+## Saved state
 
-SCRP сохраняет совместимость с паком SCRP v1 из Scrapheart. Загрузка архивов
-доступна в библиотеке; CLI FirstDawn пока монтирует только каталоги.
-Монтирования глобальны в рамках одного процесса, используются в главном
-потоке. Изоляция нескольких ресурсных контекстов — будущая задача ядра.
+The versioned JSON snapshot contains the complete map, explored cells, stable
+terrain/unit IDs, entities, activity, wall state, seed and counters. Rules are
+embedded and currently must match exactly on restore. Changing a ruleset requires
+starting a new game; migration is future work.
 
-## Пошаговая симуляция (проектирование)
+Unsigned 64-bit counters are stored as decimal strings to avoid JSON double
+rounding. Parsing accepts exact integer numbers within the JSON numeric precision
+range, or decimal strings for larger values. Restore validates a candidate state
+before replacing the active game. Corrupt state, duplicate IDs, invalid positions
+and configured cap violations fail without partial mutation.
 
-Команда игрока или AI проходит одинаковую проверку правил, затем изменяет
-состояние и создаёт события для интерфейса. Кадры SDL не продвигают ход.
-Случайность партии отделяется от визуальных эффектов. Для воспроизводимости
-сохраняем состояние RNG, версию схемы и fingerprint набора правил.
-
-Параметры, зависимости и описания действий выносим в JSON. Условия и эффекты
-представляем типизированными операциями, которые исполняет C++. JSON задаёт
-правила в поддерживаемом языке операций; новую операцию добавляем в движок
-правил с тестом. Такой подход позволяет модить логику без произвольного кода
-в файлах данных. Сам интерпретатор ещё не реализован.
-
-Базовый ruleset должен воспроизводить оригинал. Расширения включаются
-отдельным ruleset/модом после проверки совместимости.
+Removing gameplay caps does not remove memory, address-space or numeric storage
+constraints. Map coordinates use native integers; entity/counter values use
+unsigned 64-bit storage.
