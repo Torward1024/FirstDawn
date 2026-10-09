@@ -18,7 +18,9 @@ for encoded in result.stdout.split(b"\0"):
     name = encoded.decode("utf-8")
     path = Path(name)
     local_instructions = path.name.upper().startswith(("AGENTS", "CLAUDE")) and path.suffix.lower() == ".md"
-    if path.parts[0].lower() in forbidden_roots or path.suffix.lower() in forbidden_extensions or local_instructions:
+    managed_engine = len(path.parts) >= 2 and tuple(part.lower() for part in path.parts[:2]) == ("engine", "scrp")
+    internal_journal = path.name.lower() == "changelog.internal.md"
+    if path.parts[0].lower() in forbidden_roots or path.suffix.lower() in forbidden_extensions or local_instructions or managed_engine or internal_journal:
         bad.append(name)
 if bad:
     print("Files that must stay local:")

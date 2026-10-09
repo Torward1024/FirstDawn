@@ -1,4 +1,4 @@
-param([switch]$Release, [switch]$Test, [switch]$Run, [switch]$Offline, [string]$EngineDir = '')
+﻿param([switch]$Release, [switch]$Test, [switch]$Run, [switch]$Offline, [string]$EngineDir = '')
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $syncArgs = @((Join-Path $root 'tools\sync_engine.py'), '--project', $root, '--ensure', '--print-path')
@@ -60,7 +60,12 @@ Compile ($core + $civ + @(Join-Path $EngineDir 'src\PixelWindow.cpp'; Join-Path 
 foreach ($dll in @('SDL2.dll', 'libwinpthread-1.dll')) {
     $sourceDll = Join-Path $sdlRoot "bin\$dll"
     if (-not (Test-Path $sourceDll)) { $sourceDll = Join-Path $toolchainBin $dll }
-    if (Test-Path $sourceDll) { Copy-Item -LiteralPath $sourceDll -Destination $root -Force }
+    if (Test-Path $sourceDll) {
+        $targetDll=Join-Path $root $dll
+        if (-not (Test-Path $targetDll) -or (Get-FileHash -LiteralPath $sourceDll).Hash -ne (Get-FileHash -LiteralPath $targetDll).Hash) {
+            Copy-Item -LiteralPath $sourceDll -Destination $root -Force
+        }
+    }
 }
 Write-Host 'Build complete: firstdawn.exe'
 if ($Run) {

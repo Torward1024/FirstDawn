@@ -44,3 +44,9 @@ CLAUDE*.md
 .windsurfrules
 .aider*
 .github/copilot-instructions.md
+
+# Private engine change journal.
+CHANGELOG.internal.md
+
+# Managed engine clone; engine/README.md remains tracked.
+/engine/SCRP/
