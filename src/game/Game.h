@@ -34,6 +34,7 @@ public:
     const std::vector<Unit>& units() const { return units_; }
     const std::vector<City>& cities() const { return cities_; }
     const Unit* unit(EntityId id) const;
+    bool hasReadyUnit() const;
     const City* cityAt(int x, int y) const;
     CityOutput cityOutput(EntityId id) const;
     const std::vector<TurnEvent>& turnEvents() const { return turnEvents_; }

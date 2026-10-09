@@ -110,6 +110,12 @@
         "minItems": 1
       }
     },
+    "turn_flow": {
+      "type": "object",
+      "properties": {"confirm_end_of_turn": {"type": "boolean"}},
+      "required": ["confirm_end_of_turn"],
+      "additionalProperties": false
+    },
     "animation": {
       "type": "object",
       "required": ["unit_move_ms"],
@@ -141,7 +147,8 @@
     "save",
     "keys",
     "selection",
-    "animation"
+    "animation",
+    "turn_flow"
   ],
   "additionalProperties": false
 }

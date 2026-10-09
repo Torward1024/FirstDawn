@@ -11,6 +11,9 @@ SDL events to commands, selection, the viewport, city production, dialogs and lo
 `MapView` defines logical mouse regions and world/minimap coordinate conversion.
 `UnitMotion` uses SCRP interpolation for transient sprite offsets; commands and
 saves still use tile positions. Map unit lists and city icons activate waiting units.
+`TurnFlow` schedules automatic completion after successful unit exhaustion, waits
+for animation/dialogs, and reads the confirmation option from `game.json`. It stays
+outside the pure command model, so simulations and saves have explicit turn boundaries.
 
 Cities assign worked tiles, store food/shields, grow or starve and produce units.
 Production and end-turn updates use exact counters; a failed turn is not published.

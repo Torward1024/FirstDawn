@@ -34,6 +34,13 @@ This is an initial despotism economy. Trade is displayed; buildings, happiness,
 special resources, improvements and other governments still need implementation.
 Worker selection and minimum city yields are prototype policies awaiting DOS comparison.
 
+## Available: turn confirmation (0.4.1)
+
+Space skips the active unit or confirms an idle turn. Automatic completion follows
+the last active unit, waits for animation/dialogs, and can require confirmation
+through JSON. Empty/all-inactive turns wait, including the first-city tutorial.
+The idle prompt blinks; queued confirmations cannot skip the following turn.
+
 ## Next: establish an original reference
 
 Identify the DOS build/localization, capture representative original screens and

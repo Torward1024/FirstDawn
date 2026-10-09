@@ -49,6 +49,11 @@ const Unit* Game::unit(EntityId id) const {
     for (const auto& u : units_) if (u.id == id) return &u;
     return nullptr;
 }
+bool Game::hasReadyUnit() const {
+    return std::any_of(units_.begin(),units_.end(),[](const Unit& unit) {
+        return unit.activity==Activity::Active && unit.moves>0;
+    });
+}
 const City* Game::cityAt(int x, int y) const {
     x = wrap(x); for (const auto& city : cities_) if (city.x == x && city.y == y) return &city;
     return nullptr;

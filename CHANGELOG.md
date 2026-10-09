@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-10-09
+
+- Added automatic completion after the last active unit finishes, with the original
+  End of Turn confirmation policy configured in `game.json`.
+- Space skips the selected active unit or confirms an idle turn. Enter remains
+  available for explicit completion. Idle turns display a blinking End of Turn.
+- Automatic completion waits for movement and dialogs. A confirmation queued during
+  the last move cannot also skip the following turn; loading/new games clear old input.
+- Turns without active units wait for confirmation, and failed turn updates do not
+  retry every frame. Added regression coverage for exhaustion, confirmation, unit
+  activities, founding, loading, production and turn caps.
+
 ## [0.4.0] - 2026-10-09
 
 - Added worked tiles, food stores, growth/starvation, shields and unit support.

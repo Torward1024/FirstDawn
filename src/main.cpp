@@ -49,7 +49,7 @@ int run(int argc, char** argv) {
                       << "  --verify          Decode all PIC/MAP/PAL, no window\n"
                       << "  --export FILE.bmp Export selected image, no window\n"
                       << "  --smoke-test      Render once and exit\n"
-                      << "Play: arrows/keypad move, B found city, Enter end turn, F5 save, F9 load.\n"
+                      << "Play: arrows/keypad move, B found city, Space skip/continue, Enter end turn, F5 save, F9 load.\n"
                       << "Gallery: Left/Right, Home/End, Escape to exit.\n";
             return 0;
         }

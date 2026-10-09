@@ -1,0 +1,33 @@
+#pragma once
+#include "Game.h"
+
+namespace firstdawn {
+// The original End of Turn option controls confirmation, not the economic turn.
+class TurnFlow {
+public:
+    bool configure(const scrp::JsonValue& config, std::string& error) {
+        const auto& value=config["confirm_end_of_turn"];
+        if (!config.isObject() || value.type!=scrp::JsonValue::Type::Bool) {
+            error="turn_flow.confirm_end_of_turn must be a boolean";
+            return false;
+        }
+        confirm_=value.boolean; reset(); error.clear(); return true;
+    }
+    void observe(Order order, bool accepted, bool hadReadyUnit, const Game& game) {
+        // Consume a failed automatic attempt too: caps/errors must not retry on idle frames.
+        if (order==Order::EndTurn) { reset(); return; }
+        if (!accepted) return;
+        if (order==Order::Move || order==Order::Skip || order==Order::Sentry ||
+            order==Order::Fortify || order==Order::FoundCity)
+            pending_=hadReadyUnit && !game.hasReadyUnit();
+    }
+    bool shouldAdvance(const Game& game, bool busy) const {
+        // With no units left (the first-city tutorial), the original waits too.
+        return pending_ && !confirm_ && !busy && !game.units().empty() && !game.hasReadyUnit();
+    }
+    void reset() { pending_=false; }
+    bool confirmationEnabled() const { return confirm_; }
+private:
+    bool confirm_=false, pending_=false;
+};
+} // namespace firstdawn

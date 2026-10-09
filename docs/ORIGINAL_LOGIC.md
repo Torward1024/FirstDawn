@@ -60,6 +60,17 @@ These edge cases need original reference sequences before parity can be claimed.
 
 ## Input and selection
 
+The manual's End of Turn section (PDF page 21) describes automatic completion
+after the last active unit when the End of Turn option is off. Enabling it requires
+confirmation; a turn with no active units requires confirmation either way. The
+manual documents Enter for that confirmation and Space as No Orders for the active
+unit. FirstDawn follows this flow and additionally accepts Space at the idle prompt.
+`game.json` controls the confirmation policy. Automatic completion waits for slides
+and dialogs, and cannot repeatedly advance a turn with only sleeping/fortified units.
+An empty army waits too, including after founding with the only settler in the tutorial.
+Loading an idle save requires confirmation. A failed turn update is reported once
+instead of retrying on every idle frame.
+
 Waiting selected units blink; sleeping/fortified units do not. Minimap clicks move
 the camera without changing selection. Interface regions consume their own clicks.
 SDL logical rendering scales mouse events automatically, so the game must not

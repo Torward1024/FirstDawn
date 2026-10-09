@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.4.0: city development** is a playable development slice: settlers,
+Version **0.4.1: city development** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. Full Civ1 reproduction is still ahead.
 
@@ -134,8 +134,8 @@ are read-only and never belong in this repository.
 | --- | --- |
 | Move | Arrow keys or numeric keypad (eight directions) |
 | Found and name a city | B, then Enter to confirm |
-| End turn | Enter |
-| Skip unit | Space |
+| End turn | Enter; Space when no active unit has movement left |
+| Skip selected unit | Space while active units still have movement |
 | Next active unit | W or Tab |
 | Sleep / fortify | S / F |
 | Center selected unit | C |
@@ -149,6 +149,10 @@ open its panel. Right-click orders a move to an adjacent tile. Bindings are in `
 Inside a city, click a production row or use Up/Down to change the unit being built.
 Click a garrison icon to wake and select that unit; Enter/Escape closes the panel.
 Movement duration is `animation.unit_move_ms` in `game.json`; zero disables sliding.
+By default the turn advances after the last active unit uses its movement or receives
+a skip/sleep/fortify order, once animations and dialogs finish. Turns without active
+units wait for Space/Enter. Set `turn_flow.confirm_end_of_turn` to `true` in `game.json`
+to always wait for confirmation. The waiting sidebar shows a blinking End of Turn.
 A small hidden memorial honors my father.
 
 ## Resource and development tools

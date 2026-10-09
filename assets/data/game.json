@@ -90,6 +90,10 @@
     ],
     "fortify": [
       "F"
+    ],
+    "continue_turn": [
+      "Space",
+      "Return"
     ]
   },
   "selection": {
@@ -97,5 +101,8 @@
   },
   "animation": {
     "unit_move_ms": 180
+  },
+  "turn_flow": {
+    "confirm_end_of_turn": false
   }
 }

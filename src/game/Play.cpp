@@ -3,6 +3,7 @@
 #include "MapArt.h"
 #include "MapView.h"
 #include "UnitMotion.h"
+#include "TurnFlow.h"
 #include "core/civ1/Resources.h"
 #include "scrp/Config.h"
 #include "scrp/Gfx.h"
@@ -29,10 +30,10 @@ constexpr char memorialHeading[] = "In memory of my father";
 constexpr char memorialName[] = "Georgij Rudnitskij";
 constexpr const char* memorialLines[] = {"13.VII.1946 - 13.VII.2020", "Your love of Civilization", "started this journey.", "Thank you for every adventure."};
 constexpr char memorialHint[] = "Enter or Esc to return";
-enum class Action { North, South, West, East, NW, NE, SW, SE, Found, End, Skip, Next, Center, Save, Load, New, Quit, Sentry, Fortify, Count };
+enum class Action { North, South, West, East, NW, NE, SW, SE, Found, End, Skip, Next, Center, Save, Load, New, Quit, Sentry, Fortify, Continue, Count };
 const char* actionName(Action value) {
     static const char* names[] = {"north", "south", "west", "east", "northwest", "northeast", "southwest", "southeast",
-                                  "found_city", "end_turn", "skip", "next_unit", "center", "save", "load", "new_game", "quit", "sentry", "fortify"};
+                                  "found_city", "end_turn", "skip", "next_unit", "center", "save", "load", "new_game", "quit", "sentry", "fortify", "continue_turn"};
     return names[size_t(value)];
 }
 int dimension(const J& value, const char* field, int min, int max) {
@@ -93,6 +94,7 @@ int play(const PlayOptions& options) {
     MapView view{width, height, sidebar, top, bottom, tileSize, miniHeight, rules.width, rules.height, rules.wrapX};
     Visuals visuals; require(visuals.load(rules, error), error);
     scrp::KeyBindings<Action> keys; require(keys.load(config["keys"], actionName, &error), error);
+    TurnFlow turnFlow; require(turnFlow.configure(config["turn_flow"],error),error);
 
     const fs::path relativeSave = fs::u8path(options.saveDirectory.empty() ? config["save"]["directory"].asString() : options.saveDirectory);
     require(!relativeSave.empty() && !relativeSave.is_absolute(), "Save directory must be relative to the game");
@@ -137,7 +139,8 @@ int play(const PlayOptions& options) {
     int& cameraX = view.x; int& cameraY = view.y;
     uint64_t blinkStart = SDL_GetTicks64();
     UnitMotion motion;
-    std::deque<SDL_Event> deferredInput;
+    struct QueuedInput { SDL_Event event; uint64_t turn; };
+    std::deque<QueuedInput> deferredInput;
     std::vector<EntityId> pickerUnits;
     size_t pickerIndex = 0;
     size_t selectedCity = std::numeric_limits<size_t>::max();
@@ -166,8 +169,10 @@ int play(const PlayOptions& options) {
         command.unit = selected;
         const auto* previous = game.unit(selected);
         const Unit before = previous ? *previous : Unit{};
+        const bool hadReadyUnit=game.hasReadyUnit();
         std::string key;
         const bool accepted = game.apply(command, key);
+        turnFlow.observe(command.order,accepted,hadReadyUnit,game);
         message = locale.text(key, game.noticeArguments());
         if (key.rfind("terrain.", 0) == 0) {
             const auto id = rules.terrain(key.substr(8));
@@ -201,6 +206,22 @@ int play(const PlayOptions& options) {
                 message=locale.text(e.key,arguments);
             }
         }
+    };
+    auto advanceIfReady = [&]() {
+        const bool busy=motion.active(SDL_GetTicks64()) || naming || cityOpen || unitPickerOpen || memorialOpen;
+        if (!turnFlow.shouldAdvance(game,busy)) return false;
+        const auto previousTurn=game.turn(); order({Order::EndTurn});
+        if (game.turn()!=previousTurn) {
+            // Cover confirmations still in SDL's queue at the animation boundary too.
+            SDL_FilterEvents([](void* context,SDL_Event* event) {
+                if (event->type!=SDL_KEYDOWN) return 1;
+                const auto& bindings=*static_cast<scrp::KeyBindings<Action>*>(context);
+                const auto key=event->key.keysym.scancode;
+                return (bindings.isBound(Action::Continue,key) || bindings.isBound(Action::End,key) ||
+                        bindings.isBound(Action::Skip,key)) ? 0 : 1;
+            },&keys);
+        }
+        return true;
     };
     center();
     if (!game.cities().empty() && game.units().empty()) {
@@ -271,7 +292,11 @@ int play(const PlayOptions& options) {
         const int info = top + miniHeight + 6;
         label(gfx, 4, info, dataName("civilization."+visuals.civilization, visuals.civilization), {239,232,182,255}, sidebar/4-2); label(gfx, 4, info + 10, locale.text("panel.turn", {}, game.turn()), {239,232,182,255}, sidebar/4-2);
         label(gfx, 4, info + 20, locale.text("panel.cities", {}, game.cities().size()), {239,232,182,255}, sidebar/4-2);
-        if (const auto* unit = game.unit(selected)) {
+        if (!game.hasReadyUnit() && !motion.active(now)) {
+            if (selectionVisible(now-blinkStart,blinkMs,!options.smoke))
+                label(gfx,4,info+35,locale.text("panel.end_of_turn"),{255,255,255,255},sidebar/4-2);
+            label(gfx,4,info+47,locale.text("hint.continue_turn",{{"key",config["keys"]["continue_turn"].at(0).asString()}}),{239,232,182,255},sidebar/4-2,"small");
+        } else if (const auto* unit = game.unit(selected)) {
             label(gfx, 4, info + 35, dataName("unit."+rules.units[unit->type].id, rules.units[unit->type].name), {255, 255, 255, 255}, sidebar / 4 - 2);
             label(gfx, 4, info + 45, locale.text("panel.moves", {{"whole",std::to_string(unit->moves/3)},{"fraction",std::to_string(unit->moves%3)}}), {239,232,182,255}, sidebar/4-2);
             label(gfx, 4, info + 55, dataName("terrain."+rules.terrains[game.tile(unit->x, unit->y)->terrain].id, rules.terrains[game.tile(unit->x, unit->y)->terrain].name), {209, 207, 188, 255}, sidebar / 4 - 2);
@@ -450,13 +475,20 @@ int play(const PlayOptions& options) {
     while (running) {
         SDL_Event event;
         if (motion.unit && !motion.active(SDL_GetTicks64())) draw();
+        if (advanceIfReady()) draw();
         if (!motion.active(SDL_GetTicks64()) && !deferredInput.empty()) {
-            event=deferredInput.front();deferredInput.pop_front();
+            const auto queued=deferredInput.front();deferredInput.pop_front();event=queued.event;
+            // A confirmation queued during the last move belongs to that turn.
+            // Do not apply it again after an automatic boundary has already passed.
+            if (queued.turn!=game.turn() && event.type==SDL_KEYDOWN &&
+                (keys.isBound(Action::Continue,event.key.keysym.scancode) ||
+                 keys.isBound(Action::End,event.key.keysym.scancode) ||
+                 keys.isBound(Action::Skip,event.key.keysym.scancode))) continue;
         } else if (!SDL_WaitEventTimeout(&event, motion.active(SDL_GetTicks64()) ? 16 : int(std::min(blinkMs,50u)))) { draw(); continue; }
         if (event.type == SDL_QUIT) break;
         if (motion.active(SDL_GetTicks64()) && (event.type==SDL_KEYDOWN || event.type==SDL_MOUSEBUTTONDOWN)) {
             if (event.type==SDL_KEYDOWN && !event.key.repeat && keys.isBound(Action::Quit,event.key.keysym.scancode)) break;
-            if (event.type!=SDL_KEYDOWN || !event.key.repeat) deferredInput.push_back(event);
+            if (event.type!=SDL_KEYDOWN || !event.key.repeat) deferredInput.push_back({event,game.turn()});
             draw();continue;
         }
         if (memorialOpen) {
@@ -523,6 +555,9 @@ int play(const PlayOptions& options) {
                 if (secret == memorialTrigger) { memorialOpen = true; secret.clear(); draw(); continue; }
             } else secret.clear();
             const auto key = event.key.keysym.scancode;
+            if (!game.hasReadyUnit() && keys.isBound(Action::Continue,key)) {
+                order({Order::EndTurn});draw();continue;
+            }
             for (size_t i = 0; i < size_t(Action::Count); ++i) {
                 const auto action = Action(i); if (!keys.isBound(action, key)) continue;
                 if (i < 8) {
@@ -544,12 +579,12 @@ int play(const PlayOptions& options) {
                     if (!saved) std::cerr << error << '\n';
                 }
                 else if (action == Action::Load) {
-                    if (game.load(saves, slot, error)) { motion={}; selected = 0; selectedCity = std::numeric_limits<size_t>::max(); choose(false);
+                    if (game.load(saves, slot, error)) { motion={}; deferredInput.clear(); turnFlow.reset(); selected = 0; selectedCity = std::numeric_limits<size_t>::max(); choose(false);
                         if (!game.cities().empty()) { focusX = game.cities().front().x; focusY = game.cities().front().y; }
                         center(); message = locale.text("notice.loaded");
                     } else { message = locale.text("notice.load_failed"); std::cerr << error << '\n'; }
                 } else if (action == Action::New) { Game next(rules, limits); next.newGame(options.seed); game = std::move(next);
-                    motion={};
+                    motion={}; deferredInput.clear(); turnFlow.reset();
                     selected = game.units().front().id; selectedCity = std::numeric_limits<size_t>::max(); center(); message = locale.text("notice.new_game");
                 } else if (action == Action::Quit) running = false;
                 break;
@@ -582,7 +617,7 @@ int play(const PlayOptions& options) {
                 }
             }
         }
-        if (running) draw();
+        if (running) { advanceIfReady();draw(); }
     }
     SDL_StopTextInput(); return 0;
 }

@@ -4,7 +4,7 @@
 
 | Document in `assets/data/` | Purpose |
 | --- | --- |
-| `game.json` | Window, layout, input, movement animation, selection blinking and saves |
+| `game.json` | Window, layout, input, turn confirmation, animation, blinking and saves |
 | `rules.json` | World dimensions/generation and terrain/unit/city parameters |
 | `limits.json` | Optional gameplay caps |
 | `visuals.json` | Scene palette, atlas regions and terrain/city composition |
@@ -41,6 +41,21 @@ These parameters describe the current despotism development slice. Trade is show
 but has no tax/science allocation yet. Worker priorities and center minimums are
 prototype policies; see [behaviour notes](ORIGINAL_LOGIC.md) before treating them
 as original rules. Rules are embedded in saves and must match on restore.
+
+## Turn confirmation
+
+`game.json` supplies `turn_flow.confirm_end_of_turn`: `false` advances after the
+last active unit finishes, and `true` waits for confirmation. A turn starting with
+no active units always waits. Automatic advancement pauses while movement or a
+dialog is in progress, including the new city's panel. If founding consumes the
+only remaining unit, the empty army waits for confirmation, as in the manual's tutorial.
+Loading an idle save also waits rather than advancing it on arrival.
+
+`keys.skip` applies to the selected active unit. With no active movement left,
+`keys.continue_turn` confirms the turn (Space and Return by default).
+`keys.end_turn` retains explicit early completion (Return by default). These are
+interface settings, outside saved rules, so changing confirmation preserves saves.
+Simulations still advance only through explicit `end_turn` commands.
 
 ## Overlay example
 

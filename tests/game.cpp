@@ -2,6 +2,7 @@
 #include "data/Visuals.h"
 #include "game/MapView.h"
 #include "game/UnitMotion.h"
+#include "game/TurnFlow.h"
 #include "scrp/Vfs.h"
 #include <chrono>
 #include <filesystem>
@@ -262,6 +263,70 @@ int main() {
         CHECK(starving.turnEvents().front().key=="notice.city_starvation");
         auto invalidRules=rules.source;field(field(field(invalidRules,"cities"),"economy"),"radius").array.push_back(field(field(field(invalidRules,"cities"),"economy"),"radius").array[0]);
         Rules invalidRadius;CHECK(!invalidRadius.parse(invalidRules,error));
+
+        // UI turn policy is separate from explicit simulation/save commands.
+        J turnConfig;CHECK(scrp::Json::parse(R"({"confirm_end_of_turn":false})",turnConfig,&error));
+        TurnFlow flow;CHECK(flow.configure(turnConfig,error));CHECK(!flow.confirmationEnabled());
+        auto dispatch=[&](Game& target,Command command) {
+            const bool hadReady=target.hasReadyUnit();
+            const bool accepted=target.apply(command,error);
+            flow.observe(command.order,accepted,hadReady,target);return accepted;
+        };
+        Game turns(rules,limits);turns.newGame(1);
+        auto turnSave=turns.snapshot();
+        for (auto& t:field(turnSave,"tiles").array) t.array[0].str="grassland";
+        auto second=field(turnSave,"units").array[0];field(second,"id")=scrp::Json::uint64Value(2);
+        field(turnSave,"units").array.push_back(second);field(turnSave,"next_id")=scrp::Json::uint64Value(3);
+        CHECK(turns.restore(turnSave,error));CHECK(turns.hasReadyUnit());
+        CHECK(dispatch(turns,{Order::Skip,1}));CHECK(turns.hasReadyUnit());CHECK(!flow.shouldAdvance(turns,false));
+        CHECK(dispatch(turns,{Order::Move,2,1,0}));CHECK(!turns.hasReadyUnit());CHECK(turns.turn()==0);
+        CHECK(!flow.shouldAdvance(turns,true)); // animation or a dialog is still open
+        CHECK(flow.shouldAdvance(turns,false));
+        J invalidFlow;CHECK(scrp::Json::parse(R"({"confirm_end_of_turn":"false"})",invalidFlow));
+        CHECK(!flow.configure(invalidFlow,error));CHECK(!flow.confirmationEnabled());CHECK(flow.shouldAdvance(turns,false));
+        CHECK(dispatch(turns,{Order::EndTurn}));CHECK(turns.turn()==1 && turns.hasReadyUnit());
+        CHECK(!flow.shouldAdvance(turns,false));
+
+        field(turnConfig,"confirm_end_of_turn").boolean=true;
+        CHECK(flow.configure(turnConfig,error));CHECK(flow.confirmationEnabled());
+        CHECK(dispatch(turns,{Order::Skip,1}));CHECK(dispatch(turns,{Order::Skip,2}));
+        CHECK(!turns.hasReadyUnit() && turns.turn()==1);CHECK(!flow.shouldAdvance(turns,false));
+        CHECK(dispatch(turns,{Order::EndTurn}));CHECK(turns.turn()==2 && turns.hasReadyUnit());
+        field(turnConfig,"confirm_end_of_turn").boolean=false;CHECK(flow.configure(turnConfig,error));
+
+        turns.newGame(1);
+        CHECK(!dispatch(turns,{Order::Move,1,2,0}));CHECK(turns.hasReadyUnit());CHECK(!flow.shouldAdvance(turns,false));
+        for (const auto activity:{Order::Sentry,Order::Fortify}) {
+            turns.newGame(1);flow.reset();
+            CHECK(dispatch(turns,{activity,1}));CHECK(!turns.hasReadyUnit());CHECK(flow.shouldAdvance(turns,false));
+            CHECK(dispatch(turns,{Order::EndTurn}));CHECK(turns.turn()==1 && !turns.hasReadyUnit());
+            CHECK(turns.unit(1)->moves>0);CHECK(!flow.shouldAdvance(turns,false));
+            CHECK(dispatch(turns,{Order::Activate,1}));CHECK(turns.hasReadyUnit());
+            CHECK(dispatch(turns,{Order::Skip,1}));CHECK(flow.shouldAdvance(turns,false));
+        }
+
+        // The manual's first-city tutorial waits when its only settler disappears.
+        turns.newGame(1);flow.reset();CHECK(dispatch(turns,{Order::FoundCity,1,0,0,"Rome"}));
+        CHECK(turns.units().empty() && !turns.hasReadyUnit());CHECK(!flow.shouldAdvance(turns,true));
+        CHECK(!flow.shouldAdvance(turns,false));CHECK(dispatch(turns,{Order::EndTurn}));
+        CHECK(turns.turn()==1);CHECK(!flow.shouldAdvance(turns,false));
+        CHECK(dispatch(turns,{Order::EndTurn}));CHECK(turns.turn()==2); // explicit idle confirmation
+        auto nearProduction=turns.snapshot();
+        for (auto& t:field(nearProduction,"tiles").array) t.array[0].str="grassland";
+        field(field(nearProduction,"cities").array[0],"shields")=scrp::Json::uint64Value(9);
+        CHECK(turns.restore(nearProduction,error));flow.reset();
+        CHECK(dispatch(turns,{Order::EndTurn}));CHECK(turns.units().size()==1 && turns.hasReadyUnit());
+        CHECK(!flow.shouldAdvance(turns,false)); // a new unit awaits its own orders
+        CHECK(dispatch(turns,{Order::Skip,turns.units()[0].id}));CHECK(flow.shouldAdvance(turns,false));
+        const auto exhausted=turns.snapshot();
+        flow.reset();CHECK(turns.restore(exhausted,error));CHECK(!turns.hasReadyUnit());
+        CHECK(!flow.shouldAdvance(turns,false)); // loading an idle save never advances it
+
+        Limits turnCap=limits;turnCap.turns=0;Game boundedTurns(rules,turnCap);boundedTurns.newGame(1);flow.reset();
+        CHECK(dispatch(boundedTurns,{Order::Skip,1}));CHECK(flow.shouldAdvance(boundedTurns,false));
+        const auto beforeFailedTurn=encoded(boundedTurns.snapshot());
+        CHECK(!dispatch(boundedTurns,{Order::EndTurn}));CHECK(error=="notice.turn_limit");
+        CHECK(encoded(boundedTurns.snapshot())==beforeFailedTurn);CHECK(!flow.shouldAdvance(boundedTurns,false));
         std::cout << "FirstDawn game: " << checks << " checks passed\n"; return 0;
     } catch (const std::exception& e) { std::cerr << "Game test failure: " << e.what() << '\n'; return 1; }
 }
