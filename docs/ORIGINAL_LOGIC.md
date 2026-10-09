@@ -27,24 +27,81 @@ quadrants, diagonal corners and river mouths. The scene uses its original palett
 Settlers use the SP257 wagon region, not the citizen figures. Cities combine a
 background, icon and population digit. A thin frame marks sleeping/fortified units
 in the city; an unoccupied city has no garrison frame. Walls add a separate thicker
-layer. Sleeping/fortified states and walls persist in FirstDawn saves; their
-commands/construction are not implemented yet.
+layer. Sleeping/fortified states and walls persist in FirstDawn saves. S/F orders
+and waking units are implemented; wall construction is still absent.
 
 Public reconstruction sources help cross-check atlas coordinates and font layout.
 These are references, not a substitute for comparisons against the exact DOS build.
 FirstDawn implements its own decoders and composition using user-supplied resources.
 
+## City development
+
+The original manual describes two food per citizen, stored surplus, starvation,
+worked tiles around a city, shield production, unit support and settlers consuming
+population when built. Under despotism, yields of three or more are reduced by
+one; supported units above the city's population consume shields. These rules are
+represented in the current JSON economy, with settlers and militia as the first
+production choices. The food box formula `10 * (population + 1)` is cross-checked
+against CivOne's reconstruction, pending a controlled DOS turn comparison.
+
+The current simulation reserves city centers, then assigns workers in city order
+to the highest weighted food/shield/trade output. Center minimum yields and scoring
+weights are development policies, not established original algorithms. Grassland
+shield specials, resource specials, improvements, buildings, happiness, specialists,
+other governments and treasury/science allocation are absent. Trade is calculated
+for display only. The city panel is a development interface, not the original layout.
+
+Food boxes empty after growth; shield overflow is discarded after unit completion.
+Starvation currently preserves a size-one city. Settler production also waits for
+sufficient population rather than abandoning a size-one city. Insufficient unit
+support clamps shield output at zero; automatic disbanding is not implemented.
+Configured growth/unit caps retain a completed box until the restriction is lifted.
+These edge cases need original reference sequences before parity can be claimed.
+
+## Input and selection
+
+Waiting selected units blink; sleeping/fortified units do not. Minimap clicks move
+the camera without changing selection. Interface regions consume their own clicks.
+SDL logical rendering scales mouse events automatically, so the game must not
+convert those coordinates a second time. Regression tests exercise normal, scaled
+and letterboxed windows. Left-clicking a city opens production and garrison controls;
+clicking a garrison icon activates that unit. The manual's Activating Units section
+specifies a left-click on the map tile to open a unit list, followed by a click on
+the chosen icon. This is not a double-click gesture. In the city display, a single
+click on the garrison icon activates it. Sentry icons are faded and fortified icons
+have a heavy black border. FirstDawn uses this selection flow, with scrolling for
+large stacks. Activation preserves remaining movement; it does not grant new points.
+
+Movement slides interpolate the sprite after a successful command, including at
+the horizontal world seam. The configured default duration is a presentation
+policy pending timing comparison with DOS; the original game state is still discrete.
+Other orders wait until the slide completes; saving does not persist an animation.
+Enemy-triggered sentry activation and fortification's combat bonus require combat
+and opponents, which are not implemented yet.
+
 ## Validation status
 
-Synthetic tests cover commands, caps, saved state, font boundaries and layer
-selection. `tests/scenarios/first_city.json` is an independent prototype scenario,
+Synthetic tests cover commands, caps, saved state, growth, starvation, production,
+support, disjoint worked tiles, font boundaries, layers and scaled SDL input.
+`tests/scenarios/first_city.json` is an independent prototype scenario,
 not a captured DOS golden result. Native catalogues and local frame captures aid
-visual review. Full game parity, economic formulas and combat are not established.
+visual review. Full game parity and combat are not established; economic policies
+still require comparison against the identified DOS executable.
 
 ## References
 
 - [Original MicroProse manual PDF](https://www.retrogames.cz/manualy/DOS/Civilization_-_Manual_-_PC.pdf)
 - [Manual transcription](https://www.civfanatics.com/content/civ1/manual/civ1_man.htm)
+- [CivFanatics text transcription](https://civfanatics.com/content/civ1/txt/civ1_man.txt)
+  is an edited transcription; prefer the original PDF when wording differs.
+- [Civ1 lists](https://civilization.fandom.com/wiki/Category:Lists_(Civ1))
+- [Civ1 game concepts](https://civilization.fandom.com/wiki/Category:Game_concepts_(Civ1))
+- [Civ1 controls](https://civilization.fandom.com/wiki/Control_bindings_(Civ1))
+- [Civ1 city](https://civilization.fandom.com/wiki/City_(Civ1)),
+  [food](https://civilization.fandom.com/wiki/Food_(Civ1)) and
+  [production](https://civilization.fandom.com/wiki/Production_(Civ1))
+- [CivOne city simulation](https://github.com/Solen1985/CivOne/blob/master/src/City.cs)
+- [SDL logical rendering and mouse events](https://wiki.libsdl.org/SDL2/SDL_RenderSetLogicalSize)
 - [CivOne map tile composition](https://github.com/Solen1985/CivOne/blob/master/src/Graphics/Sprites/MapTile.cs)
 - [CivOne unit graphics](https://github.com/Solen1985/CivOne/blob/master/src/Graphics/Sprites/Unit.cs)
 - [CivOne city icons](https://github.com/Solen1985/CivOne/blob/master/src/Graphics/Icons.cs)

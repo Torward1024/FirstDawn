@@ -4,7 +4,7 @@
 
 | Document in `assets/data/` | Purpose |
 | --- | --- |
-| `game.json` | Window, layout, input and saves |
+| `game.json` | Window, layout, input, movement animation, selection blinking and saves |
 | `rules.json` | World dimensions/generation and terrain/unit/city parameters |
 | `limits.json` | Optional gameplay caps |
 | `visuals.json` | Scene palette, atlas regions and terrain/city composition |
@@ -27,6 +27,20 @@ world size; the separate caps decide what is permitted.
 
 The default caps are null. Memory and storage types still impose physical limits;
 there are no inherited 256-unit or 256-city gameplay ceilings.
+
+## City economy
+
+Terrain `yield` records contain food, shields and trade. Unit records contain
+`shield_cost`, `population_cost` and `food_support`. `cities.economy` supplies food
+consumption per citizen, food box base/slope, minimum center yields, the despotism
+penalty threshold, worker scoring weights, default production and radius offsets.
+The radius array defines eligible worked tiles; city centers are reserved first,
+then cities claim other tiles in saved order. No tile is worked twice.
+
+These parameters describe the current despotism development slice. Trade is shown
+but has no tax/science allocation yet. Worker priorities and center minimums are
+prototype policies; see [behaviour notes](ORIGINAL_LOGIC.md) before treating them
+as original rules. Rules are embedded in saves and must match on restore.
 
 ## Overlay example
 
@@ -52,6 +66,12 @@ The gallery's `viewer.json` follows whole-file VFS replacement. The included
 `modtemplate` demonstrates that behaviour.
 
 ## Original graphics
+
+`game.json` sets `animation.unit_move_ms` (zero disables interpolation) and
+`selection.blink_half_period_ms`. Animation affects presentation only; commands
+and saved positions use whole tiles. Subsequent input waits for a slide to finish.
+`visuals.json` supplies `unit_activity.sentry_tint`, `fortify_color` and
+`fortify_thickness` in native tile pixels. City garrison and wall layers remain separate.
 
 Sprite names and filenames belong to `sprites.json`. Atlas palette, transparent
 index and simultaneous palette remaps belong to `visuals.json`. Terrain backgrounds,

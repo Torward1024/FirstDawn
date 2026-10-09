@@ -12,13 +12,26 @@ FirstDawn provides Civ resource codecs, typed JSON adapters, game state and UI.
 | `src/data/Rules` | World, terrain, unit and city parameters |
 | `src/data/Limits` | Optional gameplay caps and exact unsigned values |
 | `src/data/Visuals` | JSON atlas, palette and layered map bindings |
-| `src/game/Game` | Deterministic commands, exploration, state and save validation |
+| `src/game/Game` | Commands, exploration, city economy/production, state and save validation |
+| `src/game/MapView` | Logical input regions, camera and map/minimap coordinates |
 | `src/game/MapArt` | Indexed textures, atlas regions and original city digits |
 | `src/game/Play` | SDL events, viewport, selection and dialogs |
 
 Game commands and JSON scenarios run without SDL or original artwork. Rendering
 reads state; it does not advance turns. The current world generator is a development
 placeholder, and the calendar shows a turn counter until original dates are verified.
+City output assigns disjoint worked tiles deterministically. Ending a turn applies
+food, population and production to a candidate state before publishing the result.
+Gameplay limits block growth or production without losing a completed resource box.
+Unit home cities, activity, city stores and production IDs persist in saves.
+
+SDL logical rendering already scales mouse events. Play uses those coordinates
+directly; MapView classifies interface, minimap and world regions before issuing
+commands. Minimap navigation changes the camera independently of unit selection.
+An idle event timeout redraws the waiting unit's configured blink animation.
+UnitMotion uses SCRP vector interpolation for movement between adjacent tiles.
+Rendering clips sprites to the map and finishes the slide before consuming queued
+orders or following another unit. Animation state stays out of snapshots.
 
 ## Content layers
 

@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-10-09
+
+- Added worked tiles, food stores, growth/starvation, shields and unit support.
+  Terrain yields, city radius, food boxes and unit costs are JSON parameters.
+- Cities produce settlers or militia, with production selection, population cost,
+  optional caps and exact saved counters. Produced settlers can found another city.
+- Added a city panel with resources, worked tiles, production and garrison activation.
+- Added sleep and fortify orders, persistent activity and waking units.
+- Added faded sentry icons, thick fortification borders and the original two-step
+  map unit picker; city garrison icons activate with one click.
+- Units slide between tiles using SCRP interpolation, with JSON timing, world seam
+  handling, map clipping and deferred input. Animation does not change saved rules.
+- Fixed mouse coordinates at scaled and letterboxed window sizes, minimap camera
+  navigation and clicks crossing the sidebar/map boundary. Selected units blink
+  while waiting for an order, including when no input arrives.
+- Added model and SDL input regressions, MIT licensing and README dependency badges.
+
+Trade is displayed but taxes/science, buildings, happiness, improvements, combat
+and opponents are not implemented. See the behaviour notes for prototype policies.
+
 ## [0.3.0] - 2026-10-09
 
 - Added shared SCRP localization: UTF-8 catalogues, regional/base/fallback language

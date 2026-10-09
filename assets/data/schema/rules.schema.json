@@ -72,11 +72,159 @@
             "minLength": 1
           },
           "minItems": 1
+        },
+        "economy": {
+          "type": "object",
+          "properties": {
+            "food_per_citizen": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]*)$"
+                }
+              ]
+            },
+            "food_box_base": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]*)$"
+                }
+              ]
+            },
+            "food_box_per_citizen": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]*)$"
+                }
+              ]
+            },
+            "despotism_penalty_threshold": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]*)$"
+                }
+              ]
+            },
+            "center_minimum": {
+              "type": "object",
+              "properties": {
+                "food": {
+                  "oneOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]*)$"
+                    }
+                  ]
+                },
+                "shields": {
+                  "oneOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]*)$"
+                    }
+                  ]
+                },
+                "trade": {
+                  "oneOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]*)$"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "food",
+                "shields",
+                "trade"
+              ],
+              "additionalProperties": false
+            },
+            "worker_priority": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2147483647
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "default_production": {
+              "type": "string",
+              "minLength": 1
+            },
+            "radius": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": -2147483647,
+                  "maximum": 2147483647
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "food_per_citizen",
+            "food_box_base",
+            "food_box_per_citizen",
+            "despotism_penalty_threshold",
+            "center_minimum",
+            "worker_priority",
+            "default_production",
+            "radius"
+          ]
         }
       },
       "required": [
         "sight",
-        "names"
+        "names",
+        "economy"
       ],
       "additionalProperties": false
     },
@@ -160,6 +308,56 @@
             },
             "minItems": 3,
             "maxItems": 3
+          },
+          "yield": {
+            "type": "object",
+            "properties": {
+              "food": {
+                "oneOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]*)$"
+                  }
+                ]
+              },
+              "shields": {
+                "oneOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]*)$"
+                  }
+                ]
+              },
+              "trade": {
+                "oneOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]*)$"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "food",
+              "shields",
+              "trade"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -167,7 +365,8 @@
           "name",
           "movement",
           "land",
-          "color"
+          "color",
+          "yield"
         ],
         "additionalProperties": false
       },
@@ -196,6 +395,45 @@
           },
           "found_city": {
             "type": "boolean"
+          },
+          "shield_cost": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)$"
+              }
+            ]
+          },
+          "population_cost": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)$"
+              }
+            ]
+          },
+          "food_support": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)$"
+              }
+            ]
           }
         },
         "required": [
@@ -203,7 +441,10 @@
           "name",
           "movement_thirds",
           "sight",
-          "found_city"
+          "found_city",
+          "shield_cost",
+          "population_cost",
+          "food_support"
         ],
         "additionalProperties": false
       },

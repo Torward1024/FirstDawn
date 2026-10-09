@@ -12,14 +12,27 @@ verified original behaviour, with parameters and caps exposed as JSON.
 - A memorial easter egg for my father, George Rudnitskij.
 
 This is a development slice, not a complete game. The terrain generator and menus
-are scaffolds. Text uses native fonts and localization. Sleeping/fortified
-garrisons and walls have state and visual support but no gameplay commands yet.
+are scaffolds. Text uses native fonts and localization. Wall state has visual
+support; wall construction remains future work.
 
 ## Available: localization and native fonts (0.3.0)
 
 Shared language fallback, UTF-8, JSON plural rules, translated notices and original
 map fonts are implemented. English is supplied; other languages provide catalogues
 and any additional glyph resources they need. City-name editing preserves UTF-8.
+
+## Available: city development (0.4.0)
+
+Cities work a JSON radius without sharing tiles, collect food and shields, grow
+or lose population, and produce settlers or militia. Production can be changed
+in the city panel, which shows stores, output and worked tiles. Units retain their
+home city and sleep/fortify orders; garrison icons wake them. Saves retain this state.
+Unit blinking, smooth movement, scaled mouse coordinates and independent minimap
+navigation work. Sentry/fortify icons and map activation use the documented unit-list flow.
+
+This is an initial despotism economy. Trade is displayed; buildings, happiness,
+special resources, improvements and other governments still need implementation.
+Worker selection and minimum city yields are prototype policies awaiting DOS comparison.
 
 ## Next: establish an original reference
 
@@ -30,8 +43,9 @@ layouts and original world/save import from MAP/SVE when their structures are kn
 
 ## City and civilization simulation
 
-Reproduce worked tiles, food, shields, trade, growth, production and city screens.
-Add settler roads, irrigation and mining; unit orders, transport and stacking.
+Complete the original city screen, production buildings and units, resource
+specials and improvements. Add settler roads, irrigation and mining, transport
+and stacking orders. Replace prototype worker policies with verified behaviour.
 Implement the original calendar, technology, government and happiness rules from
 verified references rather than invented formulas.
 

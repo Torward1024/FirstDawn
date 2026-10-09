@@ -1,5 +1,7 @@
 #include "game/Game.h"
 #include "data/Visuals.h"
+#include "game/MapView.h"
+#include "game/UnitMotion.h"
 #include "scrp/Vfs.h"
 #include <chrono>
 #include <filesystem>
@@ -7,6 +9,7 @@
 #include <limits>
 #include <fstream>
 #include <stdexcept>
+#include <algorithm>
 
 namespace {
 using namespace firstdawn;
@@ -152,6 +155,113 @@ int main() {
         { std::ofstream(temp/"data/limits.json") << "{\"units\":512,\"cities\":null}"; }
         CHECK(scrp::Vfs::mountDir(temp.u8string())); Limits overlay; CHECK(overlay.load(error));
         CHECK(overlay.units == 512 && !overlay.cities && !overlay.mapTiles);
-        scrp::Vfs::unmountAll(); std::cout << "FirstDawn game: " << checks << " checks passed\n"; return 0;
+        scrp::Vfs::unmountAll();
+        MapView view{320,200,80,16,16,16,50,80,50,true}; view.center(16,25);
+        CHECK(view.area(40,40)==MapArea::Minimap);
+        CHECK(view.area(40,90)==MapArea::Interface);
+        CHECK(view.area(79,100)==MapArea::Interface);
+        CHECK(view.area(80,16)==MapArea::World);
+        CHECK(view.area(319,183)==MapArea::Interface); // unused bottom strip
+        CHECK(view.area(180,185)==MapArea::Interface);
+        CHECK(view.area(-1,20)==MapArea::Interface && view.area(100,15)==MapArea::Interface);
+        CHECK(view.minimapPoint(40,41)==std::make_pair(40,25));
+        CHECK(view.worldPoint(80,16)==std::make_pair(9,20));
+        view.center(79,0); CHECK(view.y==0 && view.contains(0,0));
+        view.center(1,49); CHECK(view.y==40 && view.contains(79,49));
+        CHECK(view.worldPoint(80,16)==std::make_pair(74,40));
+        view.wrapX=false;view.center(0,0);CHECK(view.x==0 && view.y==0);
+        view.center(79,49);CHECK(view.x==65 && view.y==40);
+        CHECK(selectionVisible(0,500,true) && selectionVisible(499,500,true));
+        CHECK(!selectionVisible(500,500,true) && !selectionVisible(999,500,true));
+        CHECK(selectionVisible(1000,500,true) && selectionVisible(500,500,false));
+        // Presentation follows one tile across the world seam without changing saved state.
+        Game moving(rules,limits);moving.newGame(1);
+        auto motionSave=moving.snapshot();field(field(motionSave,"units").array[0],"x").number=0;
+        for (auto& t:field(motionSave,"tiles").array) t.array[0].str="grassland";
+        CHECK(moving.restore(motionSave,error));CHECK(moving.apply({Order::Move,1,-1,-1},error));
+        CHECK(moving.unit(1)->x==rules.width-1 && moving.unit(1)->y==rules.startY-1);
+        const auto afterMove=encoded(moving.snapshot());
+        UnitMotion motion{1,1000,180,-1,-1};
+        CHECK(motion.active(1000) && motion.active(1179) && !motion.active(1180));
+        CHECK(motion.offset(1000,16).x==16 && motion.offset(1000,16).y==16);
+        CHECK(motion.offset(1090,16).x==8 && motion.offset(1090,16).y==8);
+        CHECK(motion.offset(1180,16).x==0 && motion.offset(1300,16).y==0);
+        CHECK(encoded(moving.snapshot())==afterMove);
+        motion.duration=0;CHECK(!motion.active(1000) && motion.offset(1000,16).x==0);
+        CHECK(visuals.unitActivity.sentryTint[0]<255 && visuals.unitActivity.fortifyThickness==2);
+        CHECK(scrp::Vfs::mountDir("assets"));
+        CHECK(scrp::Json::parseAsset("data/visuals.json",visualJson,&error));
+        field(field(visualJson,"unit_activity"),"fortify_thickness").number=0;
+        CHECK(!visuals.parse(visualJson,rules,error));CHECK(visuals.unitActivity.fortifyThickness==2);
+        scrp::Vfs::unmountAll();
+
+        Game economy(rules,limits); economy.newGame(1);
+        CHECK(economy.apply({Order::FoundCity,1,0,0,"Rome"},error));
+        auto economicSave=economy.snapshot();
+        for (auto& t:field(economicSave,"tiles").array) t.array[0].str="grassland";
+        CHECK(economy.restore(economicSave,error));
+        auto output=economy.cityOutput(2);
+        CHECK(output.food==4 && output.consumption==2 && output.shields==1 && output.foodBox==20);
+        CHECK(output.worked.size()==1);
+        for (int n=0;n<10;++n) CHECK(economy.apply({Order::EndTurn},error));
+        CHECK(economy.cities()[0].population==2 && economy.cities()[0].food==0);
+        CHECK(economy.units().size()==1 && rules.units[economy.units()[0].type].id=="militia");
+        CHECK(economy.units()[0].home==2 && economy.units()[0].moves==3);
+        CHECK(economy.apply({Order::Fortify,economy.units()[0].id},error));
+        CHECK(economy.hasGarrison(economy.cities()[0]));
+        CHECK(economy.apply({Order::EndTurn},error));
+        CHECK(economy.units()[0].activity==Activity::Fortified);
+        CHECK(!economy.apply({Order::Move,economy.units()[0].id,1,0},error));
+        CHECK(economy.apply({Order::Activate,economy.units()[0].id},error));
+        CHECK(!economy.hasGarrison(economy.cities()[0]));
+        CHECK(economy.apply({Order::Sentry,economy.units()[0].id},error));
+        CHECK(economy.hasGarrison(economy.cities()[0]));
+        CHECK(economy.apply({Order::Activate,economy.units()[0].id},error));
+        CHECK(economy.units()[0].activity==Activity::Active && economy.units()[0].moves==0);
+        CHECK(economy.apply({Order::Production,0,0,0,"settlers",2},error));
+        CHECK(!economy.apply({Order::Production,0,0,0,"unknown",2},error));
+        for (int n=0;n<39;++n) CHECK(economy.apply({Order::EndTurn},error));
+        const auto produced=std::find_if(economy.units().begin(),economy.units().end(),[&](const Unit& u){return rules.units[u.type].foundCity;});
+        CHECK(produced!=economy.units().end() && produced->home==2);
+        const auto settlerId=produced->id;
+        CHECK(economy.apply({Order::Move,settlerId,1,0},error));
+        CHECK(economy.apply({Order::EndTurn},error));
+        CHECK(economy.apply({Order::FoundCity,settlerId,0,0,"Caesarea"},error));
+        CHECK(economy.cities().size()==2);
+        const auto firstOutput=economy.cityOutput(2), secondOutput=economy.cityOutput(economy.cities()[1].id);
+        for (const auto& tile:firstOutput.worked) CHECK(std::find(secondOutput.worked.begin(),secondOutput.worked.end(),tile)==secondOutput.worked.end());
+        CHECK(economy.save(store,"test.json",error)); CHECK(restored.load(store,"test.json",error));
+        CHECK(encoded(economy.snapshot())==encoded(restored.snapshot()));
+        auto corruptEconomy=economy.snapshot();field(field(corruptEconomy,"units").array[0],"home")=scrp::Json::uint64Value(1234);
+        CHECK(!restored.restore(corruptEconomy,error));
+        CHECK(encoded(economy.snapshot())==encoded(restored.snapshot()));
+        corruptEconomy=economy.snapshot();field(field(corruptEconomy,"cities").array[0],"food").str="bad";
+        CHECK(!restored.restore(corruptEconomy,error));
+        corruptEconomy=economy.snapshot();field(field(corruptEconomy,"cities").array[0],"production").str="unknown";
+        CHECK(!restored.restore(corruptEconomy,error));
+        corruptEconomy=economy.snapshot();field(field(corruptEconomy,"cities").array[0],"shields")=scrp::Json::uint64Value(UINT64_MAX);
+        CHECK(economy.restore(corruptEconomy,error)); const auto beforeOverflow=encoded(economy.snapshot());
+        CHECK(!economy.apply({Order::EndTurn},error)); CHECK(error=="notice.economy_overflow");
+        CHECK(encoded(economy.snapshot())==beforeOverflow);
+        Limits capped; capped.population=1; capped.units=0;
+        Game cappedCity(rules,capped);
+        auto capSave=restored.snapshot();field(capSave,"units").array.clear();field(capSave,"cities").array.resize(1);
+        auto& savedCity=field(capSave,"cities").array[0];field(savedCity,"population")=scrp::Json::uint64Value(1);
+        field(savedCity,"food")=scrp::Json::uint64Value(19);field(savedCity,"shields")=scrp::Json::uint64Value(9);field(savedCity,"production").str="militia";
+        CHECK(cappedCity.restore(capSave,error));
+        CHECK(cappedCity.apply({Order::EndTurn},error));
+        CHECK(cappedCity.cities()[0].population==1 && cappedCity.cities()[0].food==20);
+        CHECK(cappedCity.units().empty() && cappedCity.cities()[0].shields==10);
+        CHECK(cappedCity.turnEvents().back().key=="notice.production_unit_limit");
+        CHECK(cappedCity.apply({Order::EndTurn},error)); CHECK(cappedCity.cities()[0].shields==10);
+        // A food deficit consumes stores first, then removes one citizen.
+        field(savedCity,"population")=scrp::Json::uint64Value(3);field(savedCity,"food")=scrp::Json::uint64Value(0);
+        for (auto& t:field(capSave,"tiles").array) t.array[0].str="arctic";
+        Game starving(rules,limits);CHECK(starving.restore(capSave,error));
+        CHECK(starving.apply({Order::EndTurn},error)); CHECK(starving.cities()[0].population==2);
+        CHECK(starving.turnEvents().front().key=="notice.city_starvation");
+        auto invalidRules=rules.source;field(field(field(invalidRules,"cities"),"economy"),"radius").array.push_back(field(field(field(invalidRules,"cities"),"economy"),"radius").array[0]);
+        Rules invalidRadius;CHECK(!invalidRadius.parse(invalidRules,error));
+        std::cout << "FirstDawn game: " << checks << " checks passed\n"; return 0;
     } catch (const std::exception& e) { std::cerr << "Game test failure: " << e.what() << '\n'; return 1; }
 }

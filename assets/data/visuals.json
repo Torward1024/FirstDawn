@@ -167,7 +167,17 @@
       "variants": []
     }
   },
+  "unit_activity": {
+    "sentry_tint": [144, 144, 144],
+    "fortify_color": [0, 0, 0],
+    "fortify_thickness": 2
+  },
   "units": {
+    "militia": {
+      "atlas": "civ1_units",
+      "region": [17, 161, 15, 15],
+      "destination": [1, 1, 15, 15]
+    },
     "settlers": {
       "atlas": "civ1_units",
       "region": [1, 161, 15, 15],

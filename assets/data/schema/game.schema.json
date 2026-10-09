@@ -109,6 +109,28 @@
         },
         "minItems": 1
       }
+    },
+    "animation": {
+      "type": "object",
+      "required": ["unit_move_ms"],
+      "properties": {
+        "unit_move_ms": {"type": "integer", "minimum": 0, "maximum": 10000}
+      },
+      "additionalProperties": false
+    },
+    "selection": {
+      "type": "object",
+      "required": [
+        "blink_half_period_ms"
+      ],
+      "properties": {
+        "blink_half_period_ms": {
+          "type": "integer",
+          "minimum": 50,
+          "maximum": 10000
+        }
+      },
+      "additionalProperties": false
     }
   },
   "required": [
@@ -117,7 +139,9 @@
     "gfx",
     "layout",
     "save",
-    "keys"
+    "keys",
+    "selection",
+    "animation"
   ],
   "additionalProperties": false
 }

@@ -84,6 +84,18 @@
     ],
     "quit": [
       "Escape"
+    ],
+    "sentry": [
+      "S"
+    ],
+    "fortify": [
+      "F"
     ]
+  },
+  "selection": {
+    "blink_half_period_ms": 500
+  },
+  "animation": {
+    "unit_move_ms": 180
   }
 }

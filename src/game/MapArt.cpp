@@ -73,6 +73,19 @@ bool MapArt::draw(scrp::Gfx& gfx, const SpriteLayer& l, int x, int y, int size, 
     const int right = (d.x + d.w) * size / 16, bottom = (d.y + d.h) * size / 16;
     return gfx.drawRegionScreen(atlases_.at(l.atlas), {r.x, r.y, r.w, r.h}, {x + left, y + top, right - left, bottom - top}, tint);
 }
+bool MapArt::drawUnit(scrp::Gfx& gfx, const SpriteLayer& layer, const UnitActivityVisual& visual,
+                      bool sentry, bool fortified, int x, int y, int size) const {
+    const auto& c = visual.sentryTint;
+    const SDL_Color tint = sentry ? SDL_Color{Uint8(c[0]),Uint8(c[1]),Uint8(c[2]),255} : SDL_Color{255,255,255,255};
+    if (!draw(gfx,layer,x,y,size,tint)) return false;
+    if (fortified) {
+        const auto& color = visual.fortifyColor;
+        const int thickness = std::max(1, visual.fortifyThickness * size / 16);
+        for (int n=0;n<thickness && size-2*n>0;++n)
+            gfx.drawRectScreen(x+n,y+n,size-2*n,size-2*n,{Uint8(color[0]),Uint8(color[1]),Uint8(color[2]),255});
+    }
+    return true;
+}
 bool MapArt::drawCity(scrp::Gfx& gfx, const CityVisual& v, uint64_t population, bool walls, bool garrison, int x, int y, int size) const {
     auto fill = [&](const FlatLayer& l) {
         const auto& d = l.destination; const auto& c = palette_[l.palette];

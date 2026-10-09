@@ -76,6 +76,15 @@ bool Visuals::parse(const J& root, const Rules& rules, std::string& error) {
             next.terrains.emplace(t.id, std::move(v));
         }
         for (const auto& u : rules.units) next.units.emplace(u.id, layer(root["units"][u.id.c_str()]));
+        const auto& activity = root["unit_activity"];
+        for (const auto* name : {"sentry_tint", "fortify_color"}) {
+            const auto& color = activity[name];
+            if (!color.isArray() || color.size() != 3) throw std::runtime_error("Invalid unit activity color");
+            auto& destination = std::string(name) == "sentry_tint" ? next.unitActivity.sentryTint : next.unitActivity.fortifyColor;
+            for (size_t i=0;i<3;++i) destination[i] = number(color.at(i),255);
+        }
+        next.unitActivity.fortifyThickness = number(activity["fortify_thickness"],8);
+        if (!next.unitActivity.fortifyThickness) throw std::runtime_error("Empty unit fortification border");
         next.city.icon = layer(root["city"]["icon"]); next.city.walls = layer(root["city"]["walls"]);
         const auto& frame = root["city"]["garrison_frame"];
         next.city.garrisonFrame = {rect(frame["destination"]), number(frame["palette_index"], 255)};

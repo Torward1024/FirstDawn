@@ -8,10 +8,20 @@ namespace firstdawn {
 struct Tile { int terrain = 0; bool explored = false, visible = false; };
 using EntityId = uint64_t;
 enum class Activity { Active, Sentry, Fortified };
-struct Unit { EntityId id = 0; int type = 0, x = 0, y = 0, moves = 0; Activity activity = Activity::Active; };
-struct City { EntityId id = 0; int x = 0, y = 0; uint64_t population = 1; std::string name; bool walls = false; };
-enum class Order { Move, FoundCity, Skip, EndTurn };
-struct Command { Order order; EntityId unit = 0; int dx = 0, dy = 0; std::string name{}; };
+struct Unit { EntityId id = 0; int type = 0, x = 0, y = 0, moves = 0; Activity activity = Activity::Active; EntityId home = 0; };
+struct City {
+    EntityId id = 0; int x = 0, y = 0; uint64_t population = 1;
+    std::string name; bool walls = false;
+    uint64_t food = 0, shields = 0;
+    std::string production;
+};
+struct CityOutput {
+    uint64_t food = 0, shields = 0, trade = 0, consumption = 0, foodBox = 0;
+    std::vector<std::pair<int,int>> worked;
+};
+struct TurnEvent { std::string key; std::vector<std::pair<std::string,std::string>> arguments; };
+enum class Order { Move, FoundCity, Skip, EndTurn, Production, Sentry, Fortify, Activate };
+struct Command { Order order; EntityId unit = 0; int dx = 0, dy = 0; std::string name{}; EntityId city = 0; };
 
 class Game {
 public:
@@ -25,6 +35,8 @@ public:
     const std::vector<City>& cities() const { return cities_; }
     const Unit* unit(EntityId id) const;
     const City* cityAt(int x, int y) const;
+    CityOutput cityOutput(EntityId id) const;
+    const std::vector<TurnEvent>& turnEvents() const { return turnEvents_; }
     bool hasGarrison(const City& city) const;
     const Tile* tile(int x, int y) const;
     int wrap(int64_t x) const;
@@ -47,6 +59,9 @@ private:
     std::vector<Unit> units_;
     std::vector<City> cities_;
     std::vector<std::pair<std::string, std::string>> noticeArguments_;
+    std::vector<TurnEvent> turnEvents_;
+    std::vector<CityOutput> cityOutputs() const;
+    void advanceCities();
     void updateVision();
 };
 } // namespace firstdawn

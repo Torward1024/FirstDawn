@@ -32,21 +32,6 @@ function Compile([string[]]$sources, [string]$target, [string[]]$extra = @(), [s
     & $compiler @flags @sources @extra '-o' (Join-Path $destination $target)
     if ($LASTEXITCODE -ne 0) { throw "Compilation failed: $target" }
 }
-if ($Test) {
-    Compile ($core + @(Join-Path $EngineDir 'tests\main.cpp')) 'scrp_tests.exe'
-    & (Join-Path $outputDir 'scrp_tests.exe')
-    if ($LASTEXITCODE -ne 0) { throw 'SCRP tests failed' }
-    Compile ($core + $civ + @(Join-Path $root 'tests\main.cpp')) 'firstdawn_tests.exe'
-    & (Join-Path $outputDir 'firstdawn_tests.exe')
-    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn tests failed' }
-    Compile ($core + $game + @(Join-Path $root 'tests\game.cpp')) 'firstdawn_game_tests.exe'
-    Push-Location $root
-    try { & (Join-Path $outputDir 'firstdawn_game_tests.exe') } finally { Pop-Location }
-    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn game tests failed' }
-    & python '-m' 'unittest' 'discover' '-s' (Join-Path $root 'tests') '-p' 'test_sync_engine.py'
-    if ($LASTEXITCODE -ne 0) { throw 'SCRP bootstrap tests failed' }
-    exit 0
-}
 $sdlRoot = $null
 $sdlInclude = $null
 foreach ($candidate in @($env:SDL2_DIR, (Split-Path $toolchainBin), (Join-Path $root 'libs\SDL2'))) {
@@ -60,8 +45,31 @@ foreach ($candidate in @($env:SDL2_DIR, (Split-Path $toolchainBin), (Join-Path $
     if ($sdlRoot) { break }
 }
 if (-not $sdlRoot) { throw 'SDL2 not found. Set SDL2_DIR or provide libs\SDL2 (include, lib, bin).' }
+$env:PATH = (Join-Path $sdlRoot 'bin') + ';' + $env:PATH
 $extra = @("-I$sdlInclude", "-L$sdlRoot\lib", '-lSDL2', '-static-libgcc', '-static-libstdc++')
 $presentation = @('PixelWindow', 'Assets', 'Gfx', 'MicroFont', 'BitmapFont', 'Window') | ForEach-Object { Join-Path $EngineDir "src\$_.cpp" }
+if ($Test) {
+    Compile ($core + @(Join-Path $EngineDir 'tests\main.cpp')) 'scrp_tests.exe'
+    & (Join-Path $outputDir 'scrp_tests.exe')
+    if ($LASTEXITCODE -ne 0) { throw 'SCRP tests failed' }
+    Compile ($core + $civ + @(Join-Path $root 'tests\main.cpp')) 'firstdawn_tests.exe'
+    & (Join-Path $outputDir 'firstdawn_tests.exe')
+    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn tests failed' }
+    Compile ($core + $game + @(Join-Path $root 'tests\game.cpp')) 'firstdawn_game_tests.exe'
+    Push-Location $root
+    try { & (Join-Path $outputDir 'firstdawn_game_tests.exe') } finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn game tests failed' }
+    Compile ($core + $presentation + @(Join-Path $root 'tests\input.cpp')) 'firstdawn_input_tests.exe' $extra
+    $previousVideoDriver = $env:SDL_VIDEODRIVER
+    try {
+        $env:SDL_VIDEODRIVER = 'dummy'
+        & (Join-Path $outputDir 'firstdawn_input_tests.exe')
+        if ($LASTEXITCODE -ne 0) { throw 'FirstDawn SDL input tests failed' }
+    } finally { $env:SDL_VIDEODRIVER = $previousVideoDriver }
+    & python '-m' 'unittest' 'discover' '-s' (Join-Path $root 'tests') '-p' 'test_sync_engine.py'
+    if ($LASTEXITCODE -ne 0) { throw 'SCRP bootstrap tests failed' }
+    exit 0
+}
 Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'src\main.cpp')) 'firstdawn.exe' $extra $root
 foreach ($dll in @('SDL2.dll', 'libwinpthread-1.dll')) {
     $sourceDll = Join-Path $sdlRoot "bin\$dll"

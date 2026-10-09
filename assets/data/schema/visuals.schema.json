@@ -818,6 +818,42 @@
         },
         "additionalProperties": false
       }
+    },
+    "unit_activity": {
+      "type": "object",
+      "required": [
+        "sentry_tint",
+        "fortify_color",
+        "fortify_thickness"
+      ],
+      "properties": {
+        "sentry_tint": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "fortify_color": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "fortify_thickness": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        }
+      },
+      "additionalProperties": false
     }
   },
   "required": [
@@ -830,7 +866,8 @@
     "city",
     "font",
     "coast",
-    "fonts"
+    "fonts",
+    "unit_activity"
   ],
   "additionalProperties": false
 }

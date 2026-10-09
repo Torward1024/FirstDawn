@@ -26,6 +26,12 @@ bool boolean(const J& node, const char* name) {
     if (node[name].type != J::Type::Bool) throw std::runtime_error(std::string("Invalid boolean: ") + name);
     return node[name].boolean;
 }
+uint64_t counter(const J& node, const char* name, uint64_t minimum = 0) {
+    uint64_t result;
+    if (!scrp::Json::readUInt64(node[name], result) || result < minimum)
+        throw std::runtime_error(std::string("Invalid counter: ") + name);
+    return result;
+}
 void arrayInts(const J& node, const char* name, int* out, int count, int max) {
     const auto& values = node[name];
     if (!values.isArray() || values.size() != size_t(count)) throw std::runtime_error(std::string("Invalid array: ") + name);
@@ -71,6 +77,10 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             if (!ids.insert(t.id).second) throw std::runtime_error("Duplicate terrain id");
             t.movement = integer(node, "movement", 1, std::numeric_limits<int>::max() / 3); t.land = boolean(node, "land");
             arrayInts(node, "color", t.color, 3, 255);
+            for (int i = 0; i < 3; ++i) {
+                const char* fields[] = {"food","shields","trade"};
+                t.yield[i] = counter(node["yield"], fields[i]);
+            }
             next.terrains.push_back(t);
         }
         if (!root["units"].isArray() || root["units"].array.empty())
@@ -81,6 +91,9 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             if (!ids.insert(u.id).second) throw std::runtime_error("Duplicate unit id");
             u.movement = integer(node, "movement_thirds", 1, std::numeric_limits<int>::max()); u.sight = integer(node, "sight", 0, std::numeric_limits<int>::max());
             u.foundCity = boolean(node, "found_city");
+            u.cost = counter(node, "shield_cost", 1);
+            u.populationCost = counter(node, "population_cost");
+            u.foodSupport = counter(node, "food_support");
             next.units.push_back(u);
         }
         for (const auto* name : {"ocean", "grassland", "arctic"})
@@ -88,6 +101,31 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
         if (next.terrains[next.terrain("ocean")].land || !next.terrains[next.terrain("grassland")].land)
             throw std::runtime_error("Invalid ocean/grassland movement domain");
         if (next.unit(root["start_unit"].asString()) < 0) throw std::runtime_error("Unknown starting unit");
+        const auto& economy = root["cities"]["economy"];
+        next.economy.foodPerCitizen = counter(economy,"food_per_citizen");
+        next.economy.foodBoxBase = counter(economy,"food_box_base",1);
+        next.economy.foodBoxPerCitizen = counter(economy,"food_box_per_citizen");
+        next.economy.despotismThreshold = counter(economy,"despotism_penalty_threshold",1);
+        const char* fields[] = {"food","shields","trade"};
+        for (int i = 0; i < 3; ++i) next.economy.centerMinimum[i] = counter(economy["center_minimum"],fields[i]);
+        arrayInts(economy,"worker_priority",next.economy.priority,3,std::numeric_limits<int>::max());
+        next.economy.defaultProduction = string(economy,"default_production");
+        if (next.unit(next.economy.defaultProduction) < 0) throw std::runtime_error("Unknown default city production");
+        if (!economy["radius"].isArray() || economy["radius"].array.empty()) throw std::runtime_error("Missing city radius");
+        std::unordered_set<std::string> positions;
+        for (const auto& p : economy["radius"].array) {
+            if (!p.isArray() || p.size()!=2) throw std::runtime_error("Invalid city radius offset");
+            int xy[2];
+            for (int i=0;i<2;++i) {
+                if (p.at(i).type!=J::Type::Number || !std::isfinite(p.at(i).number) || std::floor(p.at(i).number)!=p.at(i).number ||
+                    p.at(i).number < -std::numeric_limits<int>::max() || p.at(i).number > std::numeric_limits<int>::max())
+                    throw std::runtime_error("Invalid city radius coordinate");
+                xy[i]=p.at(i).asInt();
+            }
+            if ((xy[0]==0 && xy[1]==0) || !positions.insert(std::to_string(xy[0])+","+std::to_string(xy[1])).second)
+                throw std::runtime_error("Duplicate or central city radius offset");
+            next.economy.radius.emplace_back(xy[0],xy[1]);
+        }
         const auto& generator = root["generator"];
         if (!generator["continents"].isArray() || generator["continents"].array.empty())
             throw std::runtime_error("Missing continent definitions");

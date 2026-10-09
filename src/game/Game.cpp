@@ -6,6 +6,7 @@
 #include <limits>
 #include <stdexcept>
 #include <unordered_set>
+#include <array>
 
 namespace firstdawn {
 namespace {
@@ -25,6 +26,14 @@ std::string signature(const J& value) {
     std::string result, error;
     if (!scrp::Json::stringify(value, result, &error)) throw std::runtime_error(error);
     return result;
+}
+uint64_t add(uint64_t a, uint64_t b) {
+    if (b > UINT64_MAX - a) throw std::runtime_error("City counter overflow");
+    return a+b;
+}
+uint64_t multiply(uint64_t a, uint64_t b) {
+    if (b && a > UINT64_MAX/b) throw std::runtime_error("City counter overflow");
+    return a*b;
 }
 }
 int Game::wrap(int64_t x) const {
@@ -47,12 +56,96 @@ const City* Game::cityAt(int x, int y) const {
 bool Game::hasGarrison(const City& city) const {
     return std::any_of(units_.begin(), units_.end(), [&](const Unit& u) { return u.x == city.x && u.y == city.y && u.activity != Activity::Active; });
 }
+std::vector<CityOutput> Game::cityOutputs() const {
+    std::vector<CityOutput> result;
+    std::unordered_set<size_t> claimed;
+    for (const auto& c : cities_) claimed.insert(size_t(c.y)*rules_.width+c.x);
+    for (const auto& c : cities_) {
+        CityOutput out;
+        auto yield = [&](int x,int y,bool center) {
+            std::array<uint64_t,3> values{};
+            const auto& t = rules_.terrains[tile(x,y)->terrain];
+            for (int i=0;i<3;++i) {
+                values[i] = center ? std::max(t.yield[i],rules_.economy.centerMinimum[i]) : t.yield[i];
+                if (values[i] >= rules_.economy.despotismThreshold) --values[i];
+            }
+            return values;
+        };
+        const auto center = yield(c.x,c.y,true);
+        out.food=center[0]; out.shields=center[1]; out.trade=center[2];
+        struct Candidate { int x,y; std::array<uint64_t,3> values; long double score; };
+        std::vector<Candidate> candidates;
+        std::unordered_set<size_t> seen;
+        for (const auto& offset : rules_.economy.radius) {
+            const int x = wrap(int64_t(c.x)+offset.first);
+            const int64_t y = int64_t(c.y)+offset.second;
+            if (y<0 || y>=rules_.height || !tile(x,int(y))) continue;
+            const size_t index = size_t(y)*rules_.width+x;
+            if (claimed.count(index) || !seen.insert(index).second) continue;
+            const auto values = yield(x,int(y),false);
+            long double score = 0;
+            for (int i=0;i<3;++i) score += static_cast<long double>(values[i])*rules_.economy.priority[i];
+            candidates.push_back({x,int(y),values,score});
+        }
+        std::stable_sort(candidates.begin(),candidates.end(),[](const Candidate& a,const Candidate& b){return a.score>b.score;});
+        const size_t count = size_t(std::min<uint64_t>(c.population,candidates.size()));
+        for (size_t i=0;i<count;++i) {
+            const auto& t = candidates[i]; claimed.insert(size_t(t.y)*rules_.width+t.x);
+            out.worked.emplace_back(t.x,t.y);
+            out.food=add(out.food,t.values[0]); out.shields=add(out.shields,t.values[1]); out.trade=add(out.trade,t.values[2]);
+        }
+        out.consumption=multiply(c.population,rules_.economy.foodPerCitizen);
+        uint64_t supported = 0;
+        for (const auto& u : units_) if (u.home==c.id) {
+            ++supported; out.consumption=add(out.consumption,rules_.units[u.type].foodSupport);
+        }
+        const uint64_t upkeep = supported > c.population ? supported-c.population : 0;
+        out.shields = upkeep < out.shields ? out.shields-upkeep : 0;
+        out.foodBox=add(rules_.economy.foodBoxBase,multiply(c.population,rules_.economy.foodBoxPerCitizen));
+        result.push_back(std::move(out));
+    }
+    return result;
+}
+CityOutput Game::cityOutput(EntityId id) const {
+    const auto outputs = cityOutputs();
+    for (size_t i=0;i<cities_.size();++i) if (cities_[i].id==id) return outputs[i];
+    return {};
+}
+void Game::advanceCities() {
+    const auto outputs = cityOutputs();
+    auto event = [&](const char* key,const City& city,const std::string& item = {}) {
+        turnEvents_.push_back({key,{{"city",city.name},{"population",std::to_string(city.population)},{"item",item}}});
+    };
+    for (size_t i=0;i<cities_.size();++i) {
+        auto& c = cities_[i]; const auto& out = outputs[i];
+        if (out.food >= out.consumption) {
+            c.food=add(c.food,out.food-out.consumption);
+            if (c.food>=out.foodBox && c.population<UINT64_MAX && Limits::allows(limits_.population,c.population+1)) {
+                ++c.population; c.food=0; event("notice.city_growth",c);
+            } else if (c.food>=out.foodBox) c.food=out.foodBox;
+        } else {
+            const auto deficit = out.consumption-out.food;
+            if (deficit<=c.food) c.food-=deficit;
+            else { c.food=0; if (c.population>1) { --c.population; event("notice.city_starvation",c); } }
+        }
+        const auto& unitRule=rules_.units.at(size_t(rules_.unit(c.production)));
+        c.shields=add(c.shields,out.shields);
+        if (c.shields < unitRule.cost) continue;
+        if (c.population <= unitRule.populationCost) { c.shields=unitRule.cost; event("notice.production_population",c); continue; }
+        if (!Limits::allows(limits_.units,uint64_t(units_.size())+1)) { c.shields=unitRule.cost; event("notice.production_unit_limit",c); continue; }
+        if (nextId_==UINT64_MAX) throw std::runtime_error("Entity id overflow during city production");
+        const int type=rules_.unit(c.production);
+        units_.push_back({nextId_++,type,c.x,c.y,rules_.units[size_t(type)].movement,Activity::Active,c.id});
+        c.population-=unitRule.populationCost; c.shields=0;
+        event("notice.unit_built",c,c.production);
+    }
+}
 void Game::newGame(uint32_t seed) {
     if (!Limits::allows(limits_.mapWidth, rules_.width) || !Limits::allows(limits_.mapHeight, rules_.height) ||
         !Limits::allows(limits_.mapTiles, uint64_t(rules_.width) * rules_.height) || !Limits::allows(limits_.units, 1))
         throw std::runtime_error("Starting world exceeds limits.json");
     if (size_t(rules_.width) > tiles_.max_size() / size_t(rules_.height)) throw std::runtime_error("Map allocation size overflow");
-    seed_ = seed; turn_ = money_ = 0; nextId_ = 1; units_.clear(); cities_.clear(); noticeArguments_.clear();
+    seed_ = seed; turn_ = money_ = 0; nextId_ = 1; units_.clear(); cities_.clear(); noticeArguments_.clear(); turnEvents_.clear();
     tiles_.assign(size_t(rules_.width) * rules_.height, {});
     scrp::Rng rng(seed);
     const auto& generator = rules_.source["generator"];
@@ -104,12 +197,28 @@ bool Game::apply(const Command& command, std::string& message) {
     if (tiles_.empty()) return fail("notice.no_game");
     if (command.order == Order::EndTurn) {
         if (turn_ == std::numeric_limits<uint64_t>::max() || !Limits::allows(limits_.turns, turn_ + 1)) return fail("notice.turn_limit");
-        ++turn_; for (auto& u : units_) u.moves = rules_.units[u.type].movement;
-        updateVision(); message = "notice.new_turn"; return true;
+        // Publish a whole turn only after all city/counter updates succeed.
+        Game next = *this; next.turnEvents_.clear();
+        try { next.advanceCities(); }
+        catch (const std::exception&) { return fail("notice.economy_overflow"); }
+        ++next.turn_; for (auto& u : next.units_) u.moves = rules_.units[u.type].movement;
+        next.updateVision(); *this = std::move(next); message = "notice.new_turn"; return true;
+    }
+    if (command.order == Order::Production) {
+        auto city = std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.id==command.city;});
+        if (city==cities_.end() || rules_.unit(command.name)<0) return fail("notice.invalid_production");
+        city->production=command.name; noticeArguments_={{"city",city->name}};
+        message="notice.production_changed"; return true;
     }
     auto it = std::find_if(units_.begin(), units_.end(), [&](const Unit& u) { return u.id == command.unit; });
     if (it == units_.end()) return fail("notice.no_unit");
+    if (command.order == Order::Activate) { it->activity=Activity::Active; message="notice.unit_active"; return true; }
+    if (it->activity!=Activity::Active) return fail("notice.unit_inactive");
     if (it->moves <= 0) return fail("notice.no_movement");
+    if (command.order==Order::Sentry || command.order==Order::Fortify) {
+        it->activity=command.order==Order::Sentry ? Activity::Sentry : Activity::Fortified;
+        it->moves=0; message="notice.unit_waiting"; return true;
+    }
     if (command.order == Order::Skip) { it->moves = 0; message = "notice.skipped"; return true; }
     if (command.order == Order::Move) {
         if (command.dx < -1 || command.dx > 1 || command.dy < -1 || command.dy > 1 || (command.dx == 0 && command.dy == 0)) return fail("notice.invalid_direction");
@@ -134,7 +243,8 @@ bool Game::apply(const Command& command, std::string& message) {
             return fail("notice.invalid_name");
         if (!Limits::allows(limits_.cities, uint64_t(cities_.size()) + 1) || !Limits::allows(limits_.population, 1)) return fail("notice.city_limit");
         if (nextId_ == std::numeric_limits<EntityId>::max()) return fail("notice.id_overflow");
-        cities_.push_back({nextId_++, it->x, it->y, 1, name});
+        City city; city.id=nextId_++; city.x=it->x; city.y=it->y; city.name=name; city.production=rules_.economy.defaultProduction;
+        cities_.push_back(std::move(city));
         units_.erase(it); updateVision(); noticeArguments_ = {{"city", name}}; message = "notice.city_founded"; return true;
     }
     return fail("notice.unsupported_order");
@@ -156,12 +266,15 @@ scrp::JsonValue Game::snapshot() const {
         auto node = object(); put(node, "id", scrp::Json::uint64Value(u.id)); put(node, "type", text(rules_.units[u.type].id));
         put(node, "x", num(u.x)); put(node, "y", num(u.y)); put(node, "moves", num(u.moves));
         put(node, "activity", text(u.activity == Activity::Sentry ? "sentry" : u.activity == Activity::Fortified ? "fortified" : "active")); units.array.push_back(std::move(node));
+        put(units.array.back(),"home",scrp::Json::uint64Value(u.home));
     }
     put(root, "units", std::move(units)); auto cities = array();
     for (const auto& c : cities_) {
         auto node = object(); put(node, "id", scrp::Json::uint64Value(c.id)); put(node, "x", num(c.x)); put(node, "y", num(c.y));
         put(node, "population", scrp::Json::uint64Value(c.population)); put(node, "name", text(c.name));
         J walls; walls.type = J::Type::Bool; walls.boolean = c.walls; put(node, "walls", walls); cities.array.push_back(std::move(node));
+        auto& saved = cities.array.back();
+        put(saved,"food",scrp::Json::uint64Value(c.food)); put(saved,"shields",scrp::Json::uint64Value(c.shields)); put(saved,"production",text(c.production));
     }
     put(root, "cities", std::move(cities)); return root;
 }
@@ -202,7 +315,9 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             const auto activity = node["activity"].asString();
             if (activity != "active" && activity != "sentry" && activity != "fortified") throw std::runtime_error("Invalid saved unit activity");
             u.activity = activity == "sentry" ? Activity::Sentry : activity == "fortified" ? Activity::Fortified : Activity::Active;
-            u.moves = integer(node, "moves", 0, rules_.units[u.type].movement); next.units_.push_back(u);
+            u.moves = integer(node, "moves", 0, rules_.units[u.type].movement);
+            if (node.contains("home") && !scrp::Json::readUInt64(node["home"],u.home)) throw std::runtime_error("Invalid saved home city");
+            next.units_.push_back(u);
         }
         for (const auto& node : root["cities"].array) {
             City c; position(node, c.id, c.x, c.y);
@@ -212,8 +327,18 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 std::any_of(node["name"].str.begin(), node["name"].str.end(), [](unsigned char ch) { return ch < 32 || ch == 127; }) || next.cityAt(c.x, c.y))
                 throw std::runtime_error("Invalid saved city");
             if (node["walls"].type != J::Type::Bool) throw std::runtime_error("Invalid saved walls flag");
-            c.name = node["name"].str; c.walls = node["walls"].boolean; next.cities_.push_back(c);
+            c.name = node["name"].str; c.walls = node["walls"].boolean;
+            c.production = rules_.economy.defaultProduction;
+            if ((node.contains("food") && !scrp::Json::readUInt64(node["food"],c.food)) ||
+                (node.contains("shields") && !scrp::Json::readUInt64(node["shields"],c.shields))) throw std::runtime_error("Invalid saved city stores");
+            if (node.contains("production")) {
+                if (node["production"].type!=J::Type::String || rules_.unit(node["production"].str)<0) throw std::runtime_error("Invalid saved production");
+                c.production=node["production"].str;
+            }
+            next.cities_.push_back(c);
         }
+        for (const auto& u : next.units_) if (u.home && std::none_of(next.cities_.begin(),next.cities_.end(),[&](const City& c){return c.id==u.home;}))
+            throw std::runtime_error("Unknown saved home city");
         next.updateVision(); *this = std::move(next); error.clear(); return true;
     } catch (const std::exception& e) { error = e.what(); return false; }
 }
@@ -234,9 +359,14 @@ bool Game::scenario(const scrp::JsonValue& script, std::string& error) {
         if (kind == "move") { command.order = Order::Move; command.dx = node["dx"].asInt(); command.dy = node["dy"].asInt(); }
         else if (kind == "found_city") { command.order = Order::FoundCity; command.name = node["name"].asString(); }
         else if (kind == "skip") command.order = Order::Skip;
+        else if (kind == "production") { command.order=Order::Production; command.name=node["item"].asString(); }
+        else if (kind == "sentry") command.order=Order::Sentry;
+        else if (kind == "fortify") command.order=Order::Fortify;
+        else if (kind == "activate") command.order=Order::Activate;
         else if (kind != "end_turn") { error = "Unknown scenario order"; return false; }
         command.unit = units_.empty() ? 0 : units_.front().id;
         if (node.has("unit") && !scrp::Json::readUInt64(node["unit"], command.unit)) { error = "Invalid scenario unit id"; return false; }
+        if (node.has("city") && !scrp::Json::readUInt64(node["city"],command.city)) { error="Invalid scenario city id"; return false; }
         const bool accepted = apply(command, error);
         if (accepted != node["accepted"].asBool(true)) { error = "Unexpected scenario result: " + error; return false; }
     }

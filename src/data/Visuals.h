@@ -32,10 +32,15 @@ struct CityVisual {
     FlatLayer garrisonFrame;
     int populationX = 8, populationY = 5, populationColor = 5;
 };
+struct UnitActivityVisual {
+    std::array<int,3> sentryTint{144,144,144}, fortifyColor{0,0,0};
+    int fortifyThickness = 2;
+};
 struct Visuals {
     std::vector<AtlasRule> atlases;
     std::map<std::string, TerrainVisual> terrains;
     std::map<std::string, SpriteLayer> units;
+    UnitActivityVisual unitActivity;
     CityVisual city;
     std::string fontAtlas;
     int fontIndex = 0;

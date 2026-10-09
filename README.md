@@ -1,5 +1,10 @@
 # FirstDawn (work in progress)
 
+[![SCRP 0.2.0](https://img.shields.io/badge/SCRP-0.2.0-blue)](https://github.com/Torward1024/SCRP/tree/9318872efecd1406c89006ae7a36981a648872df)
+[![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C)](CMakeLists.txt)
+[![SDL2](https://img.shields.io/badge/SDL-2-194B6A)](https://www.libsdl.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+
 I am recreating **Sid Meier's Civilization (DOS, 1991)** in C++17 and SDL2.
 I am making this project in memory of my father, **George Rudnitskij**, who loved
 playing Civilization on his old PC.
@@ -15,9 +20,9 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.3.0: localized first-city slice** is a playable development slice: one settler,
-eight-direction movement, exploration, ending turns, founding and naming a city,
-and saving/loading. Full Civ1 reproduction is still ahead.
+Version **0.4.0: city development** is a playable development slice: settlers,
+eight-direction movement, exploration, founding cities, worked tiles, food and
+growth, unit production and saving/loading. Full Civ1 reproduction is still ahead.
 
 - SCRP provides JSON, layered resources/configuration, saves and SDL2 presentation.
 - Original PIC v3/PAL decoding supports X0/X1, LZW, RLE and M0 palettes.
@@ -28,6 +33,11 @@ and saving/loading. Full Civ1 reproduction is still ahead.
   A thin frame indicates a sleeping or fortified garrison; walls are an independent layer.
 - World, terrain, unit parameters and visual bindings are JSON data. Gameplay caps
   are in `limits.json`; `null` removes a cap.
+- Cities accumulate food and shields, grow or lose population, and produce settlers
+  or militia. The city panel shows output, worked tiles and production choices.
+- Active selected units blink and slide between tiles. Sleep/fortify orders persist;
+  sentries use faded icons and fortified units have thick borders. Map unit lists
+  and city garrison icons wake units. Minimap navigation respects UI boundaries.
 - Synthetic tests and JSON scenarios run without proprietary files. VS Code has
   launch profiles, build tasks and JSON schemas.
 
@@ -35,12 +45,12 @@ The local resource set has 106 PIC images, 10 MAP images, 38 palettes and nine f
 sets. MAP files currently decode as indexed images; original world/save import is
 not implemented.
 
-The generator is a development placeholder. City economy/production, settler
-improvements, combat, research, diplomacy, AI, victory and audio remain to be
-implemented. Top menus and the city panel are an interface scaffold. The map
-interface uses original FONTS.CV fonts; diagnostic mode retains a separate fallback
-font. Garrison and wall states are stored and rendered,
-but sleep, fortify and wall-building commands are not available yet.
+The generator is a development placeholder. Buildings, settler improvements,
+combat, research, governments, happiness, diplomacy, AI, victory and audio remain
+to be implemented. Trade is calculated but does not yet generate taxes or science.
+Top menus are an interface scaffold; the city panel is a compact development UI.
+The map interface uses original FONTS.CV fonts; diagnostic mode retains a separate
+fallback font. City wall state is stored and rendered, but walls cannot be built yet.
 See the [roadmap](docs/ROADMAP.md) and [behaviour notes](docs/ORIGINAL_LOGIC.md).
 
 ## Project layout
@@ -127,13 +137,18 @@ are read-only and never belong in this repository.
 | End turn | Enter |
 | Skip unit | Space |
 | Next active unit | W or Tab |
+| Sleep / fortify | S / F |
 | Center selected unit | C |
 | Save / load | F5 / F9 |
 | New development game | F2 |
 | Quit / close dialog | Escape |
 
-Click the minimap to move the view. Left-click selects a unit or opens a city;
-right-click orders a move to an adjacent tile. Bindings are in `data/game.json`.
+Click the minimap or an empty map tile to move the view. Left-click a unit tile to
+open its unit list, then click an icon to activate that unit. Left-click a city to
+open its panel. Right-click orders a move to an adjacent tile. Bindings are in `data/game.json`.
+Inside a city, click a production row or use Up/Down to change the unit being built.
+Click a garrison icon to wake and select that unit; Enter/Escape closes the panel.
+Movement duration is `animation.unit_move_ms` in `game.json`; zero disables sliding.
 A small hidden memorial honors my father.
 
 ## Resource and development tools
@@ -171,3 +186,10 @@ See [localization](docs/LOCALIZATION.md) for fallback, plural forms and font map
 [CONTRIBUTING](CONTRIBUTING.md) describes checks and shared engine changes.
 [Original data notes](docs/ORIGINAL_DATA.md) record format support and limitations.
 Builds, original assets, derived images, saves and local instructions stay ignored.
+
+## License
+
+My code and project documentation are distributed under the [MIT license](LICENSE).
+Original Civilization artwork, fonts, sound and other game resources retain their
+owners' licenses and are supplied separately by the user. Dependencies retain their
+own licenses; SDL2 uses the [zlib license](https://www.libsdl.org/license.php).
