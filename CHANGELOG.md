@@ -2,6 +2,29 @@
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-10-10
+
+- Added city population rosters using original worker and specialist figures.
+  Tile clicks release/employ citizens; specialist clicks cycle entertainer,
+  taxman and scientist, with minimum sizes and yields configured in JSON.
+- Manual worker locations survive turns and saves, prevent shared tile harvesting
+  and adapt to growth, starvation and settler production. Automatic allocation,
+  roster paging and scrollable modded radii remain available.
+- Added civilization inhabitants, population points, workers and specialist totals.
+  F1 opens their summary. Specialist taxes and science feed saved treasury/research
+  counters; population conversion and optional research caps are JSON.
+- Added P cleanup of existing pollution, rounded yield reduction, persisted progress
+  and R/I/M/P working-unit letters. City names are centered below their map tile.
+- Enlarged the default window to 1280x720 at 2x scale. Resizing now changes the
+  visible map area and updates dialogs/input regions while preserving pixel scale.
+- Matching 0.4.x/0.5.0 saves migrate; unrelated rules changes remain rejected.
+  Added independent population, specialist, allocation, cleanup and counter regressions.
+
+Happiness, trade allocation and technologies are pending. Pollution generation,
+global warming and the original smudge artwork are not implemented; temporary
+pollution markers are JSON palette rectangles. The city UI remains a development
+layout, with turn policies awaiting controlled DOS comparisons.
+
 ## [0.5.0] - 2026-10-09
 
 - Added R/I/M settler projects: roads, irrigation/mines and terrain clearing/forest

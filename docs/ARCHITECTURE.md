@@ -68,8 +68,8 @@ are built into the game; it does not affect game state or engine APIs.
 
 The versioned JSON snapshot contains the complete map, explored cells, stable
 terrain/unit IDs, entities, activity, wall state, seed and counters. Rules are
-embedded and currently must match exactly on restore. Changing a ruleset requires
-starting a new game; migration is future work.
+embedded and must match on restore, except the explicitly supported 0.4.x/0.5.0
+missing-field migrations. Unrelated changes require starting a new game.
 
 Unsigned 64-bit counters are stored as decimal strings to avoid JSON double
 rounding. Parsing accepts exact integer numbers within the JSON numeric precision

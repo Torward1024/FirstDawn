@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.5.0: terrain development** is a playable development slice: settlers,
+Version **0.6.0: population and specialists** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. Full Civ1 reproduction is still ahead.
 
@@ -35,8 +35,18 @@ growth, unit production and saving/loading. Full Civ1 reproduction is still ahea
   are in `limits.json`; `null` removes a cap.
 - Cities accumulate food and shields, grow or lose population, and produce settlers
   or militia. The city panel shows output, worked tiles and production choices.
+- City population is divided into workers and specialists. Click a worked tile to
+  release an entertainer, then a free tile to assign a worker. Click a specialist
+  to cycle entertainer, taxman and scientist; their availability and yields are JSON.
+- Civilization totals sum all cities. F1 shows inhabitants, population points,
+  workers, specialists, treasury and collected research. Specialist taxes/science
+  accumulate each turn and persist in saves.
 - Settlers build roads, irrigate, mine and convert terrain. Connected roads speed
   travel; improvements change worked-tile yields and construction progress is saved.
+- R/I/M/P letters identify ongoing settler work. P cleans an existing polluted tile;
+  city names are centered below their map tile and clipped to the world panel.
+- The default window is 1280x720 at 2x pixel scale. Resizing reveals more map tiles
+  while retaining that scale; changing scale through a settings screen is pending.
 - Active selected units blink and slide between tiles. Sleep/fortify orders persist;
   sentries use faded icons and fortified units have thick borders. Map unit lists
   and city garrison icons wake units. Minimap navigation respects UI boundaries.
@@ -48,8 +58,10 @@ sets. MAP files currently decode as indexed images; original world/save import i
 not implemented.
 
 The generator is a development placeholder. Buildings, further terrain improvements,
-combat, research, governments, happiness, diplomacy, AI, victory and audio remain
-to be implemented. Trade is calculated but does not yet generate taxes or science.
+combat, technologies, governments, happiness, diplomacy, AI, victory and audio remain
+to be implemented. Trade is calculated but does not yet generate taxes or science;
+only specialist contributions currently feed those counters. Pollution generation,
+global warming and the original pollution artwork also remain future work.
 Top menus are an interface scaffold; the city panel is a compact development UI.
 The map interface uses original FONTS.CV fonts; diagnostic mode retains a separate
 fallback font. City wall state is stored and rendered, but walls cannot be built yet.
@@ -141,16 +153,27 @@ are read-only and never belong in this repository.
 | Next active unit | W or Tab |
 | Sleep / fortify | S / F |
 | Settler road / agriculture / mining or forest | R / I / M |
+| Settler cleanup of existing pollution | P |
+| Civilization population summary | F1 |
 | Center selected unit | C |
 | Save / load | F5 / F9 |
 | New development game | F2 |
 | Quit / close dialog | Escape |
+
+Enlarge or maximize the window to see more of the map at 2x scale. The initial
+logical canvas is 640x360; `window.width`, `height`, `scale` and `resize_canvas`
+are in `game.json`. The original resource gallery retains its separate layout.
 
 Click the minimap or an empty map tile to move the view. Left-click a unit tile to
 open its unit list, then click an icon to activate that unit. Left-click a city to
 open its panel. Right-click orders a move to an adjacent tile. Bindings are in `data/game.json`.
 Inside a city, click a production row or use Up/Down to change the unit being built.
 Click a garrison icon to wake and select that unit; Enter/Escape closes the panel.
+The population row uses the original citizen/specialist figures. Its arrows page
+through large populations. Click a worked city tile to turn its worker into an
+entertainer; click an available tile to employ a specialist. The city center always
+works. Taxmen/scientists require city size 5 by default. The worker button restores
+automatic assignment. Wheel/Shift+wheel pans previews for modded city radii.
 Movement duration is `animation.unit_move_ms` in `game.json`; zero disables sliding.
 By default the turn advances after the last active unit uses its movement or receives
 a skip/sleep/fortify order, once animations and dialogs finish. Turns without active
@@ -160,6 +183,10 @@ Settlers build roads, irrigate or mine, and clear/plant forest where the terrain
 permits. Work spans turns and survives saves; activate a working unit through its
 map icon to cancel. Roads connect in eight directions and use one third of a
 movement point between paved cells. Improvements affect the city's worked tiles.
+Pollution cleanup takes four worker turns by default, persists in saves and shows P.
+Pollution halves tile yields, rounding upward; it can currently be supplied in saved
+state, while industrial/nuclear pollution generation is still absent. Shift+P
+pillage is not implemented.
 A small hidden memorial honors my father.
 
 ## Resource and development tools

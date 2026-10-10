@@ -76,7 +76,18 @@ bool Visuals::parse(const J& root, const Rules& rules, std::string& error) {
             next.terrains.emplace(t.id, std::move(v));
         }
         for (const auto& u : rules.units) next.units.emplace(u.id, layer(root["units"][u.id.c_str()]));
+        const auto& population=root["population"];
+        if (!population["workers"].isArray() || population["workers"].size()!=2) throw std::runtime_error("Population requires two worker figures");
+        for (size_t i=0;i<2;++i) next.citizens[i]=layer(population["workers"].at(i));
+        for (const auto role:{Specialist::Entertainer,Specialist::Taxman,Specialist::Scientist})
+            next.specialists[size_t(role)]=layer(population["specialists"][specialistName(role)]);
         const auto& improvements=root["improvements"];
+        if (!improvements["pollution"].isArray() || improvements["pollution"].array.empty()) throw std::runtime_error("Missing pollution marker layers");
+        for (const auto& n:improvements["pollution"].array) {
+            const auto r=rect(n["destination"]);
+            if (!r.w || r.x>16-r.w || r.y>16-r.h) throw std::runtime_error("Pollution marker exceeds tile");
+            next.improvements.pollution.push_back({r,number(n["palette_index"],255)});
+        }
         if (!improvements["road"].isArray() || improvements["road"].size()!=8) throw std::runtime_error("Road requires eight directional layers");
         for (size_t i=0;i<8;++i) next.improvements.roads[i]=layer(improvements["road"].at(i));
         const auto& isolated=improvements["isolated_road"];
@@ -164,6 +175,7 @@ std::vector<SpriteLayer> Visuals::tileLayers(const std::string& terrain, const s
 }
 std::vector<SpriteLayer> Visuals::allLayers() const {
     std::vector<SpriteLayer> layers{city.icon, city.walls};
+    layers.insert(layers.end(),citizens.begin(),citizens.end());layers.insert(layers.end(),specialists.begin(),specialists.end());
     layers.insert(layers.end(),improvements.roads.begin(),improvements.roads.end());
     layers.push_back(improvements.irrigation);layers.push_back(improvements.mine);
     for (const auto& u : units) layers.push_back(u.second);

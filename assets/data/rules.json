@@ -119,7 +119,33 @@
           1,
           2
         ]
-      ]
+      ],
+      "population_per_step": 10000,
+      "specialist_cycle": [
+        "entertainer",
+        "taxman",
+        "scientist"
+      ],
+      "specialists": {
+        "entertainer": {
+          "minimum_population": 0,
+          "luxuries": 2,
+          "taxes": 0,
+          "science": 0
+        },
+        "taxman": {
+          "minimum_population": 5,
+          "luxuries": 0,
+          "taxes": 2,
+          "science": 0
+        },
+        "scientist": {
+          "minimum_population": 5,
+          "luxuries": 0,
+          "taxes": 0,
+          "science": 2
+        }
+      }
     }
   },
   "generator": {
@@ -606,6 +632,8 @@
           0
         ]
       ]
-    }
+    },
+    "pollution_cleanup_turns": 4,
+    "pollution_yield_divisor": 2
   }
 }

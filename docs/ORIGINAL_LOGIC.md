@@ -44,11 +44,12 @@ represented in the current JSON economy, with settlers and militia as the first
 production choices. The food box formula `10 * (population + 1)` is cross-checked
 against CivOne's reconstruction, pending a controlled DOS turn comparison.
 
-The current simulation reserves city centers, then assigns workers in city order
+The current simulation reserves city centers and manual assignments, then assigns
+automatic workers in city order
 to the highest weighted food/shield/trade output. Center minimum yields and scoring
 weights are development policies, not established original algorithms. Grassland
-shield specials, resource specials, buildings, happiness, specialists,
-other governments and treasury/science allocation are absent. Trade is calculated
+shield specials, resource specials, buildings, happiness,
+other governments and trade allocation are absent. Trade is calculated
 for display only. The city panel is a development interface, not the original layout.
 
 Food boxes empty after growth; shield overflow is discarded after unit completion.
@@ -57,6 +58,27 @@ sufficient population rather than abandoning a size-one city. Insufficient unit
 support clamps shield output at zero; automatic disbanding is not implemented.
 Configured growth/unit caps retain a completed box until the restriction is lifted.
 These edge cases need original reference sequences before parity can be claimed.
+
+## Population and specialists
+
+The manual describes clicking a worked city square to create an entertainer and
+an unused square to employ a citizen. The center always works; unexplored squares
+are unavailable. Specialists consume food. Clicking their figures changes roles;
+taxmen and scientists require city size 5. These inputs and prerequisites are
+implemented with native SP257 figures and JSON specialist rules.
+
+CivOne cross-checks two points per specialist, the entertainer/taxman/scientist
+cycle and city inhabitants `10000*n*(n+1)/2`. Civilization population sums city
+inhabitants, with points and roles tracked separately. These numeric policies
+still need comparison against the identified DOS version.
+
+Specialist taxes and science feed saved counters directly. Happiness, riots,
+luxury allocation, tax rates, corruption and discoveries remain absent; raw luxury
+points do not yet alter moods. Worker figures show neutral citizens until the
+happiness model exists. The separate automatic-worker button, roster pagination,
+scrollable modded radius and population summary are development UI conveniences.
+Population loss consumes spare citizens before workers; new manual-city growth
+adds one available worker. These allocation policies need DOS reference sequences.
 
 ## Settler engineering
 
@@ -76,7 +98,14 @@ Cardinal water sources and city interruption follow CivOne's reconstruction,
 pending DOS verification. Clearing terrain bypasses water requirements. River roads
 remain unavailable before bridge technology, which is not modeled yet. The current
 city-center policy prevents settler projects inside cities. Railroads, fortresses,
-pollution and resource specials remain future work.
+pollution generation and resource specials remain future work.
+
+The manual distinguishes P cleanup from Shift+P pillage. Cleanup takes four turns;
+additional settlers do not accelerate it. Pollution halves yields, rounding up.
+P cleanup, saved pollution/progress and R/I/M/P work letters are implemented.
+Timing follows the existing work scheduler and still needs DOS turn comparisons.
+Pollution markers currently use temporary JSON palette rectangles. Industrial and
+nuclear generation, global warming and pillage remain absent.
 
 ## Input and selection
 

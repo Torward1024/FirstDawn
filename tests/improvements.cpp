@@ -146,6 +146,9 @@ int main() {
         const auto* center=game.tile(rules.startX,rules.startY);CHECK(center->road && center->irrigation);
         CHECK(game.tileYield(rules.startX,rules.startY,true)[2]==1);
         auto legacy=game.snapshot();auto& oldRules=field(legacy,"rules");erase(oldRules,"improvements");
+        auto& oldEconomy=field(field(oldRules,"cities"),"economy");
+        for (const auto* key:{"specialists","specialist_cycle","population_per_step"}) erase(oldEconomy,key);
+        for (auto& node:field(legacy,"cities").array) erase(node,"labor");
         for (auto& node:field(oldRules,"terrains").array) erase(node,"work");
         for (auto& node:field(oldRules,"units").array) erase(node,"work_per_turn");
         for (auto& node:field(legacy,"tiles").array) node.array.resize(2);
@@ -181,6 +184,36 @@ int main() {
         changedRules=rules.source;auto& grass=field(changedRules,"terrains").array[size_t(rules.terrain("grassland"))];
         field(field(field(grass,"work"),"mine"),"result").str="missing";CHECK(!fast.parse(changedRules,error));
         CHECK(fast.units[0].workPerTurn==UINT64_MAX);
+        // Pollution cleanup uses P and four independent worker turns; rounded yields recover afterwards.
+        save=flat(game,rules);CHECK(game.restore(save,error));
+        CHECK(!game.apply({Order::CleanPollution,1},error) && error=="notice.no_pollution");
+        cell(save,rules).array[5].number=1;CHECK(game.restore(save,error));
+        CHECK(game.tileYield(rules.startX,rules.startY)==(std::array<uint64_t,3>{1,0,0}));
+        CHECK(dispatch({Order::CleanPollution,1}));CHECK(flow.shouldAdvance(game,false));
+        CHECK(game.unit(1)->work==Work::Pollution && game.unit(1)->workRemaining==3);
+        CHECK(restored.restore(game.snapshot(),error));
+        for (int i=0;i<2;++i) CHECK(game.apply({Order::EndTurn},error));
+        CHECK(game.tile(rules.startX,rules.startY)->pollution && game.unit(1)->workRemaining==1);
+        CHECK(game.apply({Order::EndTurn},error));CHECK(!game.tile(rules.startX,rules.startY)->pollution);
+        CHECK(game.tileYield(rules.startX,rules.startY)==(std::array<uint64_t,3>{2,0,0}));
+        CHECK(game.unit(1)->work==Work::None && game.unit(1)->moves==0);
+        CHECK(game.apply({Order::EndTurn},error));CHECK(game.unit(1)->moves==3);
+        save=flat(game,rules);cell(save,rules).array[5].number=1;
+        extra=field(save,"units").array[0];field(extra,"id")=scrp::Json::uint64Value(2);
+        field(save,"units").array.push_back(extra);field(save,"next_id")=scrp::Json::uint64Value(3);
+        CHECK(game.restore(save,error));CHECK(game.apply({Order::CleanPollution,1},error));CHECK(game.apply({Order::CleanPollution,2},error));
+        CHECK(game.apply({Order::EndTurn},error));CHECK(game.tile(rules.startX,rules.startY)->pollution);
+        CHECK(game.apply({Order::Activate,1},error));CHECK(game.unit(1)->work==Work::None && game.tile(rules.startX,rules.startY)->pollution);
+        CHECK(game.apply({Order::EndTurn},error));CHECK(game.tile(rules.startX,rules.startY)->pollution);
+        CHECK(game.apply({Order::EndTurn},error));CHECK(!game.tile(rules.startX,rules.startY)->pollution);
+        auto broken=game.snapshot();cell(broken,rules).array[5].number=2;CHECK(!restored.restore(broken,error));
+        // An actual pre-population format has five tile fields and no pollution rules.
+        save=flat(game,rules);auto& previous=field(save,"rules");
+        auto& previousEconomy=field(field(previous,"cities"),"economy");
+        for (const auto* key:{"specialists","specialist_cycle","population_per_step"}) erase(previousEconomy,key);
+        erase(field(previous,"improvements"),"pollution_cleanup_turns");erase(field(previous,"improvements"),"pollution_yield_divisor");
+        for (auto& tile:field(save,"tiles").array) tile.array.resize(5);
+        CHECK(restored.restore(save,error));CHECK(!restored.tile(rules.startX,rules.startY)->pollution);
         std::cout<<"FirstDawn improvements: "<<checks<<" checks passed\n";scrp::Vfs::unmountAll();return 0;
     } catch(const std::exception& e) { scrp::Vfs::unmountAll();std::cerr<<"Improvement test failure: "<<e.what()<<'\n';return 1; }
 }

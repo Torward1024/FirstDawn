@@ -43,6 +43,19 @@ int main() {
             click(100,25,firstdawn::MapArea::World);
             click(100,190,firstdawn::MapArea::Interface);
         }
+        for (const auto canvas:{std::make_pair(640,360),std::make_pair(800,450)}) {
+            SDL_SetWindowSize(window,canvas.first*2,canvas.second*2);SDL_PumpEvents();
+            if (!gfx.init(renderer,canvas.first,canvas.second)) throw std::runtime_error(SDL_GetError());
+            view.width=canvas.first;view.height=canvas.second;view.center(16,25);
+            ++checks;if(view.columns()<=15 || view.rows()<=10) throw std::runtime_error("Larger canvas did not reveal more map tiles");
+            float scaleX,scaleY;SDL_RenderGetScale(renderer,&scaleX,&scaleY);
+            ++checks;if(scaleX!=2 || scaleY!=2) throw std::runtime_error("Modern viewport changed the requested 2x scale");
+            SDL_Event event{};while(SDL_PollEvent(&event)) {}
+            click(40,41,firstdawn::MapArea::Minimap);
+            click(40,100,firstdawn::MapArea::Interface);
+            click(100,25,firstdawn::MapArea::World);
+            click(100,canvas.second-10,firstdawn::MapArea::Interface);
+        }
         gfx.shutdown();SDL_DestroyRenderer(renderer);renderer=nullptr;SDL_DestroyWindow(window);window=nullptr;SDL_Quit();
         std::cout<<"SDL input: "<<checks<<" checks passed\n";return 0;
     } catch (const std::exception& error) {

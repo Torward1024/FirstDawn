@@ -7,7 +7,14 @@
 #include <array>
 
 namespace firstdawn {
-enum class Work { None, Road, Irrigation, Mine };
+enum class Work { None, Road, Irrigation, Mine, Pollution };
+enum class Specialist { Entertainer, Taxman, Scientist };
+const char* specialistName(Specialist specialist);
+int specialistKind(const std::string& name);
+struct SpecialistRule {
+    uint64_t minimumPopulation = 0;
+    std::array<uint64_t,3> yield{}; // luxuries, taxes, science
+};
 const char* workName(Work work);
 Work workKind(const std::string& name);
 struct WorkRule {
@@ -30,12 +37,17 @@ struct UnitRule {
     uint64_t workPerTurn = 0;
 };
 struct ImprovementRules {
+    WorkRule pollutionCleanup;
+    uint64_t pollutionYieldDivisor = 2;
     int roadMovement = 1;
     bool cityRoad = true, citiesSupplyWater = false;
     std::vector<int> cityIrrigation, waterTerrains, selfWaterTerrains;
     std::vector<std::pair<int,int>> waterOffsets;
 };
 struct CityEconomy {
+    std::array<SpecialistRule,3> specialists;
+    std::array<Specialist,3> specialistCycle{};
+    uint64_t populationPerStep = 0;
     uint64_t foodPerCitizen = 2, foodBoxBase = 10, foodBoxPerCitizen = 10;
     uint64_t centerMinimum[3]{2,1,1};
     uint64_t despotismThreshold = 3;

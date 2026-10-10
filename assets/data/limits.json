@@ -8,5 +8,6 @@
   "city_population": null,
   "money": null,
   "turns": null,
-  "city_name_bytes": null
+  "city_name_bytes": null,
+  "research": null
 }

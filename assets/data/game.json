@@ -1,10 +1,11 @@
 {
   "schema_version": 1,
   "window": {
-    "width": 320,
-    "height": 200,
+    "width": 640,
+    "height": 360,
     "art_scale": 1,
-    "scale": 3,
+    "scale": 2,
+    "resize_canvas": true,
     "resizable": true
   },
   "gfx": {
@@ -103,6 +104,12 @@
     ],
     "mine": [
       "M"
+    ],
+    "population": [
+      "F1"
+    ],
+    "clean_pollution": [
+      "P"
     ]
   },
   "selection": {

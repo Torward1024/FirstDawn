@@ -87,7 +87,12 @@ bool MapArt::drawUnit(scrp::Gfx& gfx, const SpriteLayer& layer, const UnitActivi
     return true;
 }
 bool MapArt::drawImprovements(scrp::Gfx& gfx,const ImprovementVisual& visual,bool road,bool irrigation,
-                              bool mine,unsigned connections,int x,int y,int size,SDL_Color tint) const {
+                              bool mine,bool pollution,unsigned connections,int x,int y,int size,SDL_Color tint) const {
+    if (pollution) for (const auto& layer:visual.pollution) {
+        const auto& d=layer.destination;const auto& c=palette_[layer.palette];
+        gfx.fillRectScreen(x+d.x*size/16,y+d.y*size/16,(d.x+d.w)*size/16-d.x*size/16,(d.y+d.h)*size/16-d.y*size/16,
+            {Uint8(c.r*tint.r/255),Uint8(c.g*tint.g/255),Uint8(c.b*tint.b/255),c.a});
+    }
     if (irrigation && !draw(gfx,visual.irrigation,x,y,size,tint)) return false;
     if (mine && !draw(gfx,visual.mine,x,y,size,tint)) return false;
     if (!road) return true;

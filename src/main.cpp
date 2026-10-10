@@ -32,7 +32,7 @@ int run(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
         if (arg == "--help") {
-            std::cout << "FirstDawn " FIRSTDAWN_VERSION " - Civ1 terrain development on SCRP\n"
+            std::cout << "FirstDawn " FIRSTDAWN_VERSION " - Civ1 population and specialists on SCRP\n"
                       << "  --game / --gallery  Play (default) or browse original images\n"
                       << "  --seed NUMBER     Development world seed\n"
                       << "  --language TAG    Select a configured language (default from JSON)\n"
@@ -50,7 +50,7 @@ int run(int argc, char** argv) {
                       << "  --export FILE.bmp Export selected image, no window\n"
                       << "  --smoke-test      Render once and exit\n"
                       << "Play: arrows/keypad move, B found city, R road, I agriculture, M mining/forest,\n"
-                      << "      Space skip/continue, Enter end turn, F5 save, F9 load.\n"
+                      << "      P clean pollution, F1 population, Space skip/continue, Enter end turn, F5/F9 save/load.\n"
                       << "Gallery: Left/Right, Home/End, Escape to exit.\n";
             return 0;
         }

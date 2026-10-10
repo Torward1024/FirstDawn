@@ -37,11 +37,14 @@ struct UnitActivityVisual {
     int fortifyThickness = 2;
 };
 struct ImprovementVisual {
+    std::vector<FlatLayer> pollution;
     std::array<SpriteLayer,8> roads; // N, E, S, W, NE, SE, SW, NW
     FlatLayer isolatedRoad;
     SpriteLayer irrigation, mine;
 };
 struct Visuals {
+    std::array<SpriteLayer,2> citizens;
+    std::array<SpriteLayer,3> specialists;
     std::vector<AtlasRule> atlases;
     std::map<std::string, TerrainVisual> terrains;
     std::map<std::string, SpriteLayer> units;

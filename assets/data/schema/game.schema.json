@@ -44,6 +44,9 @@
         },
         "fullscreen": {
           "type": "boolean"
+        },
+        "resize_canvas": {
+          "type": "boolean"
         }
       },
       "additionalProperties": true
@@ -112,15 +115,27 @@
     },
     "turn_flow": {
       "type": "object",
-      "properties": {"confirm_end_of_turn": {"type": "boolean"}},
-      "required": ["confirm_end_of_turn"],
+      "properties": {
+        "confirm_end_of_turn": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "confirm_end_of_turn"
+      ],
       "additionalProperties": false
     },
     "animation": {
       "type": "object",
-      "required": ["unit_move_ms"],
+      "required": [
+        "unit_move_ms"
+      ],
       "properties": {
-        "unit_move_ms": {"type": "integer", "minimum": 0, "maximum": 10000}
+        "unit_move_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        }
       },
       "additionalProperties": false
     },

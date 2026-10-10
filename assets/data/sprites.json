@@ -89,5 +89,18 @@
       0
     ],
     "fallback": "#FFFFFF"
+  },
+  "civ1_people": {
+    "file": "SP257.PIC",
+    "frame": [
+      8,
+      16
+    ],
+    "columns": 40,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#FFFFFF"
   }
 }

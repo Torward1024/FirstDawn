@@ -44,12 +44,20 @@ void arrayInts(const J& node, const char* name, int* out, int count, int max) {
 }
 }
 const char* workName(Work work) {
-    static const char* names[]={"none","road","irrigation","mine"};
+    static const char* names[]={"none","road","irrigation","mine","pollution"};
     return names[size_t(work)];
 }
 Work workKind(const std::string& name) {
-    for (const auto work:{Work::Road,Work::Irrigation,Work::Mine}) if (name==workName(work)) return work;
+    for (const auto work:{Work::Road,Work::Irrigation,Work::Mine,Work::Pollution}) if (name==workName(work)) return work;
     return Work::None;
+}
+const char* specialistName(Specialist specialist) {
+    static const char* names[]={"entertainer","taxman","scientist"};return names[size_t(specialist)];
+}
+int specialistKind(const std::string& name) {
+    for (const auto role:{Specialist::Entertainer,Specialist::Taxman,Specialist::Scientist})
+        if (name==specialistName(role)) return int(role);
+    return -1;
 }
 int Rules::terrain(const std::string& name) const {
     for (size_t i = 0; i < terrains.size(); ++i) if (terrains[i].id == name) return int(i);
@@ -107,6 +115,8 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             }
         }
         const auto& improvements=root["improvements"];
+        next.improvements.pollutionCleanup.turns=counter(improvements,"pollution_cleanup_turns",1);
+        next.improvements.pollutionYieldDivisor=counter(improvements,"pollution_yield_divisor",1);
         next.improvements.roadMovement=integer(improvements,"road_movement_thirds",1,std::numeric_limits<int>::max());
         next.improvements.cityRoad=boolean(improvements,"city_road");
         const auto& water=improvements["irrigation_water"];
@@ -162,6 +172,21 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             throw std::runtime_error("Invalid ocean/grassland movement domain");
         if (next.unit(root["start_unit"].asString()) < 0) throw std::runtime_error("Unknown starting unit");
         const auto& economy = root["cities"]["economy"];
+        next.economy.populationPerStep=counter(economy,"population_per_step",1);
+        const char* specialistYields[]={"luxuries","taxes","science"};
+        for (const auto role:{Specialist::Entertainer,Specialist::Taxman,Specialist::Scientist}) {
+            auto& spec=next.economy.specialists[size_t(role)];const auto& node=economy["specialists"][specialistName(role)];
+            spec.minimumPopulation=counter(node,"minimum_population");
+            for (size_t i=0;i<3;++i) spec.yield[i]=counter(node,specialistYields[i]);
+        }
+        if (next.economy.specialists[0].minimumPopulation) throw std::runtime_error("Entertainers must remain available at every city size");
+        const auto& cycle=economy["specialist_cycle"];std::unordered_set<int> roles;
+        if (!cycle.isArray() || cycle.size()!=3) throw std::runtime_error("Specialist cycle requires all three roles");
+        for (size_t i=0;i<3;++i) {
+            const int role=specialistKind(cycle.at(i).asString());
+            if (cycle.at(i).type!=J::Type::String || role<0 || !roles.insert(role).second) throw std::runtime_error("Unknown or repeated specialist role");
+            next.economy.specialistCycle[i]=Specialist(role);
+        }
         next.economy.foodPerCitizen = counter(economy,"food_per_citizen");
         next.economy.foodBoxBase = counter(economy,"food_box_base",1);
         next.economy.foodBoxPerCitizen = counter(economy,"food_box_per_citizen");

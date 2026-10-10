@@ -46,6 +46,35 @@ J beforeImprovements(J rules) {
     }
     return rules;
 }
+J beforeWorkers(J rules) {
+    for (auto& field:rules.object) if (field.first=="improvements") {
+        eraseField(field.second,"pollution_cleanup_turns");eraseField(field.second,"pollution_yield_divisor");
+    }
+    for (auto& field:rules.object) if (field.first=="cities")
+        for (auto& cityField:field.second.object) if (cityField.first=="economy")
+            for (const auto* key:{"specialists","specialist_cycle","population_per_step"}) eraseField(cityField.second,key);
+    return rules;
+}
+std::vector<std::pair<int,int>> rankedCityTiles(const Game& game,const City& city,const std::unordered_set<size_t>& claimed) {
+    const auto& rules=game.rules();
+    struct Candidate { int x,y;long double score; };
+    std::vector<Candidate> candidates;std::unordered_set<size_t> seen;
+    for (const auto& offset:rules.economy.radius) {
+        const int x=game.wrap(int64_t(city.x)+offset.first);const int64_t y=int64_t(city.y)+offset.second;
+        if (y<0 || y>=rules.height) continue;
+        const auto* tile=game.tile(x,int(y));
+        if (!tile || !tile->explored || game.cityAt(x,int(y))) continue;
+        const size_t index=size_t(y)*rules.width+x;
+        if (claimed.count(index) || !seen.insert(index).second) continue;
+        const auto values=game.tileYield(x,int(y));long double score=0;
+        for (size_t i=0;i<3;++i) score+=static_cast<long double>(values[i])*rules.economy.priority[i];
+        candidates.push_back({x,int(y),score});
+    }
+    std::stable_sort(candidates.begin(),candidates.end(),[](const auto& a,const auto& b){return a.score>b.score;});
+    std::vector<std::pair<int,int>> result;
+    for (const auto& tile:candidates) result.emplace_back(tile.x,tile.y);
+    return result;
+}
 }
 int Game::wrap(int64_t x) const {
     if (!rules_.wrapX) return x < std::numeric_limits<int>::min() || x > std::numeric_limits<int>::max() ? -1 : int(x);
@@ -90,6 +119,10 @@ std::array<uint64_t,3> Game::tileYield(int x,int y,bool center) const {
         if (i==2 && cell->road) out[i]=add(out[i],terrain.work[0].bonus);
         if (center) out[i]=std::max(out[i],rules_.economy.centerMinimum[i]);
         if (out[i]>=rules_.economy.despotismThreshold) --out[i];
+        if (cell->pollution) {
+            const auto divisor=rules_.improvements.pollutionYieldDivisor;
+            out[i]=out[i]/divisor+(out[i]%divisor ? 1 : 0);
+        }
     }
     return out;
 }
@@ -102,35 +135,37 @@ bool Game::hasGarrison(const City& city) const {
         return u.x==city.x && u.y==city.y && (u.activity==Activity::Sentry || u.activity==Activity::Fortified);
     });
 }
-std::vector<CityOutput> Game::cityOutputs() const {
+std::vector<CityOutput> Game::cityOutputs(bool economy) const {
     std::vector<CityOutput> result;
     std::unordered_set<size_t> claimed;
     for (const auto& c : cities_) claimed.insert(size_t(c.y)*rules_.width+c.x);
+    // Preserve manual assignments before allocating any automatically managed city.
+    for (const auto& c:cities_) if (c.manualWorkers)
+        for (const auto& p:c.workers) claimed.insert(size_t(p.second)*rules_.width+p.first);
     for (const auto& c : cities_) {
         CityOutput out;
-        const auto center = tileYield(c.x,c.y,true);
-        out.food=center[0]; out.shields=center[1]; out.trade=center[2];
-        struct Candidate { int x,y; std::array<uint64_t,3> values; long double score; };
-        std::vector<Candidate> candidates;
-        std::unordered_set<size_t> seen;
-        for (const auto& offset : rules_.economy.radius) {
-            const int x = wrap(int64_t(c.x)+offset.first);
-            const int64_t y = int64_t(c.y)+offset.second;
-            if (y<0 || y>=rules_.height || !tile(x,int(y))) continue;
-            const size_t index = size_t(y)*rules_.width+x;
-            if (claimed.count(index) || !seen.insert(index).second) continue;
-            const auto values = tileYield(x,int(y));
-            long double score = 0;
-            for (int i=0;i<3;++i) score += static_cast<long double>(values[i])*rules_.economy.priority[i];
-            candidates.push_back({x,int(y),values,score});
+        if (economy) {
+            const auto center = tileYield(c.x,c.y,true);
+            out.food=center[0]; out.shields=center[1]; out.trade=center[2];
         }
-        std::stable_sort(candidates.begin(),candidates.end(),[](const Candidate& a,const Candidate& b){return a.score>b.score;});
-        const size_t count = size_t(std::min<uint64_t>(c.population,candidates.size()));
-        for (size_t i=0;i<count;++i) {
-            const auto& t = candidates[i]; claimed.insert(size_t(t.y)*rules_.width+t.x);
-            out.worked.emplace_back(t.x,t.y);
-            out.food=add(out.food,t.values[0]); out.shields=add(out.shields,t.values[1]); out.trade=add(out.trade,t.values[2]);
+        if (c.manualWorkers) out.worked=c.workers;
+        else {
+            out.worked=rankedCityTiles(*this,c,claimed);
+            out.worked.resize(size_t(std::min<uint64_t>(c.population,out.worked.size())));
         }
+        for (const auto& p:out.worked) {
+            claimed.insert(size_t(p.second)*rules_.width+p.first);
+            if (economy) {
+                const auto values=tileYield(p.first,p.second);
+                out.food=add(out.food,values[0]);out.shields=add(out.shields,values[1]);out.trade=add(out.trade,values[2]);
+            }
+        }
+        out.specialists[0]=c.population-out.worked.size()-c.specialistRoles.size();
+        for (const auto& entry:c.specialistRoles) ++out.specialists[size_t(entry.second)];
+        if (!economy) { result.push_back(std::move(out));continue; }
+        uint64_t* specialistOutputs[]={&out.luxuries,&out.taxes,&out.science};
+        for (size_t role=0;role<3;++role) for (size_t i=0;i<3;++i)
+            *specialistOutputs[i]=add(*specialistOutputs[i],multiply(out.specialists[role],rules_.economy.specialists[role].yield[i]));
         out.consumption=multiply(c.population,rules_.economy.foodPerCitizen);
         uint64_t supported = 0;
         for (const auto& u : units_) if (u.home==c.id) {
@@ -141,10 +176,53 @@ std::vector<CityOutput> Game::cityOutputs() const {
         out.foodBox=add(rules_.economy.foodBoxBase,multiply(c.population,rules_.economy.foodBoxPerCitizen));
         result.push_back(std::move(out));
     }
+    for (size_t i=0;i<cities_.size();++i) {
+        auto blocked=claimed;
+        for (const auto& p:result[i].worked) blocked.erase(size_t(p.second)*rules_.width+p.first);
+        result[i].available=rankedCityTiles(*this,cities_[i],blocked);
+    }
     return result;
 }
-CityOutput Game::cityOutput(EntityId id) const {
-    const auto outputs = cityOutputs();
+bool Game::workable(const City& c,int x,int y) const {
+    const auto* target=tile(x,y);
+    if (!target || !target->explored || cityAt(x,y)) return false;
+    for (const auto& p:rules_.economy.radius) if (wrap(int64_t(c.x)+p.first)==x && int64_t(c.y)+p.second==y) return true;
+    return false;
+}
+void Game::normalizeWorkers() {
+    std::unordered_set<size_t> claimed;
+    for (auto& c:cities_) if (c.manualWorkers) {
+        std::vector<std::pair<int,int>> retained;
+        for (const auto& p:c.workers) {
+            if (!workable(c,p.first,p.second) || retained.size()>=c.population) continue;
+            if (claimed.insert(size_t(p.second)*rules_.width+p.first).second) retained.push_back(p);
+        }
+        c.workers=std::move(retained);
+        const uint64_t spare=c.population-c.workers.size();
+        for (auto it=c.specialistRoles.begin();it!=c.specialistRoles.end();) {
+            if (it->first>=spare || c.population<rules_.economy.specialists[size_t(it->second)].minimumPopulation) it=c.specialistRoles.erase(it);
+            else ++it;
+        }
+    }
+}
+PopulationSummary Game::population() const {
+    PopulationSummary result;const auto outputs=cityOutputs(false);
+    for (size_t i=0;i<cities_.size();++i) {
+        const auto size=cities_[i].population;result.citizens=add(result.citizens,size);
+        result.workers=add(result.workers,outputs[i].worked.size());
+        for (size_t role=0;role<3;++role) result.specialists[role]=add(result.specialists[role],outputs[i].specialists[role]);
+        if (result.inhabitants) {
+            try {
+                // n*(n+1)/2 without overflowing either factor before division.
+                const uint64_t a=size%2 ? size : size/2,b=size%2 ? size/2+1 : size+1;
+                *result.inhabitants=add(*result.inhabitants,multiply(multiply(a,b),rules_.economy.populationPerStep));
+            } catch (const std::exception&) { result.inhabitants.reset(); }
+        }
+    }
+    return result;
+}
+CityOutput Game::cityOutput(EntityId id,bool economy) const {
+    const auto outputs = cityOutputs(economy);
     for (size_t i=0;i<cities_.size();++i) if (cities_[i].id==id) return outputs[i];
     return {};
 }
@@ -159,20 +237,24 @@ void Game::improveCityTile(int x,int y) {
 void Game::cancelWork(Unit& u) {
     u.work=Work::None;u.workRemaining=0;u.workTerrain=-1;u.activity=Activity::Active;
 }
+const WorkRule& Game::workRule(Work kind,int terrain) const {
+    return kind==Work::Pollution ? rules_.improvements.pollutionCleanup : rules_.terrains[size_t(terrain)].work[size_t(kind)-1];
+}
 void Game::workStep(Unit& u,bool recordEvent) {
     auto& cell=tiles_[size_t(u.y)*rules_.width+u.x];
     const auto kind=u.work;
     if (cell.terrain!=u.workTerrain || cityAt(u.x,u.y) ||
-        (kind==Work::Road && cell.road) || (kind==Work::Irrigation && cell.irrigation) || (kind==Work::Mine && cell.mine)) {
+        (kind==Work::Road && cell.road) || (kind==Work::Irrigation && cell.irrigation) || (kind==Work::Mine && cell.mine) || (kind==Work::Pollution && !cell.pollution)) {
         u.moves=0;cancelWork(u);return;
     }
-    const auto& spec=rules_.terrains[size_t(cell.terrain)].work[size_t(kind)-1];
+    const auto& spec=workRule(kind,cell.terrain);
     if (!spec.turns) { u.moves=0;cancelWork(u);return; }
     if (kind==Work::Irrigation && spec.result<0 && !irrigationWater(u.x,u.y)) { u.moves=0;cancelWork(u);return; }
     u.moves=0;
     u.workRemaining-=std::min(u.workRemaining,rules_.units[size_t(u.type)].workPerTurn);
     if (u.workRemaining) return;
-    if (spec.result>=0) { cell.terrain=spec.result;cell.irrigation=false;cell.mine=false; }
+    if (kind==Work::Pollution) cell.pollution=false;
+    else if (spec.result>=0) { cell.terrain=spec.result;cell.irrigation=false;cell.mine=false; }
     else if (kind==Work::Road) cell.road=true;
     else if (kind==Work::Irrigation) { cell.irrigation=true;cell.mine=false; }
     else { cell.mine=true;cell.irrigation=false; }
@@ -185,18 +267,21 @@ void Game::advanceWork() {
     for (auto& u:units_) if (u.activity==Activity::Working) {
         const auto& cell=*tile(u.x,u.y);
         if (cell.terrain!=u.workTerrain || cityAt(u.x,u.y) ||
-            (u.work==Work::Road && cell.road) || (u.work==Work::Irrigation && cell.irrigation) || (u.work==Work::Mine && cell.mine)) {
+            (u.work==Work::Road && cell.road) || (u.work==Work::Irrigation && cell.irrigation) || (u.work==Work::Mine && cell.mine) || (u.work==Work::Pollution && !cell.pollution)) {
             u.moves=0;cancelWork(u);
         }
     }
 }
 void Game::advanceCities() {
     const auto outputs = cityOutputs();
+    std::vector<EntityId> grown;
     auto event = [&](const char* key,const City& city,const std::string& item = {}) {
         turnEvents_.push_back({key,{{"city",city.name},{"population",std::to_string(city.population)},{"item",item}}});
     };
     for (size_t i=0;i<cities_.size();++i) {
         auto& c = cities_[i]; const auto& out = outputs[i];
+        money_=add(money_,out.taxes);research_=add(research_,out.science);
+        const uint64_t oldPopulation=c.population;
         if (out.food >= out.consumption) {
             c.food=add(c.food,out.food-out.consumption);
             if (c.food>=out.foodBox && c.population<UINT64_MAX && Limits::allows(limits_.population,c.population+1)) {
@@ -209,14 +294,23 @@ void Game::advanceCities() {
         }
         const auto& unitRule=rules_.units.at(size_t(rules_.unit(c.production)));
         c.shields=add(c.shields,out.shields);
-        if (c.shields < unitRule.cost) continue;
-        if (c.population <= unitRule.populationCost) { c.shields=unitRule.cost; event("notice.production_population",c); continue; }
-        if (!Limits::allows(limits_.units,uint64_t(units_.size())+1)) { c.shields=unitRule.cost; event("notice.production_unit_limit",c); continue; }
-        if (nextId_==UINT64_MAX) throw std::runtime_error("Entity id overflow during city production");
-        const int type=rules_.unit(c.production);
-        units_.push_back({nextId_++,type,c.x,c.y,rules_.units[size_t(type)].movement,Activity::Active,c.id});
-        c.population-=unitRule.populationCost; c.shields=0;
-        event("notice.unit_built",c,c.production);
+        if (c.shields >= unitRule.cost) {
+            if (c.population <= unitRule.populationCost) { c.shields=unitRule.cost; event("notice.production_population",c); }
+            else if (!Limits::allows(limits_.units,uint64_t(units_.size())+1)) { c.shields=unitRule.cost; event("notice.production_unit_limit",c); }
+            else {
+                if (nextId_==UINT64_MAX) throw std::runtime_error("Entity id overflow during city production");
+                const int type=rules_.unit(c.production);
+                units_.push_back({nextId_++,type,c.x,c.y,rules_.units[size_t(type)].movement,Activity::Active,c.id});
+                c.population-=unitRule.populationCost;c.shields=0;event("notice.unit_built",c,c.production);
+            }
+        }
+        if (c.manualWorkers && c.population>oldPopulation) grown.push_back(c.id);
+    }
+    normalizeWorkers();
+    for (auto& c:cities_) if (std::find(grown.begin(),grown.end(),c.id)!=grown.end()) {
+        for (const auto& p:cityOutput(c.id,false).available) if (std::find(c.workers.begin(),c.workers.end(),p)==c.workers.end()) {
+            c.workers.push_back(p);break;
+        }
     }
 }
 void Game::newGame(uint32_t seed) {
@@ -224,7 +318,7 @@ void Game::newGame(uint32_t seed) {
         !Limits::allows(limits_.mapTiles, uint64_t(rules_.width) * rules_.height) || !Limits::allows(limits_.units, 1))
         throw std::runtime_error("Starting world exceeds limits.json");
     if (size_t(rules_.width) > tiles_.max_size() / size_t(rules_.height)) throw std::runtime_error("Map allocation size overflow");
-    seed_ = seed; turn_ = money_ = 0; nextId_ = 1; units_.clear(); cities_.clear(); noticeArguments_.clear(); turnEvents_.clear();
+    seed_ = seed; turn_ = money_ = research_ = 0; nextId_ = 1; units_.clear(); cities_.clear(); noticeArguments_.clear(); turnEvents_.clear();
     tiles_.assign(size_t(rules_.width) * rules_.height, {});
     scrp::Rng rng(seed);
     const auto& generator = rules_.source["generator"];
@@ -284,6 +378,8 @@ bool Game::apply(const Command& command, std::string& message) {
             next.advanceWork();
         }
         catch (const std::exception&) { return fail("notice.economy_overflow"); }
+        if (!Limits::allows(limits_.money,next.money_)) return fail("notice.money_limit");
+        if (!Limits::allows(limits_.research,next.research_)) return fail("notice.research_limit");
         next.updateVision(); *this = std::move(next); message = "notice.new_turn"; return true;
     }
     if (command.order == Order::Production) {
@@ -291,6 +387,47 @@ bool Game::apply(const Command& command, std::string& message) {
         if (city==cities_.end() || rules_.unit(command.name)<0) return fail("notice.invalid_production");
         city->production=command.name; noticeArguments_={{"city",city->name}};
         message="notice.production_changed"; return true;
+    }
+    if (command.order==Order::WorkTile || command.order==Order::AutoWorkers || command.order==Order::CycleSpecialist) {
+        auto city=std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.id==command.city;});
+        if (city==cities_.end()) return fail("notice.unknown_city");
+        noticeArguments_={{"city",city->name}};
+        if (command.order==Order::AutoWorkers) {
+            city->manualWorkers=false;city->workers.clear();city->specialistRoles.clear();message="notice.workers_auto";return true;
+        }
+        CityOutput current;
+        try { current=cityOutput(city->id,false); }
+        catch (const std::exception&) { return fail("notice.economy_overflow"); }
+        if (command.order==Order::CycleSpecialist) {
+            if (command.citizen>=city->population-current.worked.size()) return fail("notice.not_specialist");
+            const auto existing=city->specialistRoles.find(command.citizen);
+            const auto role=existing==city->specialistRoles.end() ? Specialist::Entertainer : existing->second;
+            const auto& cycle=rules_.economy.specialistCycle;
+            const size_t start=size_t(std::find(cycle.begin(),cycle.end(),role)-cycle.begin());
+            auto next=role;
+            for (size_t step=1;step<=cycle.size();++step) {
+                const auto candidate=cycle[(start+step)%cycle.size()];
+                if (city->population>=rules_.economy.specialists[size_t(candidate)].minimumPopulation) { next=candidate;break; }
+            }
+            if (next==role) return fail("notice.specialist_size");
+            city->manualWorkers=true;city->workers=std::move(current.worked);
+            if (next==Specialist::Entertainer) city->specialistRoles.erase(command.citizen);
+            else city->specialistRoles[command.citizen]=next;
+            noticeArguments_.emplace_back("role",specialistName(next));message="notice.specialist_changed";return true;
+        }
+        const int x=wrap(int64_t(city->x)+command.dx);const int64_t y=int64_t(city->y)+command.dy;
+        if (y<0 || y>=rules_.height || !workable(*city,x,int(y))) return fail("notice.tile_unavailable");
+        const auto point=std::make_pair(x,int(y));
+        const auto assigned=std::find(current.worked.begin(),current.worked.end(),point);
+        if (assigned!=current.worked.end()) current.worked.erase(assigned);
+        else {
+            if (std::find(current.available.begin(),current.available.end(),point)==current.available.end()) return fail("notice.tile_unavailable");
+            if (city->population==current.worked.size()) return fail("notice.no_free_citizen");
+            current.worked.push_back(point);
+        }
+        city->workers=std::move(current.worked);city->manualWorkers=true;
+        city->specialistRoles.erase(city->specialistRoles.lower_bound(city->population-city->workers.size()),city->specialistRoles.end());
+        message="notice.workers_changed";return true;
     }
     auto it = std::find_if(units_.begin(), units_.end(), [&](const Unit& u) { return u.id == command.unit; });
     if (it == units_.end()) return fail("notice.no_unit");
@@ -302,14 +439,15 @@ bool Game::apply(const Command& command, std::string& message) {
         it->moves=0; message="notice.unit_waiting"; return true;
     }
     if (command.order == Order::Skip) { it->moves = 0; message = "notice.skipped"; return true; }
-    if (command.order==Order::Road || command.order==Order::Irrigate || command.order==Order::Mine) {
-        const Work kind=command.order==Order::Road ? Work::Road : command.order==Order::Irrigate ? Work::Irrigation : Work::Mine;
+    if (command.order==Order::Road || command.order==Order::Irrigate || command.order==Order::Mine || command.order==Order::CleanPollution) {
+        const Work kind=command.order==Order::Road ? Work::Road : command.order==Order::Irrigate ? Work::Irrigation : command.order==Order::Mine ? Work::Mine : Work::Pollution;
         noticeArguments_={{"job",workName(kind)}};
         if (!rules_.units[size_t(it->type)].workPerTurn) return fail("notice.not_worker");
         const auto& cell=*tile(it->x,it->y);
-        const auto& spec=rules_.terrains[size_t(cell.terrain)].work[size_t(kind)-1];
+        const auto& spec=workRule(kind,cell.terrain);
         if (cityAt(it->x,it->y)) return fail("notice.work_city");
         if (!spec.turns) return fail("notice.work_unavailable");
+        if (kind==Work::Pollution && !cell.pollution) return fail("notice.no_pollution");
         if ((kind==Work::Road && cell.road) || (kind==Work::Irrigation && cell.irrigation) || (kind==Work::Mine && cell.mine))
             return fail("notice.work_exists");
         if (kind==Work::Irrigation && spec.result<0 && !irrigationWater(it->x,it->y)) return fail("notice.no_water");
@@ -344,7 +482,7 @@ bool Game::apply(const Command& command, std::string& message) {
         cities_.push_back(std::move(city));
         improveCityTile(it->x,it->y);
         for (auto& u:units_) if (u.activity==Activity::Working && u.x==it->x && u.y==it->y) cancelWork(u);
-        units_.erase(it); updateVision(); noticeArguments_ = {{"city", name}}; message = "notice.city_founded"; return true;
+        units_.erase(it); updateVision();normalizeWorkers(); noticeArguments_ = {{"city", name}}; message = "notice.city_founded"; return true;
     }
     return fail("notice.unsupported_order");
 }
@@ -357,11 +495,12 @@ std::string Game::suggestedCityName() const {
 scrp::JsonValue Game::snapshot() const {
     auto root = object(); put(root, "schema_version", num(1)); put(root, "rules", rules_.source);
     put(root, "turn", scrp::Json::uint64Value(turn_)); put(root, "money", scrp::Json::uint64Value(money_));
+    put(root,"research",scrp::Json::uint64Value(research_));
     put(root, "seed", num(seed_)); put(root, "next_id", scrp::Json::uint64Value(nextId_));
     auto tiles = array();
     for (const auto& t : tiles_) {
         auto node=array();node.array={text(rules_.terrains[t.terrain].id),num(t.explored ? 1 : 0),
-            num(t.road ? 1 : 0),num(t.irrigation ? 1 : 0),num(t.mine ? 1 : 0)};
+            num(t.road ? 1 : 0),num(t.irrigation ? 1 : 0),num(t.mine ? 1 : 0),num(t.pollution ? 1 : 0)};
         tiles.array.push_back(std::move(node));
     }
     put(root, "tiles", std::move(tiles)); auto units = array();
@@ -383,6 +522,10 @@ scrp::JsonValue Game::snapshot() const {
         J walls; walls.type = J::Type::Bool; walls.boolean = c.walls; put(node, "walls", walls); cities.array.push_back(std::move(node));
         auto& saved = cities.array.back();
         put(saved,"food",scrp::Json::uint64Value(c.food)); put(saved,"shields",scrp::Json::uint64Value(c.shields)); put(saved,"production",text(c.production));
+        auto labor=object(),workers=array(),specialists=array();put(labor,"mode",text(c.manualWorkers ? "manual" : "automatic"));
+        for (const auto& p:c.workers) { auto coordinate=array();coordinate.array={num(p.first),num(p.second)};workers.array.push_back(std::move(coordinate)); }
+        for (const auto& p:c.specialistRoles) { auto entry=object();put(entry,"index",scrp::Json::uint64Value(p.first));put(entry,"type",text(specialistName(p.second)));specialists.array.push_back(std::move(entry)); }
+        put(labor,"tiles",std::move(workers));put(labor,"specialists",std::move(specialists));put(saved,"labor",std::move(labor));
     }
     put(root, "cities", std::move(cities)); return root;
 }
@@ -390,12 +533,16 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
     try {
         Game next(rules_, limits_);
         integer(root, "schema_version", 1, 1);
-        const bool legacy=!root["rules"].contains("improvements") && signature(root["rules"])==signature(beforeImprovements(rules_.source));
-        if (!legacy && signature(root["rules"]) != signature(rules_.source)) throw std::runtime_error("Save uses a different ruleset");
+        const auto oldRules=beforeWorkers(rules_.source);
+        const bool legacy=!root["rules"].contains("improvements") && signature(root["rules"])==signature(beforeImprovements(oldRules));
+        const bool oldWorkers=!root["rules"]["cities"]["economy"].contains("specialists") && signature(root["rules"])==signature(oldRules);
+        if (!legacy && !oldWorkers && signature(root["rules"]) != signature(rules_.source)) throw std::runtime_error("Save uses a different ruleset");
         if (!scrp::Json::readUInt64(root["turn"], next.turn_) || !Limits::allows(limits_.turns, next.turn_) ||
             !scrp::Json::readUInt64(root["money"], next.money_) || !Limits::allows(limits_.money, next.money_) ||
             !scrp::Json::readUInt64(root["next_id"], next.nextId_) || next.nextId_ == 0)
             throw std::runtime_error("Invalid save counters or limits exceeded");
+        if (root.contains("research") && !scrp::Json::readUInt64(root["research"],next.research_)) throw std::runtime_error("Invalid saved research counter");
+        if (!Limits::allows(limits_.research,next.research_)) throw std::runtime_error("Saved research exceeds limits.json");
         const auto& seed = root["seed"];
         if (seed.type != J::Type::Number || !std::isfinite(seed.number) || std::floor(seed.number) != seed.number || seed.number < 0 || seed.number > UINT32_MAX)
             throw std::runtime_error("Invalid saved seed");
@@ -403,19 +550,19 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         const auto& tiles = root["tiles"];
         if (!tiles.isArray() || tiles.size() != size_t(rules_.width) * rules_.height) throw std::runtime_error("Invalid saved map dimensions");
         for (const auto& node : tiles.array) {
-            if (!node.isArray() || (node.size()!=2 && node.size()!=5) || (legacy && node.size()!=2) || node.at(0).type != J::Type::String || node.at(1).type != J::Type::Number ||
+            if (!node.isArray() || (node.size()!=2 && node.size()!=5 && node.size()!=6) || (legacy && node.size()!=2) || node.at(0).type != J::Type::String || node.at(1).type != J::Type::Number ||
                 (node.at(1).number != 0 && node.at(1).number != 1)) throw std::runtime_error("Invalid saved tile");
             const int type = rules_.terrain(node.at(0).str); if (type < 0) throw std::runtime_error("Unknown saved terrain");
             Tile saved{type,node.at(1).number==1,false};
-            if (node.size()==5) {
-                bool* flags[]={&saved.road,&saved.irrigation,&saved.mine};
-                for (size_t i=0;i<3;++i) {
+            if (node.size()>=5) {
+                bool* flags[]={&saved.road,&saved.irrigation,&saved.mine,&saved.pollution};
+                for (size_t i=0;i<node.size()-2;++i) {
                     const auto& flag=node.at(i+2);
                     if (flag.type!=J::Type::Number || (flag.number!=0 && flag.number!=1)) throw std::runtime_error("Invalid saved improvement flag");
                     *flags[i]=flag.number==1;
                 }
                 const auto& terrain=rules_.terrains[size_t(type)];
-                if ((!terrain.land && (saved.road || saved.irrigation || saved.mine)) || (saved.irrigation && saved.mine) ||
+                if ((!terrain.land && (saved.road || saved.irrigation || saved.mine || saved.pollution)) || (saved.irrigation && saved.mine) ||
                     (saved.irrigation && (!terrain.work[1].turns || terrain.work[1].result>=0)) ||
                     (saved.mine && (!terrain.work[2].turns || terrain.work[2].result>=0))) throw std::runtime_error("Invalid saved terrain improvements");
             }
@@ -445,10 +592,10 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                     u.work==Work::None || u.workTerrain!=next.tile(u.x,u.y)->terrain ||
                     !scrp::Json::readUInt64(task["remaining"],u.workRemaining) || !u.workRemaining || u.moves || !rules_.units[u.type].workPerTurn)
                     throw std::runtime_error("Invalid saved worker task");
-                const auto& spec=rules_.terrains[size_t(u.workTerrain)].work[size_t(u.work)-1];
+                const auto& spec=next.workRule(u.work,u.workTerrain);
                 const auto& cell=*next.tile(u.x,u.y);
                 if (u.workRemaining>spec.turns || (u.work==Work::Road && cell.road) ||
-                    (u.work==Work::Irrigation && cell.irrigation) || (u.work==Work::Mine && cell.mine)) throw std::runtime_error("Invalid saved worker progress");
+                    (u.work==Work::Irrigation && cell.irrigation) || (u.work==Work::Mine && cell.mine) || (u.work==Work::Pollution && !cell.pollution)) throw std::runtime_error("Invalid saved worker progress");
             } else if (node.contains("work")) throw std::runtime_error("Task on a non-working unit");
             if (node.contains("home") && !scrp::Json::readUInt64(node["home"],u.home)) throw std::runtime_error("Invalid saved home city");
             next.units_.push_back(u);
@@ -469,6 +616,35 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 if (node["production"].type!=J::Type::String || rules_.unit(node["production"].str)<0) throw std::runtime_error("Invalid saved production");
                 c.production=node["production"].str;
             }
+            if (node.contains("labor")) {
+                const auto& labor=node["labor"];const auto& coordinates=labor["tiles"];
+                if (legacy || oldWorkers || !labor.isObject() || labor["mode"].type!=J::Type::String ||
+                    (labor["mode"].str!="automatic" && labor["mode"].str!="manual") || !coordinates.isArray() ||
+                    coordinates.size()>rules_.economy.radius.size() || coordinates.size()>c.population)
+                    throw std::runtime_error("Invalid saved city labor");
+                c.manualWorkers=labor["mode"].str=="manual";
+                if (!c.manualWorkers && !coordinates.array.empty()) throw std::runtime_error("Explicit workers in an automatic city");
+                for (const auto& coordinate:coordinates.array) {
+                    if (!coordinate.isArray() || coordinate.size()!=2) throw std::runtime_error("Invalid saved worker coordinate");
+                    int xy[2];
+                    for (size_t i=0;i<2;++i) {
+                        const auto& n=coordinate.at(i);const int maximum=i ? rules_.height-1 : rules_.width-1;
+                        if (n.type!=J::Type::Number || !std::isfinite(n.number) || std::floor(n.number)!=n.number || n.number<0 || n.number>maximum)
+                            throw std::runtime_error("Invalid saved worker position");
+                        xy[i]=n.asInt();
+                    }
+                    c.workers.emplace_back(xy[0],xy[1]);
+                }
+                const auto& specialists=labor["specialists"];
+                if (!specialists.isArray() || (!c.manualWorkers && specialists.size())) throw std::runtime_error("Invalid saved specialists");
+                for (const auto& entry:specialists.array) {
+                    uint64_t index;const int role=specialistKind(entry["type"].asString());
+                    if (!entry.isObject() || entry["type"].type!=J::Type::String || role<=0 ||
+                        !scrp::Json::readUInt64(entry["index"],index) || index>=c.population-c.workers.size() ||
+                        c.population<rules_.economy.specialists[size_t(role)].minimumPopulation ||
+                        !c.specialistRoles.emplace(index,Specialist(role)).second) throw std::runtime_error("Invalid saved specialist role/index");
+                }
+            }
             next.cities_.push_back(c);
         }
         for (const auto& u : next.units_) {
@@ -477,7 +653,12 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             if (u.activity==Activity::Working && next.cityAt(u.x,u.y)) throw std::runtime_error("Worker task inside a city");
         }
         if (legacy) for (const auto& c:next.cities_) next.improveCityTile(c.x,c.y);
-        next.updateVision(); *this = std::move(next); error.clear(); return true;
+        next.updateVision();
+        std::unordered_set<size_t> assigned;
+        for (const auto& c:next.cities_) for (const auto& p:c.workers)
+            if (!next.workable(c,p.first,p.second) || !assigned.insert(size_t(p.second)*rules_.width+p.first).second)
+                throw std::runtime_error("Unavailable or shared saved worker tile");
+        *this = std::move(next); error.clear(); return true;
     } catch (const std::exception& e) { error = e.what(); return false; }
 }
 bool Game::save(const scrp::SaveStore& store, const std::string& name, std::string& error) const {
@@ -504,6 +685,13 @@ bool Game::scenario(const scrp::JsonValue& script, std::string& error) {
         else if (kind == "road") command.order=Order::Road;
         else if (kind == "irrigate") command.order=Order::Irrigate;
         else if (kind == "mine") command.order=Order::Mine;
+        else if (kind == "clean_pollution") command.order=Order::CleanPollution;
+        else if (kind == "work_tile") { command.order=Order::WorkTile;command.dx=node["dx"].asInt();command.dy=node["dy"].asInt(); }
+        else if (kind == "auto_workers") command.order=Order::AutoWorkers;
+        else if (kind == "cycle_specialist") {
+            command.order=Order::CycleSpecialist;
+            if (!scrp::Json::readUInt64(node["index"],command.citizen)) { error="Invalid scenario specialist index";return false; }
+        }
         else if (kind != "end_turn") { error = "Unknown scenario order"; return false; }
         command.unit = units_.empty() ? 0 : units_.front().id;
         if (node.has("unit") && !scrp::Json::readUInt64(node["unit"], command.unit)) { error = "Invalid scenario unit id"; return false; }

@@ -32,6 +32,12 @@
       "palette": "SP257.PAL",
       "transparent_index": 0,
       "remap": [[5, 7]]
+    },
+    {
+      "id": "civ1_people",
+      "palette": "SP257.PAL",
+      "transparent_index": 0,
+      "remap": []
     }
   ],
   "terrains": {
@@ -409,6 +415,135 @@
         16,
         16
       ]
+    },
+    "pollution": [
+      {
+        "destination": [
+          2,
+          3,
+          3,
+          2
+        ],
+        "palette_index": 5
+      },
+      {
+        "destination": [
+          8,
+          2,
+          4,
+          2
+        ],
+        "palette_index": 5
+      },
+      {
+        "destination": [
+          5,
+          7,
+          5,
+          3
+        ],
+        "palette_index": 5
+      },
+      {
+        "destination": [
+          1,
+          12,
+          4,
+          2
+        ],
+        "palette_index": 5
+      },
+      {
+        "destination": [
+          11,
+          10,
+          3,
+          4
+        ],
+        "palette_index": 5
+      }
+    ]
+  }
+,
+  "population": {
+    "workers": [
+      {
+        "atlas": "civ1_people",
+        "region": [
+          16,
+          128,
+          8,
+          16
+        ],
+        "destination": [
+          0,
+          0,
+          8,
+          16
+        ]
+      },
+      {
+        "atlas": "civ1_people",
+        "region": [
+          24,
+          128,
+          8,
+          16
+        ],
+        "destination": [
+          0,
+          0,
+          8,
+          16
+        ]
+      }
+    ],
+    "specialists": {
+      "entertainer": {
+        "atlas": "civ1_people",
+        "region": [
+          64,
+          128,
+          8,
+          16
+        ],
+        "destination": [
+          0,
+          0,
+          8,
+          16
+        ]
+      },
+      "taxman": {
+        "atlas": "civ1_people",
+        "region": [
+          48,
+          128,
+          8,
+          16
+        ],
+        "destination": [
+          0,
+          0,
+          8,
+          16
+        ]
+      },
+      "scientist": {
+        "atlas": "civ1_people",
+        "region": [
+          56,
+          128,
+          8,
+          16
+        ],
+        "destination": [
+          0,
+          0,
+          8,
+          16
+        ]
+      }
     }
   }
 }

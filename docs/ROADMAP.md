@@ -50,6 +50,22 @@ Improved yields feed city production; new cities receive roads and eligible irri
 Irrigation/mining effects and durations were checked against the local executable's table.
 Work phase timing, irrigation routing and parallel-worker policy still need DOS comparisons.
 
+## Available: population and specialists (0.6.0)
+
+Cities retain manual workers and native citizen/specialist rosters. Tile clicks
+release/employ citizens; specialist clicks cycle entertainer, taxman and scientist,
+with minimum city size and yields in JSON. Growth, starvation and settler production
+repair allocations. Roster paging and scrollable previews support expanded rules.
+Civilization totals sum city inhabitants, points, workers and roles; specialist
+taxes/science feed saved treasury/research counters. F1 opens the population summary.
+Happiness, trade allocation and discoveries remain future work.
+
+Work markers show R/I/M/P. P cleans existing pollution with saved progress and
+restores rounded tile yields; industrial/nuclear generation and original pollution
+artwork remain pending. Map city names are centered and clipped to the world panel.
+The game opens at 1280x720 with 2x pixels; resizing changes visible map area while
+preserving pixel scale. A scale selector in settings remains future work.
+
 ## Next: establish an original reference
 
 Identify the DOS build/localization, capture representative original screens and

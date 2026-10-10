@@ -3,11 +3,13 @@
 #include "data/Limits.h"
 #include "scrp/SaveStore.h"
 #include <cstdint>
+#include <map>
+#include <optional>
 
 namespace firstdawn {
 struct Tile {
     int terrain = 0; bool explored = false, visible = false;
-    bool road = false, irrigation = false, mine = false;
+    bool road = false, irrigation = false, mine = false, pollution = false;
 };
 using EntityId = uint64_t;
 enum class Activity { Active, Sentry, Fortified, Working };
@@ -21,14 +23,24 @@ struct City {
     std::string name; bool walls = false;
     uint64_t food = 0, shields = 0;
     std::string production;
+    bool manualWorkers = false;
+    std::vector<std::pair<int,int>> workers;
+    std::map<uint64_t,Specialist> specialistRoles; // Non-entertainer exceptions in the specialist roster.
 };
 struct CityOutput {
     uint64_t food = 0, shields = 0, trade = 0, consumption = 0, foodBox = 0;
-    std::vector<std::pair<int,int>> worked;
+    std::array<uint64_t,3> specialists{};
+    uint64_t luxuries = 0, taxes = 0, science = 0;
+    std::vector<std::pair<int,int>> worked, available;
 };
 struct TurnEvent { std::string key; std::vector<std::pair<std::string,std::string>> arguments; };
-enum class Order { Move, FoundCity, Skip, EndTurn, Production, Sentry, Fortify, Activate, Road, Irrigate, Mine };
-struct Command { Order order; EntityId unit = 0; int dx = 0, dy = 0; std::string name{}; EntityId city = 0; };
+struct PopulationSummary {
+    uint64_t citizens = 0, workers = 0;
+    std::array<uint64_t,3> specialists{};
+    std::optional<uint64_t> inhabitants = 0;
+};
+enum class Order { Move, FoundCity, Skip, EndTurn, Production, Sentry, Fortify, Activate, Road, Irrigate, Mine, WorkTile, AutoWorkers, CycleSpecialist, CleanPollution };
+struct Command { Order order; EntityId unit = 0; int dx = 0, dy = 0; std::string name{}; EntityId city = 0; uint64_t citizen = 0; };
 
 class Game {
 public:
@@ -36,6 +48,8 @@ public:
     const Rules& rules() const { return rules_; }
     uint64_t turn() const { return turn_; }
     uint64_t money() const { return money_; }
+    uint64_t research() const { return research_; }
+    PopulationSummary population() const;
     uint32_t seed() const { return seed_; }
     const std::vector<Tile>& tiles() const { return tiles_; }
     const std::vector<Unit>& units() const { return units_; }
@@ -45,7 +59,7 @@ public:
     bool irrigationWater(int x,int y) const;
     std::array<uint64_t,3> tileYield(int x,int y,bool center = false) const;
     const City* cityAt(int x, int y) const;
-    CityOutput cityOutput(EntityId id) const;
+    CityOutput cityOutput(EntityId id, bool economy = true) const;
     const std::vector<TurnEvent>& turnEvents() const { return turnEvents_; }
     bool hasGarrison(const City& city) const;
     const Tile* tile(int x, int y) const;
@@ -62,7 +76,7 @@ public:
 private:
     Rules rules_;
     Limits limits_;
-    uint64_t turn_ = 0, money_ = 0;
+    uint64_t turn_ = 0, money_ = 0, research_ = 0;
     EntityId nextId_ = 1;
     uint32_t seed_ = 1;
     std::vector<Tile> tiles_;
@@ -70,12 +84,15 @@ private:
     std::vector<City> cities_;
     std::vector<std::pair<std::string, std::string>> noticeArguments_;
     std::vector<TurnEvent> turnEvents_;
-    std::vector<CityOutput> cityOutputs() const;
+    std::vector<CityOutput> cityOutputs(bool economy = true) const;
     void advanceCities();
     void advanceWork();
     void workStep(Unit& unit,bool recordEvent = true);
     void cancelWork(Unit& unit);
     void improveCityTile(int x,int y);
+    bool workable(const City& city,int x,int y) const;
+    void normalizeWorkers();
+    const WorkRule& workRule(Work kind, int terrain) const;
     void updateVision();
 };
 } // namespace firstdawn

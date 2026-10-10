@@ -2,6 +2,8 @@
 #include "Game.h"
 #include "MapArt.h"
 #include "MapView.h"
+#include "CityMapView.h"
+#include "CitizenRoster.h"
 #include "UnitMotion.h"
 #include "TurnFlow.h"
 #include "core/civ1/Resources.h"
@@ -30,10 +32,10 @@ constexpr char memorialHeading[] = "In memory of my father";
 constexpr char memorialName[] = "Georgij Rudnitskij";
 constexpr const char* memorialLines[] = {"13.VII.1946 - 13.VII.2020", "Your love of Civilization", "started this journey.", "Thank you for every adventure."};
 constexpr char memorialHint[] = "Enter or Esc to return";
-enum class Action { North, South, West, East, NW, NE, SW, SE, Found, End, Skip, Next, Center, Save, Load, New, Quit, Sentry, Fortify, Continue, Road, Irrigate, Mine, Count };
+enum class Action { North, South, West, East, NW, NE, SW, SE, Found, End, Skip, Next, Center, Save, Load, New, Quit, Sentry, Fortify, Continue, Road, Irrigate, Mine, Population, CleanPollution, Count };
 const char* actionName(Action value) {
     static const char* names[] = {"north", "south", "west", "east", "northwest", "northeast", "southwest", "southeast",
-                                  "found_city", "end_turn", "skip", "next_unit", "center", "save", "load", "new_game", "quit", "sentry", "fortify", "continue_turn", "road", "irrigate", "mine"};
+                                  "found_city", "end_turn", "skip", "next_unit", "center", "save", "load", "new_game", "quit", "sentry", "fortify", "continue_turn", "road", "irrigate", "mine", "population", "clean_pollution"};
     return names[size_t(value)];
 }
 int dimension(const J& value, const char* field, int min, int max) {
@@ -80,15 +82,17 @@ int play(const PlayOptions& options) {
     }
     J config; require(scrp::loadConfig("data/game.json", config, &error), error);
     require(config.isObject() && config["schema_version"].type == J::Type::Number && config["schema_version"].number == 1, "Unsupported game.json schema");
-    const int width = dimension(config["window"], "width", 160, 4096), height = dimension(config["window"], "height", 128, 4096);
-    dimension(config["window"], "scale", 1, 8);
+    int width = dimension(config["window"], "width", 160, 4096), height = dimension(config["window"], "height", 128, 4096);
+    const int windowScale=dimension(config["window"], "scale", 1, 8);
+    require(!config["window"].contains("resize_canvas") || config["window"]["resize_canvas"].type==J::Type::Bool,"Invalid window.resize_canvas");
+    const bool resizeCanvas=config["window"]["resize_canvas"].asBool();
     require(config["window"]["art_scale"].type == J::Type::Number && config["window"]["art_scale"].number == 1, "FirstDawn uses art_scale 1");
     const int sidebar = dimension(config["layout"], "sidebar", 48, width - 32);
     const int top = dimension(config["layout"], "top", 8, height - 64), bottom = dimension(config["layout"], "bottom", 8, height - top - 32);
     const int tileSize = dimension(config["layout"], "tile_size", 4, 64);
-    const int cols = (width - sidebar) / tileSize, rows = (height - top - bottom) / tileSize;
+    int cols = (width - sidebar) / tileSize, rows = (height - top - bottom) / tileSize;
     require(cols > 0 && rows > 0, "No map area in game.json");
-    const int miniHeight = std::min(50, height - top - 72);
+    int miniHeight = std::min(50, height - top - 72);
     const unsigned blinkMs = unsigned(dimension(config["selection"], "blink_half_period_ms", 50, 10000));
     const unsigned moveMs = unsigned(dimension(config["animation"], "unit_move_ms", 0, 10000));
     MapView view{width, height, sidebar, top, bottom, tileSize, miniHeight, rules.width, rules.height, rules.wrapX};
@@ -122,6 +126,7 @@ int play(const PlayOptions& options) {
     }
     require(display.window.open(locale.text("window.title").c_str(), config["window"], 0, !options.smoke), SDL_GetError());
     display.gfx.configure(config["gfx"]); require(display.gfx.init(display.window.renderer(), width, height), SDL_GetError());
+    if (resizeCanvas) SDL_SetWindowMinimumSize(display.window.window(),320*windowScale,200*windowScale);
     auto& gfx = display.gfx;
     require(gfx.assets().loadRegistry(), "Missing sprite registry");
     MapArt art; const bool nativeAtlas = !options.diagnostic;
@@ -144,8 +149,10 @@ int play(const PlayOptions& options) {
     std::vector<EntityId> pickerUnits;
     size_t pickerIndex = 0;
     size_t selectedCity = std::numeric_limits<size_t>::max();
+    CityMapView cityMap(width-96,top+26,80,80,16,rules.economy.radius);
+    CitizenRoster roster{0,unsigned((width-96-40)/10)};
     std::string message = locale.text("notice.await_orders"), name;
-    bool naming = false, nameEdited = false, cityOpen = false, running = true, memorialOpen = false, unitPickerOpen = false;
+    bool naming = false, nameEdited = false, cityOpen = false, running = true, memorialOpen = false, unitPickerOpen = false, populationOpen = false;
     std::string secret;
     auto center = [&]() {
         if (const auto* unit = game.unit(selected)) { focusX = unit->x; focusY = unit->y; }
@@ -168,6 +175,7 @@ int play(const PlayOptions& options) {
     auto translatedArguments = [&](std::vector<std::pair<std::string,std::string>> arguments) {
         for (auto& argument:arguments) {
             if (argument.first=="job") argument.second=dataName("work."+argument.second,argument.second);
+            else if (argument.first=="role") argument.second=dataName("specialist."+argument.second,argument.second);
             else if (argument.first=="item") {
                 const int type=rules.unit(argument.second);
                 if (type>=0) argument.second=dataName("unit."+argument.second,rules.units[size_t(type)].name);
@@ -199,7 +207,7 @@ int play(const PlayOptions& options) {
             }
             if (command.order == Order::FoundCity) {
                 selectedCity = game.cities().size() - 1; const auto& city = game.cities().back();
-                focusX = city.x; focusY = city.y; cityOpen = true;
+                focusX = city.x; focusY = city.y; cityMap.reset();roster.first=0;cityOpen = true;
             }
             if (!moving && command.order!=Order::Production && command.order!=Order::Activate) choose(false);
             if (const auto* unit = game.unit(selected); unit && !moving && command.order!=Order::Production && command.order!=Order::Activate) {
@@ -213,7 +221,7 @@ int play(const PlayOptions& options) {
         }
     };
     auto advanceIfReady = [&]() {
-        const bool busy=motion.active(SDL_GetTicks64()) || naming || cityOpen || unitPickerOpen || memorialOpen;
+        const bool busy=motion.active(SDL_GetTicks64()) || naming || cityOpen || unitPickerOpen || memorialOpen || populationOpen;
         if (!turnFlow.shouldAdvance(game,busy)) return false;
         const auto previousTurn=game.turn(); order({Order::EndTurn});
         if (game.turn()!=previousTurn) {
@@ -233,10 +241,27 @@ int play(const PlayOptions& options) {
         const auto& city = game.cities().back(); focusX = city.x; focusY = city.y; selectedCity = game.cities().size() - 1;
         center(); message = locale.text("notice.city_founded", {{"city", city.name}});
     }
-    const int cityX=8, cityY=top+4, cityWidth=width-16, cityHeight=height-top-bottom-8;
-    const int productionY=cityY+86, cityMapX=width-96, cityMapY=cityY+22;
-    const int pickerX=8,pickerY=top+16,pickerWidth=width-16,pickerHeight=height-top-bottom-32;
-    const size_t pickerRows=size_t(std::max(1,(pickerHeight-48)/20));
+    const int cityX=8, cityY=top+4;
+    int cityWidth=width-16, cityHeight=height-top-bottom-8;
+    const int productionY=cityY+117, cityMapY=cityY+22;int cityMapX=width-96;
+    const int pickerX=8,pickerY=top+16;int pickerWidth=width-16,pickerHeight=height-top-bottom-32;
+    size_t pickerRows=size_t(std::max(1,(pickerHeight-48)/20));
+    auto resize = [&]() {
+        if (!resizeCanvas) return;
+        int pixelsW=0,pixelsH=0;
+        require(SDL_GetRendererOutputSize(gfx.raw(),&pixelsW,&pixelsH)==0,SDL_GetError());
+        const int nextWidth=std::clamp(pixelsW/windowScale,320,4096),nextHeight=std::clamp(pixelsH/windowScale,200,4096);
+        if (width==nextWidth && height==nextHeight) return;
+        width=nextWidth;height=nextHeight;
+        // Reconfigure the existing renderer; SCRP retains the uploaded atlas textures.
+        require(gfx.init(display.window.renderer(),width,height),SDL_GetError());
+        cols=(width-sidebar)/tileSize;rows=(height-top-bottom)/tileSize;miniHeight=std::min(50,height-top-72);
+        view.width=width;view.height=height;view.miniHeight=miniHeight;view.center(focusX,focusY);
+        cityWidth=width-16;cityHeight=height-top-bottom-8;cityMapX=width-96;
+        cityMap=CityMapView(cityMapX,cityMapY,80,80,16,rules.economy.radius);
+        roster.slots=unsigned((cityMapX-40)/10);
+        pickerWidth=width-16;pickerHeight=height-top-bottom-32;pickerRows=size_t(std::max(1,(pickerHeight-48)/20));
+    };
     auto pickerFirst = [&]() { return pickerIndex < pickerRows ? size_t(0) : pickerIndex-pickerRows+1; };
     auto activatePicked = [&]() {
         if (pickerIndex < pickerUnits.size()) {
@@ -257,15 +282,23 @@ int play(const PlayOptions& options) {
                 for(int n=0;n<thickness && size-2*n>0;++n) gfx.drawRectScreen(x+n,y+n,size-2*n,size-2*n,{Uint8(border[0]),Uint8(border[1]),Uint8(border[2]),255});
             }
         }
-        if (unit.activity==Activity::Working)
-            label(gfx,x+1,y+1,locale.text(std::string("work.")+workName(unit.work)+".marker"),{255,255,255,255},3,"small");
+        if (unit.activity==Activity::Working) {
+            const auto marker=locale.text(std::string("work.")+workName(unit.work)+".marker");
+            const int markerWidth=nativeAtlas ? art.textWidth(marker,"small") : scrp::MicroFont::textWidth(marker.c_str());
+            gfx.fillRectScreen(x+1,y+1,std::min(size-2,markerWidth+2),8,{0,0,0,255});
+            label(gfx,x+2,y+2,marker,{255,255,255,255},3,"small");
+        }
     };
     auto tileImprovements = [&](int wx,int wy,int x,int y,int size,SDL_Color tint) {
         const auto& cell=*game.tile(wx,wy);unsigned connections=0;
+        if (cell.pollution && !nativeAtlas) for (const auto& layer:visuals.improvements.pollution) {
+            const auto& d=layer.destination;
+            gfx.fillRectScreen(x+d.x*size/16,y+d.y*size/16,(d.x+d.w)*size/16-d.x*size/16,(d.y+d.h)*size/16-d.y*size/16,{0,0,0,255});
+        }
         static const int dx[]={0,1,0,-1,1,1,-1,-1},dy[]={-1,0,1,0,-1,1,1,-1};
         if (cell.road) for (size_t i=0;i<8;++i) if (const auto* adjacent=game.tile(game.wrap(int64_t(wx)+dx[i]),wy+dy[i]))
             if (adjacent->road && (adjacent->explored || options.reveal)) connections|=1u<<i;
-        if (nativeAtlas) require(art.drawImprovements(gfx,visuals.improvements,cell.road,cell.irrigation,cell.mine,connections,x,y,size,tint),SDL_GetError());
+        if (nativeAtlas) require(art.drawImprovements(gfx,visuals.improvements,cell.road,cell.irrigation,cell.mine,cell.pollution,connections,x,y,size,tint),SDL_GetError());
         else {
             if (cell.irrigation) gfx.drawRectScreen(x+1,y+1,size-2,size-2,{67,161,194,255});
             if (cell.mine) gfx.fillRectScreen(x+size/3,y+size/3,std::max(1,size/3),std::max(1,size/3),{108,83,57,255});
@@ -316,17 +349,19 @@ int play(const PlayOptions& options) {
         const int info = top + miniHeight + 6;
         label(gfx, 4, info, dataName("civilization."+visuals.civilization, visuals.civilization), {239,232,182,255}, sidebar/4-2); label(gfx, 4, info + 10, locale.text("panel.turn", {}, game.turn()), {239,232,182,255}, sidebar/4-2);
         label(gfx, 4, info + 20, locale.text("panel.cities", {}, game.cities().size()), {239,232,182,255}, sidebar/4-2);
+        const auto population=game.population();
+        label(gfx,4,info+30,locale.text(population.inhabitants ? "panel.population" : "panel.population_points",{{"total",std::to_string(population.inhabitants.value_or(population.citizens))}}),{239,232,182,255},sidebar/4-2,"small");
         if (!game.hasReadyUnit() && !motion.active(now)) {
             if (selectionVisible(now-blinkStart,blinkMs,!options.smoke))
-                label(gfx,4,info+35,locale.text("panel.end_of_turn"),{255,255,255,255},sidebar/4-2);
-            label(gfx,4,info+47,locale.text("hint.continue_turn",{{"key",config["keys"]["continue_turn"].at(0).asString()}}),{239,232,182,255},sidebar/4-2,"small");
+                label(gfx,4,info+45,locale.text("panel.end_of_turn"),{255,255,255,255},sidebar/4-2);
+            label(gfx,4,info+57,locale.text("hint.continue_turn",{{"key",config["keys"]["continue_turn"].at(0).asString()}}),{239,232,182,255},sidebar/4-2,"small");
             if (const auto* unit=game.unit(selected);unit && unit->activity==Activity::Working)
-                label(gfx,4,info+59,locale.text("panel.work_remaining",{{"job",dataName(std::string("work.")+workName(unit->work),workName(unit->work))}},unit->workRemaining),{239,232,182,255},sidebar/4-2,"small");
+                label(gfx,4,info+69,locale.text("panel.work_remaining",{{"job",dataName(std::string("work.")+workName(unit->work),workName(unit->work))}},unit->workRemaining),{239,232,182,255},sidebar/4-2,"small");
         } else if (const auto* unit = game.unit(selected)) {
-            label(gfx, 4, info + 35, dataName("unit."+rules.units[unit->type].id, rules.units[unit->type].name), {255, 255, 255, 255}, sidebar / 4 - 2);
-            label(gfx, 4, info + 45, locale.text("panel.moves", {{"whole",std::to_string(unit->moves/3)},{"fraction",std::to_string(unit->moves%3)}}), {239,232,182,255}, sidebar/4-2);
-            label(gfx, 4, info + 55, dataName("terrain."+rules.terrains[game.tile(unit->x, unit->y)->terrain].id, rules.terrains[game.tile(unit->x, unit->y)->terrain].name), {209, 207, 188, 255}, sidebar / 4 - 2);
-        } else label(gfx, 4, info + 35, locale.text("panel.no_units"), {239,232,182,255}, sidebar/4-2, "small");
+            label(gfx, 4, info + 45, dataName("unit."+rules.units[unit->type].id, rules.units[unit->type].name), {255, 255, 255, 255}, sidebar / 4 - 2);
+            label(gfx, 4, info + 55, locale.text("panel.moves", {{"whole",std::to_string(unit->moves/3)},{"fraction",std::to_string(unit->moves%3)}}), {239,232,182,255}, sidebar/4-2);
+            label(gfx, 4, info + 65, dataName("terrain."+rules.terrains[game.tile(unit->x, unit->y)->terrain].id, rules.terrains[game.tile(unit->x, unit->y)->terrain].name), {209, 207, 188, 255}, sidebar / 4 - 2);
+        } else label(gfx, 4, info + 45, locale.text("panel.no_units"), {239,232,182,255}, sidebar/4-2, "small");
         label(gfx, 4, height - bottom - 30, locale.text("hint.found", {{"key",config["keys"]["found_city"].at(0).asString()}}), {239,232,182,255}, sidebar/4-2, "small");
         label(gfx, 4, height - bottom - 20, locale.text("hint.end_turn", {{"key",config["keys"]["end_turn"].at(0).asString()}}), {239,232,182,255}, sidebar/4-2, "small");
         label(gfx, 4, height - bottom - 10, locale.text("hint.save_load", {{"save",config["keys"]["save"].at(0).asString()},{"load",config["keys"]["load"].at(0).asString()}}), {239,232,182,255}, sidebar/4-2, "small");
@@ -360,7 +395,7 @@ int play(const PlayOptions& options) {
             if (active && active->x==unit.x && active->y==unit.y && active->activity==Activity::Active && unit.id!=selected) continue;
             const bool moving=motion.unit==unit.id && motion.active(now);
             if (unit.id==selected && !selectionVisible(now-blinkStart,blinkMs,
-                !moving && !options.smoke && !naming && !cityOpen && !unitPickerOpen && !memorialOpen && unit.activity==Activity::Active && unit.moves>0)) continue;
+                !moving && !options.smoke && !naming && !cityOpen && !unitPickerOpen && !memorialOpen && !populationOpen && unit.activity==Activity::Active && unit.moves>0)) continue;
             const auto offset=moving ? motion.offset(now,tileSize) : scrp::Vec2{};
             int64_t col=view.wrap(int64_t(unit.x)-cameraX);
             // Choose the adjacent wrapped copy when the destination crosses the left edge.
@@ -374,13 +409,17 @@ int play(const PlayOptions& options) {
                 gfx.drawRectScreen(x,y,tileSize,tileSize,unit.moves ? SDL_Color{255,255,255,255} : SDL_Color{118,118,118,255});
         }
         SDL_RenderSetClipRect(gfx.raw(),nullptr);
+        SDL_RenderSetClipRect(gfx.raw(),&mapClip);
         for (const auto& city : game.cities()) {
             int64_t col = int64_t(city.x) - cameraX;
             if (rules.wrapX) col = (col % rules.width + rules.width) % rules.width;
             const int row = city.y - cameraY;
-            if (col >= 0 && col < cols && row >= 0 && row < rows - 1)
-                label(gfx, sidebar + int(col) * tileSize, top + (row + 1) * tileSize, city.name, {12, 227, 235, 255}, (width - sidebar - int(col) * tileSize) / 4, "small");
+            if (col >= 0 && col < cols && row >= 0 && row < rows - 1) {
+                const int textWidth=nativeAtlas ? art.textWidth(city.name,"small") : scrp::MicroFont::textWidth(upper(city.name).c_str());
+                label(gfx,sidebar+int(col)*tileSize+tileSize/2-textWidth/2,top+(row+1)*tileSize,city.name,{12,227,235,255},(textWidth+3)/4,"small");
+            }
         }
+        SDL_RenderSetClipRect(gfx.raw(),nullptr);
         gfx.fillRectScreen(0, height - bottom, width, bottom, {165, 164, 148, 255});
         label(gfx, 4, height - bottom + 5, message, {20, 20, 20, 255}, (width - 8) / 4);
         if (naming) {
@@ -392,36 +431,54 @@ int play(const PlayOptions& options) {
             }
         }
         if (cityOpen && selectedCity<game.cities().size()) {
-            const auto& city=game.cities()[selectedCity]; const auto output=game.cityOutput(city.id);
+            const auto& city=game.cities()[selectedCity];CityOutput output;bool economyValid=true;
+            try { output=game.cityOutput(city.id); }
+            catch (const std::exception&) { economyValid=false;output=game.cityOutput(city.id,false); }
             gfx.fillRectScreen(cityX,cityY,cityWidth,cityHeight,{49,48,40,255});
             gfx.drawRectScreen(cityX,cityY,cityWidth,cityHeight,{239,232,182,255});
             label(gfx,cityX+8,cityY+8,city.name,{255,255,255,255},(cityWidth-16)/4);
-            label(gfx,cityX+8,cityY+24,locale.text("dialog.population_label")+": "+std::to_string(city.population),{239,232,182,255},(cityMapX-cityX-16)/4,"small");
-            label(gfx,cityX+8,cityY+36,locale.text("city.food",{{"stock",std::to_string(city.food)},{"box",std::to_string(output.foodBox)},
+            roster.clamp(city.population);
+            label(gfx,cityX+8,cityY+28,"<",{239,232,182,255},2,"small");
+            label(gfx,cityMapX-12,cityY+28,">",{239,232,182,255},2,"small");
+            for (unsigned slot=0;slot<roster.visible(city.population);++slot) {
+                const uint64_t index=roster.first+slot;const int x=cityX+20+int(slot)*10,y=cityY+24;
+                const bool worker=index<output.worked.size();auto role=Specialist::Entertainer;
+                if (!worker) if (const auto it=city.specialistRoles.find(index-output.worked.size());it!=city.specialistRoles.end()) role=it->second;
+                if (nativeAtlas) require(art.draw(gfx,worker ? visuals.citizens[size_t(index%2)] : visuals.specialists[size_t(role)],x,y,16),SDL_GetError());
+                else label(gfx,x,y+4,worker ? "W" : role==Specialist::Entertainer ? "E" : role==Specialist::Taxman ? "T" : "S",{239,232,182,255},2,"small");
+            }
+            label(gfx,cityX+8,cityY+42,locale.text("city.population",{{"size",std::to_string(city.population)},{"workers",std::to_string(output.worked.size())}}),{239,232,182,255},(cityMapX-cityX-16)/4,"small");
+            if (economyValid) {
+            label(gfx,cityX+8,cityY+54,locale.text("city.food",{{"stock",std::to_string(city.food)},{"box",std::to_string(output.foodBox)},
                 {"total",std::to_string(output.food)},{"used",std::to_string(output.consumption)}}),{239,232,182,255},(cityMapX-cityX-16)/4,"small");
             const auto& product=rules.units[size_t(rules.unit(city.production))];
-            label(gfx,cityX+8,cityY+48,locale.text("city.shields",{{"stock",std::to_string(city.shields)},{"cost",std::to_string(product.cost)},
+            label(gfx,cityX+8,cityY+66,locale.text("city.shields",{{"stock",std::to_string(city.shields)},{"cost",std::to_string(product.cost)},
                 {"gain",std::to_string(output.shields)}}),{239,232,182,255},(cityMapX-cityX-16)/4,"small");
-            label(gfx,cityX+8,cityY+60,locale.text("city.trade",{{"total",std::to_string(output.trade)}}),{239,232,182,255},(cityMapX-cityX-16)/4,"small");
-            label(gfx,cityX+8,cityY+74,locale.text("city.production"),{239,232,182,255},(cityMapX-cityX-16)/4,"small");
+            label(gfx,cityX+8,cityY+78,locale.text("city.trade",{{"total",std::to_string(output.trade)}}),{239,232,182,255},(cityMapX-cityX-16)/4,"small");
+            label(gfx,cityX+8,cityY+90,locale.text("city.specialist_yields",{{"luxuries",std::to_string(output.luxuries)},{"taxes",std::to_string(output.taxes)},{"science",std::to_string(output.science)}}),{239,232,182,255},(cityMapX-cityX-16)/4,"small");
+            } else label(gfx,cityX+8,cityY+54,locale.text("city.economy_range"),{239,232,182,255},(cityMapX-cityX-16)/4,"small");
+            label(gfx,cityX+8,cityY+104,locale.text("city.production"),{239,232,182,255},(cityMapX-cityX-16)/4,"small");
             for (size_t i=0;i<rules.units.size();++i) {
                 const auto& u=rules.units[i]; const int y=productionY+int(i)*12;
                 if (y+10>=cityY+cityHeight-18) break;
                 gfx.fillRectScreen(cityX+8,y,cityMapX-cityX-16,10,u.id==city.production ? SDL_Color{93,93,69,255} : SDL_Color{35,35,30,255});
                 label(gfx,cityX+10,y+2,dataName("unit."+u.id,u.name)+" ("+std::to_string(u.cost)+")",{255,255,255,255},(cityMapX-cityX-20)/4,"small");
             }
-            // City radius is data-driven; the small preview shows its central 5x5 area.
-            for (int dy=-2;dy<=2;++dy) for (int dx=-2;dx<=2;++dx) {
+            for (int row=0;row<cityMap.rows();++row) for (int column=0;column<cityMap.columns();++column) {
+                const auto offset=cityMap.offset(column,row);const int dx=offset.first,dy=offset.second;
                 const bool centerTile=dx==0 && dy==0;
                 if (!centerTile && std::find(rules.economy.radius.begin(),rules.economy.radius.end(),std::make_pair(dx,dy))==rules.economy.radius.end()) continue;
-                const int wx=game.wrap(int64_t(city.x)+dx),wy=city.y+dy;
+                const int wx=game.wrap(int64_t(city.x)+dx);const int64_t mapY=int64_t(city.y)+dy;
+                if (mapY<0 || mapY>=rules.height) continue;
+                const int wy=int(mapY),x=cityMapX+column*16,y=cityMapY+row*16;
                 const auto* t=game.tile(wx,wy); if (!t) continue;
-                const int x=cityMapX+(dx+2)*16,y=cityMapY+(dy+2)*16;
+                if (!t->explored && !options.reveal) { gfx.fillRectScreen(x,y,16,16,{0,0,0,255});continue; }
                 const auto& terrain=rules.terrains[t->terrain];
                 if (nativeAtlas) {
                     std::array<std::string,8> neighbors;
                     const int ox[]={0,1,0,-1,1,1,-1,-1},oy[]={-1,0,1,0,-1,1,1,-1};
-                    for (int n=0;n<8;++n) if (const auto* adjacent=game.tile(game.wrap(int64_t(wx)+ox[n]),wy+oy[n])) neighbors[size_t(n)]=rules.terrains[adjacent->terrain].id;
+                    for (int n=0;n<8;++n) if (const auto* adjacent=game.tile(game.wrap(int64_t(wx)+ox[n]),wy+oy[n]))
+                        if (adjacent->explored || options.reveal) neighbors[size_t(n)]=rules.terrains[adjacent->terrain].id;
                     for (const auto& layer:visuals.tileLayers(terrain.id,neighbors)) require(art.draw(gfx,layer,x,y,16),SDL_GetError());
                     tileImprovements(wx,wy,x,y,16,{255,255,255,255});
                     if (centerTile) require(art.drawCity(gfx,visuals.city,city.population,city.walls,game.hasGarrison(city),x,y,16),SDL_GetError());
@@ -431,14 +488,19 @@ int play(const PlayOptions& options) {
                 }
                 if (centerTile || std::find(output.worked.begin(),output.worked.end(),std::make_pair(wx,wy))!=output.worked.end())
                     gfx.drawRectScreen(x,y,16,16,{255,255,255,255});
+                else if (std::find(output.available.begin(),output.available.end(),std::make_pair(wx,wy))==output.available.end()) {
+                    gfx.drawLineScreen(x+4,y+4,x+11,y+11,{183,77,66,255});gfx.drawLineScreen(x+11,y+4,x+4,y+11,{183,77,66,255});
+                }
             }
-            label(gfx,cityMapX,cityMapY+82,locale.text("city.worked"),{239,232,182,255},22,"small");
+            gfx.fillRectScreen(cityMapX,cityMapY+81,80,11,{93,93,69,255});
+            label(gfx,cityMapX+1,cityMapY+83,locale.text(city.manualWorkers ? "city.workers_manual" : "city.workers_auto"),{239,232,182,255},19,"small");
             int unitX=cityMapX;
             for (const auto& u:game.units()) if (u.x==city.x && u.y==city.y && unitX+16<=width-16) {
                 unitIcon(u,unitX,cityMapY+94,16);
                 unitX+=17;
             }
             label(gfx,cityX+8,cityY+cityHeight-12,locale.text("city.controls"),{239,232,182,255},(cityWidth-16)/4,"small");
+            label(gfx,cityMapX,cityMapY+113,locale.text("city.map_controls"),{239,232,182,255},20,"small");
         }
         if (unitPickerOpen) {
             gfx.fillRectScreen(pickerX,pickerY,pickerWidth,pickerHeight,{49,48,40,255});
@@ -455,6 +517,17 @@ int play(const PlayOptions& options) {
                 label(gfx,pickerX+pickerWidth-88,y+4,locale.text(unit->activity==Activity::Sentry ? "activity.sentry" : unit->activity==Activity::Fortified ? "activity.fortified" : unit->activity==Activity::Working ? "activity.working" : "activity.active"),{239,232,182,255},20,"small");
             }
             label(gfx,pickerX+8,pickerY+pickerHeight-12,locale.text("unit_picker.hint"),{239,232,182,255},(pickerWidth-16)/4,"small");
+        }
+        if (populationOpen) {
+            gfx.fillRectScreen(cityX,cityY,cityWidth,cityHeight,{49,48,40,255});gfx.drawRectScreen(cityX,cityY,cityWidth,cityHeight,{239,232,182,255});
+            label(gfx,cityX+8,cityY+8,locale.text("population.title"));
+            label(gfx,cityX+8,cityY+26,locale.text("population.citizens",{{"total",std::to_string(population.citizens)}}),{239,232,182,255},(cityWidth-16)/4,"small");
+            label(gfx,cityX+8,cityY+38,population.inhabitants ? locale.text("population.inhabitants",{{"total",std::to_string(*population.inhabitants)}}) : locale.text("population.large"),{239,232,182,255},(cityWidth-16)/4,"small");
+            label(gfx,cityX+8,cityY+50,locale.text("population.workers",{{"total",std::to_string(population.workers)}}),{239,232,182,255},(cityWidth-16)/4,"small");
+            for (size_t role=0;role<3;++role) label(gfx,cityX+8,cityY+62+int(role)*12,locale.text("population.role",{{"role",dataName(std::string("specialist.")+specialistName(Specialist(role)),specialistName(Specialist(role)))},{"total",std::to_string(population.specialists[role])}}),{239,232,182,255},(cityWidth-16)/4,"small");
+            label(gfx,cityX+8,cityY+102,locale.text("population.treasury",{{"total",std::to_string(game.money())}}),{239,232,182,255},(cityWidth-16)/4,"small");
+            label(gfx,cityX+8,cityY+114,locale.text("population.research",{{"total",std::to_string(game.research())}}),{239,232,182,255},(cityWidth-16)/4,"small");
+            label(gfx,cityX+8,cityY+cityHeight-12,locale.text("dialog.return"),{239,232,182,255},(cityWidth-16)/4,"small");
         }
         if (options.catalog) {
             gfx.fillRectScreen(0, 0, width, height, {0, 0, 0, 255});
@@ -517,6 +590,7 @@ int play(const PlayOptions& options) {
                  keys.isBound(Action::Skip,event.key.keysym.scancode))) continue;
         } else if (!SDL_WaitEventTimeout(&event, motion.active(SDL_GetTicks64()) ? 16 : int(std::min(blinkMs,50u)))) { draw(); continue; }
         if (event.type == SDL_QUIT) break;
+        if (event.type==SDL_WINDOWEVENT && event.window.event==SDL_WINDOWEVENT_SIZE_CHANGED) { resize();draw();continue; }
         if (motion.active(SDL_GetTicks64()) && (event.type==SDL_KEYDOWN || event.type==SDL_MOUSEBUTTONDOWN)) {
             if (event.type==SDL_KEYDOWN && !event.key.repeat && keys.isBound(Action::Quit,event.key.keysym.scancode)) break;
             if (event.type!=SDL_KEYDOWN || !event.key.repeat) deferredInput.push_back({event,game.turn()});
@@ -525,6 +599,8 @@ int play(const PlayOptions& options) {
         if (memorialOpen) {
             if (event.type == SDL_KEYDOWN && !event.key.repeat &&
                 (event.key.keysym.sym == SDLK_ESCAPE || event.key.keysym.sym == SDLK_RETURN)) memorialOpen = false;
+        } else if (populationOpen) {
+            if (event.type==SDL_KEYDOWN && (event.key.keysym.sym==SDLK_RETURN || event.key.keysym.sym==SDLK_ESCAPE)) populationOpen=false;
         } else if (naming) {
             if (event.type == SDL_TEXTINPUT) {
                 const std::string input = event.text.text;
@@ -567,7 +643,22 @@ int play(const PlayOptions& options) {
                 }
             } else if (event.type==SDL_MOUSEBUTTONDOWN && event.button.button==SDL_BUTTON_LEFT && selectedCity<game.cities().size()) {
                 const int x=event.button.x,y=event.button.y; const auto& city=game.cities()[selectedCity];
-                if (x>=cityX+8 && x<cityMapX-8 && y>=productionY && y<cityY+cityHeight-18) {
+                if (y>=cityY+24 && y<cityY+40 && x>=cityX+8 && x<cityMapX) {
+                    if (x<cityX+20) roster.page(-1,city.population);
+                    else if (x>=cityMapX-12) roster.page(1,city.population);
+                    else {
+                        const auto output=game.cityOutput(city.id,false);roster.clamp(city.population);
+                        const auto slot=unsigned((x-cityX-20)/10);
+                        if (slot<roster.visible(city.population)) {
+                            const auto index=roster.first+slot;
+                            if (index>=output.worked.size()) order({Order::CycleSpecialist,0,0,0,{},city.id,index-output.worked.size()});
+                        }
+                    }
+                } else if (const auto offset=cityMap.point(x,y)) {
+                    order({Order::WorkTile,0,offset->first,offset->second,{},city.id});
+                } else if (x>=cityMapX && x<cityMapX+80 && y>=cityMapY+81 && y<cityMapY+92) {
+                    order({Order::AutoWorkers,0,0,0,{},city.id});
+                } else if (x>=cityX+8 && x<cityMapX-8 && y>=productionY && y<cityY+cityHeight-18) {
                     const size_t row=size_t((y-productionY)/12);
                     if (row<rules.units.size() && (y-productionY)%12<10) order({Order::Production,0,0,0,rules.units[row].id,city.id});
                 } else if (x>=cityMapX && y>=cityMapY+94 && y<cityMapY+110) {
@@ -577,6 +668,9 @@ int play(const PlayOptions& options) {
                         unitX+=17;
                     }
                 } else if (x>=cityX && x<cityX+cityWidth && y>=cityY+cityHeight-16 && y<cityY+cityHeight) cityOpen=false;
+            } else if (event.type==SDL_MOUSEWHEEL) {
+                if (SDL_GetModState() & KMOD_SHIFT) cityMap.scroll(-event.wheel.y,-event.wheel.x);
+                else cityMap.scroll(-event.wheel.x,-event.wheel.y);
             }
         } else if (event.type == SDL_KEYDOWN && !event.key.repeat) {
             const auto letter = event.key.keysym.sym;
@@ -606,6 +700,8 @@ int play(const PlayOptions& options) {
                 else if (action == Action::Road) order({Order::Road});
                 else if (action == Action::Irrigate) order({Order::Irrigate});
                 else if (action == Action::Mine) order({Order::Mine});
+                else if (action == Action::CleanPollution && !(event.key.keysym.mod & KMOD_SHIFT)) order({Order::CleanPollution});
+                else if (action == Action::Population) populationOpen=true;
                 else if (action == Action::Next) choose(true);
                 else if (action == Action::Center) center();
                 else if (action == Action::Save) {
@@ -641,7 +737,7 @@ int play(const PlayOptions& options) {
                     }
                 } else if (event.button.button == SDL_BUTTON_LEFT) {
                     if (game.cityAt(wx,wy)) {
-                        for (size_t i=0;i<game.cities().size();++i) if (game.cities()[i].x==wx && game.cities()[i].y==wy) { selectedCity=i; cityOpen=true; break; }
+                        for (size_t i=0;i<game.cities().size();++i) if (game.cities()[i].x==wx && game.cities()[i].y==wy) { selectedCity=i;cityMap.reset();roster.first=0;cityOpen=true;break; }
                         draw(); continue;
                     }
                     pickerUnits.clear();

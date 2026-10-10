@@ -20,7 +20,7 @@ although its merged runtime document is valid.
 ## Caps
 
 `limits.json` contains `map_width`, `map_height`, `map_tiles`, `units`, `cities`,
-`city_population`, `money`, `turns` and `city_name_bytes`. Set a value to `null`
+`city_population`, `money`, `research`, `turns` and `city_name_bytes`. Set a value to `null`
 for no gameplay cap. Use an exact nonnegative integer, or a decimal string for
 values above 9007199254740991. Map dimensions in `rules.json` choose the generated
 world size; the separate caps decide what is permitted.
@@ -28,17 +28,47 @@ world size; the separate caps decide what is permitted.
 The default caps are null. Memory and storage types still impose physical limits;
 there are no inherited 256-unit or 256-city gameplay ceilings.
 
+## Game viewport
+
+`game.json` window dimensions are logical pixels. The default 640x360 canvas at
+`scale: 2` opens a 1280x720 window. With `resize_canvas: true`, physical resize
+events recompute the canvas using that scale, exposing more map cells. City panels,
+unit pickers, input regions and minimap camera bounds adapt together. The window's
+minimum canvas is 320x200. Set `resize_canvas: false` for fixed-canvas integer
+scaling/letterboxing. Rendering and mouse conversion use the existing SCRP/SDL
+facilities; changing viewport settings does not alter saved rules or turns.
+The resource gallery uses its independent `viewer.json` dimensions.
+
 ## City economy
 
 Terrain `yield` records contain food, shields and trade. Unit records contain
 `shield_cost`, `population_cost` and `food_support`. `cities.economy` supplies food
 consumption per citizen, food box base/slope, minimum center yields, the despotism
 penalty threshold, worker scoring weights, default production and radius offsets.
-The radius array defines eligible worked tiles; city centers are reserved first,
-then cities claim other tiles in saved order. No tile is worked twice.
+The radius array defines eligible explored worked tiles. City centers and manual
+assignments are reserved first, then automatic cities claim tiles in saved order.
+No tile is worked twice. Manual locations survive turns; growth adds an available
+worker, while population loss trims specialists and excess workers.
+
+`population_per_step` converts city size n to inhabitants using `step*n*(n+1)/2`.
+Civilization inhabitants sum these city counts rather than applying the formula
+to combined size. Population points, roles and counters use exact unsigned 64-bit
+storage. Derived inhabitants exceeding that range switch to a point display; this
+does not impose a gameplay population cap. Unrepresentable economy updates are
+rejected atomically. Rosters use bounded pages and sparse role exceptions, without
+allocating one object per citizen.
+
+`specialists` supplies `minimum_population`, `luxuries`, `taxes` and `science` for
+`entertainer`, `taxman` and `scientist`. `specialist_cycle` contains each role once
+and controls click order, skipping unavailable roles. Entertainers must remain
+available at all sizes. Defaults are two points in the respective output, with
+taxmen/scientists available at size 5. Falling below a role's minimum demotes it
+to an entertainer. Manual allocation and sparse roles are stored in each city's
+`labor` object; `research` is a saved civilization counter.
 
 These parameters describe the current despotism development slice. Trade is shown
-but has no tax/science allocation yet. Worker priorities and center minimums are
+but has no tax/science allocation yet; specialist contributions feed treasury and
+research directly. Happiness and discoveries are pending. Worker priorities and center minimums are
 prototype policies; see [behaviour notes](ORIGINAL_LOGIC.md) before treating them
 as original rules. Rules are embedded in saves and must match on restore.
 
@@ -80,7 +110,15 @@ without applying a bonus twice. This scheduling policy awaits original compariso
 
 Saves record tile flags and each worker's task, origin terrain and remaining work.
 Matching 0.4.x saves migrate missing improvement fields and city-center improvements;
-unrelated ruleset changes still prevent restore.
+unrelated ruleset changes still prevent restore. Matching 0.5.0 saves also migrate
+automatic workers, zero research and missing pollution state.
+
+`improvements.pollution_cleanup_turns` and `pollution_yield_divisor` configure P
+cleanup and rounded-up yield reduction (defaults 4 and 2). Cleanup uses independent
+worker progress, without acceleration from adding settlers. A sixth tile field in
+saves records pollution; original five-field tiles load with no pollution. Pollution
+generation and global warming are not implemented. `visuals.improvements.pollution`
+contains temporary palette rectangles; original DOS smudge artwork is unverified.
 
 ## Overlay example
 
@@ -132,6 +170,8 @@ Rules' RGB colors are for diagnostic rendering and the minimap.
 
 City background, icon, population digit, garrison frame and wall frame are distinct
 layers. The font registry points to the user's `FONTS.CV`.
+`population.workers` and `population.specialists` select native 8x16 figures through
+atlas regions. Their independent atlas retains citizen colors without unit remaps.
 
 ```powershell
 .\firstdawn.exe --tile-catalog
