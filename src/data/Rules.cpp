@@ -5,6 +5,8 @@
 #include <stdexcept>
 #include <unordered_set>
 #include <limits>
+#include <functional>
+#include <algorithm>
 
 namespace firstdawn {
 namespace {
@@ -43,12 +45,15 @@ void arrayInts(const J& node, const char* name, int* out, int count, int max) {
     }
 }
 }
+int effect(const Effects& effects,const std::string& name) {
+    const auto it=effects.find(name);return it==effects.end() ? 0 : it->second;
+}
 const char* workName(Work work) {
-    static const char* names[]={"none","road","irrigation","mine","pollution"};
+    static const char* names[]={"none","road","irrigation","mine","pollution","railroad","fortress"};
     return names[size_t(work)];
 }
 Work workKind(const std::string& name) {
-    for (const auto work:{Work::Road,Work::Irrigation,Work::Mine,Work::Pollution}) if (name==workName(work)) return work;
+    for (const auto work:{Work::Road,Work::Irrigation,Work::Mine,Work::Pollution,Work::Railroad,Work::Fortress}) if (name==workName(work)) return work;
     return Work::None;
 }
 const char* specialistName(Specialist specialist) {
@@ -67,11 +72,139 @@ int Rules::unit(const std::string& name) const {
     for (size_t i = 0; i < units.size(); ++i) if (units[i].id == name) return int(i);
     return -1;
 }
+int Rules::building(const std::string& name) const {
+    for (size_t i=0;i<buildings.size();++i) if (buildings[i].id==name) return int(i);
+    return -1;
+}
+int Rules::technology(const std::string& name) const {
+    for (size_t i=0;i<technologies.size();++i) if (technologies[i].id==name) return int(i);
+    return -1;
+}
+int Rules::civilization(const std::string& name) const {
+    for (size_t i=0;i<civilizations.size();++i) if (civilizations[i].id==name) return int(i);
+    return -1;
+}
+int Rules::government(const std::string& name) const {
+    for (size_t i=0;i<governments.size();++i) if (governments[i].id==name) return int(i);
+    return -1;
+}
+const ProductionRule* Rules::product(const std::string& name) const {
+    const int u=unit(name),b=building(name);
+    return u>=0 ? static_cast<const ProductionRule*>(&units[size_t(u)]) : b>=0 ? &buildings[size_t(b)] : nullptr;
+}
 bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
     try {
         Rules next; next.source = root;
         if (!root.isObject() || integer(root, "schema_version", 1, 1) != 1) throw std::runtime_error("Unsupported rules schema");
         next.id = string(root, "id");
+        const std::unordered_set<std::string> effectNames={
+            "food_retention_percent","science_bonus_percent","city_walls","tax_bonus_percent","luxury_bonus_percent",
+            "shield_bonus_percent","power_bonus_percent","content","content_after_military","happy","temple_bonus","temple_multiplier",
+            "cathedral_bonus","library_bonus","university_bonus","science_multiplier","trade_bonus","corruption_divisor",
+            "growth_limit_removed","veterans","capital","pollution_divisor","no_population_pollution","nuclear_plant",
+            "nuclear_defense","all_governments","no_anarchy","sea_movement","safe_triremes","all_content",
+            "free_advances","shared_advances","peace_offer","reveal_cities","nuclear_weapons","spaceships",
+            "war_unhappiness_reduction","worker_multiplier","population_pollution","fusion_safety","despotism_penalty",
+            "trade_tile_bonus","free_support_population","free_support","settler_food","martial_law","war_unhappiness",
+            "corruption_distance_divisor","uniform_corruption_percent","no_economy","revolution_turns","growth_limit",
+            "initial_content","luxuries_per_happy","fortify_defense_percent","fortress_defense_percent","walls_defense_percent",
+            "veteran_percent","railroad_yield_percent","pollution_shield_threshold","pollution_population_threshold",
+            "trireme_loss_percent","meltdown_percent","caravan_shields","trade_route_limit","bribe_cost_factor",
+            "ship_structural_limit","ship_component_limit","ship_module_limit","ship_colonists","ship_base_travel_turns",
+            "corruption_numerator","corruption_denominator","corruption_distance","library_bonus_divisor",
+            "university_bonus_divisor","research_bonus_percent","meltdown_random_range","maintenance_exempt","barracks_maintenance"};
+        auto effects=[&](const J& node) {
+            Effects result;
+            if (!node.isObject()) throw std::runtime_error("Invalid effects object");
+            for (const auto& field:node.object) {
+                if (!effectNames.count(field.first)) throw std::runtime_error("Unsupported effect: "+field.first);
+                result.emplace(field.first,field.second.type==J::Type::Bool ? (field.second.boolean ? 1 : 0) : integer(node,field.first.c_str(),0,10000));
+            }
+            return result;
+        };
+        next.policies=effects(root["policies"]);
+        auto techList=[&](const J& list) {
+            if (!list.isArray()) throw std::runtime_error("Invalid technology list");
+            std::vector<std::string> result;std::unordered_set<std::string> seen;
+            for (const auto& entry:list.array) {
+                if (entry.type!=J::Type::String || entry.str.empty() || !seen.insert(entry.str).second)
+                    throw std::runtime_error("Invalid or repeated technology identifier");
+                result.push_back(entry.str);
+            }
+            return result;
+        };
+        if (!root["technologies"].isArray() || !root["technologies"].size()) throw std::runtime_error("Missing technology tree");
+        std::unordered_set<std::string> techIds;
+        for (const auto& node:root["technologies"].array) {
+            TechnologyRule t;t.id=string(node,"id");t.name=string(node,"name");t.required=techList(node["requires"]);
+            t.effects=effects(node["effects"]);t.repeatable=boolean(node,"repeatable");
+            t.removesBuildings=techList(node["removes_buildings"]);
+            if (!techIds.insert(t.id).second) throw std::runtime_error("Duplicate technology id");
+            next.technologies.push_back(std::move(t));
+        }
+        auto checkTechs=[&](const std::vector<std::string>& list) {
+            for (const auto& id:list) if (next.technology(id)<0) throw std::runtime_error("Unknown required technology: "+id);
+        };
+        std::vector<int> visited(next.technologies.size());
+        std::function<void(size_t)> visit=[&](size_t index) {
+            if (visited[index]==1) throw std::runtime_error("Cyclic technology prerequisites");
+            if (visited[index]==2) return;
+            visited[index]=1;checkTechs(next.technologies[index].required);
+            for (const auto& id:next.technologies[index].required) visit(size_t(next.technology(id)));
+            visited[index]=2;
+        };
+        for (size_t i=0;i<visited.size();++i) visit(i);
+        std::unordered_set<std::string> governments;
+        if (!root["governments"].isArray() || !root["governments"].size()) throw std::runtime_error("Missing governments");
+        for (const auto& node:root["governments"].array) {
+            GovernmentRule g;g.id=string(node,"id");g.name=string(node,"name");g.required=techList(node["requires"]);
+            checkTechs(g.required);g.effects=effects(node["effects"]);
+            if (!governments.insert(g.id).second) throw std::runtime_error("Duplicate government");
+            next.governments.push_back(std::move(g));
+        }
+        next.defaultGovernment=string(root,"default_government");
+        if (next.government(next.defaultGovernment)<0 || !next.governments[size_t(next.government(next.defaultGovernment))].required.empty()) throw std::runtime_error("Unavailable starting government");
+        next.research.minimumCost=counter(root["research"],"minimum_cost",1);
+        next.research.perAdvanceCost=counter(root["research"],"per_advance_cost",1);
+        next.research.bonusTechnologies=counter(root["research"],"bonus_technologies");
+        next.research.difficulty=integer(root["research"],"difficulty",0,4);
+        next.research.earlyFloor=integer(root["research"],"early_cost_floor",0,10000);
+        next.research.initialCount=counter(root["research"],"initial_advance_count",1);
+        next.startingYear=integer(root["calendar"],"start_year",INT32_MIN,INT32_MAX);
+        if (!root["calendar"]["periods"].isArray() || !root["calendar"]["periods"].size()) throw std::runtime_error("Missing calendar periods");
+        int64_t previous=INT64_MIN;
+        for (const auto& period:root["calendar"]["periods"].array) {
+            const int until=integer(period,"before_year",INT32_MIN,INT32_MAX),step=integer(period,"step",1,10000);
+            if (until<=previous) throw std::runtime_error("Unordered calendar periods");
+            previous=until;next.calendar.emplace_back(until,step);
+        }
+        next.research.starting=techList(root["research"]["starting_technologies"]);checkTechs(next.research.starting);
+        for (const auto& id:next.research.starting) for (const auto& required:next.technologies[size_t(next.technology(id))].required)
+            if (std::find(next.research.starting.begin(),next.research.starting.end(),required)==next.research.starting.end())
+                throw std::runtime_error("Starting technologies omit a prerequisite");
+        if (!root["civilizations"].isArray() || !root["civilizations"].size()) throw std::runtime_error("Missing civilizations");
+        std::unordered_set<std::string> civilizations;
+        for (const auto& node:root["civilizations"].array) {
+            CivilizationRule c;c.id=string(node,"id");c.name=string(node,"name");c.leader=string(node,"leader");
+            if (!civilizations.insert(c.id).second) throw std::runtime_error("Duplicate civilization id");
+            c.starting=techList(node["starting_technologies"]);checkTechs(c.starting);
+            for (const auto& id:c.starting) for (const auto& required:next.technologies[size_t(next.technology(id))].required)
+                if (std::find(c.starting.begin(),c.starting.end(),required)==c.starting.end() &&
+                    std::find(next.research.starting.begin(),next.research.starting.end(),required)==next.research.starting.end())
+                    throw std::runtime_error("Civilization starting technologies omit a prerequisite");
+            if (!node["city_names"].isArray() || !node["city_names"].size()) throw std::runtime_error("Missing civilization city names");
+            for (const auto& name:node["city_names"].array) {
+                if (name.type!=J::Type::String || name.str.empty() || !scrp::Utf8::valid(name.str)) throw std::runtime_error("Invalid civilization city name");
+                c.cityNames.push_back(name.str);
+            }
+            next.civilizations.push_back(std::move(c));
+        }
+        next.defaultCivilization=string(root,"default_civilization");
+        if (next.civilization(next.defaultCivilization)<0) throw std::runtime_error("Unknown default civilization");
+        auto production=[&](const J& node,ProductionRule& p) {
+            p.required=techList(node["requires"]);checkTechs(p.required);
+            if (!node["obsolete_by"].isNull()) { p.obsolete=string(node,"obsolete_by");checkTechs({p.obsolete}); }
+        };
         const auto& world = root["world"];
         next.width = integer(world, "width", 8, std::numeric_limits<int>::max());
         next.height = integer(world, "height", 8, std::numeric_limits<int>::max());
@@ -92,6 +225,8 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             TerrainRule t; t.id = string(node, "id"); t.name = string(node, "name");
             if (!ids.insert(t.id).second) throw std::runtime_error("Duplicate terrain id");
             t.movement = integer(node, "movement", 1, std::numeric_limits<int>::max() / 3); t.land = boolean(node, "land");
+            t.defensePercent=integer(node,"defense_percent",0,10000);
+            if (!node["shield_pattern"].isNull()) arrayInts(node,"shield_pattern",t.shieldPattern.data(),3,10000);
             arrayInts(node, "color", t.color, 3, 255);
             for (int i = 0; i < 3; ++i) {
                 const char* fields[] = {"food","shields","trade"};
@@ -119,6 +254,12 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
         next.improvements.pollutionYieldDivisor=counter(improvements,"pollution_yield_divisor",1);
         next.improvements.roadMovement=integer(improvements,"road_movement_thirds",1,std::numeric_limits<int>::max());
         next.improvements.cityRoad=boolean(improvements,"city_road");
+        next.improvements.railroad.turns=counter(improvements,"railroad_turns",1);
+        next.improvements.fortress.turns=counter(improvements,"fortress_turns",1);
+        next.improvements.bridgeTechnology=string(improvements,"bridge_technology");
+        next.improvements.railroadTechnology=string(improvements,"railroad_technology");
+        next.improvements.fortressTechnology=string(improvements,"fortress_technology");
+        checkTechs({next.improvements.bridgeTechnology,next.improvements.railroadTechnology,next.improvements.fortressTechnology});
         const auto& water=improvements["irrigation_water"];
         next.improvements.citiesSupplyWater=boolean(water,"cities_supply_water");
         auto terrainList=[&](const J& list,std::vector<int>& out) {
@@ -161,17 +302,70 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             u.movement = integer(node, "movement_thirds", 1, std::numeric_limits<int>::max()); u.sight = integer(node, "sight", 0, std::numeric_limits<int>::max());
             u.foundCity = boolean(node, "found_city");
             u.cost = counter(node, "shield_cost", 1);
+            production(node,u);
             u.populationCost = counter(node, "population_cost");
             u.foodSupport = counter(node, "food_support");
             u.workPerTurn = counter(node,"work_per_turn");
+            const auto domain=string(node,"domain");
+            if (domain!="land" && domain!="sea" && domain!="air") throw std::runtime_error("Unknown unit domain");
+            u.domain=domain=="sea" ? Domain::Sea : domain=="air" ? Domain::Air : Domain::Land;
+            u.attack=integer(node,"attack",0,10000);u.defense=integer(node,"defense",0,10000);
+            u.fuel=integer(node,"fuel_turns",0,10000);u.capacity=integer(node,"transport_capacity",0,10000);
+            u.ability=string(node,"ability");
+            if (u.ability!="none" && u.ability!="settler" && u.ability!="diplomat" && u.ability!="caravan" && u.ability!="nuclear") throw std::runtime_error("Unknown unit ability");
+            u.requiredWonders=techList(node["requires_wonders"]);
+            u.militarySupport=boolean(node,"military_support");u.ignoresWalls=boolean(node,"ignores_walls");
+            u.submarine=boolean(node,"submarine");u.carrier=boolean(node,"carrier");u.trireme=boolean(node,"trireme");
             next.units.push_back(u);
         }
+        if (!root["buildings"].isArray()) throw std::runtime_error("Missing building definitions");
+        for (const auto& node:root["buildings"].array) {
+            BuildingRule b;b.id=string(node,"id");b.name=string(node,"name");
+            if (!ids.insert(b.id).second) throw std::runtime_error("Duplicate production id");
+            b.cost=counter(node,"shield_cost",1);b.upkeep=counter(node,"maintenance");production(node,b);
+            if (node.contains("enabled")) b.enabled=boolean(node,"enabled");
+            b.foodRetention=integer(node["effects"],"food_retention_percent",0,100);
+            b.scienceBonus=integer(node["effects"],"science_bonus_percent",0,10000);
+            b.walls=boolean(node["effects"],"city_walls");b.effects=effects(node["effects"]);
+            b.category=string(node,"category");b.scope=string(node,"scope");b.location=string(node,"location");
+            if (b.category!="building" && b.category!="wonder" && b.category!="spaceship") throw std::runtime_error("Unknown building category");
+            if (b.scope!="city" && b.scope!="civilization" && b.scope!="continent" && b.scope!="world") throw std::runtime_error("Unknown building scope");
+            if (b.location!="any" && b.location!="coast" && b.location!="river_or_mountain") throw std::runtime_error("Unknown building location");
+            if (node["exclusive_group"].type!=J::Type::String) throw std::runtime_error("Invalid building exclusion group");
+            b.exclusiveGroup=node["exclusive_group"].str;
+            b.requiredBuildings=techList(node["requires_buildings"]);b.requiredWonders=techList(node["requires_wonders"]);
+            next.buildings.push_back(std::move(b));
+        }
+        auto checkWonders=[&](const std::vector<std::string>& list) {
+            for (const auto& id:list) {
+                const int b=next.building(id);
+                if (b<0 || next.buildings[size_t(b)].category!="wonder") throw std::runtime_error("Unknown required wonder: "+id);
+            }
+        };
+        for (const auto& u:next.units) checkWonders(u.requiredWonders);
+        std::vector<int> buildingVisited(next.buildings.size());
+        std::function<void(size_t)> visitBuilding=[&](size_t i) {
+            if (buildingVisited[i]==1) throw std::runtime_error("Cyclic building prerequisites");
+            if (buildingVisited[i]==2) return;
+            buildingVisited[i]=1;checkWonders(next.buildings[i].requiredWonders);
+            for (const auto& id:next.buildings[i].requiredBuildings) {
+                const int b=next.building(id);if (b<0) throw std::runtime_error("Unknown required building");
+                visitBuilding(size_t(b));
+            }
+            buildingVisited[i]=2;
+        };
+        for (size_t i=0;i<next.buildings.size();++i) visitBuilding(i);
+        for (const auto& t:next.technologies) for (const auto& id:t.removesBuildings)
+            if (next.building(id)<0) throw std::runtime_error("Unknown removed building");
         for (const auto* name : {"ocean", "grassland", "arctic"})
             if (next.terrain(name) < 0) throw std::runtime_error(std::string("Generator requires terrain: ") + name);
         if (next.terrains[next.terrain("ocean")].land || !next.terrains[next.terrain("grassland")].land)
             throw std::runtime_error("Invalid ocean/grassland movement domain");
         if (next.unit(root["start_unit"].asString()) < 0) throw std::runtime_error("Unknown starting unit");
         const auto& economy = root["cities"]["economy"];
+        arrayInts(economy,"trade_rates",next.economy.tradeRates.data(),3,10);
+        if (next.economy.tradeRates[0]+next.economy.tradeRates[1]+next.economy.tradeRates[2]!=10)
+            throw std::runtime_error("Trade rates must sum to ten");
         next.economy.populationPerStep=counter(economy,"population_per_step",1);
         const char* specialistYields[]={"luxuries","taxes","science"};
         for (const auto role:{Specialist::Entertainer,Specialist::Taxman,Specialist::Scientist}) {
@@ -196,6 +390,13 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
         arrayInts(economy,"worker_priority",next.economy.priority,3,std::numeric_limits<int>::max());
         next.economy.defaultProduction = string(economy,"default_production");
         if (next.unit(next.economy.defaultProduction) < 0) throw std::runtime_error("Unknown default city production");
+        for (const auto& id:{root["start_unit"].asString(),next.economy.defaultProduction}) {
+            const auto* p=next.product(id);
+            for (const auto& required:p->required) if (std::find(next.research.starting.begin(),next.research.starting.end(),required)==next.research.starting.end())
+                throw std::runtime_error("Starting/default unit requires unavailable technology");
+            if (!p->obsolete.empty() && std::find(next.research.starting.begin(),next.research.starting.end(),p->obsolete)!=next.research.starting.end())
+                throw std::runtime_error("Starting/default unit is obsolete");
+        }
         if (!economy["radius"].isArray() || economy["radius"].array.empty()) throw std::runtime_error("Missing city radius");
         std::unordered_set<std::string> positions;
         for (const auto& p : economy["radius"].array) {

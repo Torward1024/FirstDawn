@@ -74,3 +74,36 @@ resource decoding alone does not imply reproduced rules or screens.
 Executable inspection found no reliable plain-text version marker. Two local
 executables differ; their names, sizes and fingerprints remain in local research
 files. Their exact version must not be inferred from filenames alone.
+
+## Executable catalogs (0.7.0)
+
+`tools/read_civ1_tables.py` reads the supplied executable without changing it.
+It validates the recognized SHA-256 before using revision-specific offsets and
+unpacks the EXEPACK main image in memory. Unknown executables are rejected.
+Offsets below refer to the unpacked 199776-byte main load image:
+
+| Table | Offset | Records | Record bytes |
+| --- | --- | --- | --- |
+| Technologies | 0x2A68A | 72 | 22 |
+| Production | 0x2AD4A | 46 | 30 |
+| Wonder expiry | 0x2B2AE | 22 | 2 |
+| Units | 0x2B2DA | 28 | 34 |
+| Civilization city names | 0x26180 | 14 x 16 | 13 |
+| Leader/civilization records | 0x2B6CC | 15, including the barbarian slot | 58 |
+
+The 67 ordinary technology rows are followed by four unused slots and Future Tech.
+Production excludes NONE: 21 ordinary buildings, three spacecraft types and 21
+wonders. Unit costs and production costs are stored in tens of shields. Signed
+technology references and 127 sentinels are interpreted explicitly. Terrain yields,
+movement and defense factors were also inspected in the native terrain table.
+
+Run the local catalog audit with:
+
+```powershell
+python tools/read_civ1_tables.py Source_Resources/CIV.EXE --check-rules assets/data/rules.json
+```
+
+CI tests use synthetic packed streams and table rows, independent of proprietary
+files. Private exports and disassembly remain ignored local research. The executable
+also contains 23 overlay modules; recognizing their layout does not establish the
+exact retail patch/version or implement their game behavior.

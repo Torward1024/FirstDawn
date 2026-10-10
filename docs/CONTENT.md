@@ -185,3 +185,20 @@ resources and must not be committed. Game saves contain state and IDs, not artwo
 UI fonts use the `body`, `menu` and `small` roles in `visuals.json`. Each role
 selects a registry atlas and FONTS.CV index; optional `codepoints` maps decimal
 Unicode values to stored glyph slots. See [localization](LOCALIZATION.md).
+
+## Research and production catalogs
+
+`technologies` define `requires`, repeatability, effect keys and removed buildings.
+`research` supplies difficulty/cost factors and explicit starting advances. These
+starting lists and `bonus_technologies` are mod policies; original geographic
+compensation is not yet implemented. Civilization records select names, leaders
+and additional starting lists. F6 chooses research; F2 edits trade-rate tenths.
+
+Products carry technology prerequisites and obsolescence. Buildings add maintenance,
+effects, category/scope, locations, required buildings/wonders and exclusion groups.
+`enabled: false` keeps cataloged spacecraft products out of production until their
+assembly is implemented. Effect keys without a consumer (combat, diplomacy or
+victory) are catalog metadata awaiting those systems, not functioning features.
+Government effect sets and the calendar are also JSON. Terrain `shield_pattern`
+is null or `[x_multiplier, y_multiplier, mask]`; the native grassland/river pattern
+is `[7, 11, 2]`. Saves retain knowledge, rates, buildings, random state and calendar.

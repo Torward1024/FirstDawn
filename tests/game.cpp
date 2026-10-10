@@ -196,6 +196,15 @@ int main() {
         CHECK(!visuals.parse(visualJson,rules,error));CHECK(visuals.unitActivity.fortifyThickness==2);
         scrp::Vfs::unmountAll();
 
+        // A flat synthetic economy isolates turn/limit tests from resource patterns.
+        auto flatSource=rules.source;
+        for (auto& terrain:field(flatSource,"terrains").array)
+            if (terrain["id"].asString()=="grassland") {
+                field(terrain,"shield_pattern").type=J::Type::Null;
+                field(field(terrain,"yield"),"shields")=scrp::Json::uint64Value(0);
+            }
+        CHECK(rules.parse(flatSource,error));
+        restored=Game(rules,limits);
         Game economy(rules,limits); economy.newGame(1);
         CHECK(economy.apply({Order::FoundCity,1,0,0,"Rome"},error));
         auto economicSave=economy.snapshot();

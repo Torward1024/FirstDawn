@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.6.0: population and specialists** is a playable development slice: settlers,
+Version **0.7.0: research and city development** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. Full Civ1 reproduction is still ahead.
 
@@ -34,13 +34,15 @@ growth, unit production and saving/loading. Full Civ1 reproduction is still ahea
 - World, terrain, unit parameters and visual bindings are JSON data. Gameplay caps
   are in `limits.json`; `null` removes a cap.
 - Cities accumulate food and shields, grow or lose population, and produce settlers
-  or militia. The city panel shows output, worked tiles and production choices.
+  researched units or buildings. Production choices enforce prerequisites,
+  obsolescence, coast/location requirements and world wonder uniqueness.
 - City population is divided into workers and specialists. Click a worked tile to
   release an entertainer, then a free tile to assign a worker. Click a specialist
   to cycle entertainer, taxman and scientist; their availability and yields are JSON.
 - Civilization totals sum all cities. F1 shows inhabitants, population points,
   workers, specialists, treasury and collected research. Specialist taxes/science
-  accumulate each turn and persist in saves.
+  accumulate each turn and persist in saves. F6 selects research; F2 allocates
+  luxury, tax and science rates. New games offer all fourteen civilizations.
 - Settlers build roads, irrigate, mine and convert terrain. Connected roads speed
   travel; improvements change worked-tile yields and construction progress is saved.
 - R/I/M/P letters identify ongoing settler work. P cleans an existing polluted tile;
@@ -57,14 +59,24 @@ The local resource set has 106 PIC images, 10 MAP images, 38 palettes and nine f
 sets. MAP files currently decode as indexed images; original world/save import is
 not implemented.
 
-The generator is a development placeholder. Buildings, further terrain improvements,
-combat, technologies, governments, happiness, diplomacy, AI, victory and audio remain
-to be implemented. Trade is calculated but does not yet generate taxes or science;
-only specialist contributions currently feed those counters. Pollution generation,
-global warming and the original pollution artwork also remain future work.
+The catalogs are checked against the local CIV.EXE: 67 ordinary advances plus
+repeatable Future Tech, 28 units and 45 buildings/wonders/spacecraft products.
+City calculations include corruption, rounded trade allocation, specialist/building
+bonuses, happiness/disorder, industrial pollution and nuclear meltdowns. The
+calendar begins in 4000 BC. These implemented calculations do not establish full
+turn-by-turn DOS parity.
+
+The generator and city-center/worker policies remain development placeholders.
+Combat, diplomacy/caravan actions, AI, government transitions, special resources,
+railroad/fortress orders, spaceship assembly/victories, global warming and audio
+remain incomplete. Sea/air movement, transport and fuel are an initial implementation;
+combat abilities of the complete unit roster are pending. Spacecraft entries are
+disabled for production until original assembly is implemented. Starting geographic
+technology compensation still needs restoration; the default slice starts with no
+free advances.
 Top menus are an interface scaffold; the city panel is a compact development UI.
 The map interface uses original FONTS.CV fonts; diagnostic mode retains a separate
-fallback font. City wall state is stored and rendered, but walls cannot be built yet.
+fallback font. City walls can be researched, built, saved and rendered; their combat effect awaits combat.
 See the [roadmap](docs/ROADMAP.md) and [behaviour notes](docs/ORIGINAL_LOGIC.md).
 
 ## Project layout
@@ -157,7 +169,8 @@ are read-only and never belong in this repository.
 | Civilization population summary | F1 |
 | Center selected unit | C |
 | Save / load | F5 / F9 |
-| New development game | F2 |
+| Research / luxury-tax-science rates | F6 / F2 |
+| New development game | F3 |
 | Quit / close dialog | Escape |
 
 Enlarge or maximize the window to see more of the map at 2x scale. The initial
@@ -167,7 +180,8 @@ are in `game.json`. The original resource gallery retains its separate layout.
 Click the minimap or an empty map tile to move the view. Left-click a unit tile to
 open its unit list, then click an icon to activate that unit. Left-click a city to
 open its panel. Right-click orders a move to an adjacent tile. Bindings are in `data/game.json`.
-Inside a city, click a production row or use Up/Down to change the unit being built.
+Inside a city, click a production row or use Up/Down and PageUp/PageDown to change
+production. The list includes currently available units, buildings and wonders.
 Click a garrison icon to wake and select that unit; Enter/Escape closes the panel.
 The population row uses the original citizen/specialist figures. Its arrows page
 through large populations. Click a worked city tile to turn its worker into an
@@ -184,9 +198,9 @@ permits. Work spans turns and survives saves; activate a working unit through it
 map icon to cancel. Roads connect in eight directions and use one third of a
 movement point between paved cells. Improvements affect the city's worked tiles.
 Pollution cleanup takes four worker turns by default, persists in saves and shows P.
-Pollution halves tile yields, rounding upward; it can currently be supplied in saved
-state, while industrial/nuclear pollution generation is still absent. Shift+P
-pillage is not implemented.
+Pollution halves tile yields, rounding upward. Industry and population can generate
+pollution; an unsafe nuclear plant in disorder can melt down. Global warming and
+Shift+P pillage are not implemented.
 A small hidden memorial honors my father.
 
 ## Resource and development tools
@@ -203,6 +217,7 @@ A small hidden memorial honors my father.
 .\firstdawn.exe --diagnostic --smoke-test
 .\firstdawn.exe --mod modtemplate --gallery
 python tools/check_repository.py
+python tools/read_civ1_tables.py Source_Resources/CIV.EXE --check-rules assets/data/rules.json
 ```
 
 `--capture local/exports/frame.bmp --smoke-test` saves a rendered frame locally.

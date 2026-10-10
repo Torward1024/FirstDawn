@@ -5,9 +5,12 @@
 #include <cstdint>
 #include <utility>
 #include <array>
+#include <map>
 
 namespace firstdawn {
-enum class Work { None, Road, Irrigation, Mine, Pollution };
+enum class Work { None, Road, Irrigation, Mine, Pollution, Railroad, Fortress };
+using Effects = std::map<std::string,int>;
+int effect(const Effects& effects,const std::string& name);
 enum class Specialist { Entertainer, Taxman, Scientist };
 const char* specialistName(Specialist specialist);
 int specialistKind(const std::string& name);
@@ -26,18 +29,66 @@ struct TerrainRule {
     int movement = 1;
     bool land = true;
     int color[3]{};
+    int defensePercent = 100;
+    std::array<int,3> shieldPattern{}; // x multiplier, y multiplier, required mask.
     uint64_t yield[3]{}; // food, shields, trade
     std::array<WorkRule,3> work{}; // road, irrigation, mine
 };
-struct UnitRule {
+struct ProductionRule {
     std::string id, name;
+    uint64_t cost = 1;
+    std::vector<std::string> required;
+    std::string obsolete;
+};
+struct TechnologyRule {
+    std::string id, name;
+    std::vector<std::string> required;
+    Effects effects;
+    bool repeatable = false;
+    std::vector<std::string> removesBuildings;
+};
+struct ResearchRules {
+    uint64_t minimumCost = 12, perAdvanceCost = 6;
+    uint64_t bonusTechnologies = 0;
+    std::vector<std::string> starting;
+    int difficulty = 0, earlyFloor = 11;
+    uint64_t initialCount = 1;
+};
+struct CivilizationRule {
+    std::string id, name, leader;
+    std::vector<std::string> cityNames, starting;
+};
+struct BuildingRule : ProductionRule {
+    bool enabled = true;
+    uint64_t upkeep = 0;
+    int foodRetention = 0, scienceBonus = 0;
+    bool walls = false;
+    Effects effects;
+    std::string category = "building", scope = "city", location = "any", exclusiveGroup;
+    std::vector<std::string> requiredBuildings, requiredWonders;
+};
+struct GovernmentRule {
+    std::string id,name;
+    std::vector<std::string> required;
+    Effects effects;
+};
+enum class Domain { Land, Sea, Air };
+struct UnitRule : ProductionRule {
     int movement = 3, sight = 1;
     bool foundCity = false;
-    uint64_t cost = 1, populationCost = 0, foodSupport = 0;
+    uint64_t populationCost = 0, foodSupport = 0;
     uint64_t workPerTurn = 0;
+    Domain domain = Domain::Land;
+    int attack = 0, defense = 1, fuel = 0, capacity = 0;
+    std::string ability = "none";
+    std::vector<std::string> requiredWonders;
+    bool militarySupport = true, ignoresWalls = false, submarine = false, carrier = false, trireme = false;
 };
 struct ImprovementRules {
     WorkRule pollutionCleanup;
+    WorkRule railroad, fortress;
+    std::string bridgeTechnology, railroadTechnology, fortressTechnology;
+    int railroadBonus = 50;
     uint64_t pollutionYieldDivisor = 2;
     int roadMovement = 1;
     bool cityRoad = true, citiesSupplyWater = false;
@@ -45,6 +96,7 @@ struct ImprovementRules {
     std::vector<std::pair<int,int>> waterOffsets;
 };
 struct CityEconomy {
+    std::array<int,3> tradeRates{0,4,6}; // Luxury, tax, science tenths.
     std::array<SpecialistRule,3> specialists;
     std::array<Specialist,3> specialistCycle{};
     uint64_t populationPerStep = 0;
@@ -62,11 +114,26 @@ struct Rules {
     bool wrapX = true, allowFirstStep = true;
     std::vector<TerrainRule> terrains;
     std::vector<UnitRule> units;
+    std::vector<BuildingRule> buildings;
+    std::vector<TechnologyRule> technologies;
+    std::vector<CivilizationRule> civilizations;
+    std::vector<GovernmentRule> governments;
+    Effects policies;
+    std::string defaultGovernment;
+    int64_t startingYear = -4000;
+    std::vector<std::pair<int64_t,int>> calendar;
+    std::string defaultCivilization;
+    ResearchRules research;
     std::vector<std::string> cityNames;
     CityEconomy economy;
     ImprovementRules improvements;
     int terrain(const std::string& id) const;
     int unit(const std::string& id) const;
+    int building(const std::string& id) const;
+    int technology(const std::string& id) const;
+    int civilization(const std::string& id) const;
+    int government(const std::string& id) const;
+    const ProductionRule* product(const std::string& id) const;
     bool parse(const scrp::JsonValue& root, std::string& error);
     bool load(std::string& error);
 };

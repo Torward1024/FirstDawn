@@ -1,0 +1,139 @@
+#include "game/Game.h"
+#include "data/Visuals.h"
+#include "scrp/Vfs.h"
+#include <algorithm>
+#include <iostream>
+#include <stdexcept>
+
+namespace {
+using namespace firstdawn;using J=scrp::JsonValue;
+int checks=0;
+#define CHECK(x) do { ++checks;if (!(x)) throw std::runtime_error(std::string(#x)+" at line "+std::to_string(__LINE__)); } while(false)
+J& field(J& node,const char* name) { for(auto& p:node.object) if(p.first==name)return p.second;throw std::runtime_error(name); }
+J parsed(const std::string& text) { J value;CHECK(scrp::Json::parse(text,value));return value; }
+std::string encoded(const J& value) { std::string text;CHECK(scrp::Json::stringify(value,text));return text; }
+J fixture(Game& game) {
+    std::string error;game.newGame(1);CHECK(game.apply({Order::FoundCity,1,0,0,"Rome"},error));auto save=game.snapshot();
+    for(auto& t:field(save,"tiles").array) {t.array[0].str="grassland";t.array[1].number=1;for(size_t i=2;i<t.size();++i)t.array[i].number=0;}
+    field(field(save,"knowledge"),"known")=parsed("[]");CHECK(game.restore(save,error));return save;
+}
+void known(J& save,const std::string& ids) {field(field(save,"knowledge"),"known")=parsed(ids);}
+}
+int main() {
+    try {
+        CHECK(scrp::Vfs::mountDir("assets"));Rules rules;Limits limits;Visuals visuals;std::string error;
+        CHECK(rules.load(error));CHECK(limits.load(error));CHECK(visuals.load(rules,error));
+        CHECK(rules.technologies.size()==68 && rules.civilizations.size()==14);
+        Game game(rules,limits),restored(rules,limits);auto save=fixture(game);
+        CHECK(game.researchCost()==11 && game.canResearch("pottery") && !game.canResearch("writing"));
+        CHECK(!game.canProduce(2,"phalanx") && !game.canProduce(2,"granary"));
+        const auto initial=encoded(game.snapshot());
+        CHECK(!game.apply({Order::Research,0,0,0,"writing"},error));CHECK(initial==encoded(game.snapshot()));
+        CHECK(!game.apply({Order::Production,0,0,0,"phalanx",2},error));CHECK(initial==encoded(game.snapshot()));
+        CHECK(game.apply({Order::Research,0,0,0,"pottery"},error));
+        CHECK(!game.apply({Order::Research,0,0,0,"masonry"},error));CHECK(error=="notice.research_committed");
+        for(int i=0;i<10;++i) CHECK(game.apply({Order::EndTurn},error));
+        CHECK(!game.knows("pottery") && game.research()==10);
+        CHECK(restored.restore(game.snapshot(),error));CHECK(encoded(restored.snapshot())==encoded(game.snapshot()));
+        CHECK(restored.apply({Order::EndTurn},error));CHECK(restored.knows("pottery") && restored.researchTarget().empty() && restored.research()==0);
+        CHECK(restored.canProduce(2,"granary") && !restored.canProduce(2,"library"));
+        CHECK(restored.turnEvents().back().key=="notice.technology_discovered");
+        // City trade works before specialists, and every point is allocated once.
+        save=fixture(game);CHECK(game.cityOutput(2).science==1 && game.cityOutput(2).taxes==0);
+        CHECK(game.apply({Order::TradeRates,0,0,10},error));CHECK(game.cityOutput(2).science==0 && game.cityOutput(2).taxes==1);
+        CHECK(game.apply({Order::EndTurn},error));CHECK(game.money()==1 && game.research()==0);
+        const auto rates=encoded(game.snapshot());CHECK(!game.apply({Order::TradeRates,0,4,7},error));CHECK(rates==encoded(game.snapshot()));
+        CHECK(!game.apply({Order::TradeRates,0,-1,0},error));CHECK(rates==encoded(game.snapshot()));
+        // Building completion, duplicate prevention, food retention and maintenance.
+        save=fixture(game);known(save,"[\"pottery\"]");auto& city=field(save,"cities").array[0];
+        field(city,"production").str="granary";field(city,"shields")=scrp::Json::uint64Value(59);field(save,"money")=scrp::Json::uint64Value(10);
+        CHECK(game.restore(save,error));CHECK(game.apply({Order::EndTurn},error));
+        CHECK(game.cities()[0].buildings.count("granary") && game.cities()[0].production=="militia");
+        CHECK(!game.canProduce(2,"granary") && !game.apply({Order::Production,0,0,0,"granary",2},error));
+        save=game.snapshot();field(field(save,"cities").array[0],"food")=scrp::Json::uint64Value(19);
+        CHECK(game.restore(save,error));CHECK(game.apply({Order::EndTurn},error));
+        CHECK(game.cities()[0].population==2 && game.cities()[0].food==10 && game.money()==8);
+        CHECK(restored.restore(game.snapshot(),error));CHECK(encoded(restored.snapshot())==encoded(game.snapshot()));
+        // Science buildings also multiply scientist contributions.
+        save=fixture(game);known(save,"[\"alphabet\",\"writing\"]");
+        field(field(save,"cities").array[0],"buildings")=parsed("[\"palace\",\"library\"]");
+        field(field(save,"cities").array[0],"population")=scrp::Json::uint64Value(5);
+        field(save,"trade_rates")=parsed("[0,0,10]");
+        for(auto& t:field(save,"tiles").array)t.array[2].number=1;
+        CHECK(game.restore(save,error));CHECK(game.cityOutput(2).trade==6 && game.cityOutput(2).science==9);
+        CHECK(game.apply({Order::WorkTile,0,-1,-2,{},2},error));
+        CHECK(game.apply({Order::CycleSpecialist,0,0,0,{},2,0},error));CHECK(game.apply({Order::CycleSpecialist,0,0,0,{},2,0},error));
+        CHECK(game.cityOutput(2).science==10); // 5 trade + 2 specialist + floor(7/2).
+        // Treasury shortages remove a paid building without underflowing gold.
+        save=fixture(game);known(save,"[\"pottery\"]");field(field(save,"cities").array[0],"buildings")=parsed("[\"palace\",\"granary\"]");
+        CHECK(game.restore(save,error));CHECK(game.apply({Order::EndTurn},error));CHECK(game.cities()[0].buildings==std::set<std::string>{"palace"} && game.money()==60);
+        // Rules and corrupt saves reject atomically.
+        save=fixture(game);const auto unchanged=encoded(game.snapshot());
+        for(int n=0;n<6;++n) {
+            auto broken=save;
+            if(n==0)known(broken,"[\"writing\"]");
+            if(n==1)known(broken,"[\"pottery\",\"pottery\"]");
+            if(n==2)field(field(broken,"knowledge"),"target").str="writing";
+            if(n==3)field(broken,"trade_rates")=parsed("[0,4,7]");
+            if(n==4)field(field(broken,"cities").array[0],"buildings")=parsed("[\"missing\"]");
+            if(n==5)field(broken,"civilization").str="unknown";
+            CHECK(!game.restore(broken,error));CHECK(unchanged==encoded(game.snapshot()));
+        }
+        for(int n=0;n<4;++n) {
+            auto bad=rules.source;
+            if(n==0)field(field(bad,"technologies").array[0],"requires")=parsed("[\"unknown\"]");
+            if(n==1)field(field(bad,"technologies").array[0],"requires")=parsed("[\"advanced_flight\"]");
+            if(n==2)field(field(bad,"units").array[0],"requires")=parsed("[\"pottery\"]");
+            if(n==3)field(field(bad,"research"),"starting_technologies")=parsed("[\"writing\"]");
+            Rules invalid;CHECK(!invalid.parse(bad,error));
+        }
+        for(const auto& c:rules.civilizations) {
+            game.newGame(321,c.id);CHECK(game.civilization()==c.id && game.suggestedCityName()==c.cityNames.front());
+            CHECK(game.knownTechnologies().empty());CHECK(restored.restore(game.snapshot(),error));
+            CHECK(encoded(game.snapshot())==encoded(restored.snapshot()));
+            CHECK(visuals.selectCivilization(c.id));
+        }
+        CHECK(visuals.selectCivilization("romans"));CHECK(visuals.city.background.front().palette==15);
+        // Independent fixtures exercise catalog dependencies and native city formulas.
+        CHECK(rules.units.size()==28 && rules.buildings.size()==45);
+        save=fixture(game);J all;all.type=J::Type::Array;
+        for (const auto& t:rules.technologies) if (!t.repeatable) {J id;id.type=J::Type::String;id.str=t.id;all.array.push_back(id);}
+        field(field(save,"knowledge"),"known")=all;
+        field(field(save,"cities").array[0],"production").str="settlers";
+        field(field(save,"cities").array[0],"population")=scrp::Json::uint64Value(5);
+        field(save,"money")=scrp::Json::uint64Value(10000);
+        field(save,"trade_rates")=parsed("[0,0,10]");
+        for (auto& t:field(save,"tiles").array) t.array[2].number=1;
+        CHECK(game.restore(save,error));CHECK(game.researchCost()==409);
+        CHECK(!game.canProduce(2,"militia") && game.canProduce(2,"riflemen"));
+        CHECK(!game.canProduce(2,"ss_structural") && game.canResearch("future_tech"));
+        CHECK(!game.canProduce(2,"university") && !game.canProduce(2,"bank"));
+        field(field(save,"cities").array[0],"buildings")=parsed("[\"palace\",\"library\",\"university\",\"isaac_newtons_college\",\"copernicus_observatory\",\"seti_program\"]");
+        CHECK(game.restore(save,error));CHECK(game.cityOutput(2).science==24);
+        CHECK(game.cityEffect(game.cities()[0],"library_bonus_divisor")==0); // Nuclear Fission expires Newton.
+        known(save,"[]"); // Owned buildings may survive conquest without the owner's prerequisites.
+        CHECK(game.restore(save,error));CHECK(game.cityOutput(2).science==32);
+        CHECK(game.apply({Order::EndTurn},error));CHECK(game.research()==48);
+        CHECK(game.cityEffect(game.cities()[0],"science_multiplier")==2); // Copernicus never expires in this executable.
+        field(field(save,"knowledge"),"known")=all;
+        field(field(save,"cities").array[0],"buildings")=parsed("[\"palace\"]");
+        CHECK(game.restore(save,error));const auto baseShields=game.cityOutput(2).shields;
+        field(field(save,"cities").array[0],"buildings")=parsed("[\"palace\",\"factory\",\"power_plant\"]");
+        CHECK(game.restore(save,error));CHECK(game.cityOutput(2).shields==baseShields+2*(baseShields/2));
+        field(field(save,"cities").array[0],"buildings")=parsed("[\"palace\",\"factory\",\"manufacturing_plant\",\"power_plant\"]");
+        CHECK(game.restore(save,error));CHECK(game.cityOutput(2).shields==baseShields*2+baseShields/2);
+        field(field(save,"cities").array[0],"buildings")=parsed("[\"palace\",\"power_plant\"]");
+        CHECK(game.restore(save,error));CHECK(game.cityOutput(2).shields==baseShields);
+        // Future Tech remains repeatable; Darwin's advances are selected, not automatic.
+        field(save,"free_advances")=scrp::Json::uint64Value(2);
+        CHECK(game.restore(save,error));CHECK(game.apply({Order::Research,0,0,0,"future_tech"},error));
+        CHECK(game.futureTechnologies()==1 && game.freeAdvances()==1);
+        CHECK(restored.restore(game.snapshot(),error));CHECK(restored.apply({Order::Research,0,0,0,"future_tech"},error));
+        CHECK(restored.futureTechnologies()==2 && restored.freeAdvances()==0);
+        // Grassland shields follow the executable's coordinate pattern; pollution rounds upward.
+        save=fixture(game);CHECK(game.tileYield(16,25)[1]==1 && game.tileYield(16,27)[1]==0);
+        auto& dirty=field(save,"tiles").array[size_t(25)*rules.width+16];dirty.array[5].number=1;
+        CHECK(game.restore(save,error));CHECK(game.tileYield(16,25)==(std::array<uint64_t,3>{1,1,0}));
+        std::cout<<"FirstDawn research: "<<checks<<" checks passed\n";scrp::Vfs::unmountAll();return 0;
+    } catch(const std::exception& e) {scrp::Vfs::unmountAll();std::cerr<<"Research test failure: "<<e.what()<<'\n';return 1;}
+}

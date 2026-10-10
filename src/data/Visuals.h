@@ -61,6 +61,9 @@ struct Visuals {
     std::vector<std::string> rivers;
     std::array<int, 3> unexploredTint{255, 255, 255};
     std::string civilization;
+    std::map<std::string,std::array<int,2>> civilizationColors; // Light/dark palette indices.
+    std::vector<FlatLayer> civilizationBaseBackground;
+    bool selectCivilization(const std::string& id);
     bool parse(const scrp::JsonValue& root, const Rules& rules, std::string& error);
     bool load(const Rules& rules, std::string& error);
     // Neighbor order: N, E, S, W, NE, SE, SW, NW; empty means undiscovered/outside.

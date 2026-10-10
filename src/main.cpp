@@ -32,10 +32,11 @@ int run(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
         if (arg == "--help") {
-            std::cout << "FirstDawn " FIRSTDAWN_VERSION " - Civ1 population and specialists on SCRP\n"
+            std::cout << "FirstDawn " FIRSTDAWN_VERSION " - Civ1 research and city development on SCRP\n"
                       << "  --game / --gallery  Play (default) or browse original images\n"
                       << "  --seed NUMBER     Development world seed\n"
                       << "  --language TAG    Select a configured language (default from JSON)\n"
+                      << "  --civilization ID Select a JSON civilization and skip its selection screen\n"
                       << "  --script FILE     Execute a JSON command scenario\n"
                       << "  --simulate FILE   Verify a scenario without SDL or original assets\n"
                       << "  --diagnostic      Use placeholder graphics for independent testing\n"
@@ -50,7 +51,8 @@ int run(int argc, char** argv) {
                       << "  --export FILE.bmp Export selected image, no window\n"
                       << "  --smoke-test      Render once and exit\n"
                       << "Play: arrows/keypad move, B found city, R road, I agriculture, M mining/forest,\n"
-                      << "      P clean pollution, F1 population, Space skip/continue, Enter end turn, F5/F9 save/load.\n"
+                      << "      P clean pollution, F1 population, F2 trade rates, F6 research,\n"
+                      << "      Space skip/continue, Enter end turn, F5/F9 save/load.\n"
                       << "Gallery: Left/Right, Home/End, Escape to exit.\n";
             return 0;
         }
@@ -63,7 +65,7 @@ int run(int argc, char** argv) {
         else if (arg == "--tile-catalog") play.catalog = true;
         else if (arg == "--smoke-test") smoke = true;
         else if (arg == "--resources" || arg == "--assets" || arg == "--mod" || arg == "--image" || arg == "--export" ||
-                 arg == "--script" || arg == "--simulate" || arg == "--capture" || arg == "--seed" || arg == "--save-dir" || arg == "--language") {
+                 arg == "--script" || arg == "--simulate" || arg == "--capture" || arg == "--seed" || arg == "--save-dir" || arg == "--language" || arg=="--civilization") {
             if (++i == argc) { std::cerr << "Missing value for " << arg << '\n'; return 2; }
             if (arg == "--resources") resourceDir = argv[i];
             if (arg == "--assets") assetsDir = argv[i];
@@ -75,6 +77,7 @@ int run(int argc, char** argv) {
             if (arg == "--capture") play.capture = argv[i];
             if (arg == "--save-dir") play.saveDirectory = argv[i];
             if (arg == "--language") play.language = argv[i];
+            if (arg == "--civilization") play.civilization = argv[i];
             if (arg == "--seed") {
                 const std::string value = argv[i];
                 const auto parsed = std::from_chars(value.data(), value.data() + value.size(), play.seed);

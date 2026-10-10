@@ -23,6 +23,25 @@ void erase(J& node,const char* name) {
 std::string encoded(const J& value) {
     std::string text,error;CHECK(scrp::Json::stringify(value,text,&error));return text;
 }
+void preResearch(J& save) {
+    auto& rules=field(save,"rules");
+    erase(rules,"civilizations");erase(rules,"default_civilization");erase(save,"civilization");
+    erase(rules,"technologies");erase(rules,"research");erase(rules,"buildings");
+    for (const auto* key:{"governments","default_government","policies","calendar"}) erase(rules,key);
+    for (auto& t:field(rules,"terrains").array) {
+        erase(t,"defense_percent");erase(t,"shield_pattern");
+        if (t["id"].asString()=="grassland" || t["id"].asString()=="river")
+            { auto& value=field(field(t,"yield"),"shields");value.type=J::Type::Number;value.number=0; }
+    }
+    for (const auto* key:{"railroad_turns","fortress_turns","bridge_technology","railroad_technology","fortress_technology"}) erase(field(rules,"improvements"),key);
+    for (const auto* key:{"capital","government","year","random_state","future_technologies","research_catchup","spaceship","built_wonders","foreign_knowledge"}) erase(save,key);
+    auto& units=field(rules,"units").array;
+    units.erase(std::remove_if(units.begin(),units.end(),[](const J& u){return u["id"].asString()!="settlers" && u["id"].asString()!="militia";}),units.end());
+    for (auto& u:units) for (const auto* key:{"requires","obsolete_by","domain","attack","defense","fuel_turns","transport_capacity","ability","requires_wonders","military_support","ignores_walls","submarine","carrier","trireme"}) erase(u,key);
+    erase(field(field(rules,"cities"),"economy"),"trade_rates");
+    erase(save,"knowledge");erase(save,"trade_rates");
+    for (auto& c:field(save,"cities").array) erase(c,"buildings");
+}
 J& cell(J& save,const Rules& rules,int dx=0,int dy=0) {
     return field(save,"tiles").array[size_t(rules.startY+dy)*rules.width+rules.startX+dx];
 }
@@ -145,14 +164,15 @@ int main() {
         save=flat(game,rules);CHECK(game.restore(save,error));CHECK(game.apply({Order::FoundCity,1,0,0,"Rome"},error));
         const auto* center=game.tile(rules.startX,rules.startY);CHECK(center->road && center->irrigation);
         CHECK(game.tileYield(rules.startX,rules.startY,true)[2]==1);
-        auto legacy=game.snapshot();auto& oldRules=field(legacy,"rules");erase(oldRules,"improvements");
+        auto legacy=game.snapshot();preResearch(legacy);auto& oldRules=field(legacy,"rules");erase(oldRules,"improvements");
         auto& oldEconomy=field(field(oldRules,"cities"),"economy");
         for (const auto* key:{"specialists","specialist_cycle","population_per_step"}) erase(oldEconomy,key);
         for (auto& node:field(legacy,"cities").array) erase(node,"labor");
         for (auto& node:field(oldRules,"terrains").array) erase(node,"work");
         for (auto& node:field(oldRules,"units").array) erase(node,"work_per_turn");
         for (auto& node:field(legacy,"tiles").array) node.array.resize(2);
-        CHECK(restored.restore(legacy,error));CHECK(restored.tile(rules.startX,rules.startY)->road && restored.tile(rules.startX,rules.startY)->irrigation);
+        if (!restored.restore(legacy,error)) throw std::runtime_error(error);
+        CHECK(restored.tile(rules.startX,rules.startY)->road && restored.tile(rules.startX,rules.startY)->irrigation);
         const auto migrated=encoded(restored.snapshot());field(field(field(legacy,"rules"),"units").array[0],"shield_cost").number=99;
         CHECK(!restored.restore(legacy,error));CHECK(migrated==encoded(restored.snapshot()));
 
@@ -188,14 +208,14 @@ int main() {
         save=flat(game,rules);CHECK(game.restore(save,error));
         CHECK(!game.apply({Order::CleanPollution,1},error) && error=="notice.no_pollution");
         cell(save,rules).array[5].number=1;CHECK(game.restore(save,error));
-        CHECK(game.tileYield(rules.startX,rules.startY)==(std::array<uint64_t,3>{1,0,0}));
+        CHECK(game.tileYield(rules.startX,rules.startY)==(std::array<uint64_t,3>{1,1,0}));
         CHECK(dispatch({Order::CleanPollution,1}));CHECK(flow.shouldAdvance(game,false));
         CHECK(game.unit(1)->work==Work::Pollution && game.unit(1)->workRemaining==3);
         CHECK(restored.restore(game.snapshot(),error));
         for (int i=0;i<2;++i) CHECK(game.apply({Order::EndTurn},error));
         CHECK(game.tile(rules.startX,rules.startY)->pollution && game.unit(1)->workRemaining==1);
         CHECK(game.apply({Order::EndTurn},error));CHECK(!game.tile(rules.startX,rules.startY)->pollution);
-        CHECK(game.tileYield(rules.startX,rules.startY)==(std::array<uint64_t,3>{2,0,0}));
+        CHECK(game.tileYield(rules.startX,rules.startY)==(std::array<uint64_t,3>{2,1,0}));
         CHECK(game.unit(1)->work==Work::None && game.unit(1)->moves==0);
         CHECK(game.apply({Order::EndTurn},error));CHECK(game.unit(1)->moves==3);
         save=flat(game,rules);cell(save,rules).array[5].number=1;
@@ -208,7 +228,7 @@ int main() {
         CHECK(game.apply({Order::EndTurn},error));CHECK(!game.tile(rules.startX,rules.startY)->pollution);
         auto broken=game.snapshot();cell(broken,rules).array[5].number=2;CHECK(!restored.restore(broken,error));
         // An actual pre-population format has five tile fields and no pollution rules.
-        save=flat(game,rules);auto& previous=field(save,"rules");
+        save=flat(game,rules);preResearch(save);auto& previous=field(save,"rules");
         auto& previousEconomy=field(field(previous,"cities"),"economy");
         for (const auto* key:{"specialists","specialist_cycle","population_per_step"}) erase(previousEconomy,key);
         erase(field(previous,"improvements"),"pollution_cleanup_turns");erase(field(previous,"improvements"),"pollution_yield_divisor");

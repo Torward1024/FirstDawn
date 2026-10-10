@@ -39,6 +39,12 @@ bool Visuals::parse(const J& root, const Rules& rules, std::string& error) {
         Visuals next;
         if (!root.isObject() || number(root["schema_version"]) != 1) throw std::runtime_error("Unsupported visual schema");
         next.civilization = string(root["civilization"]);
+        if (!root["civilization_colors"].isObject()) throw std::runtime_error("Missing civilization colors");
+        for (const auto& c:rules.civilizations) {
+            const auto& color=root["civilization_colors"][c.id.c_str()];
+            if (!color.isArray() || color.size()!=2) throw std::runtime_error("Missing civilization palette pair: "+c.id);
+            next.civilizationColors[c.id]={number(color.at(0),255),number(color.at(1),255)};
+        }
         const auto& tint = root["remembered_tint"];
         if (!tint.isArray() || tint.size() != 3) throw std::runtime_error("Invalid remembered tint");
         for (size_t i = 0; i < 3; ++i) next.unexploredTint[i] = number(tint.at(i), 255);
@@ -151,6 +157,24 @@ bool Visuals::parse(const J& root, const Rules& rules, std::string& error) {
         for (size_t i = 0; i < 4; ++i) next.riverMouths[i] = layer(coast["river_mouths"].at(i));
         *this = std::move(next); error.clear(); return true;
     } catch (const std::exception& e) { error = std::string("visuals.json: ") + e.what(); return false; }
+}
+bool Visuals::selectCivilization(const std::string& id) {
+    const auto it=civilizationColors.find(id);if (it==civilizationColors.end()) return false;
+    const auto light=it->second[0],dark=it->second[1];
+    if (civilizationBaseBackground.empty()) civilizationBaseBackground=city.background;
+    city.background=civilizationBaseBackground;
+    for (auto& atlas:atlases) {
+        if (atlas.id=="civ1_units") for (auto& remap:atlas.remap) {
+            if (remap.first==10) remap.second=light;
+            if (remap.first==2) remap.second=dark;
+        }
+        if (atlas.id=="civ1_city") for (auto& remap:atlas.remap) if (remap.first==5) remap.second=dark;
+    }
+    for (auto& layer:city.background) {
+        if (layer.palette==15) layer.palette=light;
+        else if (layer.palette==7) layer.palette=dark;
+    }
+    return true;
 }
 bool Visuals::load(const Rules& rules, std::string& error) { J root; return scrp::loadConfig("data/visuals.json", root, &error) && parse(root, rules, error); }
 std::vector<SpriteLayer> Visuals::tileLayers(const std::string& terrain, const std::array<std::string, 8>& neighbors) const {

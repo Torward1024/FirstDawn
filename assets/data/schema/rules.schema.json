@@ -435,6 +435,16 @@
               "uniqueItems": true,
               "minItems": 3,
               "maxItems": 3
+            },
+            "trade_rates": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10
+              },
+              "minItems": 3,
+              "maxItems": 3
             }
           },
           "additionalProperties": false,
@@ -449,7 +459,8 @@
             "radius",
             "population_per_step",
             "specialist_cycle",
-            "specialists"
+            "specialists",
+            "trade_rates"
           ]
         }
       },
@@ -610,6 +621,28 @@
               "mine"
             ],
             "additionalProperties": false
+          },
+          "defense_percent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "shield_pattern": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000
+                },
+                "minItems": 3,
+                "maxItems": 3
+              }
+            ]
           }
         },
         "required": [
@@ -619,7 +652,9 @@
           "land",
           "color",
           "yield",
-          "work"
+          "work",
+          "defense_percent",
+          "shield_pattern"
         ],
         "additionalProperties": false
       },
@@ -700,6 +735,80 @@
                 "pattern": "^(0|[1-9][0-9]*)$"
               }
             ]
+          },
+          "requires": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          },
+          "obsolete_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "domain": {
+            "enum": [
+              "land",
+              "sea",
+              "air"
+            ]
+          },
+          "attack": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "defense": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "fuel_turns": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "transport_capacity": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "ability": {
+            "enum": [
+              "none",
+              "settler",
+              "caravan",
+              "diplomat",
+              "nuclear"
+            ]
+          },
+          "requires_wonders": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          },
+          "military_support": {
+            "type": "boolean"
+          },
+          "ignores_walls": {
+            "type": "boolean"
+          },
+          "submarine": {
+            "type": "boolean"
+          },
+          "carrier": {
+            "type": "boolean"
+          },
+          "trireme": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -711,7 +820,21 @@
           "shield_cost",
           "population_cost",
           "food_support",
-          "work_per_turn"
+          "work_per_turn",
+          "requires",
+          "obsolete_by",
+          "domain",
+          "attack",
+          "defense",
+          "fuel_turns",
+          "transport_capacity",
+          "ability",
+          "requires_wonders",
+          "military_support",
+          "ignores_walls",
+          "submarine",
+          "carrier",
+          "trireme"
         ],
         "additionalProperties": false
       },
@@ -803,6 +926,44 @@
               "pattern": "^[1-9][0-9]*$"
             }
           ]
+        },
+        "railroad_turns": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)$"
+            }
+          ]
+        },
+        "fortress_turns": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)$"
+            }
+          ]
+        },
+        "bridge_technology": {
+          "type": "string",
+          "minLength": 1
+        },
+        "railroad_technology": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fortress_technology": {
+          "type": "string",
+          "minLength": 1
         }
       },
       "required": [
@@ -811,7 +972,2928 @@
         "city_irrigation",
         "irrigation_water",
         "pollution_cleanup_turns",
-        "pollution_yield_divisor"
+        "pollution_yield_divisor",
+        "railroad_turns",
+        "fortress_turns",
+        "bridge_technology",
+        "railroad_technology",
+        "fortress_technology"
+      ],
+      "additionalProperties": false
+    },
+    "technologies": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "requires": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          },
+          "effects": {
+            "type": "object",
+            "properties": {
+              "food_retention_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "science_bonus_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "city_walls": {
+                "type": "boolean"
+              },
+              "tax_bonus_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "luxury_bonus_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "shield_bonus_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "power_bonus_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "content": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "happy": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "temple_bonus": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "temple_multiplier": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "cathedral_bonus": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "library_bonus": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "university_bonus": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "science_multiplier": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "trade_bonus": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "corruption_divisor": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "growth_limit_removed": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "veterans": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "capital": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "pollution_divisor": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "no_population_pollution": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "nuclear_plant": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "nuclear_defense": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "all_governments": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "no_anarchy": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "sea_movement": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "safe_triremes": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "all_content": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "free_advances": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "shared_advances": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "peace_offer": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "reveal_cities": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "nuclear_weapons": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "spaceships": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "war_unhappiness_reduction": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "worker_multiplier": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "population_pollution": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "fusion_safety": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "despotism_penalty": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "trade_tile_bonus": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "free_support_population": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "free_support": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "settler_food": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "martial_law": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "war_unhappiness": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "corruption_distance_divisor": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "uniform_corruption_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "no_economy": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "revolution_turns": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "growth_limit": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "initial_content": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "luxuries_per_happy": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "fortify_defense_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "fortress_defense_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "walls_defense_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "veteran_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "railroad_yield_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "pollution_shield_threshold": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "pollution_population_threshold": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "trireme_loss_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "meltdown_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "caravan_shields": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "trade_route_limit": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "bribe_cost_factor": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "ship_structural_limit": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "ship_component_limit": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "ship_module_limit": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "ship_colonists": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "ship_base_travel_turns": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "corruption_numerator": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "corruption_denominator": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "corruption_distance": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "library_bonus_divisor": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "university_bonus_divisor": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "research_bonus_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "meltdown_random_range": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "maintenance_exempt": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "barracks_maintenance": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              }
+            },
+            "additionalProperties": false
+          },
+          "repeatable": {
+            "type": "boolean"
+          },
+          "removes_buildings": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "requires",
+          "effects",
+          "repeatable",
+          "removes_buildings"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "research": {
+      "type": "object",
+      "properties": {
+        "minimum_cost": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)$"
+            }
+          ]
+        },
+        "per_advance_cost": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)$"
+            }
+          ]
+        },
+        "starting_technologies": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "bonus_technologies": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)$"
+            }
+          ]
+        },
+        "difficulty": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4
+        },
+        "early_cost_floor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "initial_advance_count": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)$"
+            }
+          ]
+        }
+      },
+      "required": [
+        "minimum_cost",
+        "per_advance_cost",
+        "starting_technologies",
+        "bonus_technologies",
+        "difficulty",
+        "early_cost_floor",
+        "initial_advance_count"
+      ],
+      "additionalProperties": false
+    },
+    "buildings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "shield_cost": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)$"
+              }
+            ]
+          },
+          "maintenance": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)$"
+              }
+            ]
+          },
+          "requires": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          },
+          "obsolete_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "effects": {
+            "type": "object",
+            "properties": {
+              "food_retention_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "science_bonus_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "city_walls": {
+                "type": "boolean"
+              },
+              "tax_bonus_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "luxury_bonus_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "shield_bonus_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "power_bonus_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "content": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "happy": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "temple_bonus": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "temple_multiplier": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "cathedral_bonus": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "library_bonus": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "university_bonus": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "science_multiplier": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "trade_bonus": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "corruption_divisor": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "growth_limit_removed": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "veterans": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "capital": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "pollution_divisor": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "no_population_pollution": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "nuclear_plant": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "nuclear_defense": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "all_governments": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "no_anarchy": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "sea_movement": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "safe_triremes": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "all_content": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "free_advances": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "shared_advances": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "peace_offer": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "reveal_cities": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "nuclear_weapons": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "spaceships": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "war_unhappiness_reduction": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "worker_multiplier": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "population_pollution": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "fusion_safety": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "despotism_penalty": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "trade_tile_bonus": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "free_support_population": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "free_support": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "settler_food": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "martial_law": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "war_unhappiness": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "corruption_distance_divisor": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "uniform_corruption_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "no_economy": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "revolution_turns": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "growth_limit": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "initial_content": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "luxuries_per_happy": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "fortify_defense_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "fortress_defense_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "walls_defense_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "veteran_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "railroad_yield_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "pollution_shield_threshold": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "pollution_population_threshold": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "trireme_loss_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "meltdown_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "caravan_shields": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "trade_route_limit": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "bribe_cost_factor": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "ship_structural_limit": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "ship_component_limit": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "ship_module_limit": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "ship_colonists": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "ship_base_travel_turns": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "corruption_numerator": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "corruption_denominator": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "corruption_distance": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "library_bonus_divisor": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "university_bonus_divisor": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "research_bonus_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "meltdown_random_range": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "maintenance_exempt": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "barracks_maintenance": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "content_after_military": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "food_retention_percent",
+              "science_bonus_percent",
+              "city_walls"
+            ]
+          },
+          "category": {
+            "enum": [
+              "building",
+              "wonder",
+              "spaceship"
+            ]
+          },
+          "scope": {
+            "enum": [
+              "city",
+              "civilization",
+              "continent",
+              "world"
+            ]
+          },
+          "location": {
+            "enum": [
+              "any",
+              "coast",
+              "river_or_mountain"
+            ]
+          },
+          "exclusive_group": {
+            "type": "string"
+          },
+          "requires_buildings": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          },
+          "requires_wonders": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "shield_cost",
+          "maintenance",
+          "requires",
+          "obsolete_by",
+          "effects",
+          "category",
+          "scope",
+          "location",
+          "exclusive_group",
+          "requires_buildings",
+          "requires_wonders"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "default_civilization": {
+      "type": "string",
+      "minLength": 1
+    },
+    "civilizations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "leader": {
+            "type": "string",
+            "minLength": 1
+          },
+          "city_names": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "starting_technologies": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "leader",
+          "city_names",
+          "starting_technologies"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "policies": {
+      "type": "object",
+      "properties": {
+        "food_retention_percent": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "science_bonus_percent": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "city_walls": {
+          "type": "boolean"
+        },
+        "tax_bonus_percent": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "luxury_bonus_percent": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "shield_bonus_percent": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "power_bonus_percent": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "content": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "happy": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "temple_bonus": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "temple_multiplier": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "cathedral_bonus": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "library_bonus": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "university_bonus": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "science_multiplier": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "trade_bonus": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "corruption_divisor": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "growth_limit_removed": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "veterans": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "capital": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "pollution_divisor": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "no_population_pollution": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "nuclear_plant": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "nuclear_defense": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "all_governments": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "no_anarchy": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "sea_movement": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "safe_triremes": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "all_content": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "free_advances": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "shared_advances": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "peace_offer": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "reveal_cities": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "nuclear_weapons": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "spaceships": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "war_unhappiness_reduction": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "worker_multiplier": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "population_pollution": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "fusion_safety": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "despotism_penalty": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "trade_tile_bonus": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "free_support_population": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "free_support": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "settler_food": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "martial_law": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "war_unhappiness": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "corruption_distance_divisor": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "uniform_corruption_percent": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "no_economy": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "revolution_turns": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "growth_limit": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "initial_content": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "luxuries_per_happy": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "fortify_defense_percent": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "fortress_defense_percent": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "walls_defense_percent": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "veteran_percent": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "railroad_yield_percent": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "pollution_shield_threshold": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "pollution_population_threshold": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "trireme_loss_percent": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "meltdown_percent": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "caravan_shields": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "trade_route_limit": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "bribe_cost_factor": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "ship_structural_limit": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "ship_component_limit": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "ship_module_limit": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "ship_colonists": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "ship_base_travel_turns": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "corruption_numerator": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "corruption_denominator": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "corruption_distance": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "library_bonus_divisor": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "university_bonus_divisor": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "research_bonus_percent": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "meltdown_random_range": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "maintenance_exempt": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "barracks_maintenance": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        }
+      },
+      "additionalProperties": false
+    },
+    "default_government": {
+      "type": "string",
+      "minLength": 1
+    },
+    "governments": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "requires": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          },
+          "effects": {
+            "type": "object",
+            "properties": {
+              "food_retention_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "science_bonus_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "city_walls": {
+                "type": "boolean"
+              },
+              "tax_bonus_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "luxury_bonus_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "shield_bonus_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "power_bonus_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "content": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "happy": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "temple_bonus": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "temple_multiplier": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "cathedral_bonus": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "library_bonus": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "university_bonus": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "science_multiplier": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "trade_bonus": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "corruption_divisor": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "growth_limit_removed": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "veterans": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "capital": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "pollution_divisor": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "no_population_pollution": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "nuclear_plant": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "nuclear_defense": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "all_governments": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "no_anarchy": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "sea_movement": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "safe_triremes": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "all_content": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "free_advances": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "shared_advances": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "peace_offer": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "reveal_cities": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "nuclear_weapons": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "spaceships": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "war_unhappiness_reduction": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "worker_multiplier": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "population_pollution": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "fusion_safety": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "despotism_penalty": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "trade_tile_bonus": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "free_support_population": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "free_support": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "settler_food": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "martial_law": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "war_unhappiness": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "corruption_distance_divisor": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "uniform_corruption_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "no_economy": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "revolution_turns": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "growth_limit": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "initial_content": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "luxuries_per_happy": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "fortify_defense_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "fortress_defense_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "walls_defense_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "veteran_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "railroad_yield_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "pollution_shield_threshold": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "pollution_population_threshold": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "trireme_loss_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "meltdown_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "caravan_shields": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "trade_route_limit": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "bribe_cost_factor": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "ship_structural_limit": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "ship_component_limit": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "ship_module_limit": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "ship_colonists": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "ship_base_travel_turns": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "corruption_numerator": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "corruption_denominator": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "corruption_distance": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "library_bonus_divisor": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "university_bonus_divisor": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "research_bonus_percent": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "meltdown_random_range": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "maintenance_exempt": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "barracks_maintenance": {
+                "type": [
+                  "integer",
+                  "boolean"
+                ],
+                "minimum": 0,
+                "maximum": 10000
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "requires",
+          "effects"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "calendar": {
+      "type": "object",
+      "properties": {
+        "start_year": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "periods": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "before_year": {
+                "type": "integer",
+                "minimum": -2147483648,
+                "maximum": 2147483647
+              },
+              "step": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10000
+              }
+            },
+            "required": [
+              "before_year",
+              "step"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "start_year",
+        "periods"
       ],
       "additionalProperties": false
     }
@@ -826,7 +3908,16 @@
     "generator",
     "terrains",
     "units",
-    "improvements"
+    "improvements",
+    "technologies",
+    "research",
+    "buildings",
+    "default_civilization",
+    "civilizations",
+    "policies",
+    "default_government",
+    "governments",
+    "calendar"
   ],
   "additionalProperties": false,
   "$defs": {

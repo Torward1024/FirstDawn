@@ -1414,6 +1414,20 @@
         "specialists"
       ],
       "additionalProperties": false
+    },
+    "civilization_colors": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        }
+      }
     }
   },
   "required": [
@@ -1429,7 +1443,8 @@
     "fonts",
     "unit_activity",
     "improvements",
-    "population"
+    "population",
+    "civilization_colors"
   ],
   "additionalProperties": false
 }

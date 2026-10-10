@@ -32,10 +32,10 @@ constexpr char memorialHeading[] = "In memory of my father";
 constexpr char memorialName[] = "Georgij Rudnitskij";
 constexpr const char* memorialLines[] = {"13.VII.1946 - 13.VII.2020", "Your love of Civilization", "started this journey.", "Thank you for every adventure."};
 constexpr char memorialHint[] = "Enter or Esc to return";
-enum class Action { North, South, West, East, NW, NE, SW, SE, Found, End, Skip, Next, Center, Save, Load, New, Quit, Sentry, Fortify, Continue, Road, Irrigate, Mine, Population, CleanPollution, Count };
+enum class Action { North, South, West, East, NW, NE, SW, SE, Found, End, Skip, Next, Center, Save, Load, New, Quit, Sentry, Fortify, Continue, Road, Irrigate, Mine, Population, CleanPollution, Science, Rates, Count };
 const char* actionName(Action value) {
     static const char* names[] = {"north", "south", "west", "east", "northwest", "northeast", "southwest", "southeast",
-                                  "found_city", "end_turn", "skip", "next_unit", "center", "save", "load", "new_game", "quit", "sentry", "fortify", "continue_turn", "road", "irrigate", "mine", "population", "clean_pollution"};
+                                  "found_city", "end_turn", "skip", "next_unit", "center", "save", "load", "new_game", "quit", "sentry", "fortify", "continue_turn", "road", "irrigate", "mine", "population", "clean_pollution", "science", "trade_rates"};
     return names[size_t(value)];
 }
 int dimension(const J& value, const char* field, int min, int max) {
@@ -71,7 +71,7 @@ int play(const PlayOptions& options) {
     require(rules.load(error), error); require(limits.load(error), error);
     scrp::Localization locale;
     require(locale.load("data/localization.json", &error, options.language), error);
-    Game game(rules, limits); game.newGame(options.seed);
+    Game game(rules, limits); game.newGame(options.seed,options.civilization);
     if (!options.script.empty()) {
         J script; require(loadScript(options.script, script, error), error); require(game.scenario(script, error), error);
     }
@@ -97,6 +97,7 @@ int play(const PlayOptions& options) {
     const unsigned moveMs = unsigned(dimension(config["animation"], "unit_move_ms", 0, 10000));
     MapView view{width, height, sidebar, top, bottom, tileSize, miniHeight, rules.width, rules.height, rules.wrapX};
     Visuals visuals; require(visuals.load(rules, error), error);
+    require(visuals.selectCivilization(game.civilization()),"Missing selected civilization visuals");
     scrp::KeyBindings<Action> keys; require(keys.load(config["keys"], actionName, &error), error);
     TurnFlow turnFlow; require(turnFlow.configure(config["turn_flow"],error),error);
 
@@ -153,6 +154,16 @@ int play(const PlayOptions& options) {
     CitizenRoster roster{0,unsigned((width-96-40)/10)};
     std::string message = locale.text("notice.await_orders"), name;
     bool naming = false, nameEdited = false, cityOpen = false, running = true, memorialOpen = false, unitPickerOpen = false, populationOpen = false;
+    bool researchOpen=false,ratesOpen=false;size_t technologyIndex=0;int rateIndex=0;
+    bool setupOpen=!options.smoke && options.script.empty() && options.civilization.empty();
+    size_t civilizationIndex=size_t(rules.civilization(game.civilization()));
+    auto refreshArt=[&]() { require(visuals.load(rules,error),error);require(visuals.selectCivilization(game.civilization()),"Missing selected civilization visuals");if (nativeAtlas) require(art.load(gfx,visuals,error),error); };
+    std::array<int,3> draftRates=game.tradeRates();
+    auto openResearch=[&]() {
+        researchOpen=true;technologyIndex=0;
+        for (size_t i=0;i<rules.technologies.size();++i) if (rules.technologies[i].id==game.researchTarget() ||
+            (game.researchTarget().empty() && game.canResearch(rules.technologies[i].id))) { technologyIndex=i;break; }
+    };
     std::string secret;
     auto center = [&]() {
         if (const auto* unit = game.unit(selected)) { focusX = unit->x; focusY = unit->y; }
@@ -177,8 +188,11 @@ int play(const PlayOptions& options) {
             if (argument.first=="job") argument.second=dataName("work."+argument.second,argument.second);
             else if (argument.first=="role") argument.second=dataName("specialist."+argument.second,argument.second);
             else if (argument.first=="item") {
-                const int type=rules.unit(argument.second);
-                if (type>=0) argument.second=dataName("unit."+argument.second,rules.units[size_t(type)].name);
+                if (const auto* product=rules.product(argument.second))
+                    argument.second=dataName(std::string(rules.building(argument.second)>=0 ? "building." : "unit.")+argument.second,product->name);
+            } else if (argument.first=="technology") {
+                const int type=rules.technology(argument.second);
+                if (type>=0) argument.second=dataName("technology."+argument.second,rules.technologies[size_t(type)].name);
             }
         }
         return arguments;
@@ -218,10 +232,15 @@ int play(const PlayOptions& options) {
             if (command.order==Order::EndTurn && !game.turnEvents().empty()) {
                 const auto& e=game.turnEvents().back();message=locale.text(e.key,translatedArguments(e.arguments));
             }
+            if (command.order==Order::EndTurn && game.researchTarget().empty() && game.research()>0) {
+                for (const auto& t:rules.technologies) if (game.canResearch(t.id)) { openResearch();break; }
+            }
+            if (command.order==Order::EndTurn) for (const auto& e:game.turnEvents())
+                if (e.key=="notice.technology_discovered") { message=locale.text(e.key,translatedArguments(e.arguments));openResearch(); }
         }
     };
     auto advanceIfReady = [&]() {
-        const bool busy=motion.active(SDL_GetTicks64()) || naming || cityOpen || unitPickerOpen || memorialOpen || populationOpen;
+        const bool busy=motion.active(SDL_GetTicks64()) || naming || cityOpen || unitPickerOpen || memorialOpen || populationOpen || researchOpen || ratesOpen || setupOpen;
         if (!turnFlow.shouldAdvance(game,busy)) return false;
         const auto previousTurn=game.turn(); order({Order::EndTurn});
         if (game.turn()!=previousTurn) {
@@ -244,6 +263,31 @@ int play(const PlayOptions& options) {
     const int cityX=8, cityY=top+4;
     int cityWidth=width-16, cityHeight=height-top-bottom-8;
     const int productionY=cityY+117, cityMapY=cityY+22;int cityMapX=width-96;
+    auto productionRows=[&]() { return size_t(std::max(1,(cityY+cityHeight-19-productionY)/12)); };
+    auto productionFirst=[&](const City& city,const std::vector<std::string>& choices) {
+        const auto it=std::find(choices.begin(),choices.end(),city.production);
+        return it==choices.end() ? size_t(0) : size_t(it-choices.begin())/productionRows()*productionRows();
+    };
+    auto researchRows=[&]() { return size_t(std::max(1,(cityHeight-98)/12)); };
+    auto researchFirst=[&]() { return technologyIndex/researchRows()*researchRows(); };
+    auto startCivilization=[&]() {
+        Game next(rules,limits);next.newGame(options.seed,rules.civilizations[civilizationIndex].id);game=std::move(next);
+        refreshArt();motion={};deferredInput.clear();turnFlow.reset();selected=game.units().front().id;
+        selectedCity=std::numeric_limits<size_t>::max();focusX=rules.startX;focusY=rules.startY;center();setupOpen=false;
+        message=locale.text("notice.new_game");
+    };
+    auto selectTechnology=[&]() {
+        if (!game.researchTarget().empty() && !game.freeAdvances()) { researchOpen=false;return; }
+        const auto& t=rules.technologies[technologyIndex];
+        if (game.canResearch(t.id)) { order({Order::Research,0,0,0,t.id});researchOpen=false; }
+        else message=locale.text("notice.invalid_research");
+    };
+    auto adjustRate=[&](int delta) {
+        const int value=draftRates[size_t(rateIndex)]+delta;
+        if (value>=0 && value<=10-draftRates[size_t(1-rateIndex)]) {
+            draftRates[size_t(rateIndex)]=value;draftRates[2]=10-draftRates[0]-draftRates[1];
+        }
+    };
     const int pickerX=8,pickerY=top+16;int pickerWidth=width-16,pickerHeight=height-top-bottom-32;
     size_t pickerRows=size_t(std::max(1,(pickerHeight-48)/20));
     auto resize = [&]() {
@@ -347,7 +391,9 @@ int play(const PlayOptions& options) {
             remaining -= span; start = 0;
         }
         const int info = top + miniHeight + 6;
-        label(gfx, 4, info, dataName("civilization."+visuals.civilization, visuals.civilization), {239,232,182,255}, sidebar/4-2); label(gfx, 4, info + 10, locale.text("panel.turn", {}, game.turn()), {239,232,182,255}, sidebar/4-2);
+        const auto& tribe=rules.civilizations[size_t(rules.civilization(game.civilization()))];
+        label(gfx, 4, info, dataName("civilization."+tribe.id, tribe.name), {239,232,182,255}, sidebar/4-2);
+        label(gfx,4,info+10,locale.text("panel.year",{{"year",std::to_string(game.year()<0 ? -game.year() : game.year())},{"era",locale.text(game.year()<0 ? "era.bc" : "era.ad")}}),{239,232,182,255},sidebar/4-2);
         label(gfx, 4, info + 20, locale.text("panel.cities", {}, game.cities().size()), {239,232,182,255}, sidebar/4-2);
         const auto population=game.population();
         label(gfx,4,info+30,locale.text(population.inhabitants ? "panel.population" : "panel.population_points",{{"total",std::to_string(population.inhabitants.value_or(population.citizens))}}),{239,232,182,255},sidebar/4-2,"small");
@@ -451,18 +497,25 @@ int play(const PlayOptions& options) {
             if (economyValid) {
             label(gfx,cityX+8,cityY+54,locale.text("city.food",{{"stock",std::to_string(city.food)},{"box",std::to_string(output.foodBox)},
                 {"total",std::to_string(output.food)},{"used",std::to_string(output.consumption)}}),{239,232,182,255},(cityMapX-cityX-16)/4,"small");
-            const auto& product=rules.units[size_t(rules.unit(city.production))];
+            const auto& product=*rules.product(city.production);
             label(gfx,cityX+8,cityY+66,locale.text("city.shields",{{"stock",std::to_string(city.shields)},{"cost",std::to_string(product.cost)},
                 {"gain",std::to_string(output.shields)}}),{239,232,182,255},(cityMapX-cityX-16)/4,"small");
             label(gfx,cityX+8,cityY+78,locale.text("city.trade",{{"total",std::to_string(output.trade)}}),{239,232,182,255},(cityMapX-cityX-16)/4,"small");
             label(gfx,cityX+8,cityY+90,locale.text("city.specialist_yields",{{"luxuries",std::to_string(output.luxuries)},{"taxes",std::to_string(output.taxes)},{"science",std::to_string(output.science)}}),{239,232,182,255},(cityMapX-cityX-16)/4,"small");
             } else label(gfx,cityX+8,cityY+54,locale.text("city.economy_range"),{239,232,182,255},(cityMapX-cityX-16)/4,"small");
             label(gfx,cityX+8,cityY+104,locale.text("city.production"),{239,232,182,255},(cityMapX-cityX-16)/4,"small");
-            for (size_t i=0;i<rules.units.size();++i) {
-                const auto& u=rules.units[i]; const int y=productionY+int(i)*12;
+            const auto choices=game.productionChoices(city.id);const size_t first=productionFirst(city,choices);
+            for (size_t i=first;i<choices.size();++i) {
+                const auto& u=*rules.product(choices[i]); const int y=productionY+int(i-first)*12;
                 if (y+10>=cityY+cityHeight-18) break;
                 gfx.fillRectScreen(cityX+8,y,cityMapX-cityX-16,10,u.id==city.production ? SDL_Color{93,93,69,255} : SDL_Color{35,35,30,255});
-                label(gfx,cityX+10,y+2,dataName("unit."+u.id,u.name)+" ("+std::to_string(u.cost)+")",{255,255,255,255},(cityMapX-cityX-20)/4,"small");
+                label(gfx,cityX+10,y+2,dataName(std::string(rules.building(u.id)>=0 ? "building." : "unit.")+u.id,u.name)+" ("+std::to_string(u.cost)+")",{255,255,255,255},(cityMapX-cityX-20)/4,"small");
+            }
+            int by=cityY+159;
+            for (const auto& id:city.buildings) {
+                if (by>=cityY+cityHeight-18) break;
+                const auto& b=rules.buildings[size_t(rules.building(id))];
+                label(gfx,cityMapX,by,dataName("building."+id,b.name)+" -"+std::to_string(b.upkeep),{170,220,140,255},20,"small");by+=12;
             }
             for (int row=0;row<cityMap.rows();++row) for (int column=0;column<cityMap.columns();++column) {
                 const auto offset=cityMap.offset(column,row);const int dx=offset.first,dy=offset.second;
@@ -528,6 +581,53 @@ int play(const PlayOptions& options) {
             label(gfx,cityX+8,cityY+102,locale.text("population.treasury",{{"total",std::to_string(game.money())}}),{239,232,182,255},(cityWidth-16)/4,"small");
             label(gfx,cityX+8,cityY+114,locale.text("population.research",{{"total",std::to_string(game.research())}}),{239,232,182,255},(cityWidth-16)/4,"small");
             label(gfx,cityX+8,cityY+cityHeight-12,locale.text("dialog.return"),{239,232,182,255},(cityWidth-16)/4,"small");
+        }
+        if (researchOpen) {
+            gfx.fillRectScreen(cityX,cityY,cityWidth,cityHeight,{49,48,40,255});gfx.drawRectScreen(cityX,cityY,cityWidth,cityHeight,{239,232,182,255});
+            label(gfx,cityX+8,cityY+8,locale.text("science.title"));
+            std::string cost;
+            try { cost=std::to_string(game.researchCost()); } catch (const std::exception&) { cost=locale.text("science.cost_overflow"); }
+            const int target=rules.technology(game.researchTarget());
+            label(gfx,cityX+8,cityY+26,locale.text("science.progress",{{"target",target<0 ? locale.text("science.choose") : dataName("technology."+game.researchTarget(),rules.technologies[size_t(target)].name)},
+                {"stock",std::to_string(game.research())},{"cost",cost}}),{239,232,182,255},(cityWidth-16)/4,"small");
+            const auto first=researchFirst();
+            for (size_t row=0;row<researchRows() && first+row<rules.technologies.size();++row) {
+                const auto index=first+row;const auto& t=rules.technologies[index];const int y=cityY+42+int(row)*12;
+                const bool available=game.canResearch(t.id),known=game.knows(t.id);
+                if (index==technologyIndex) gfx.fillRectScreen(cityX+4,y-1,cityWidth-8,11,{77,76,60,255});
+                label(gfx,cityX+8,y,std::string(known ? "+ " : available ? "> " : "X ")+dataName("technology."+t.id,t.name),
+                    known ? SDL_Color{170,220,140,255} : available ? SDL_Color{255,255,255,255} : SDL_Color{150,150,140,255},(cityWidth-16)/4,"small");
+            }
+            std::string required;
+            for (const auto& id:rules.technologies[technologyIndex].required) {
+                if (!required.empty()) required+=" + ";
+                required+=dataName("technology."+id,rules.technologies[size_t(rules.technology(id))].name);
+            }
+            label(gfx,cityX+8,cityY+cityHeight-42,locale.text("science.requires",{{"list",required.empty() ? locale.text("science.none") : required}}),{239,232,182,255},(cityWidth-16)/4,"small");
+            label(gfx,cityX+8,cityY+cityHeight-28,locale.text("science.hint"),{239,232,182,255},(cityWidth-16)/4,"small");
+            label(gfx,cityX+8,cityY+cityHeight-14,locale.text("science.known",{{"count",std::to_string(game.knownTechnologies().size())},{"total",std::to_string(rules.technologies.size())},{"free",std::to_string(game.freeAdvances())}}),{170,220,140,255},(cityWidth-16)/4,"small");
+        }
+        if (ratesOpen) {
+            gfx.fillRectScreen(cityX,cityY,cityWidth,cityHeight,{49,48,40,255});gfx.drawRectScreen(cityX,cityY,cityWidth,cityHeight,{239,232,182,255});
+            label(gfx,cityX+8,cityY+8,locale.text("rates.title"));
+            for (int i=0;i<3;++i) {
+                const int y=cityY+40+i*24;
+                if (i==rateIndex) gfx.fillRectScreen(cityX+4,y-4,cityWidth-8,20,{77,76,60,255});
+                label(gfx,cityX+8,y,locale.text(i==0 ? "rates.luxury" : i==1 ? "rates.tax" : "rates.science",{{"percent",std::to_string(draftRates[size_t(i)]*10)}}),{239,232,182,255},(cityWidth-80)/4,"small");
+                if (i<2) { label(gfx,cityX+cityWidth-48,y,"-",{255,255,255,255});label(gfx,cityX+cityWidth-24,y,"+",{255,255,255,255}); }
+            }
+            label(gfx,cityX+8,cityY+cityHeight-26,locale.text("rates.hint"),{239,232,182,255},(cityWidth-16)/4,"small");
+        }
+        if (setupOpen) {
+            gfx.fillRectScreen(cityX,cityY,cityWidth,cityHeight,{49,48,40,255});gfx.drawRectScreen(cityX,cityY,cityWidth,cityHeight,{239,232,182,255});
+            label(gfx,cityX+8,cityY+8,locale.text("setup.title"));
+            const size_t rows=std::max<size_t>(1,size_t(cityHeight-68)/12),first=civilizationIndex/rows*rows;
+            for (size_t i=first;i<rules.civilizations.size() && i<first+rows;++i) {
+                const auto& c=rules.civilizations[i];const int y=cityY+28+int(i-first)*12;
+                if (i==civilizationIndex) gfx.fillRectScreen(cityX+4,y-1,cityWidth-8,11,{77,76,60,255});
+                label(gfx,cityX+8,y,dataName("civilization."+c.id,c.name)+" / "+dataName("leader."+c.id,c.leader),{239,232,182,255},(cityWidth-16)/4,"small");
+            }
+            label(gfx,cityX+8,cityY+cityHeight-26,locale.text("setup.hint"),{239,232,182,255},(cityWidth-16)/4,"small");
         }
         if (options.catalog) {
             gfx.fillRectScreen(0, 0, width, height, {0, 0, 0, 255});
@@ -596,11 +696,58 @@ int play(const PlayOptions& options) {
             if (event.type!=SDL_KEYDOWN || !event.key.repeat) deferredInput.push_back({event,game.turn()});
             draw();continue;
         }
-        if (memorialOpen) {
+        if (setupOpen) {
+            if (event.type==SDL_KEYDOWN && !event.key.repeat) {
+                const auto key=event.key.keysym.sym;
+                if (key==SDLK_RETURN) startCivilization();
+                else if (key==SDLK_ESCAPE) setupOpen=false;
+                else if (key==SDLK_UP || key==SDLK_DOWN)
+                    civilizationIndex=size_t((int(civilizationIndex)+int(rules.civilizations.size())+(key==SDLK_DOWN ? 1 : -1))%int(rules.civilizations.size()));
+            } else if (event.type==SDL_MOUSEBUTTONDOWN && event.button.button==SDL_BUTTON_LEFT) {
+                const int x=event.button.x,y=event.button.y;const size_t rows=std::max<size_t>(1,size_t(cityHeight-68)/12),first=civilizationIndex/rows*rows;
+                if (x>=cityX+4 && x<cityX+cityWidth-4 && y>=cityY+28 && y<cityY+28+int(rows)*12) {
+                    const auto index=first+size_t((y-cityY-28)/12);
+                    if (index<rules.civilizations.size()) { civilizationIndex=index;startCivilization(); }
+                }
+            }
+        } else if (memorialOpen) {
             if (event.type == SDL_KEYDOWN && !event.key.repeat &&
                 (event.key.keysym.sym == SDLK_ESCAPE || event.key.keysym.sym == SDLK_RETURN)) memorialOpen = false;
         } else if (populationOpen) {
             if (event.type==SDL_KEYDOWN && (event.key.keysym.sym==SDLK_RETURN || event.key.keysym.sym==SDLK_ESCAPE)) populationOpen=false;
+        } else if (researchOpen) {
+            if (event.type==SDL_KEYDOWN && !event.key.repeat) {
+                const auto key=event.key.keysym.sym;
+                if (key==SDLK_ESCAPE) researchOpen=false;
+                else if (key==SDLK_RETURN) selectTechnology();
+                else if (key==SDLK_UP || key==SDLK_DOWN || key==SDLK_PAGEUP || key==SDLK_PAGEDOWN) {
+                    const int64_t delta=(key==SDLK_UP || key==SDLK_PAGEUP ? -1 : 1)*int64_t(key==SDLK_PAGEUP || key==SDLK_PAGEDOWN ? researchRows() : 1);
+                    technologyIndex=size_t(std::clamp<int64_t>(int64_t(technologyIndex)+delta,0,int64_t(rules.technologies.size())-1));
+                }
+            } else if (event.type==SDL_MOUSEWHEEL) {
+                technologyIndex=size_t(std::clamp<int64_t>(int64_t(technologyIndex)-event.wheel.y,0,int64_t(rules.technologies.size())-1));
+            } else if (event.type==SDL_MOUSEBUTTONDOWN && event.button.button==SDL_BUTTON_LEFT) {
+                const int x=event.button.x,y=event.button.y;
+                if (x>=cityX+4 && x<cityX+cityWidth-4 && y>=cityY+42 && y<cityY+42+int(researchRows())*12) {
+                    const auto index=researchFirst()+size_t((y-cityY-42)/12);
+                    if (index<rules.technologies.size()) { technologyIndex=index;selectTechnology(); }
+                }
+            }
+        } else if (ratesOpen) {
+            if (event.type==SDL_KEYDOWN && !event.key.repeat) {
+                const auto key=event.key.keysym.sym;
+                if (key==SDLK_ESCAPE) ratesOpen=false;
+                else if (key==SDLK_RETURN) { order({Order::TradeRates,0,draftRates[0],draftRates[1]});ratesOpen=false; }
+                else if (key==SDLK_UP || key==SDLK_DOWN) rateIndex=1-rateIndex;
+                else if (key==SDLK_LEFT || key==SDLK_RIGHT) adjustRate(key==SDLK_LEFT ? -1 : 1);
+            } else if (event.type==SDL_MOUSEBUTTONDOWN && event.button.button==SDL_BUTTON_LEFT) {
+                const int x=event.button.x,y=event.button.y;
+                for (int i=0;i<2;++i) if (y>=cityY+36+i*24 && y<cityY+56+i*24) {
+                    rateIndex=i;
+                    if (x>=cityX+cityWidth-56 && x<cityX+cityWidth-32) adjustRate(-1);
+                    else if (x>=cityX+cityWidth-32 && x<cityX+cityWidth-8) adjustRate(1);
+                }
+            }
         } else if (naming) {
             if (event.type == SDL_TEXTINPUT) {
                 const std::string input = event.text.text;
@@ -637,9 +784,9 @@ int play(const PlayOptions& options) {
             if (event.type==SDL_KEYDOWN && !event.key.repeat) {
                 if (event.key.keysym.sym==SDLK_ESCAPE || event.key.keysym.sym==SDLK_RETURN) cityOpen=false;
                 else if ((event.key.keysym.sym==SDLK_UP || event.key.keysym.sym==SDLK_DOWN) && selectedCity<game.cities().size()) {
-                    const auto& c=game.cities()[selectedCity]; const int old=rules.unit(c.production),delta=event.key.keysym.sym==SDLK_DOWN ? 1 : -1;
-                    const auto index=size_t((old+int(rules.units.size())+delta)%int(rules.units.size()));
-                    order({Order::Production,0,0,0,rules.units[index].id,c.id});
+                    const auto& c=game.cities()[selectedCity];const auto choices=game.productionChoices(c.id);
+                    const auto old=std::find(choices.begin(),choices.end(),c.production);const int delta=event.key.keysym.sym==SDLK_DOWN ? 1 : -1;
+                    if (!choices.empty()) { const auto index=size_t((int(old-choices.begin())+int(choices.size())+delta)%int(choices.size()));order({Order::Production,0,0,0,choices[index],c.id}); }
                 }
             } else if (event.type==SDL_MOUSEBUTTONDOWN && event.button.button==SDL_BUTTON_LEFT && selectedCity<game.cities().size()) {
                 const int x=event.button.x,y=event.button.y; const auto& city=game.cities()[selectedCity];
@@ -660,7 +807,8 @@ int play(const PlayOptions& options) {
                     order({Order::AutoWorkers,0,0,0,{},city.id});
                 } else if (x>=cityX+8 && x<cityMapX-8 && y>=productionY && y<cityY+cityHeight-18) {
                     const size_t row=size_t((y-productionY)/12);
-                    if (row<rules.units.size() && (y-productionY)%12<10) order({Order::Production,0,0,0,rules.units[row].id,city.id});
+                    const auto choices=game.productionChoices(city.id);const size_t index=productionFirst(city,choices)+row;
+                    if (index<choices.size() && (y-productionY)%12<10) order({Order::Production,0,0,0,choices[index],city.id});
                 } else if (x>=cityMapX && y>=cityMapY+94 && y<cityMapY+110) {
                     int unitX=cityMapX;
                     for (const auto& u:game.units()) if (u.x==city.x && u.y==city.y && unitX+16<=width-16) {
@@ -702,6 +850,8 @@ int play(const PlayOptions& options) {
                 else if (action == Action::Mine) order({Order::Mine});
                 else if (action == Action::CleanPollution && !(event.key.keysym.mod & KMOD_SHIFT)) order({Order::CleanPollution});
                 else if (action == Action::Population) populationOpen=true;
+                else if (action == Action::Science) openResearch();
+                else if (action == Action::Rates) { draftRates=game.tradeRates();rateIndex=0;ratesOpen=true; }
                 else if (action == Action::Next) choose(true);
                 else if (action == Action::Center) center();
                 else if (action == Action::Save) {
@@ -710,12 +860,12 @@ int play(const PlayOptions& options) {
                 }
                 else if (action == Action::Load) {
                     if (game.load(saves, slot, error)) { motion={}; deferredInput.clear(); turnFlow.reset(); selected = 0; selectedCity = std::numeric_limits<size_t>::max(); choose(false);
+                        refreshArt();
                         if (!game.cities().empty()) { focusX = game.cities().front().x; focusY = game.cities().front().y; }
                         center(); message = locale.text("notice.loaded");
                     } else { message = locale.text("notice.load_failed"); std::cerr << error << '\n'; }
-                } else if (action == Action::New) { Game next(rules, limits); next.newGame(options.seed); game = std::move(next);
-                    motion={}; deferredInput.clear(); turnFlow.reset();
-                    selected = game.units().front().id; selectedCity = std::numeric_limits<size_t>::max(); center(); message = locale.text("notice.new_game");
+                } else if (action == Action::New) {
+                    setupOpen=true;civilizationIndex=size_t(rules.civilization(game.civilization()));
                 } else if (action == Action::Quit) running = false;
                 break;
             }

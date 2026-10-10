@@ -66,6 +66,15 @@ artwork remain pending. Map city names are centered and clipped to the world pan
 The game opens at 1280x720 with 2x pixels; resizing changes visible map area while
 preserving pixel scale. A scale selector in settings remains future work.
 
+## Available: research and city development (0.7.0)
+
+The complete technology/unit/production catalogs and all fourteen civilization
+name sets are checked against the local CIV.EXE. Research, trade rates, technology
+production gates, buildings, city wonder bonuses, corruption, disorder, pollution
+and BC/AD dates are implemented. Catalog completeness is separate from behavioral
+parity: combat, diplomatic/caravan actions, government transitions, spaceship
+assembly and starting geographic compensation still require implementation.
+
 ## Next: establish an original reference
 
 Identify the DOS build/localization, capture representative original screens and

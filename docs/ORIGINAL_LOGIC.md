@@ -14,8 +14,8 @@ movement point. Land settlers cannot enter ocean without transport. The prototyp
 permission for an expensive first step is a configurable hypothesis awaiting a
 controlled DOS comparison. Sight radii and exact fog edge behaviour also need
 that comparison. The current deterministic continent/biome generator is a
-placeholder; it does not reproduce the original generator. Dates are shown as
-turn numbers until the original calendar is implemented.
+placeholder; it does not reproduce the original generator. Calendar steps now
+follow the inspected executable and the map panel displays BC/AD dates.
 
 ## Native graphics
 
@@ -28,7 +28,7 @@ Settlers use the SP257 wagon region, not the citizen figures. Cities combine a
 background, icon and population digit. A thin frame marks sleeping/fortified units
 in the city; an unoccupied city has no garrison frame. Walls add a separate thicker
 layer. Sleeping/fortified states and walls persist in FirstDawn saves. S/F orders
-and waking units are implemented; wall construction is still absent.
+and waking units are implemented; researched walls can now be constructed.
 
 Public reconstruction sources help cross-check atlas coordinates and font layout.
 These are references, not a substitute for comparisons against the exact DOS build.
@@ -48,11 +48,12 @@ The current simulation reserves city centers and manual assignments, then assign
 automatic workers in city order
 to the highest weighted food/shield/trade output. Center minimum yields and scoring
 weights are development policies, not established original algorithms. Grassland
-shield specials, resource specials, buildings, happiness,
-other governments and trade allocation are absent. Trade is calculated
-for display only. The city panel is a development interface, not the original layout.
+shields now follow `(7*x + 11*y) & 2`; resource specials remain absent.
+Building bonuses, happiness and trade allocation are implemented below. Government
+effects exist in state/rules, but revolution and government selection are pending. The city panel is a development interface, not the original layout.
 
-Food boxes empty after growth; shield overflow is discarded after unit completion.
+Granaries retain half the old food box after growth; otherwise it empties.
+Shield overflow is discarded after production completion.
 Starvation currently preserves a size-one city. Settler production also waits for
 sufficient population rather than abandoning a size-one city. Insufficient unit
 support clamps shield output at zero; automatic disbanding is not implemented.
@@ -72,10 +73,9 @@ cycle and city inhabitants `10000*n*(n+1)/2`. Civilization population sums city
 inhabitants, with points and roles tracked separately. These numeric policies
 still need comparison against the identified DOS version.
 
-Specialist taxes and science feed saved counters directly. Happiness, riots,
-luxury allocation, tax rates, corruption and discoveries remain absent; raw luxury
-points do not yet alter moods. Worker figures show neutral citizens until the
-happiness model exists. The separate automatic-worker button, roster pagination,
+Specialists contribute before tax/luxury/science building bonuses. Luxury points
+now influence calculated happy/unhappy counts and disorder. The population graphics
+still show neutral workers; mood-specific figures and the original city UI are pending. The separate automatic-worker button, roster pagination,
 scrollable modded radius and population summary are development UI conveniences.
 Population loss consumes spare citizens before workers; new manual-city growth
 adds one available worker. These allocation policies need DOS reference sequences.
@@ -96,16 +96,16 @@ and parallel-worker policies need controlled DOS sequences.
 
 Cardinal water sources and city interruption follow CivOne's reconstruction,
 pending DOS verification. Clearing terrain bypasses water requirements. River roads
-remain unavailable before bridge technology, which is not modeled yet. The current
+remain unavailable in the current engineering interface; bridge research is cataloged
+but the corresponding road order still needs integration. The current
 city-center policy prevents settler projects inside cities. Railroads, fortresses,
-pollution generation and resource specials remain future work.
+resource specials and their work orders remain future work.
 
 The manual distinguishes P cleanup from Shift+P pillage. Cleanup takes four turns;
 additional settlers do not accelerate it. Pollution halves yields, rounding up.
 P cleanup, saved pollution/progress and R/I/M/P work letters are implemented.
 Timing follows the existing work scheduler and still needs DOS turn comparisons.
-Pollution markers currently use temporary JSON palette rectangles. Industrial and
-nuclear generation, global warming and pillage remain absent.
+Pollution markers currently use temporary JSON palette rectangles. Industrial/nuclear generation is implemented; global warming and pillage remain absent.
 
 ## Input and selection
 
@@ -168,3 +168,44 @@ still require comparison against the identified DOS executable.
 - [CivOne unit graphics](https://github.com/Solen1985/CivOne/blob/master/src/Graphics/Sprites/Unit.cs)
 - [CivOne city icons](https://github.com/Solen1985/CivOne/blob/master/src/Graphics/Icons.cs)
 - [CivOne font layout](https://github.com/Solen1985/CivOne/blob/master/src/Graphics/FontSet.cs)
+
+## Executable-backed research and economy (0.7.0)
+
+The local executable fingerprint and table reader are documented in ORIGINAL_DATA.md.
+Its numeric tables take precedence over manuals and reconstructions for this build.
+All ordinary prerequisites, unit statistics/costs and building costs/maintenance are
+checked directly. Future Tech is the repeatable fallback after all ordinary advances.
+The native unused technology rows are excluded. Civilization leaders and sixteen
+city names per civilization also come from these tables.
+
+Research uses the discovered count, difficulty, early minimum factor, AD multiplier
+and periodic catch-up factor traced in the executable. Overflow is discarded after
+discovery. Knowledge unlocks products, obsolete units leave the production list,
+and Gunpowder/Combustion remove existing barracks. The default starting advances,
+geographic compensation and original research-choice filtering remain incomplete.
+
+Trade loses distance/government/courthouse corruption, then rounds luxury and tax
+allocations before assigning the remainder to science. Specialists are added before
+bonuses. Marketplace/Bank compound; Library/University each add half the same base.
+Newton adds one third per Library/University until Nuclear Fission; Copernicus
+doubles city science without expiry. SETI adds half city science during research
+collection. Great Library expires at University in this executable.
+
+Manufacturing replaces the Factory's percentage rather than stacking another 100%.
+Power bonuses require industry; pollution uses gross shields, a divisor and the
+Industrialization/Automobile/Mass Production/Plastics population contribution.
+Mass Transit removes the population contribution. Nuclear meltdowns remove the
+plant, halve affected cities with upward rounding and can pollute surrounding land.
+The saved random stream uses the executable's Microsoft runtime recurrence.
+
+Ordinary buildings charge maintenance, including their completion turn. Palace's
+raw table value is five, but the executable excludes it from maintenance. Barracks
+maintenance increases at Gunpowder and Combustion. Treasury shortfall resets gold
+and sells the building for its shield cost. Unique wonders and their expiry are
+tracked globally; Darwin provides two advances selected through the research dialog.
+
+Original per-city processing order, worker allocation, terrain specials, trade
+routes, support-deficit disbanding and complete happiness edge cases still require
+controlled DOS comparisons. Six government effect sets are available in JSON/state;
+changing governments, diplomatic wonder behavior and victory rules are pending.
+Catalog completeness must not be presented as complete game parity.

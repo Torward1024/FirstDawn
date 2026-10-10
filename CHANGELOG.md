@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-10-10
+
+- Restored CIV.EXE catalogs: 67 ordinary technologies plus repeatable Future Tech,
+  28 units, 45 production types and fourteen civilization name/leader sets.
+- Added an in-memory EXEPACK/table reader and local rules audit; CI reader fixtures
+  remain independent of original game files.
+- Added F6 research, F2 trade rates, civilization selection and paged production.
+  Production enforces prerequisites, obsolete units, locations and unique wonders.
+  New development games move to F3 to avoid the F2 conflict.
+- Added city buildings, corruption, trade allocation, specialist/building bonuses,
+  industry, happiness/disorder, wonder expiry, free advances and maintenance.
+- Added the BC/AD calendar, native grassland/river shield pattern, pollution and
+  nuclear meltdowns with saved deterministic random state.
+- Added initial sea/air movement, transport and fuel state; complete combat,
+  diplomatic/caravan actions, government transitions and spaceship assembly remain
+  pending. Spacecraft production is disabled while assembly is incomplete.
+- Matching older slice saves migrate; new catalog/economy regression fixtures cover
+  dependencies, repeatable advances, wonder expiry and exact bonus rounding.
+
+
 ## [0.6.0] - 2026-10-10
 
 - Added city population rosters using original worker and specialist figures.

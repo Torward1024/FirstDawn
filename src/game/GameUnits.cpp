@@ -1,0 +1,45 @@
+#include "Game.h"
+#include <algorithm>
+
+namespace firstdawn {
+bool Game::moveUnit(const Command& command,std::string& message) {
+    auto it=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==command.unit;});
+    auto fail=[&](const char* key){message=key;return false;};
+    if (it==units_.end() || it->owner!=0) return fail("notice.no_unit");
+    if (command.dx<-1 || command.dx>1 || command.dy<-1 || command.dy>1 || (!command.dx && !command.dy)) return fail("notice.invalid_direction");
+    const int x=wrap(int64_t(it->x)+command.dx),y=it->y+command.dy;
+    const auto* target=tile(x,y);if (!target) return fail("notice.world_edge");
+    const auto& terrain=rules_.terrains[size_t(target->terrain)];const auto& spec=rules_.units[size_t(it->type)];
+    if (std::any_of(units_.begin(),units_.end(),[&](const Unit& u){return u.owner!=it->owner && u.x==x && u.y==y;})) return fail("notice.combat_pending");
+    if (const auto* city=cityAt(x,y);city && city->owner!=it->owner) return fail("notice.combat_pending");
+    EntityId transport=0;
+    if (spec.domain==Domain::Land && !terrain.land) {
+        for (const auto& ship:units_) if (ship.owner==it->owner && ship.x==x && ship.y==y && rules_.units[size_t(ship.type)].capacity) {
+            const auto aboard=std::count_if(units_.begin(),units_.end(),[&](const Unit& u){return u.transport==ship.id;});
+            if (aboard<rules_.units[size_t(ship.type)].capacity) {transport=ship.id;break;}
+        }
+        if (!transport) return fail("notice.needs_ship");
+    }
+    if (spec.domain==Domain::Sea && terrain.land && !cityAt(x,y)) return fail("notice.needs_coast");
+    int cost=3;
+    if (spec.domain==Domain::Land && terrain.land) {
+        const auto* from=tile(it->x,it->y);
+        cost=from->railroad && target->railroad ? 0 : from->road && target->road ? rules_.improvements.roadMovement : terrain.movement*3;
+    }
+    if (cost>it->moves && !(rules_.allowFirstStep && it->moves==unitMovement(*it))) {
+        it->moves=0;message="notice.insufficient_movement";return true;
+    }
+    it->x=x;it->y=y;it->transport=transport;it->moves=std::max(0,it->moves-cost);
+    if (transport) it->activity=Activity::Sentry;
+    for (auto& cargo:units_) if (cargo.transport==it->id) {cargo.x=x;cargo.y=y;}
+    updateVision();message="terrain."+terrain.id;return true;
+}
+bool Game::specialOrder(const Command& command,std::string& message) {
+    if (command.order==Order::Unload) {
+        const auto* ship=unit(command.unit);if (!ship || ship->owner!=0 || !rules_.units[size_t(ship->type)].capacity) {message="notice.no_transport";return false;}
+        for (auto& u:units_) if (u.transport==ship->id) {u.activity=Activity::Active;if (rules_.terrains[size_t(tile(u.x,u.y)->terrain)].land) u.transport=0;}
+        message="notice.transport_unloaded";return true;
+    }
+    message="notice.unsupported_order";return false;
+}
+} // namespace firstdawn

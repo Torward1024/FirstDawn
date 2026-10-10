@@ -20,6 +20,25 @@ J& field(J& node,const char* name) {
 void erase(J& node,const char* name) {
     node.object.erase(std::remove_if(node.object.begin(),node.object.end(),[&](const auto& item){return item.first==name;}),node.object.end());
 }
+void preResearch(J& save) {
+    auto& rules=field(save,"rules");
+    erase(rules,"civilizations");erase(rules,"default_civilization");erase(save,"civilization");
+    erase(rules,"technologies");erase(rules,"research");erase(rules,"buildings");
+    for (const auto* key:{"governments","default_government","policies","calendar"}) erase(rules,key);
+    for (auto& t:field(rules,"terrains").array) {
+        erase(t,"defense_percent");erase(t,"shield_pattern");
+        if (t["id"].asString()=="grassland" || t["id"].asString()=="river")
+            { auto& value=field(field(t,"yield"),"shields");value.type=J::Type::Number;value.number=0; }
+    }
+    for (const auto* key:{"railroad_turns","fortress_turns","bridge_technology","railroad_technology","fortress_technology"}) erase(field(rules,"improvements"),key);
+    for (const auto* key:{"capital","government","year","random_state","future_technologies","research_catchup","spaceship","built_wonders","foreign_knowledge"}) erase(save,key);
+    auto& units=field(rules,"units").array;
+    units.erase(std::remove_if(units.begin(),units.end(),[](const J& u){return u["id"].asString()!="settlers" && u["id"].asString()!="militia";}),units.end());
+    for (auto& u:units) for (const auto* key:{"requires","obsolete_by","domain","attack","defense","fuel_turns","transport_capacity","ability","requires_wonders","military_support","ignores_walls","submarine","carrier","trireme"}) erase(u,key);
+    erase(field(field(rules,"cities"),"economy"),"trade_rates");
+    erase(save,"knowledge");erase(save,"trade_rates");
+    for (auto& c:field(save,"cities").array) erase(c,"buildings");
+}
 J parsed(const std::string& text) { J value;CHECK(scrp::Json::parse(text,value));return value; }
 std::string encoded(const J& value) { std::string text;CHECK(scrp::Json::stringify(value,text));return text; }
 J fixture(Game& game,const Rules&,uint64_t population=1) {
@@ -40,7 +59,9 @@ void removeWorkers(Game& game,const Rules& rules,EntityId city=2) {
 int main() {
     try {
         CHECK(scrp::Vfs::mountDir("assets"));Rules rules;Limits limits;Visuals visuals;std::string error;
-        CHECK(rules.load(error));CHECK(limits.load(error));CHECK(visuals.load(rules,error));
+        CHECK(rules.load(error));auto specialistRules=rules.source;
+        field(field(field(field(specialistRules,"cities"),"economy"),"center_minimum"),"trade")=scrp::Json::uint64Value(0);
+        CHECK(rules.parse(specialistRules,error));CHECK(limits.load(error));CHECK(visuals.load(rules,error));
         CHECK(!limits.research && rules.economy.populationPerStep==10000);
         CHECK(visuals.specialists[0].source.x==64 && visuals.citizens[0].source.x==16);
         Game game(rules,limits),restored(rules,limits);CHECK(game.population().citizens==0 && game.population().inhabitants==0);
@@ -149,13 +170,14 @@ int main() {
         CHECK(hidden.restore(hiddenSave,error));CHECK(!hidden.apply({Order::WorkTile,0,5,0,{},2},error));CHECK(error=="notice.tile_unavailable");
 
         // Matching 0.5 saves migrate; unrelated changes still reject the whole restore.
-        save=fixture(game,rules);auto old=save;auto& economy=field(field(field(old,"rules"),"cities"),"economy");
+        save=fixture(game,rules);auto old=save;preResearch(old);auto& economy=field(field(field(old,"rules"),"cities"),"economy");
         for(const auto* key:{"specialists","specialist_cycle","population_per_step"}) erase(economy,key);
         for(auto& node:field(old,"cities").array) erase(node,"labor");
         erase(old,"research");
         erase(field(field(old,"rules"),"improvements"),"pollution_cleanup_turns");
         erase(field(field(old,"rules"),"improvements"),"pollution_yield_divisor");
-        CHECK(restored.restore(old,error));CHECK(!restored.cities()[0].manualWorkers && restored.research()==0);
+        if (!restored.restore(old,error)) throw std::runtime_error(error);
+        CHECK(!restored.cities()[0].manualWorkers && restored.research()==0);
         field(economy,"food_per_citizen")=scrp::Json::uint64Value(3);CHECK(!restored.restore(old,error));
         changed=rules.source;auto& cycle=field(field(field(changed,"cities"),"economy"),"specialist_cycle");cycle=parsed("[\"entertainer\",\"scientist\",\"taxman\"]");
         Rules alternate;CHECK(alternate.parse(changed,error));Game swapped(alternate,limits);fixture(swapped,alternate,5);removeWorkers(swapped,alternate);

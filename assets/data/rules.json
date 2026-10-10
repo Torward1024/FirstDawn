@@ -145,7 +145,12 @@
           "taxes": 0,
           "science": 2
         }
-      }
+      },
+      "trade_rates": [
+        0,
+        4,
+        6
+      ]
     }
   },
   "generator": {
@@ -207,7 +212,9 @@
           "bonus": 0,
           "result": null
         }
-      }
+      },
+      "defense_percent": 100,
+      "shield_pattern": null
     },
     {
       "id": "grassland",
@@ -221,7 +228,7 @@
       ],
       "yield": {
         "food": 2,
-        "shields": 0,
+        "shields": 1,
         "trade": 0
       },
       "work": {
@@ -240,7 +247,13 @@
           "bonus": 0,
           "result": "forest"
         }
-      }
+      },
+      "defense_percent": 100,
+      "shield_pattern": [
+        7,
+        11,
+        2
+      ]
     },
     {
       "id": "plains",
@@ -273,7 +286,9 @@
           "bonus": 0,
           "result": "forest"
         }
-      }
+      },
+      "defense_percent": 100,
+      "shield_pattern": null
     },
     {
       "id": "desert",
@@ -306,7 +321,9 @@
           "bonus": 1,
           "result": null
         }
-      }
+      },
+      "defense_percent": 100,
+      "shield_pattern": null
     },
     {
       "id": "forest",
@@ -339,7 +356,9 @@
           "bonus": 0,
           "result": null
         }
-      }
+      },
+      "defense_percent": 150,
+      "shield_pattern": null
     },
     {
       "id": "hills",
@@ -372,7 +391,9 @@
           "bonus": 3,
           "result": null
         }
-      }
+      },
+      "defense_percent": 200,
+      "shield_pattern": null
     },
     {
       "id": "mountains",
@@ -405,7 +426,9 @@
           "bonus": 1,
           "result": null
         }
-      }
+      },
+      "defense_percent": 300,
+      "shield_pattern": null
     },
     {
       "id": "jungle",
@@ -438,7 +461,9 @@
           "bonus": 0,
           "result": "forest"
         }
-      }
+      },
+      "defense_percent": 150,
+      "shield_pattern": null
     },
     {
       "id": "swamp",
@@ -471,7 +496,9 @@
           "bonus": 0,
           "result": "forest"
         }
-      }
+      },
+      "defense_percent": 150,
+      "shield_pattern": null
     },
     {
       "id": "tundra",
@@ -504,7 +531,9 @@
           "bonus": 0,
           "result": null
         }
-      }
+      },
+      "defense_percent": 100,
+      "shield_pattern": null
     },
     {
       "id": "arctic",
@@ -537,7 +566,9 @@
           "bonus": 0,
           "result": null
         }
-      }
+      },
+      "defense_percent": 100,
+      "shield_pattern": null
     },
     {
       "id": "river",
@@ -551,7 +582,7 @@
       ],
       "yield": {
         "food": 2,
-        "shields": 0,
+        "shields": 1,
         "trade": 1
       },
       "work": {
@@ -570,7 +601,13 @@
           "bonus": 0,
           "result": null
         }
-      }
+      },
+      "defense_percent": 150,
+      "shield_pattern": [
+        7,
+        11,
+        2
+      ]
     }
   ],
   "units": [
@@ -583,7 +620,21 @@
       "shield_cost": 40,
       "population_cost": 1,
       "food_support": 1,
-      "work_per_turn": 1
+      "work_per_turn": 1,
+      "requires": [],
+      "obsolete_by": null,
+      "domain": "land",
+      "attack": 0,
+      "defense": 1,
+      "fuel_turns": 0,
+      "transport_capacity": 0,
+      "ability": "settler",
+      "requires_wonders": [],
+      "military_support": true,
+      "ignores_walls": false,
+      "submarine": false,
+      "carrier": false,
+      "trireme": false
     },
     {
       "id": "militia",
@@ -594,7 +645,725 @@
       "shield_cost": 10,
       "population_cost": 0,
       "food_support": 0,
-      "work_per_turn": 0
+      "work_per_turn": 0,
+      "requires": [],
+      "obsolete_by": "gunpowder",
+      "domain": "land",
+      "attack": 1,
+      "defense": 1,
+      "fuel_turns": 0,
+      "transport_capacity": 0,
+      "ability": "none",
+      "requires_wonders": [],
+      "military_support": true,
+      "ignores_walls": false,
+      "submarine": false,
+      "carrier": false,
+      "trireme": false
+    },
+    {
+      "id": "phalanx",
+      "name": "Phalanx",
+      "movement_thirds": 3,
+      "sight": 1,
+      "found_city": false,
+      "shield_cost": 20,
+      "population_cost": 0,
+      "food_support": 0,
+      "work_per_turn": 0,
+      "requires": [
+        "bronze_working"
+      ],
+      "obsolete_by": "gunpowder",
+      "domain": "land",
+      "attack": 1,
+      "defense": 2,
+      "fuel_turns": 0,
+      "transport_capacity": 0,
+      "ability": "none",
+      "requires_wonders": [],
+      "military_support": true,
+      "ignores_walls": false,
+      "submarine": false,
+      "carrier": false,
+      "trireme": false
+    },
+    {
+      "id": "legion",
+      "name": "Legion",
+      "movement_thirds": 3,
+      "sight": 1,
+      "found_city": false,
+      "shield_cost": 20,
+      "population_cost": 0,
+      "food_support": 0,
+      "work_per_turn": 0,
+      "requires": [
+        "iron_working"
+      ],
+      "obsolete_by": "conscription",
+      "domain": "land",
+      "attack": 3,
+      "defense": 1,
+      "fuel_turns": 0,
+      "transport_capacity": 0,
+      "ability": "none",
+      "requires_wonders": [],
+      "military_support": true,
+      "ignores_walls": false,
+      "submarine": false,
+      "carrier": false,
+      "trireme": false
+    },
+    {
+      "id": "musketeers",
+      "name": "Musketeers",
+      "movement_thirds": 3,
+      "sight": 1,
+      "found_city": false,
+      "shield_cost": 30,
+      "population_cost": 0,
+      "food_support": 0,
+      "work_per_turn": 0,
+      "requires": [
+        "gunpowder"
+      ],
+      "obsolete_by": "conscription",
+      "domain": "land",
+      "attack": 2,
+      "defense": 3,
+      "fuel_turns": 0,
+      "transport_capacity": 0,
+      "ability": "none",
+      "requires_wonders": [],
+      "military_support": true,
+      "ignores_walls": false,
+      "submarine": false,
+      "carrier": false,
+      "trireme": false
+    },
+    {
+      "id": "riflemen",
+      "name": "Riflemen",
+      "movement_thirds": 3,
+      "sight": 1,
+      "found_city": false,
+      "shield_cost": 30,
+      "population_cost": 0,
+      "food_support": 0,
+      "work_per_turn": 0,
+      "requires": [
+        "conscription"
+      ],
+      "obsolete_by": null,
+      "domain": "land",
+      "attack": 3,
+      "defense": 5,
+      "fuel_turns": 0,
+      "transport_capacity": 0,
+      "ability": "none",
+      "requires_wonders": [],
+      "military_support": true,
+      "ignores_walls": false,
+      "submarine": false,
+      "carrier": false,
+      "trireme": false
+    },
+    {
+      "id": "cavalry",
+      "name": "Cavalry",
+      "movement_thirds": 6,
+      "sight": 1,
+      "found_city": false,
+      "shield_cost": 20,
+      "population_cost": 0,
+      "food_support": 0,
+      "work_per_turn": 0,
+      "requires": [
+        "horseback_riding"
+      ],
+      "obsolete_by": "conscription",
+      "domain": "land",
+      "attack": 2,
+      "defense": 1,
+      "fuel_turns": 0,
+      "transport_capacity": 0,
+      "ability": "none",
+      "requires_wonders": [],
+      "military_support": true,
+      "ignores_walls": false,
+      "submarine": false,
+      "carrier": false,
+      "trireme": false
+    },
+    {
+      "id": "knights",
+      "name": "Knights",
+      "movement_thirds": 6,
+      "sight": 1,
+      "found_city": false,
+      "shield_cost": 40,
+      "population_cost": 0,
+      "food_support": 0,
+      "work_per_turn": 0,
+      "requires": [
+        "chivalry"
+      ],
+      "obsolete_by": "automobile",
+      "domain": "land",
+      "attack": 4,
+      "defense": 2,
+      "fuel_turns": 0,
+      "transport_capacity": 0,
+      "ability": "none",
+      "requires_wonders": [],
+      "military_support": true,
+      "ignores_walls": false,
+      "submarine": false,
+      "carrier": false,
+      "trireme": false
+    },
+    {
+      "id": "catapult",
+      "name": "Catapult",
+      "movement_thirds": 3,
+      "sight": 1,
+      "found_city": false,
+      "shield_cost": 40,
+      "population_cost": 0,
+      "food_support": 0,
+      "work_per_turn": 0,
+      "requires": [
+        "mathematics"
+      ],
+      "obsolete_by": "metallurgy",
+      "domain": "land",
+      "attack": 6,
+      "defense": 1,
+      "fuel_turns": 0,
+      "transport_capacity": 0,
+      "ability": "none",
+      "requires_wonders": [],
+      "military_support": true,
+      "ignores_walls": false,
+      "submarine": false,
+      "carrier": false,
+      "trireme": false
+    },
+    {
+      "id": "cannon",
+      "name": "Cannon",
+      "movement_thirds": 3,
+      "sight": 1,
+      "found_city": false,
+      "shield_cost": 40,
+      "population_cost": 0,
+      "food_support": 0,
+      "work_per_turn": 0,
+      "requires": [
+        "metallurgy"
+      ],
+      "obsolete_by": "robotics",
+      "domain": "land",
+      "attack": 8,
+      "defense": 1,
+      "fuel_turns": 0,
+      "transport_capacity": 0,
+      "ability": "none",
+      "requires_wonders": [],
+      "military_support": true,
+      "ignores_walls": false,
+      "submarine": false,
+      "carrier": false,
+      "trireme": false
+    },
+    {
+      "id": "chariot",
+      "name": "Chariot",
+      "movement_thirds": 6,
+      "sight": 1,
+      "found_city": false,
+      "shield_cost": 40,
+      "population_cost": 0,
+      "food_support": 0,
+      "work_per_turn": 0,
+      "requires": [
+        "the_wheel"
+      ],
+      "obsolete_by": "chivalry",
+      "domain": "land",
+      "attack": 4,
+      "defense": 1,
+      "fuel_turns": 0,
+      "transport_capacity": 0,
+      "ability": "none",
+      "requires_wonders": [],
+      "military_support": true,
+      "ignores_walls": false,
+      "submarine": false,
+      "carrier": false,
+      "trireme": false
+    },
+    {
+      "id": "armor",
+      "name": "Armor",
+      "movement_thirds": 9,
+      "sight": 1,
+      "found_city": false,
+      "shield_cost": 80,
+      "population_cost": 0,
+      "food_support": 0,
+      "work_per_turn": 0,
+      "requires": [
+        "automobile"
+      ],
+      "obsolete_by": null,
+      "domain": "land",
+      "attack": 10,
+      "defense": 5,
+      "fuel_turns": 0,
+      "transport_capacity": 0,
+      "ability": "none",
+      "requires_wonders": [],
+      "military_support": true,
+      "ignores_walls": false,
+      "submarine": false,
+      "carrier": false,
+      "trireme": false
+    },
+    {
+      "id": "mechanized_infantry",
+      "name": "Mech. Inf.",
+      "movement_thirds": 9,
+      "sight": 1,
+      "found_city": false,
+      "shield_cost": 50,
+      "population_cost": 0,
+      "food_support": 0,
+      "work_per_turn": 0,
+      "requires": [
+        "labor_union"
+      ],
+      "obsolete_by": null,
+      "domain": "land",
+      "attack": 6,
+      "defense": 6,
+      "fuel_turns": 0,
+      "transport_capacity": 0,
+      "ability": "none",
+      "requires_wonders": [],
+      "military_support": true,
+      "ignores_walls": false,
+      "submarine": false,
+      "carrier": false,
+      "trireme": false
+    },
+    {
+      "id": "artillery",
+      "name": "Artillery",
+      "movement_thirds": 6,
+      "sight": 1,
+      "found_city": false,
+      "shield_cost": 60,
+      "population_cost": 0,
+      "food_support": 0,
+      "work_per_turn": 0,
+      "requires": [
+        "robotics"
+      ],
+      "obsolete_by": null,
+      "domain": "land",
+      "attack": 12,
+      "defense": 2,
+      "fuel_turns": 0,
+      "transport_capacity": 0,
+      "ability": "none",
+      "requires_wonders": [],
+      "military_support": true,
+      "ignores_walls": true,
+      "submarine": false,
+      "carrier": false,
+      "trireme": false
+    },
+    {
+      "id": "fighter",
+      "name": "Fighter",
+      "movement_thirds": 30,
+      "sight": 2,
+      "found_city": false,
+      "shield_cost": 60,
+      "population_cost": 0,
+      "food_support": 0,
+      "work_per_turn": 0,
+      "requires": [
+        "flight"
+      ],
+      "obsolete_by": null,
+      "domain": "air",
+      "attack": 4,
+      "defense": 2,
+      "fuel_turns": 1,
+      "transport_capacity": 0,
+      "ability": "none",
+      "requires_wonders": [],
+      "military_support": true,
+      "ignores_walls": false,
+      "submarine": false,
+      "carrier": false,
+      "trireme": false
+    },
+    {
+      "id": "bomber",
+      "name": "Bomber",
+      "movement_thirds": 24,
+      "sight": 2,
+      "found_city": false,
+      "shield_cost": 120,
+      "population_cost": 0,
+      "food_support": 0,
+      "work_per_turn": 0,
+      "requires": [
+        "advanced_flight"
+      ],
+      "obsolete_by": null,
+      "domain": "air",
+      "attack": 12,
+      "defense": 1,
+      "fuel_turns": 2,
+      "transport_capacity": 0,
+      "ability": "none",
+      "requires_wonders": [],
+      "military_support": true,
+      "ignores_walls": true,
+      "submarine": false,
+      "carrier": false,
+      "trireme": false
+    },
+    {
+      "id": "trireme",
+      "name": "Trireme",
+      "movement_thirds": 9,
+      "sight": 1,
+      "found_city": false,
+      "shield_cost": 40,
+      "population_cost": 0,
+      "food_support": 0,
+      "work_per_turn": 0,
+      "requires": [
+        "map_making"
+      ],
+      "obsolete_by": "navigation",
+      "domain": "sea",
+      "attack": 1,
+      "defense": 0,
+      "fuel_turns": 0,
+      "transport_capacity": 2,
+      "ability": "none",
+      "requires_wonders": [],
+      "military_support": true,
+      "ignores_walls": false,
+      "submarine": false,
+      "carrier": false,
+      "trireme": true
+    },
+    {
+      "id": "sail",
+      "name": "Sail",
+      "movement_thirds": 9,
+      "sight": 1,
+      "found_city": false,
+      "shield_cost": 40,
+      "population_cost": 0,
+      "food_support": 0,
+      "work_per_turn": 0,
+      "requires": [
+        "navigation"
+      ],
+      "obsolete_by": "magnetism",
+      "domain": "sea",
+      "attack": 1,
+      "defense": 1,
+      "fuel_turns": 0,
+      "transport_capacity": 3,
+      "ability": "none",
+      "requires_wonders": [],
+      "military_support": true,
+      "ignores_walls": false,
+      "submarine": false,
+      "carrier": false,
+      "trireme": false
+    },
+    {
+      "id": "frigate",
+      "name": "Frigate",
+      "movement_thirds": 9,
+      "sight": 1,
+      "found_city": false,
+      "shield_cost": 40,
+      "population_cost": 0,
+      "food_support": 0,
+      "work_per_turn": 0,
+      "requires": [
+        "magnetism"
+      ],
+      "obsolete_by": "industrialization",
+      "domain": "sea",
+      "attack": 2,
+      "defense": 2,
+      "fuel_turns": 0,
+      "transport_capacity": 4,
+      "ability": "none",
+      "requires_wonders": [],
+      "military_support": true,
+      "ignores_walls": false,
+      "submarine": false,
+      "carrier": false,
+      "trireme": false
+    },
+    {
+      "id": "ironclad",
+      "name": "Ironclad",
+      "movement_thirds": 12,
+      "sight": 1,
+      "found_city": false,
+      "shield_cost": 60,
+      "population_cost": 0,
+      "food_support": 0,
+      "work_per_turn": 0,
+      "requires": [
+        "steam_engine"
+      ],
+      "obsolete_by": "combustion",
+      "domain": "sea",
+      "attack": 4,
+      "defense": 4,
+      "fuel_turns": 0,
+      "transport_capacity": 0,
+      "ability": "none",
+      "requires_wonders": [],
+      "military_support": true,
+      "ignores_walls": false,
+      "submarine": false,
+      "carrier": false,
+      "trireme": false
+    },
+    {
+      "id": "cruiser",
+      "name": "Cruiser",
+      "movement_thirds": 18,
+      "sight": 3,
+      "found_city": false,
+      "shield_cost": 80,
+      "population_cost": 0,
+      "food_support": 0,
+      "work_per_turn": 0,
+      "requires": [
+        "combustion"
+      ],
+      "obsolete_by": null,
+      "domain": "sea",
+      "attack": 6,
+      "defense": 6,
+      "fuel_turns": 0,
+      "transport_capacity": 0,
+      "ability": "none",
+      "requires_wonders": [],
+      "military_support": true,
+      "ignores_walls": false,
+      "submarine": false,
+      "carrier": false,
+      "trireme": false
+    },
+    {
+      "id": "battleship",
+      "name": "Battleship",
+      "movement_thirds": 12,
+      "sight": 3,
+      "found_city": false,
+      "shield_cost": 160,
+      "population_cost": 0,
+      "food_support": 0,
+      "work_per_turn": 0,
+      "requires": [
+        "steel"
+      ],
+      "obsolete_by": null,
+      "domain": "sea",
+      "attack": 18,
+      "defense": 12,
+      "fuel_turns": 0,
+      "transport_capacity": 0,
+      "ability": "none",
+      "requires_wonders": [],
+      "military_support": true,
+      "ignores_walls": false,
+      "submarine": false,
+      "carrier": false,
+      "trireme": false
+    },
+    {
+      "id": "submarine",
+      "name": "Submarine",
+      "movement_thirds": 9,
+      "sight": 3,
+      "found_city": false,
+      "shield_cost": 50,
+      "population_cost": 0,
+      "food_support": 0,
+      "work_per_turn": 0,
+      "requires": [
+        "mass_production"
+      ],
+      "obsolete_by": null,
+      "domain": "sea",
+      "attack": 8,
+      "defense": 2,
+      "fuel_turns": 0,
+      "transport_capacity": 0,
+      "ability": "none",
+      "requires_wonders": [],
+      "military_support": true,
+      "ignores_walls": false,
+      "submarine": true,
+      "carrier": false,
+      "trireme": false
+    },
+    {
+      "id": "carrier",
+      "name": "Carrier",
+      "movement_thirds": 15,
+      "sight": 3,
+      "found_city": false,
+      "shield_cost": 160,
+      "population_cost": 0,
+      "food_support": 0,
+      "work_per_turn": 0,
+      "requires": [
+        "advanced_flight"
+      ],
+      "obsolete_by": null,
+      "domain": "sea",
+      "attack": 1,
+      "defense": 12,
+      "fuel_turns": 0,
+      "transport_capacity": 0,
+      "ability": "none",
+      "requires_wonders": [],
+      "military_support": true,
+      "ignores_walls": false,
+      "submarine": false,
+      "carrier": true,
+      "trireme": false
+    },
+    {
+      "id": "transport",
+      "name": "Transport",
+      "movement_thirds": 12,
+      "sight": 1,
+      "found_city": false,
+      "shield_cost": 50,
+      "population_cost": 0,
+      "food_support": 0,
+      "work_per_turn": 0,
+      "requires": [
+        "industrialization"
+      ],
+      "obsolete_by": null,
+      "domain": "sea",
+      "attack": 0,
+      "defense": 3,
+      "fuel_turns": 0,
+      "transport_capacity": 8,
+      "ability": "none",
+      "requires_wonders": [],
+      "military_support": true,
+      "ignores_walls": false,
+      "submarine": false,
+      "carrier": false,
+      "trireme": false
+    },
+    {
+      "id": "nuclear",
+      "name": "Nuclear",
+      "movement_thirds": 48,
+      "sight": 1,
+      "found_city": false,
+      "shield_cost": 160,
+      "population_cost": 0,
+      "food_support": 0,
+      "work_per_turn": 0,
+      "requires": [
+        "rocketry"
+      ],
+      "obsolete_by": null,
+      "domain": "air",
+      "attack": 99,
+      "defense": 0,
+      "fuel_turns": 1,
+      "transport_capacity": 0,
+      "ability": "nuclear",
+      "requires_wonders": [
+        "manhattan_project"
+      ],
+      "military_support": true,
+      "ignores_walls": true,
+      "submarine": false,
+      "carrier": false,
+      "trireme": false
+    },
+    {
+      "id": "diplomat",
+      "name": "Diplomat",
+      "movement_thirds": 6,
+      "sight": 1,
+      "found_city": false,
+      "shield_cost": 30,
+      "population_cost": 0,
+      "food_support": 0,
+      "work_per_turn": 0,
+      "requires": [
+        "writing"
+      ],
+      "obsolete_by": null,
+      "domain": "land",
+      "attack": 0,
+      "defense": 0,
+      "fuel_turns": 0,
+      "transport_capacity": 0,
+      "ability": "diplomat",
+      "requires_wonders": [],
+      "military_support": false,
+      "ignores_walls": false,
+      "submarine": false,
+      "carrier": false,
+      "trireme": false
+    },
+    {
+      "id": "caravan",
+      "name": "Caravan",
+      "movement_thirds": 3,
+      "sight": 1,
+      "found_city": false,
+      "shield_cost": 50,
+      "population_cost": 0,
+      "food_support": 0,
+      "work_per_turn": 0,
+      "requires": [
+        "trade"
+      ],
+      "obsolete_by": null,
+      "domain": "land",
+      "attack": 0,
+      "defense": 1,
+      "fuel_turns": 0,
+      "transport_capacity": 0,
+      "ability": "caravan",
+      "requires_wonders": [],
+      "military_support": false,
+      "ignores_walls": false,
+      "submarine": false,
+      "carrier": false,
+      "trireme": false
     }
   ],
   "improvements": {
@@ -634,6 +1403,2304 @@
       ]
     },
     "pollution_cleanup_turns": 4,
-    "pollution_yield_divisor": 2
+    "pollution_yield_divisor": 2,
+    "railroad_turns": 2,
+    "fortress_turns": 3,
+    "bridge_technology": "bridge_building",
+    "railroad_technology": "rail_road",
+    "fortress_technology": "construction"
+  },
+  "technologies": [
+    {
+      "id": "advanced_flight",
+      "name": "Advanced Flight",
+      "requires": [
+        "flight",
+        "electricity"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "alphabet",
+      "name": "Alphabet",
+      "requires": [],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "astronomy",
+      "name": "Astronomy",
+      "requires": [
+        "mysticism",
+        "mathematics"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "atomic_theory",
+      "name": "Atomic Theory",
+      "requires": [
+        "theory_of_gravity",
+        "physics"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "automobile",
+      "name": "Automobile",
+      "requires": [
+        "combustion",
+        "steel"
+      ],
+      "effects": {
+        "population_pollution": 1
+      },
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "banking",
+      "name": "Banking",
+      "requires": [
+        "trade",
+        "the_republic"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "bridge_building",
+      "name": "Bridge Building",
+      "requires": [
+        "iron_working",
+        "construction"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "bronze_working",
+      "name": "Bronze Working",
+      "requires": [],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "ceremonial_burial",
+      "name": "Ceremonial Burial",
+      "requires": [],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "chemistry",
+      "name": "Chemistry",
+      "requires": [
+        "university",
+        "medicine"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "chivalry",
+      "name": "Chivalry",
+      "requires": [
+        "feudalism",
+        "horseback_riding"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "code_of_laws",
+      "name": "Code of Laws",
+      "requires": [
+        "alphabet"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "combustion",
+      "name": "Combustion",
+      "requires": [
+        "refining",
+        "explosives"
+      ],
+      "effects": {
+        "barracks_maintenance": 1
+      },
+      "repeatable": false,
+      "removes_buildings": [
+        "barracks"
+      ]
+    },
+    {
+      "id": "communism",
+      "name": "Communism",
+      "requires": [
+        "philosophy",
+        "industrialization"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "computers",
+      "name": "Computers",
+      "requires": [
+        "mathematics",
+        "electronics"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "conscription",
+      "name": "Conscription",
+      "requires": [
+        "the_republic",
+        "explosives"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "construction",
+      "name": "Construction",
+      "requires": [
+        "masonry",
+        "currency"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "currency",
+      "name": "Currency",
+      "requires": [
+        "bronze_working"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "democracy",
+      "name": "Democracy",
+      "requires": [
+        "philosophy",
+        "literacy"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "electricity",
+      "name": "Electricity",
+      "requires": [
+        "metallurgy",
+        "magnetism"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "electronics",
+      "name": "Electronics",
+      "requires": [
+        "engineering",
+        "electricity"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "engineering",
+      "name": "Engineering",
+      "requires": [
+        "the_wheel",
+        "construction"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "explosives",
+      "name": "Explosives",
+      "requires": [
+        "gunpowder",
+        "chemistry"
+      ],
+      "effects": {
+        "worker_multiplier": 2
+      },
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "feudalism",
+      "name": "Feudalism",
+      "requires": [
+        "masonry",
+        "monarchy"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "flight",
+      "name": "Flight",
+      "requires": [
+        "combustion",
+        "physics"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "fusion_power",
+      "name": "Fusion Power",
+      "requires": [
+        "nuclear_power",
+        "super_conductor"
+      ],
+      "effects": {
+        "fusion_safety": 1
+      },
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "genetic_engineering",
+      "name": "Genetic Engineering",
+      "requires": [
+        "medicine",
+        "the_corporation"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "gunpowder",
+      "name": "Gunpowder",
+      "requires": [
+        "invention",
+        "iron_working"
+      ],
+      "effects": {
+        "barracks_maintenance": 1
+      },
+      "repeatable": false,
+      "removes_buildings": [
+        "barracks"
+      ]
+    },
+    {
+      "id": "horseback_riding",
+      "name": "Horseback Riding",
+      "requires": [],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "industrialization",
+      "name": "Industrialization",
+      "requires": [
+        "rail_road",
+        "banking"
+      ],
+      "effects": {
+        "population_pollution": 1
+      },
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "invention",
+      "name": "Invention",
+      "requires": [
+        "engineering",
+        "literacy"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "iron_working",
+      "name": "Iron Working",
+      "requires": [
+        "bronze_working"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "labor_union",
+      "name": "Labor Union",
+      "requires": [
+        "mass_production",
+        "communism"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "literacy",
+      "name": "Literacy",
+      "requires": [
+        "writing",
+        "code_of_laws"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "magnetism",
+      "name": "Magnetism",
+      "requires": [
+        "navigation",
+        "physics"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "map_making",
+      "name": "MapMaking",
+      "requires": [
+        "alphabet"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "masonry",
+      "name": "Masonry",
+      "requires": [],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "mass_production",
+      "name": "Mass Production",
+      "requires": [
+        "automobile",
+        "the_corporation"
+      ],
+      "effects": {
+        "population_pollution": 1
+      },
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "mathematics",
+      "name": "Mathematics",
+      "requires": [
+        "alphabet",
+        "masonry"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "medicine",
+      "name": "Medicine",
+      "requires": [
+        "philosophy",
+        "trade"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "metallurgy",
+      "name": "Metallurgy",
+      "requires": [
+        "gunpowder",
+        "university"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "monarchy",
+      "name": "Monarchy",
+      "requires": [
+        "ceremonial_burial",
+        "code_of_laws"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "mysticism",
+      "name": "Mysticism",
+      "requires": [
+        "ceremonial_burial"
+      ],
+      "effects": {
+        "temple_bonus": 1
+      },
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "navigation",
+      "name": "Navigation",
+      "requires": [
+        "map_making",
+        "astronomy"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "nuclear_fission",
+      "name": "Nuclear Fission",
+      "requires": [
+        "mass_production",
+        "atomic_theory"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "nuclear_power",
+      "name": "Nuclear Power",
+      "requires": [
+        "nuclear_fission",
+        "electronics"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "philosophy",
+      "name": "Philosophy",
+      "requires": [
+        "mysticism",
+        "literacy"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "physics",
+      "name": "Physics",
+      "requires": [
+        "mathematics",
+        "navigation"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "plastics",
+      "name": "Plastics",
+      "requires": [
+        "refining",
+        "space_flight"
+      ],
+      "effects": {
+        "population_pollution": 1
+      },
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "pottery",
+      "name": "Pottery",
+      "requires": [],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "rail_road",
+      "name": "RailRoad",
+      "requires": [
+        "steam_engine",
+        "bridge_building"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "recycling",
+      "name": "Recycling",
+      "requires": [
+        "mass_production",
+        "democracy"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "refining",
+      "name": "Refining",
+      "requires": [
+        "chemistry",
+        "the_corporation"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "religion",
+      "name": "Religion",
+      "requires": [
+        "philosophy",
+        "writing"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "robotics",
+      "name": "Robotics",
+      "requires": [
+        "plastics",
+        "computers"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "rocketry",
+      "name": "Rocketry",
+      "requires": [
+        "advanced_flight",
+        "electronics"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "space_flight",
+      "name": "Space Flight",
+      "requires": [
+        "computers",
+        "rocketry"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "steam_engine",
+      "name": "Steam Engine",
+      "requires": [
+        "physics",
+        "invention"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "steel",
+      "name": "Steel",
+      "requires": [
+        "metallurgy",
+        "industrialization"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "super_conductor",
+      "name": "SuperConductor",
+      "requires": [
+        "plastics",
+        "mass_production"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "the_corporation",
+      "name": "The Corporation",
+      "requires": [
+        "banking",
+        "industrialization"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "theory_of_gravity",
+      "name": "Theory of Gravity",
+      "requires": [
+        "astronomy",
+        "university"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "the_republic",
+      "name": "The Republic",
+      "requires": [
+        "code_of_laws",
+        "literacy"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "the_wheel",
+      "name": "The Wheel",
+      "requires": [],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "trade",
+      "name": "Trade",
+      "requires": [
+        "currency",
+        "code_of_laws"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "university",
+      "name": "University",
+      "requires": [
+        "mathematics",
+        "philosophy"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "writing",
+      "name": "Writing",
+      "requires": [
+        "alphabet"
+      ],
+      "effects": {},
+      "repeatable": false,
+      "removes_buildings": []
+    },
+    {
+      "id": "future_tech",
+      "name": "Future Tech.",
+      "requires": [
+        "alphabet",
+        "code_of_laws",
+        "currency",
+        "atomic_theory",
+        "democracy",
+        "monarchy",
+        "astronomy",
+        "map_making",
+        "navigation",
+        "mathematics",
+        "medicine",
+        "physics",
+        "engineering",
+        "university",
+        "magnetism",
+        "electronics",
+        "masonry",
+        "bronze_working",
+        "iron_working",
+        "bridge_building",
+        "invention",
+        "computers",
+        "writing",
+        "steam_engine",
+        "trade",
+        "ceremonial_burial",
+        "mysticism",
+        "nuclear_fission",
+        "philosophy",
+        "religion",
+        "literacy",
+        "horseback_riding",
+        "feudalism",
+        "the_wheel",
+        "gunpowder",
+        "industrialization",
+        "chemistry",
+        "combustion",
+        "flight",
+        "advanced_flight",
+        "space_flight",
+        "mass_production",
+        "pottery",
+        "communism",
+        "the_republic",
+        "construction",
+        "rocketry",
+        "the_corporation",
+        "metallurgy",
+        "rail_road",
+        "nuclear_power",
+        "theory_of_gravity",
+        "steel",
+        "banking",
+        "electricity",
+        "refining",
+        "explosives",
+        "super_conductor",
+        "automobile",
+        "genetic_engineering",
+        "plastics",
+        "recycling",
+        "chivalry",
+        "robotics",
+        "conscription",
+        "labor_union",
+        "fusion_power"
+      ],
+      "effects": {},
+      "repeatable": true,
+      "removes_buildings": []
+    }
+  ],
+  "research": {
+    "minimum_cost": 11,
+    "per_advance_cost": 6,
+    "starting_technologies": [],
+    "bonus_technologies": 0,
+    "difficulty": 0,
+    "early_cost_floor": 11,
+    "initial_advance_count": 1
+  },
+  "buildings": [
+    {
+      "id": "palace",
+      "name": "Palace",
+      "shield_cost": 200,
+      "maintenance": 5,
+      "requires": [
+        "masonry"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "capital": 1,
+        "maintenance_exempt": 1
+      },
+      "category": "building",
+      "scope": "city",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "barracks",
+      "name": "Barracks",
+      "shield_cost": 40,
+      "maintenance": 0,
+      "requires": [],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "veterans": 1
+      },
+      "category": "building",
+      "scope": "city",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "granary",
+      "name": "Granary",
+      "shield_cost": 60,
+      "maintenance": 1,
+      "requires": [
+        "pottery"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 50,
+        "science_bonus_percent": 0,
+        "city_walls": false
+      },
+      "category": "building",
+      "scope": "city",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "temple",
+      "name": "Temple",
+      "shield_cost": 40,
+      "maintenance": 1,
+      "requires": [
+        "ceremonial_burial"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "content": 1
+      },
+      "category": "building",
+      "scope": "city",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "marketplace",
+      "name": "MarketPlace",
+      "shield_cost": 80,
+      "maintenance": 1,
+      "requires": [
+        "currency"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "tax_bonus_percent": 50,
+        "luxury_bonus_percent": 50
+      },
+      "category": "building",
+      "scope": "city",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "library",
+      "name": "Library",
+      "shield_cost": 80,
+      "maintenance": 1,
+      "requires": [
+        "writing"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 50,
+        "city_walls": false
+      },
+      "category": "building",
+      "scope": "city",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "courthouse",
+      "name": "Courthouse",
+      "shield_cost": 80,
+      "maintenance": 1,
+      "requires": [
+        "code_of_laws"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "corruption_divisor": 2
+      },
+      "category": "building",
+      "scope": "city",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "city_walls",
+      "name": "City Walls",
+      "shield_cost": 120,
+      "maintenance": 2,
+      "requires": [
+        "masonry"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": true
+      },
+      "category": "building",
+      "scope": "city",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "aqueduct",
+      "name": "Aqueduct",
+      "shield_cost": 120,
+      "maintenance": 2,
+      "requires": [
+        "construction"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "growth_limit_removed": 1
+      },
+      "category": "building",
+      "scope": "city",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "bank",
+      "name": "Bank",
+      "shield_cost": 120,
+      "maintenance": 3,
+      "requires": [
+        "banking"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "tax_bonus_percent": 50,
+        "luxury_bonus_percent": 50
+      },
+      "category": "building",
+      "scope": "city",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [
+        "marketplace"
+      ],
+      "requires_wonders": []
+    },
+    {
+      "id": "cathedral",
+      "name": "Cathedral",
+      "shield_cost": 160,
+      "maintenance": 3,
+      "requires": [
+        "religion"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "content": 4
+      },
+      "category": "building",
+      "scope": "city",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "university",
+      "name": "University",
+      "shield_cost": 160,
+      "maintenance": 3,
+      "requires": [
+        "university"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 50,
+        "city_walls": false
+      },
+      "category": "building",
+      "scope": "city",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [
+        "library"
+      ],
+      "requires_wonders": []
+    },
+    {
+      "id": "mass_transit",
+      "name": "Mass Transit",
+      "shield_cost": 160,
+      "maintenance": 4,
+      "requires": [
+        "mass_production"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "no_population_pollution": 1
+      },
+      "category": "building",
+      "scope": "city",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "colosseum",
+      "name": "Colosseum",
+      "shield_cost": 100,
+      "maintenance": 4,
+      "requires": [
+        "construction"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "content": 3
+      },
+      "category": "building",
+      "scope": "city",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "factory",
+      "name": "Factory",
+      "shield_cost": 200,
+      "maintenance": 4,
+      "requires": [
+        "industrialization"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "shield_bonus_percent": 50
+      },
+      "category": "building",
+      "scope": "city",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "manufacturing_plant",
+      "name": "Mfg. Plant",
+      "shield_cost": 320,
+      "maintenance": 6,
+      "requires": [
+        "robotics"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "shield_bonus_percent": 100
+      },
+      "category": "building",
+      "scope": "city",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "sdi_defense",
+      "name": "SDI Defense",
+      "shield_cost": 200,
+      "maintenance": 4,
+      "requires": [
+        "super_conductor"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "nuclear_defense": 1
+      },
+      "category": "building",
+      "scope": "city",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "recycling_center",
+      "name": "Recycling Cntr.",
+      "shield_cost": 200,
+      "maintenance": 2,
+      "requires": [
+        "recycling"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "pollution_divisor": 3
+      },
+      "category": "building",
+      "scope": "city",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "power_plant",
+      "name": "Power Plant",
+      "shield_cost": 160,
+      "maintenance": 4,
+      "requires": [
+        "refining"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "power_bonus_percent": 50
+      },
+      "category": "building",
+      "scope": "city",
+      "location": "any",
+      "exclusive_group": "power",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "hydro_plant",
+      "name": "Hydro Plant",
+      "shield_cost": 240,
+      "maintenance": 4,
+      "requires": [
+        "electronics"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "power_bonus_percent": 50,
+        "pollution_divisor": 2
+      },
+      "category": "building",
+      "scope": "city",
+      "location": "river_or_mountain",
+      "exclusive_group": "power",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "nuclear_plant",
+      "name": "Nuclear Plant",
+      "shield_cost": 160,
+      "maintenance": 2,
+      "requires": [
+        "nuclear_power"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "power_bonus_percent": 50,
+        "pollution_divisor": 2,
+        "nuclear_plant": 1
+      },
+      "category": "building",
+      "scope": "city",
+      "location": "any",
+      "exclusive_group": "power",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "ss_structural",
+      "name": "SS Structural",
+      "shield_cost": 80,
+      "maintenance": 0,
+      "requires": [
+        "space_flight"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false
+      },
+      "category": "spaceship",
+      "scope": "city",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": [
+        "apollo_program"
+      ],
+      "enabled": false
+    },
+    {
+      "id": "ss_component",
+      "name": "SS Component",
+      "shield_cost": 160,
+      "maintenance": 0,
+      "requires": [
+        "plastics"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false
+      },
+      "category": "spaceship",
+      "scope": "city",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": [
+        "apollo_program"
+      ],
+      "enabled": false
+    },
+    {
+      "id": "ss_module",
+      "name": "SS Module",
+      "shield_cost": 320,
+      "maintenance": 0,
+      "requires": [
+        "robotics"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false
+      },
+      "category": "spaceship",
+      "scope": "city",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": [
+        "apollo_program"
+      ],
+      "enabled": false
+    },
+    {
+      "id": "pyramids",
+      "name": "Pyramids",
+      "shield_cost": 300,
+      "maintenance": 0,
+      "requires": [
+        "masonry"
+      ],
+      "obsolete_by": "communism",
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "all_governments": 1,
+        "no_anarchy": 1
+      },
+      "category": "wonder",
+      "scope": "civilization",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "hanging_gardens",
+      "name": "Hanging Gardens",
+      "shield_cost": 300,
+      "maintenance": 0,
+      "requires": [
+        "pottery"
+      ],
+      "obsolete_by": "invention",
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "happy": 1
+      },
+      "category": "wonder",
+      "scope": "civilization",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "colossus",
+      "name": "Colossus",
+      "shield_cost": 200,
+      "maintenance": 0,
+      "requires": [
+        "bronze_working"
+      ],
+      "obsolete_by": "electricity",
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "trade_bonus": 1
+      },
+      "category": "wonder",
+      "scope": "city",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "lighthouse",
+      "name": "Lighthouse",
+      "shield_cost": 200,
+      "maintenance": 0,
+      "requires": [
+        "map_making"
+      ],
+      "obsolete_by": "magnetism",
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "sea_movement": 1,
+        "safe_triremes": 1
+      },
+      "category": "wonder",
+      "scope": "civilization",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "great_library",
+      "name": "Great Library",
+      "shield_cost": 300,
+      "maintenance": 0,
+      "requires": [
+        "literacy"
+      ],
+      "obsolete_by": "university",
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "shared_advances": 2
+      },
+      "category": "wonder",
+      "scope": "civilization",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "oracle",
+      "name": "Oracle",
+      "shield_cost": 300,
+      "maintenance": 0,
+      "requires": [
+        "mysticism"
+      ],
+      "obsolete_by": "religion",
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "temple_multiplier": 2
+      },
+      "category": "wonder",
+      "scope": "civilization",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "great_wall",
+      "name": "Great Wall",
+      "shield_cost": 300,
+      "maintenance": 0,
+      "requires": [
+        "masonry"
+      ],
+      "obsolete_by": "gunpowder",
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "peace_offer": 1
+      },
+      "category": "wonder",
+      "scope": "civilization",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "magellans_expedition",
+      "name": "Magellan's Expedition",
+      "shield_cost": 400,
+      "maintenance": 0,
+      "requires": [
+        "navigation"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "sea_movement": 1
+      },
+      "category": "wonder",
+      "scope": "civilization",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "michelangelos_chapel",
+      "name": "Michelangelo's Chapel",
+      "shield_cost": 300,
+      "maintenance": 0,
+      "requires": [
+        "religion"
+      ],
+      "obsolete_by": "communism",
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "cathedral_bonus": 2
+      },
+      "category": "wonder",
+      "scope": "civilization",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "copernicus_observatory",
+      "name": "Copernicus' Observatory",
+      "shield_cost": 300,
+      "maintenance": 0,
+      "requires": [
+        "astronomy"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "science_multiplier": 2
+      },
+      "category": "wonder",
+      "scope": "city",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "shakespeares_theatre",
+      "name": "Shakespeare's Theatre",
+      "shield_cost": 400,
+      "maintenance": 0,
+      "requires": [
+        "medicine"
+      ],
+      "obsolete_by": "electronics",
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "all_content": 1
+      },
+      "category": "wonder",
+      "scope": "city",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "isaac_newtons_college",
+      "name": "Isaac Newton's College",
+      "shield_cost": 400,
+      "maintenance": 0,
+      "requires": [
+        "theory_of_gravity"
+      ],
+      "obsolete_by": "nuclear_fission",
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "library_bonus_divisor": 3,
+        "university_bonus_divisor": 3
+      },
+      "category": "wonder",
+      "scope": "civilization",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "js_bachs_cathedral",
+      "name": "J.S.Bach's Cathedral",
+      "shield_cost": 400,
+      "maintenance": 0,
+      "requires": [
+        "religion"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "content_after_military": 2
+      },
+      "category": "wonder",
+      "scope": "continent",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "darwins_voyage",
+      "name": "Darwin's Voyage",
+      "shield_cost": 300,
+      "maintenance": 0,
+      "requires": [
+        "rail_road"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "free_advances": 2
+      },
+      "category": "wonder",
+      "scope": "city",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "hoover_dam",
+      "name": "Hoover Dam",
+      "shield_cost": 600,
+      "maintenance": 0,
+      "requires": [
+        "electronics"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "power_bonus_percent": 50,
+        "pollution_divisor": 2
+      },
+      "category": "wonder",
+      "scope": "continent",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "womens_suffrage",
+      "name": "Women's Suffrage",
+      "shield_cost": 600,
+      "maintenance": 0,
+      "requires": [
+        "industrialization"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "war_unhappiness_reduction": 1
+      },
+      "category": "wonder",
+      "scope": "civilization",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "manhattan_project",
+      "name": "Manhattan Project",
+      "shield_cost": 600,
+      "maintenance": 0,
+      "requires": [
+        "nuclear_fission"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "nuclear_weapons": 1
+      },
+      "category": "wonder",
+      "scope": "world",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "united_nations",
+      "name": "United Nations",
+      "shield_cost": 600,
+      "maintenance": 0,
+      "requires": [
+        "communism"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "peace_offer": 1
+      },
+      "category": "wonder",
+      "scope": "civilization",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "apollo_program",
+      "name": "Apollo Program",
+      "shield_cost": 600,
+      "maintenance": 0,
+      "requires": [
+        "space_flight"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "spaceships": 1,
+        "reveal_cities": 1
+      },
+      "category": "wonder",
+      "scope": "world",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "seti_program",
+      "name": "SETI Program",
+      "shield_cost": 600,
+      "maintenance": 0,
+      "requires": [
+        "computers"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "research_bonus_percent": 50
+      },
+      "category": "wonder",
+      "scope": "civilization",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    },
+    {
+      "id": "cure_for_cancer",
+      "name": "Cure for Cancer",
+      "shield_cost": 600,
+      "maintenance": 0,
+      "requires": [
+        "genetic_engineering"
+      ],
+      "obsolete_by": null,
+      "effects": {
+        "food_retention_percent": 0,
+        "science_bonus_percent": 0,
+        "city_walls": false,
+        "happy": 1
+      },
+      "category": "wonder",
+      "scope": "civilization",
+      "location": "any",
+      "exclusive_group": "",
+      "requires_buildings": [],
+      "requires_wonders": []
+    }
+  ],
+  "civilizations": [
+    {
+      "id": "romans",
+      "name": "Romans",
+      "leader": "Caesar",
+      "city_names": [
+        "Rome",
+        "Caesarea",
+        "Carthage",
+        "Nicopolis",
+        "Byzantium",
+        "Brundisium",
+        "Syracuse",
+        "Antioch",
+        "Palmyra",
+        "Cyrene",
+        "Gordion",
+        "Tyrus",
+        "Jerusalem",
+        "Seleucia",
+        "Ravenna",
+        "Artaxata"
+      ],
+      "starting_technologies": []
+    },
+    {
+      "id": "russians",
+      "name": "Russians",
+      "leader": "Stalin",
+      "city_names": [
+        "Moscow",
+        "Leningrad",
+        "Kiev",
+        "Minsk",
+        "Smolensk",
+        "Odessa",
+        "Sevastopol",
+        "Tblisi",
+        "Sverdlovsk",
+        "Yakutsk",
+        "Vladivostok",
+        "Novograd",
+        "Krasnoyarsk",
+        "Riga",
+        "Rostov",
+        "Astrakhan"
+      ],
+      "starting_technologies": []
+    },
+    {
+      "id": "greeks",
+      "name": "Greeks",
+      "leader": "Alexander",
+      "city_names": [
+        "Athens",
+        "Sparta",
+        "Corinth",
+        "Delphi",
+        "Eretria",
+        "Pharsalos",
+        "Argos",
+        "Mycenae",
+        "Herakleia",
+        "Antioch",
+        "Ephesos",
+        "Rhodes",
+        "Knossos",
+        "Troy",
+        "Pergamon",
+        "Miletos"
+      ],
+      "starting_technologies": []
+    },
+    {
+      "id": "english",
+      "name": "English",
+      "leader": "Elizabeth I",
+      "city_names": [
+        "London",
+        "Coventry",
+        "Birmingham",
+        "Dover",
+        "Nottingham",
+        "York",
+        "Liverpool",
+        "Brighton",
+        "Oxford",
+        "Reading",
+        "Exeter",
+        "Cambridge",
+        "Hastings",
+        "Canterbury",
+        "Banbury",
+        "Newcastle"
+      ],
+      "starting_technologies": []
+    },
+    {
+      "id": "babylonians",
+      "name": "Babylonians",
+      "leader": "Hammurabi",
+      "city_names": [
+        "Babylon",
+        "Sumer",
+        "Uruk",
+        "Nineveh",
+        "Ashur",
+        "Ellipi",
+        "Akkad",
+        "Eridu",
+        "Kish",
+        "Nippur",
+        "Shuruppak",
+        "Zariqum",
+        "Izibia",
+        "Nimrud",
+        "Arbela",
+        "Zamua"
+      ],
+      "starting_technologies": []
+    },
+    {
+      "id": "zulus",
+      "name": "Zulus",
+      "leader": "Shaka",
+      "city_names": [
+        "Zimbabwe",
+        "Ulundi",
+        "Bapedi",
+        "Hlobane",
+        "Isandhlwana",
+        "Intombe",
+        "Mpondo",
+        "Ngome",
+        "Swazi",
+        "Tugela",
+        "Umtata",
+        "Umfolozi",
+        "Ibabanago",
+        "Isipezi",
+        "Amatikulu",
+        "Zunguin"
+      ],
+      "starting_technologies": []
+    },
+    {
+      "id": "french",
+      "name": "French",
+      "leader": "Napoleon",
+      "city_names": [
+        "Paris",
+        "Orleans",
+        "Lyons",
+        "Tours",
+        "Chartres",
+        "Bordeaux",
+        "Rouen",
+        "Avignon",
+        "Marseilles",
+        "Grenoble",
+        "Dijon",
+        "Amiens",
+        "Cherbourg",
+        "Poitiers",
+        "Toulouse",
+        "Bayonne"
+      ],
+      "starting_technologies": []
+    },
+    {
+      "id": "germans",
+      "name": "Germans",
+      "leader": "Frederick",
+      "city_names": [
+        "Berlin",
+        "Leipzig",
+        "Hamburg",
+        "Bremen",
+        "Frankfurt",
+        "Bonn",
+        "Nuremberg",
+        "Cologne",
+        "Hannover",
+        "Munich",
+        "Stuttgart",
+        "Heidelburg",
+        "Salzburg",
+        "Konigsberg",
+        "Dortmund",
+        "Brandenburg"
+      ],
+      "starting_technologies": []
+    },
+    {
+      "id": "egyptians",
+      "name": "Egyptians",
+      "leader": "Ramesses",
+      "city_names": [
+        "Thebes",
+        "Memphis",
+        "Oryx",
+        "Heliopolis",
+        "Gaza",
+        "Alexandria",
+        "Byblos",
+        "Cairo",
+        "Coptos",
+        "Edfu",
+        "Pithom",
+        "Busiris",
+        "Athribis",
+        "Mendes",
+        "Tanis",
+        "Abydos"
+      ],
+      "starting_technologies": []
+    },
+    {
+      "id": "aztecs",
+      "name": "Aztecs",
+      "leader": "Montezuma",
+      "city_names": [
+        "Tenochtitlan",
+        "Chiauhtia",
+        "Chapultepec",
+        "Coatepec",
+        "Ayotzinco",
+        "Itzapalapa",
+        "Iztapam",
+        "Mitxcoac",
+        "Tacubaya",
+        "Tecamac",
+        "Tepezinco",
+        "Ticoman",
+        "Tlaxcala",
+        "Xaltocan",
+        "Xicalango",
+        "Zumpanco"
+      ],
+      "starting_technologies": []
+    },
+    {
+      "id": "americans",
+      "name": "Americans",
+      "leader": "Abe Lincoln",
+      "city_names": [
+        "Washington",
+        "New York",
+        "Boston",
+        "Philadelphia",
+        "Atlanta",
+        "Chicago",
+        "Buffalo",
+        "St.Louis",
+        "Detroit",
+        "New Orleans",
+        "Baltimore",
+        "Denver",
+        "Cincinnati",
+        "Dallas",
+        "Los Angeles",
+        "Las Vegas"
+      ],
+      "starting_technologies": []
+    },
+    {
+      "id": "chinese",
+      "name": "Chinese",
+      "leader": "Mao Tse Tung",
+      "city_names": [
+        "Peking",
+        "Shanghai",
+        "Canton",
+        "Nanking",
+        "Tsingtao",
+        "Hangchow",
+        "Tientsin",
+        "Tatung",
+        "Macao",
+        "Anyang",
+        "Shantung",
+        "Chinan",
+        "Kaifeng",
+        "Ningpo",
+        "Paoting",
+        "Yangchow"
+      ],
+      "starting_technologies": []
+    },
+    {
+      "id": "indians",
+      "name": "Indians",
+      "leader": "M.Gandhi",
+      "city_names": [
+        "Delhi",
+        "Bombay",
+        "Madras",
+        "Bangalore",
+        "Calcutta",
+        "Lahore",
+        "Karachi",
+        "Kolhapur",
+        "Jaipur",
+        "Hyderabad",
+        "Bengal",
+        "Chittagong",
+        "Punjab",
+        "Dacca",
+        "Indus",
+        "Ganges"
+      ],
+      "starting_technologies": []
+    },
+    {
+      "id": "mongols",
+      "name": "Mongols",
+      "leader": "Genghis Khan",
+      "city_names": [
+        "Samarkand",
+        "Bokhara",
+        "Nishapur",
+        "Karakorum",
+        "Kashgar",
+        "Tabriz",
+        "Aleppo",
+        "Kabul",
+        "Ormuz",
+        "Basra",
+        "Khanbalyk",
+        "Khorasan",
+        "Shangtu",
+        "Kazan",
+        "Quinsay",
+        "Kerman"
+      ],
+      "starting_technologies": []
+    }
+  ],
+  "default_civilization": "romans",
+  "governments": [
+    {
+      "id": "anarchy",
+      "name": "Anarchy",
+      "requires": [],
+      "effects": {
+        "despotism_penalty": 1,
+        "free_support_population": 1,
+        "settler_food": 1,
+        "martial_law": 1,
+        "corruption_numerator": 3,
+        "corruption_denominator": 80,
+        "no_economy": 1
+      }
+    },
+    {
+      "id": "despotism",
+      "name": "Despotism",
+      "requires": [],
+      "effects": {
+        "despotism_penalty": 1,
+        "free_support_population": 1,
+        "settler_food": 1,
+        "martial_law": 1,
+        "corruption_numerator": 3,
+        "corruption_denominator": 100
+      }
+    },
+    {
+      "id": "monarchy",
+      "name": "Monarchy",
+      "requires": [
+        "monarchy"
+      ],
+      "effects": {
+        "settler_food": 2,
+        "martial_law": 1,
+        "corruption_numerator": 3,
+        "corruption_denominator": 120
+      }
+    },
+    {
+      "id": "communism",
+      "name": "Communism",
+      "requires": [
+        "communism"
+      ],
+      "effects": {
+        "settler_food": 2,
+        "martial_law": 1,
+        "corruption_numerator": 3,
+        "corruption_denominator": 140,
+        "corruption_distance": 10
+      }
+    },
+    {
+      "id": "republic",
+      "name": "Republic",
+      "requires": [
+        "the_republic"
+      ],
+      "effects": {
+        "settler_food": 2,
+        "trade_tile_bonus": 1,
+        "war_unhappiness": 1,
+        "corruption_numerator": 3,
+        "corruption_denominator": 160
+      }
+    },
+    {
+      "id": "democracy",
+      "name": "Democracy",
+      "requires": [
+        "democracy"
+      ],
+      "effects": {
+        "settler_food": 2,
+        "trade_tile_bonus": 1,
+        "war_unhappiness": 2
+      }
+    }
+  ],
+  "default_government": "despotism",
+  "policies": {
+    "revolution_turns": 2,
+    "growth_limit": 10,
+    "initial_content": 6,
+    "luxuries_per_happy": 2,
+    "fortify_defense_percent": 150,
+    "fortress_defense_percent": 200,
+    "walls_defense_percent": 300,
+    "veteran_percent": 150,
+    "railroad_yield_percent": 50,
+    "pollution_shield_threshold": 20,
+    "trireme_loss_percent": 50,
+    "caravan_shields": 50,
+    "trade_route_limit": 3,
+    "ship_structural_limit": 32,
+    "ship_component_limit": 16,
+    "ship_module_limit": 12,
+    "ship_colonists": 10000,
+    "meltdown_random_range": 3
+  },
+  "calendar": {
+    "start_year": -4000,
+    "periods": [
+      {
+        "before_year": 1000,
+        "step": 20
+      },
+      {
+        "before_year": 1500,
+        "step": 10
+      },
+      {
+        "before_year": 1750,
+        "step": 5
+      },
+      {
+        "before_year": 1850,
+        "step": 2
+      },
+      {
+        "before_year": 2147483647,
+        "step": 1
+      }
+    ]
   }
 }

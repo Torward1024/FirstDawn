@@ -81,7 +81,7 @@
       "F9"
     ],
     "new_game": [
-      "F2"
+      "F3"
     ],
     "quit": [
       "Escape"
@@ -110,6 +110,12 @@
     ],
     "clean_pollution": [
       "P"
+    ],
+    "science": [
+      "F6"
+    ],
+    "trade_rates": [
+      "F2"
     ]
   },
   "selection": {

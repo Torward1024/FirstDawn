@@ -5,11 +5,13 @@
 #include <cstdint>
 #include <map>
 #include <optional>
+#include <set>
 
 namespace firstdawn {
 struct Tile {
     int terrain = 0; bool explored = false, visible = false;
     bool road = false, irrigation = false, mine = false, pollution = false;
+    bool railroad = false, fortress = false;
 };
 using EntityId = uint64_t;
 enum class Activity { Active, Sentry, Fortified, Working };
@@ -17,6 +19,9 @@ struct Unit {
     EntityId id = 0; int type = 0, x = 0, y = 0, moves = 0;
     Activity activity = Activity::Active; EntityId home = 0;
     Work work = Work::None; uint64_t workRemaining = 0; int workTerrain = -1;
+    bool veteran = false;
+    int fuel = 0, owner = 0;
+    EntityId transport = 0;
 };
 struct City {
     EntityId id = 0; int x = 0, y = 0; uint64_t population = 1;
@@ -26,11 +31,18 @@ struct City {
     bool manualWorkers = false;
     std::vector<std::pair<int,int>> workers;
     std::map<uint64_t,Specialist> specialistRoles; // Non-entertainer exceptions in the specialist roster.
+    std::set<std::string> buildings;
+    int owner = 0;
+    std::vector<EntityId> tradeRoutes;
+    uint64_t soldTurn = UINT64_MAX, disorderTurns = 0;
 };
 struct CityOutput {
     uint64_t food = 0, shields = 0, trade = 0, consumption = 0, foodBox = 0;
     std::array<uint64_t,3> specialists{};
     uint64_t luxuries = 0, taxes = 0, science = 0;
+    uint64_t corruption = 0, unhappy = 0, happy = 0, support = 0;
+    int pollutionChance = 0;
+    bool disorder = false;
     std::vector<std::pair<int,int>> worked, available;
 };
 struct TurnEvent { std::string key; std::vector<std::pair<std::string,std::string>> arguments; };
@@ -39,7 +51,7 @@ struct PopulationSummary {
     std::array<uint64_t,3> specialists{};
     std::optional<uint64_t> inhabitants = 0;
 };
-enum class Order { Move, FoundCity, Skip, EndTurn, Production, Sentry, Fortify, Activate, Road, Irrigate, Mine, WorkTile, AutoWorkers, CycleSpecialist, CleanPollution };
+enum class Order { Move, FoundCity, Skip, EndTurn, Production, Sentry, Fortify, Activate, Road, Irrigate, Mine, WorkTile, AutoWorkers, CycleSpecialist, CleanPollution, Research, TradeRates, Government, SellBuilding, Railroad, Fortress, Pillage, Trade, HelpWonder, Embark, Unload, Embassy, Investigate, Sabotage, StealTechnology, Bribe, Incite, Peace, ShipPart, Launch };
 struct Command { Order order; EntityId unit = 0; int dx = 0, dy = 0; std::string name{}; EntityId city = 0; uint64_t citizen = 0; };
 
 class Game {
@@ -47,8 +59,30 @@ public:
     explicit Game(Rules rules, Limits limits = {}) : rules_(std::move(rules)), limits_(std::move(limits)) {}
     const Rules& rules() const { return rules_; }
     uint64_t turn() const { return turn_; }
+    int64_t year() const { return year_; }
     uint64_t money() const { return money_; }
     uint64_t research() const { return research_; }
+    const std::string& researchTarget() const { return researchTarget_; }
+    const std::set<std::string>& knownTechnologies() const { return known_; }
+    const std::array<int,3>& tradeRates() const { return tradeRates_; }
+    const std::string& civilization() const { return civilization_; }
+    const std::string& government() const { return government_; }
+    uint64_t futureTechnologies() const { return futureTechnologies_; }
+    uint64_t freeAdvances() const { return freeAdvances_; }
+    uint64_t anarchyTurns() const { return anarchyTurns_; }
+    EntityId capital() const { return capital_; }
+    const std::array<uint64_t,6>& spaceship() const { return spaceship_; }
+    bool launched() const { return launched_; }
+    bool canGovern(const std::string& id) const;
+    int technologyEffect(const std::string& key) const;
+    int cityEffect(const City& city,const std::string& key) const;
+    bool hasWonder(const std::string& id,int owner = 0) const;
+    int unitMovement(const Unit& unit) const;
+    uint64_t researchCost() const;
+    bool knows(const std::string& id) const;
+    bool canResearch(const std::string& id) const;
+    bool canProduce(EntityId city, const std::string& id) const;
+    std::vector<std::string> productionChoices(EntityId city) const;
     PopulationSummary population() const;
     uint32_t seed() const { return seed_; }
     const std::vector<Tile>& tiles() const { return tiles_; }
@@ -57,14 +91,14 @@ public:
     const Unit* unit(EntityId id) const;
     bool hasReadyUnit() const;
     bool irrigationWater(int x,int y) const;
-    std::array<uint64_t,3> tileYield(int x,int y,bool center = false) const;
+    std::array<uint64_t,3> tileYield(int x,int y,bool center = false,EntityId workedCity = 0) const;
     const City* cityAt(int x, int y) const;
     CityOutput cityOutput(EntityId id, bool economy = true) const;
     const std::vector<TurnEvent>& turnEvents() const { return turnEvents_; }
     bool hasGarrison(const City& city) const;
     const Tile* tile(int x, int y) const;
     int wrap(int64_t x) const;
-    void newGame(uint32_t seed);
+    void newGame(uint32_t seed, const std::string& civilization = {});
     bool apply(const Command& command, std::string& message);
     const std::vector<std::pair<std::string, std::string>>& noticeArguments() const { return noticeArguments_; }
     std::string suggestedCityName() const;
@@ -77,6 +111,22 @@ private:
     Rules rules_;
     Limits limits_;
     uint64_t turn_ = 0, money_ = 0, research_ = 0;
+    std::string researchTarget_;
+    std::string civilization_;
+    std::set<std::string> known_;
+    std::array<int,3> tradeRates_{0,4,6};
+    std::string government_, pendingGovernment_;
+    uint64_t futureTechnologies_ = 0, anarchyTurns_ = 0, freeAdvances_ = 0;
+    EntityId capital_ = 0;
+    std::array<uint64_t,6> spaceship_{}; // Structural, propulsion, fuel, habitation, life support, solar.
+    bool launched_ = false, arrived_ = false;
+    uint64_t arrivalTurn_ = 0;
+    std::set<std::string> builtWonders_;
+    std::map<int,std::set<std::string>> foreignKnowledge_;
+    std::set<int> embassies_, peace_;
+    uint64_t randomCounter_ = 0;
+    int researchCatchup_ = 0;
+    int64_t year_ = -4000;
     EntityId nextId_ = 1;
     uint32_t seed_ = 1;
     std::vector<Tile> tiles_;
@@ -86,7 +136,18 @@ private:
     std::vector<TurnEvent> turnEvents_;
     std::vector<CityOutput> cityOutputs(bool economy = true) const;
     void advanceCities();
+    void advanceResearch();
     void advanceWork();
+    void advanceUnits();
+    void discover(const std::string& id);
+    void refreshProduction();
+    void completeBuilding(City& city,const BuildingRule& building);
+    void advanceEnvironment();
+    bool specialOrder(const Command& command,std::string& message);
+    bool moveUnit(const Command& command,std::string& message);
+    int random(int max);
+    bool sameContinent(const City& a,const City& b) const;
+    bool worldKnows(const std::string& id) const;
     void workStep(Unit& unit,bool recordEvent = true);
     void cancelWork(Unit& unit);
     void improveCityTile(int x,int y);

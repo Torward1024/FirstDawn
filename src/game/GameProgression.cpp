@@ -1,0 +1,168 @@
+#include "Game.h"
+#include "scrp/Rng.h"
+#include <algorithm>
+#include <deque>
+#include <stdexcept>
+
+namespace firstdawn {
+namespace {
+uint64_t plus(uint64_t a,uint64_t b) {
+    if (b>UINT64_MAX-a) throw std::runtime_error("Progression counter overflow");
+    return a+b;
+}
+}
+int Game::technologyEffect(const std::string& key) const {
+    int result=0;
+    for (const auto& t:rules_.technologies) if (knows(t.id)) result+=effect(t.effects,key);
+    return result;
+}
+bool Game::worldKnows(const std::string& id) const {
+    if (knows(id)) return true;
+    for (const auto& p:foreignKnowledge_) if (p.second.count(id)) return true;
+    return false;
+}
+bool Game::sameContinent(const City& a,const City& b) const {
+    if (a.x==b.x && a.y==b.y) return true;
+    std::set<size_t> seen;std::deque<std::pair<int,int>> queue{{a.x,a.y}};
+    while (!queue.empty()) {
+        const auto p=queue.front();queue.pop_front();
+        for (const auto& d:std::array<std::pair<int,int>,4>{{{0,-1},{1,0},{0,1},{-1,0}}}) {
+            const int x=wrap(int64_t(p.first)+d.first),y=p.second+d.second;const auto* t=tile(x,y);
+            if (!t || !rules_.terrains[size_t(t->terrain)].land || !seen.insert(size_t(y)*rules_.width+x).second) continue;
+            if (x==b.x && y==b.y) return true;
+            queue.emplace_back(x,y);
+        }
+    }
+    return false;
+}
+int Game::cityEffect(const City& c,const std::string& key) const {
+    int result=0;
+    for (const auto& origin:cities_) for (const auto& id:origin.buildings) {
+        const auto& b=rules_.buildings[size_t(rules_.building(id))];
+        if (!b.obsolete.empty() && worldKnows(b.obsolete)) continue;
+        if (b.scope=="city" && origin.id!=c.id) continue;
+        if (b.scope!="world" && origin.owner!=c.owner) continue;
+        if (b.scope=="continent" && !sameContinent(origin,c)) continue;
+        const int value=effect(b.effects,key);
+        if (key=="power_bonus_percent" || key=="shield_bonus_percent" || key=="pollution_divisor") result=std::max(result,value);
+        else result+=value;
+    }
+    return result;
+}
+bool Game::hasWonder(const std::string& id,int owner) const {
+    return std::any_of(cities_.begin(),cities_.end(),[&](const City& c){return (owner<0 || c.owner==owner) && c.buildings.count(id);});
+}
+bool Game::canGovern(const std::string& id) const {
+    const int g=rules_.government(id);if (g<0) return false;
+    if (!cities_.empty() && cityEffect(cities_.front(),"all_governments")) return true;
+    const auto& prerequisites=rules_.governments[size_t(g)].required;
+    return std::all_of(prerequisites.begin(),prerequisites.end(),[&](const std::string& t){return knows(t);});
+}
+int Game::unitMovement(const Unit& u) const {
+    const auto& rule=rules_.units[size_t(u.type)];int bonus=0;
+    if (rule.domain==Domain::Sea) {
+        City probe;probe.x=u.x;probe.y=u.y;probe.owner=u.owner;
+        bonus=cityEffect(probe,"sea_movement")*3;
+    }
+    if (rule.movement>INT32_MAX-bonus) throw std::runtime_error("Unit movement overflow");
+    return rule.movement+bonus;
+}
+int Game::random(int max) {
+    if (max<=0) throw std::runtime_error("Invalid random range");
+    // CIV.EXE uses the Microsoft runtime's 32-bit stream and scaled 15-bit output.
+    randomCounter_=uint32_t(uint32_t(randomCounter_)*214013u+2531011u);
+    return int(((randomCounter_>>16)&32767u)*uint64_t(max)/32768u);
+}
+void Game::discover(const std::string& id) {
+    const std::string discovered=id;
+    const int t=rules_.technology(discovered);if (t<0) throw std::runtime_error("Unknown discovered technology");
+    const auto& rule=rules_.technologies[size_t(t)];
+    if (rule.repeatable) futureTechnologies_=plus(futureTechnologies_,1);
+    known_.insert(discovered);
+    for (auto& c:cities_) if (c.owner==0) for (const auto& building:rule.removesBuildings) {
+        if (c.buildings.erase(building)) turnEvents_.push_back({"notice.building_obsolete",{{"city",c.name},{"item",building}}});
+    }
+    if (researchTarget_==discovered) {researchTarget_.clear();research_=0;}
+    turnEvents_.push_back({"notice.technology_discovered",{{"technology",discovered}}});
+}
+void Game::refreshProduction() {
+    for (auto& c:cities_) if (c.owner==0 && !canProduce(c.id,c.production)) {
+        const auto choices=productionChoices(c.id);
+        if (choices.empty()) throw std::runtime_error("No production remains available");
+        c.production=canProduce(c.id,rules_.economy.defaultProduction) ? rules_.economy.defaultProduction : choices.front();
+    }
+}
+void Game::completeBuilding(City& c,const BuildingRule& b) {
+    if (b.category=="spaceship") throw std::runtime_error("Spacecraft assembly is not implemented");
+    {
+        if (effect(b.effects,"capital")) {
+            for (auto& other:cities_) if (other.owner==c.owner) other.buildings.erase(b.id);
+            capital_=c.id;
+        }
+        if (!b.exclusiveGroup.empty()) for (const auto& other:rules_.buildings)
+            if (other.id!=b.id && other.exclusiveGroup==b.exclusiveGroup) c.buildings.erase(other.id);
+        c.buildings.insert(b.id);c.walls=c.walls || b.walls;
+        if (b.category=="wonder") builtWonders_.insert(b.id);
+        freeAdvances_=plus(freeAdvances_,uint64_t(effect(b.effects,"free_advances")));
+    }
+    turnEvents_.push_back({"notice.building_built",{{"city",c.name},{"item",b.id}}});
+}
+void Game::advanceUnits() {
+    std::vector<EntityId> lost;
+    for (auto& u:units_) {
+        const auto& r=rules_.units[size_t(u.type)];
+        if (u.owner!=0) continue;
+        if (r.domain==Domain::Air && r.fuel) {
+            bool base=cityAt(u.x,u.y) && cityAt(u.x,u.y)->owner==u.owner;
+            for (const auto& carrier:units_) if (carrier.owner==u.owner && carrier.x==u.x && carrier.y==u.y && rules_.units[size_t(carrier.type)].carrier) base=true;
+            if (base) u.fuel=r.fuel;
+            else if (u.fuel>0) --u.fuel;
+            if (!base && !u.fuel) lost.push_back(u.id);
+        }
+        if (r.trireme && !cityAt(u.x,u.y)) {
+            bool coast=false;for (int dy=-1;dy<=1;++dy) for (int dx=-1;dx<=1;++dx) {
+                const auto* t=tile(u.x+dx,u.y+dy);if (t && rules_.terrains[size_t(t->terrain)].land) coast=true;
+            }
+            City probe;probe.x=u.x;probe.y=u.y;probe.owner=u.owner;
+            if (!coast && !cityEffect(probe,"safe_triremes") && random(100)<effect(rules_.policies,"trireme_loss_percent")) lost.push_back(u.id);
+        }
+        u.moves=unitMovement(u);
+    }
+    for (const auto id:lost) {
+        for (const auto& u:units_) if (u.id==id) turnEvents_.push_back({"notice.unit_lost",{{"item",rules_.units[size_t(u.type)].id}}});
+        units_.erase(std::remove_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==id || u.transport==id;}),units_.end());
+    }
+}
+void Game::advanceEnvironment() {
+    // Pollution is generated separately from worker cleanup and saved terrain yields.
+    const auto outputs=cityOutputs();
+    for (size_t i=0;i<cities_.size();++i) {
+        auto& c=cities_[i];if (c.owner!=0) continue;
+        const auto& out=outputs[i];
+        uint64_t count=rules_.research.initialCount+futureTechnologies_;
+        for (const auto& t:rules_.technologies) if (!t.repeatable && knows(t.id)) count=plus(count,1);
+        const auto reduction=std::min<uint64_t>(255,std::min<uint64_t>(count,510)*uint64_t(rules_.research.difficulty)/2);
+        const int pollutionRoll=random(256-int(reduction));
+        if (pollutionRoll<out.pollutionChance*2 && !rules_.economy.radius.empty()) {
+            const auto offset=rules_.economy.radius[size_t(random(int(rules_.economy.radius.size())))];
+            const int x=wrap(int64_t(c.x)+offset.first);const int64_t y=int64_t(c.y)+offset.second;
+            const auto* t=y<0 || y>=rules_.height ? nullptr : tile(x,int(y));
+            if (t && rules_.terrains[size_t(t->terrain)].land && !t->pollution && !cityAt(x,int(y))) {
+                tiles_[size_t(y)*rules_.width+x].pollution=true;
+                turnEvents_.push_back({"notice.pollution",{{"city",c.name}}});
+            }
+        }
+        if (out.disorder && cityEffect(c,"nuclear_plant") && !technologyEffect("fusion_safety") && !random(std::max(1,effect(rules_.policies,"meltdown_random_range")))) {
+            for (int dy=-1;dy<=1;++dy) for (int dx=-1;dx<=1;++dx) {
+                const int x=wrap(int64_t(c.x)+dx),y=c.y+dy;const auto* t=tile(x,y);if (!t) continue;
+                auto city=std::find_if(cities_.begin(),cities_.end(),[&](const City& other){return other.x==x && other.y==y;});
+                if (city!=cities_.end()) city->population-=city->population/2;
+                else if (random(3) && rules_.terrains[size_t(t->terrain)].land) tiles_[size_t(y)*rules_.width+x].pollution=true;
+            }
+            c.buildings.erase("nuclear_plant");
+            turnEvents_.push_back({"notice.meltdown",{{"city",c.name}}});
+        }
+    }
+    normalizeWorkers();
+}
+} // namespace firstdawn
