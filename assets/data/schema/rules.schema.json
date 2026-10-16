@@ -3950,6 +3950,56 @@
         "stack_loss_outside_city_or_fortress"
       ],
       "additionalProperties": false
+    },
+    "capture": {
+      "type": "object",
+      "properties": {
+        "population_loss": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)$"
+            }
+          ]
+        },
+        "gold_multiply_threshold": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          ]
+        },
+        "building_survival_groups": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2147483647,
+          "items": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      },
+      "required": [
+        "population_loss",
+        "gold_multiply_threshold",
+        "building_survival_groups"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -3972,7 +4022,8 @@
     "default_government",
     "governments",
     "calendar",
-    "combat"
+    "combat",
+    "capture"
   ],
   "additionalProperties": false,
   "$defs": {

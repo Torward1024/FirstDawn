@@ -28,6 +28,7 @@ struct City {
     std::string name; bool walls = false;
     uint64_t food = 0, shields = 0;
     std::string production;
+    bool inheritedProduction = false; // Preserve the captured queue until the next production update.
     bool manualWorkers = false;
     std::vector<std::pair<int,int>> workers;
     std::map<uint64_t,Specialist> specialistRoles; // Non-entertainer exceptions in the specialist roster.
@@ -81,6 +82,8 @@ public:
     uint64_t researchCost() const;
     bool knows(const std::string& id) const;
     bool canResearch(const std::string& id) const;
+    bool conquestChoice() const { return conquestOwner_ >= 0; }
+    bool canTakeTechnology(const std::string& id) const;
     bool canProduce(EntityId city, const std::string& id) const;
     std::vector<std::string> productionChoices(EntityId city) const;
     PopulationSummary population() const;
@@ -123,6 +126,8 @@ private:
     uint64_t arrivalTurn_ = 0;
     std::set<std::string> builtWonders_;
     std::map<int,std::set<std::string>> foreignKnowledge_;
+    std::map<int,uint64_t> foreignTreasuries_;
+    int conquestOwner_ = -1;
     std::set<int> embassies_, peace_;
     uint64_t randomCounter_ = 0;
     int researchCatchup_ = 0;
@@ -139,6 +144,7 @@ private:
     void advanceResearch();
     void advanceWork();
     void advanceUnits();
+    void clampMovement();
     void discover(const std::string& id);
     void refreshProduction();
     void completeBuilding(City& city,const BuildingRule& building);
@@ -146,6 +152,9 @@ private:
     bool specialOrder(const Command& command,std::string& message);
     bool moveUnit(const Command& command,std::string& message);
     bool attackUnit(EntityId attacker,int x,int y,std::string& message);
+    bool occupyCity(EntityId unit,EntityId city,int cost,std::string& message);
+    void destroyCity(EntityId city);
+    void removeUnits(std::set<EntityId> lost);
     int random(int max);
     bool sameContinent(const City& a,const City& b) const;
     bool worldKnows(const std::string& id) const;

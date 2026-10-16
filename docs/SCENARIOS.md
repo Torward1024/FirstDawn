@@ -22,6 +22,15 @@ objects. An empty command array prepares a map for interactive play. Commands
 execute in order. Any invalid setup, unexpected command result or failed
 expectation rejects the whole scenario and preserves the previous game state.
 
+`capture.json` places a chariot next to two empty foreign cities with treasury and
+knowledge state. Move east to occupy, select an acquired advance, then inspect the
+city. `capture_replay.json` performs both occupations and choices automatically:
+
+```powershell
+.\firstdawn.exe --script tests/scenarios/capture.json
+.\firstdawn.exe --simulate tests/scenarios/capture_replay.json
+```
+
 ## Setup
 
 Setup starts from the current game snapshot. It does not embed a ruleset or change
@@ -38,6 +47,8 @@ Unknown setup fields and duplicate tile overrides are errors.
 | `cities` | Replace the city roster and clear the capital ID. Omission preserves both. |
 | `capital` | Set an existing owned palace city's ID, or zero for no capital. |
 | `money` | Replace the treasury, subject to `limits.json`. |
+| `foreign_treasuries` | Replace foreign balances: `[{"owner": 1, "money": 101}]`. |
+| `foreign_knowledge` | Replace foreign knowledge: `[{"owner": 1, "known": ["writing"]}]`. |
 | `random_state` | Explicitly set the saved 32-bit random state. Omission preserves it. |
 
 Each tile override requires integer `x` and `y`. Optional fields are `terrain` and
@@ -59,6 +70,12 @@ player ownership, one citizen, empty stores and building roster, the ruleset's
 default production and automatic worker allocation. Wall buildings imply the
 wall flag unless it is supplied explicitly. Home city and transport references
 must identify entities in the resulting state.
+
+Foreign state requires unique valid non-player owners. Knowledge lists contain
+unique technology IDs; acquired advances may omit their prerequisites. Missing
+foreign balances/knowledge mean no spoils of that kind. No foreign economy or AI
+is simulated. During a capture choice, `research` selects the acquired advance
+and all other commands are rejected until the choice is resolved.
 
 IDs are unique across units and cities. The next entity ID is advanced as needed.
 Unsigned counters accept ordinary JSON integers within the exact numeric range

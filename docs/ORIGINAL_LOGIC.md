@@ -240,6 +240,51 @@ and remain unavailable. Zero-attack human units are not silently given attack po
 A victorious attack from land reduces an unwalled city's population, except a
 Chieftain human defender's city. Reaching zero destroys the city, its home units,
 non-land units on its tile and tile improvements. Destroyed wonders remain recorded
-in world history. City occupation, barbarian modifiers, diplomacy and AI are pending.
+in world history. Barbarian modifiers, diplomacy and AI are pending.
 Independent fixtures test these rules; controlled DOS visual/turn comparisons are
 still needed for full parity.
+
+## City occupation (0.9.0)
+
+An ordinary land unit enters an empty foreign city using normal movement; winning
+combat alone does not move it. Settlers can occupy, including an empty-city landing
+from a transport. Sea/air units cannot occupy; diplomat, caravan and nuclear actions
+remain separate pending systems. The present movement approximation still lacks
+native random partial-movement attempts and zone-of-control/diplomacy checks.
+
+Occupation loses one population point even with walls, independently of preceding
+combat damage. Shields reset; food and the human production choice survive this
+boundary. Zero population destroys the city. Wonders survive ownership changes or
+remain recorded as destroyed. Remote units homed to the lost city disappear;
+transport/carrier cargo follows the same loss rules as combat.
+
+The executable applies ordinary-building mask 0xFBB6, then 0xAAAA shifted by one
+Random(2) result, and clears the second building word. This is one correlated draw,
+consumed even for an empty roster or a razed city. JSON survival groups represent
+these outcomes without embedding resource offsets in the game implementation.
+
+For former-owner treasury G, captured pre-loss size S and that owner's total
+population points P, plunder is floor(G*S/(P+1)) when G < floor(32000/S), otherwise
+floor(G/(P+1))*S. The different truncation in the overflow-avoidance branch is
+preserved; counters use checked 64-bit storage. The native total is cached; this
+slice recomputes P from its current cities. Missing foreign treasury state means
+zero gold. A failed counter/limit check rolls back the entire occupation.
+
+If the former owner knows any unknown ordinary advance, the player must select
+exactly one, regardless of prerequisites. Future Tech is excluded. Gold and the
+advance remain available after razing. The choice uses the research dialog, blocks
+other orders until resolved, and survives save/load. Researching an advance still
+requires its prerequisites; already acquired knowledge need not be a closed tree.
+
+Verification traced the owner's unpacked CIV.EXE occupation at 0x14394, building
+mask at 0x145A0, gold helper at 0x14A0F and technology choice at 0x14A7A. Synthetic
+fixtures exercise these effects without original assets. Controlled DOS replays
+are still needed. Capital civil wars, replacement palaces, spaceship resets,
+barbarians, civilization elimination and diplomacy/contact effects are not restored.
+The captured production choice is preserved and saved; the next ordinary production
+update uses current availability rules. Native later completion legality remains
+unaudited. The compact city/research panels are development UI.
+
+When a movement wonder is lost or expires, remaining moves are capped to the new
+allowance so the state remains reloadable. Acquiring its bonus does not refill
+movement mid-turn; exact native mid-turn bonus accounting still needs comparison.

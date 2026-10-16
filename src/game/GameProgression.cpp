@@ -67,6 +67,10 @@ int Game::unitMovement(const Unit& u) const {
     if (rule.movement>INT32_MAX-bonus) throw std::runtime_error("Unit movement overflow");
     return rule.movement+bonus;
 }
+void Game::clampMovement() {
+    // Losing a wonder must not leave saved allowances above their current cap.
+    for (auto& u:units_) u.moves=std::min(u.moves,unitMovement(u));
+}
 int Game::random(int max) {
     if (max<=0) throw std::runtime_error("Invalid random range");
     // CIV.EXE uses the Microsoft runtime's 32-bit stream and scaled 15-bit output.
@@ -83,10 +87,11 @@ void Game::discover(const std::string& id) {
         if (c.buildings.erase(building)) turnEvents_.push_back({"notice.building_obsolete",{{"city",c.name},{"item",building}}});
     }
     if (researchTarget_==discovered) {researchTarget_.clear();research_=0;}
+    clampMovement();
     turnEvents_.push_back({"notice.technology_discovered",{{"technology",discovered}}});
 }
 void Game::refreshProduction() {
-    for (auto& c:cities_) if (c.owner==0 && !canProduce(c.id,c.production)) {
+    for (auto& c:cities_) if (c.owner==0 && !c.inheritedProduction && !canProduce(c.id,c.production)) {
         const auto choices=productionChoices(c.id);
         if (choices.empty()) throw std::runtime_error("No production remains available");
         c.production=canProduce(c.id,rules_.economy.defaultProduction) ? rules_.economy.defaultProduction : choices.front();

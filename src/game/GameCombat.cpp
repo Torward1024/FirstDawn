@@ -85,40 +85,18 @@ bool Game::attackUnit(EntityId attackerId,int x,int y,std::string& message) {
         attacker->moves=a.attackExhaustsMovement ? 0 : std::max(0,attacker->moves-rules_.combat.movementCost);
     } else lost.insert(attacker->id);
     std::string destroyedCity;
+    EntityId razed=0;
     if (won && city && !city->walls && rules_.terrains[size_t(tile(attacker->x,attacker->y)->terrain)].land &&
         (city->owner!=0 || rules_.research.difficulty!=0)) {
         auto damaged=std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.id==city->id;});
         --damaged->population;
-        if (!damaged->population) {
-            const EntityId id=damaged->id;const int owner=damaged->owner;
-            destroyedCity=damaged->name;
-            for (const auto& u:units_) if ((u.owner==owner && u.home==id) ||
-                (u.x==x && u.y==y && rules_.units[size_t(u.type)].domain!=Domain::Land)) lost.insert(u.id);
-            for (const auto& b:damaged->buildings)
-                if (rules_.buildings[size_t(rules_.building(b))].category=="wonder") builtWonders_.insert(b);
-            cities_.erase(damaged);
-            for (auto& c:cities_) c.tradeRoutes.erase(std::remove(c.tradeRoutes.begin(),c.tradeRoutes.end(),id),c.tradeRoutes.end());
-            if (capital_==id) capital_=0;
-            auto& cell=tiles_[size_t(y)*rules_.width+x];
-            cell.road=cell.railroad=cell.irrigation=cell.mine=cell.pollution=cell.fortress=false;
-        }
+        if (!damaged->population) {razed=damaged->id;destroyedCity=damaged->name;}
     }
-    // Native ships carry the land units in their ocean stack. A second transport
-    // does not rescue that stack's passengers when a carrying ship is destroyed.
-    for (const auto& ship:units_) if (lost.count(ship.id) && !rules_.terrains[size_t(tile(ship.x,ship.y)->terrain)].land) {
-        const auto& vessel=rules_.units[size_t(ship.type)];
-        for (const auto& u:units_) if (u.owner==ship.owner && u.x==ship.x && u.y==ship.y) {
-            const auto domain=rules_.units[size_t(u.type)].domain;
-            if ((vessel.capacity && domain==Domain::Land) || (vessel.carrier && domain==Domain::Air)) lost.insert(u.id);
-        }
-    }
-    for (auto& u:units_) if (u.transport && lost.count(u.transport)) {
-        if (rules_.terrains[size_t(tile(u.x,u.y)->terrain)].land) u.transport=0;
-        else lost.insert(u.id);
-    }
-    units_.erase(std::remove_if(units_.begin(),units_.end(),[&](const Unit& u){return lost.count(u.id)!=0;}),units_.end());
+    const size_t before=units_.size();
+    removeUnits(std::move(lost));
+    if (razed) destroyCity(razed);
     normalizeWorkers();updateVision();
-    noticeArguments_={{"item",loserType},{"count",std::to_string(lost.size())}};
+    noticeArguments_={{"item",loserType},{"count",std::to_string(before-units_.size())}};
     message=won ? "notice.battle_won" : "notice.battle_lost";
     if (!destroyedCity.empty()) {message="notice.battle_city_destroyed";noticeArguments_.emplace_back("city",destroyedCity);}
     return true;

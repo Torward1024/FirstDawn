@@ -59,7 +59,9 @@ J beforeWorkers(J rules) {
             for (const auto* key:{"specialists","specialist_cycle","population_per_step"}) eraseField(cityField.second,key);
     return rules;
 }
+J beforeCapture(J rules) { eraseField(rules,"capture");return rules; }
 J beforeCombat(J rules) {
+    rules=beforeCapture(std::move(rules));
     eraseField(rules,"combat");
     for (auto& field:rules.object) if (field.first=="units") for (auto& unit:field.second.array) {
         eraseField(unit,"intercepts_air");eraseField(unit,"attack_exhausts_movement");
@@ -503,6 +505,7 @@ void Game::advanceCities() {
             c.disorderTurns=add(c.disorderTurns,1);payMaintenance(c);continue;
         }
         c.disorderTurns=0;
+        c.inheritedProduction=false;
         if (!canProduce(c.id,c.production)) {
             const auto choices=productionChoices(c.id);
             if (choices.empty()) throw std::runtime_error("No production remains available");
@@ -550,6 +553,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization) {
     civilization_=civ;
     government_=rules_.defaultGovernment;pendingGovernment_.clear();anarchyTurns_=futureTechnologies_=freeAdvances_=0;
     capital_=0;spaceship_={};launched_=arrived_=false;arrivalTurn_=0;
+    foreignTreasuries_.clear();conquestOwner_=-1;
     builtWonders_.clear();foreignKnowledge_.clear();embassies_.clear();peace_.clear();
     randomCounter_=seed;year_=rules_.startingYear;researchCatchup_=0;
     const auto& starting=rules_.civilizations[size_t(rules_.civilization(civ))].starting;
@@ -609,6 +613,15 @@ bool Game::apply(const Command& command, std::string& message) {
     noticeArguments_.clear();
     auto fail = [&](const char* reason) { message = reason; return false; };
     if (tiles_.empty()) return fail("notice.no_game");
+    if (conquestChoice()) {
+        if (command.order!=Order::Research) return fail("notice.choose_captured_technology");
+        if (!canTakeTechnology(command.name)) return fail("notice.invalid_research");
+        Game next=*this;
+        try {next.discover(command.name);next.refreshProduction();next.conquestOwner_=-1;}
+        catch (const std::exception&) {return fail("notice.economy_overflow");}
+        *this=std::move(next);
+        noticeArguments_={{"technology",command.name}};message="notice.technology_discovered";return true;
+    }
     if (command.order == Order::EndTurn) {
         if (turn_ == std::numeric_limits<uint64_t>::max() || !Limits::allows(limits_.turns, turn_ + 1)) return fail("notice.turn_limit");
         // Publish a whole turn only after all city/counter updates succeed.
@@ -656,7 +669,7 @@ bool Game::apply(const Command& command, std::string& message) {
     if (command.order == Order::Production) {
         auto city = std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.id==command.city;});
         if (city==cities_.end() || !canProduce(command.city,command.name)) return fail("notice.invalid_production");
-        city->production=command.name; noticeArguments_={{"city",city->name}};
+        city->inheritedProduction=false;city->production=command.name; noticeArguments_={{"city",city->name}};
         message="notice.production_changed"; return true;
     }
     if (command.order==Order::WorkTile || command.order==Order::AutoWorkers || command.order==Order::CycleSpecialist) {
@@ -766,6 +779,9 @@ scrp::JsonValue Game::snapshot() const {
     auto ship=array();for (const auto n:spaceship_) ship.array.push_back(scrp::Json::uint64Value(n));put(root,"spaceship",std::move(ship));
     auto wonders=array();for (const auto& id:builtWonders_) wonders.array.push_back(text(id));put(root,"built_wonders",std::move(wonders));
     auto foreign=array();for (const auto& p:foreignKnowledge_) {auto nation=object(),known=array();put(nation,"owner",num(p.first));for (const auto& id:p.second) known.array.push_back(text(id));put(nation,"known",std::move(known));foreign.array.push_back(std::move(nation));}put(root,"foreign_knowledge",std::move(foreign));
+    auto treasuries=array();
+    for (const auto& p:foreignTreasuries_) {auto nation=object();put(nation,"owner",num(p.first));put(nation,"money",scrp::Json::uint64Value(p.second));treasuries.array.push_back(std::move(nation));}
+    put(root,"foreign_treasuries",std::move(treasuries));put(root,"conquest_owner",num(conquestOwner_));
     auto knowledge=object(),known=array(),rates=array();
     for (const auto& id:known_) known.array.push_back(text(id));
     for (const auto rate:tradeRates_) rates.array.push_back(num(rate));
@@ -797,6 +813,7 @@ scrp::JsonValue Game::snapshot() const {
         J walls; walls.type = J::Type::Bool; walls.boolean = c.walls; put(node, "walls", walls); cities.array.push_back(std::move(node));
         auto& saved = cities.array.back();
         put(saved,"food",scrp::Json::uint64Value(c.food)); put(saved,"shields",scrp::Json::uint64Value(c.shields)); put(saved,"production",text(c.production));
+        J inherited;inherited.type=J::Type::Bool;inherited.boolean=c.inheritedProduction;put(saved,"inherited_production",inherited);
         put(saved,"owner",num(c.owner));put(saved,"sold_turn",scrp::Json::uint64Value(c.soldTurn));put(saved,"disorder_turns",scrp::Json::uint64Value(c.disorderTurns));
         auto buildings=array();for (const auto& id:c.buildings) buildings.array.push_back(text(id));put(saved,"buildings",std::move(buildings));
         auto labor=object(),workers=array(),specialists=array();put(labor,"mode",text(c.manualWorkers ? "manual" : "automatic"));
@@ -816,7 +833,8 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         const bool legacy=!root["rules"].contains("improvements") && signature(root["rules"])==signature(beforeImprovements(oldRules));
         const bool oldWorkers=!root["rules"]["cities"]["economy"].contains("specialists") && signature(root["rules"])==signature(oldRules);
         const bool oldCombat=!root["rules"].contains("combat") && signature(root["rules"])==signature(beforeCombat(rules_.source));
-        if (!legacy && !oldWorkers && !oldResearch && !oldCombat && signature(root["rules"]) != signature(rules_.source)) throw std::runtime_error("Save uses a different ruleset");
+        const bool oldCapture=!root["rules"].contains("capture") && signature(root["rules"])==signature(beforeCapture(rules_.source));
+        if (!legacy && !oldWorkers && !oldResearch && !oldCombat && !oldCapture && signature(root["rules"]) != signature(rules_.source)) throw std::runtime_error("Save uses a different ruleset");
         next.known_={rules_.research.starting.begin(),rules_.research.starting.end()};next.tradeRates_=rules_.economy.tradeRates;
         next.civilization_=rules_.defaultCivilization;
         next.government_=rules_.defaultGovernment;next.year_=rules_.startingYear;
@@ -830,8 +848,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             for (const auto& id:knowledge["known"].array)
                 if (id.type!=J::Type::String || rules_.technology(id.str)<0 || !next.known_.insert(id.str).second)
                     throw std::runtime_error("Unknown or repeated saved technology");
-            for (const auto& id:next.known_) for (const auto& prerequisite:rules_.technologies[size_t(rules_.technology(id))].required)
-                if (!next.knows(prerequisite)) throw std::runtime_error("Saved technology omits a prerequisite");
+            // Acquired advances need not include their research prerequisites.
             next.researchTarget_=knowledge["target"].str;
             if (!next.researchTarget_.empty() && !next.canResearch(next.researchTarget_)) throw std::runtime_error("Invalid saved research target");
             const auto& rates=root["trade_rates"];
@@ -886,8 +903,22 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 if (!nation["known"].isArray() || next.foreignKnowledge_.count(owner)) throw std::runtime_error("Invalid saved foreign civilization");
                 auto& known=next.foreignKnowledge_[owner];
                 for (const auto& id:nation["known"].array) if (id.type!=J::Type::String || rules_.technology(id.str)<0 || !known.insert(id.str).second) throw std::runtime_error("Invalid saved foreign technology");
-                for (const auto& id:known) for (const auto& required:rules_.technologies[size_t(rules_.technology(id))].required) if (!known.count(required)) throw std::runtime_error("Foreign technology omits a prerequisite");
             }
+        }
+        if (root.contains("foreign_treasuries")) {
+            if (!root["foreign_treasuries"].isArray()) throw std::runtime_error("Invalid saved foreign treasuries");
+            for (const auto& nation:root["foreign_treasuries"].array) {
+                const int owner=integer(nation,"owner",1,int(rules_.civilizations.size())-1);
+                uint64_t money=0;
+                if (!scrp::Json::readUInt64(nation["money"],money) || !Limits::allows(limits_.money,money) ||
+                    !next.foreignTreasuries_.emplace(owner,money).second) throw std::runtime_error("Invalid saved foreign treasury");
+            }
+        }
+        if (root.contains("conquest_owner")) {
+            next.conquestOwner_=integer(root,"conquest_owner",-1,int(rules_.civilizations.size())-1);
+            if (next.conquestOwner_==0 || (next.conquestChoice() &&
+                std::none_of(rules_.technologies.begin(),rules_.technologies.end(),[&](const TechnologyRule& t){return next.canTakeTechnology(t.id);})))
+                throw std::runtime_error("Invalid saved conquest choice");
         }
         const auto& tiles = root["tiles"];
         if (!tiles.isArray() || tiles.size() != size_t(rules_.width) * rules_.height) throw std::runtime_error("Invalid saved map dimensions");
@@ -960,6 +991,11 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 throw std::runtime_error("Invalid saved city");
             if (node["walls"].type != J::Type::Bool) throw std::runtime_error("Invalid saved walls flag");
             c.name = node["name"].str; c.walls = node["walls"].boolean;
+            if (node.contains("inherited_production")) {
+                if (node["inherited_production"].type!=J::Type::Bool || (node["inherited_production"].boolean && c.owner!=0))
+                    throw std::runtime_error("Invalid saved inherited production");
+                c.inheritedProduction=node["inherited_production"].boolean;
+            }
             c.production = rules_.economy.defaultProduction;
             if ((node.contains("food") && !scrp::Json::readUInt64(node["food"],c.food)) ||
                 (node.contains("shields") && !scrp::Json::readUInt64(node["shields"],c.shields))) throw std::runtime_error("Invalid saved city stores");
@@ -1031,7 +1067,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         }
         std::set<std::string> wonders;
         for (const auto& c:next.cities_) {
-            if (c.owner==0 && !next.canProduce(c.id,c.production)) throw std::runtime_error("Unavailable saved production");
+            if (c.owner==0 && !c.inheritedProduction && !next.canProduce(c.id,c.production)) throw std::runtime_error("Unavailable saved production");
             for (const auto& id:c.buildings) if (rules_.buildings[size_t(rules_.building(id))].category=="wonder" && !wonders.insert(id).second) throw std::runtime_error("Duplicate world wonder");
         }
         if (next.capital_ && std::none_of(next.cities_.begin(),next.cities_.end(),[&](const City& c){return c.id==next.capital_ && c.owner==0 && next.cityEffect(c,"capital");})) throw std::runtime_error("Invalid saved capital city");

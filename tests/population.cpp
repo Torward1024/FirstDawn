@@ -24,7 +24,7 @@ void preResearch(J& save) {
     auto& rules=field(save,"rules");
     erase(rules,"civilizations");erase(rules,"default_civilization");erase(save,"civilization");
     erase(rules,"technologies");erase(rules,"research");erase(rules,"buildings");
-    for (const auto* key:{"governments","default_government","policies","calendar","combat"}) erase(rules,key);
+    for (const auto* key:{"governments","default_government","policies","calendar","combat","capture"}) erase(rules,key);
     for (auto& t:field(rules,"terrains").array) {
         erase(t,"defense_percent");erase(t,"shield_pattern");
         if (t["id"].asString()=="grassland" || t["id"].asString()=="river")

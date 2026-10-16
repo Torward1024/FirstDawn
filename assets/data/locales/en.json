@@ -369,7 +369,6 @@
     "notice.battle_won": "Victory over {item}. Units lost by the enemy: {count}.",
     "notice.battle_lost": "Our {item} was defeated. Units lost: {count}.",
     "notice.battle_city_destroyed": "Victory. {city} was destroyed.",
-    "notice.capture_pending": "City occupation is not implemented yet.",
     "notice.nuclear_pending": "Nuclear attacks are not implemented yet.",
     "notice.diplomacy_pending": "Diplomat actions are not implemented yet.",
     "notice.no_amphibious_attack": "Land units must disembark before attacking.",
@@ -379,6 +378,15 @@
     "notice.combat_overflow": "The battle could not be applied; the game is unchanged.",
     "panel.veteran": "Veteran",
     "notice.foreign_unit": "Foreign unit: {unit}",
-    "notice.foreign_city": "Foreign city: {city}"
+    "notice.foreign_city": "Foreign city: {city}",
+    "notice.capture_land_only": "Only land units can occupy an enemy city.",
+    "notice.trade_pending": "Caravan trade with foreign cities is not implemented yet.",
+    "notice.capture_overflow": "City occupation would exceed a counter limit.",
+    "notice.city_captured": "{city} captured. Treasury gained: {gold}.",
+    "notice.city_razed": "{city} destroyed. Treasury gained: {gold}.",
+    "notice.choose_captured_technology": "Choose one captured advance before continuing.",
+    "science.capture_title": "Captured knowledge",
+    "science.capture_hint": "Choose one available advance. Prerequisites are not required.",
+    "science.capture_choice": "Select one advance from the captured civilization."
   }
 }

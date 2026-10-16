@@ -17,7 +17,14 @@ bool Game::moveUnit(const Command& command,std::string& message) {
         } catch (const std::exception&) { return fail("notice.combat_overflow"); }
         *this=std::move(next);return true;
     }
-    if (const auto* city=cityAt(x,y);city && city->owner!=it->owner) return fail("notice.capture_pending");
+    const auto* city=cityAt(x,y);
+    const bool capture=city && city->owner!=it->owner;
+    if (capture) {
+        if (spec.ability=="nuclear") return fail("notice.nuclear_pending");
+        if (spec.ability=="diplomat") return fail("notice.diplomacy_pending");
+        if (spec.ability=="caravan") return fail("notice.trade_pending");
+        if (spec.domain!=Domain::Land) return fail("notice.capture_land_only");
+    }
     EntityId transport=0;
     if (spec.domain==Domain::Land && !terrain.land) {
         for (const auto& ship:units_) if (ship.owner==it->owner && ship.x==x && ship.y==y && rules_.units[size_t(ship.type)].capacity) {
@@ -34,6 +41,12 @@ bool Game::moveUnit(const Command& command,std::string& message) {
     }
     if (cost>it->moves && !(rules_.allowFirstStep && it->moves==unitMovement(*it))) {
         it->moves=0;message="notice.insufficient_movement";return true;
+    }
+    if (capture) {
+        Game next=*this;
+        try { if (!next.occupyCity(it->id,city->id,cost,message)) return false; }
+        catch (const std::exception&) { return fail("notice.capture_overflow"); }
+        *this=std::move(next);return true;
     }
     it->x=x;it->y=y;it->transport=transport;it->moves=std::max(0,it->moves-cost);
     if (transport) it->activity=Activity::Sentry;

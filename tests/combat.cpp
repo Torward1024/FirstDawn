@@ -243,7 +243,8 @@ int main() {
         field(save, "cities").array.push_back(city()); game = f.load(save); attack(game);
         CHECK(game.cityAt(10, 10)->population == 3); // Ocean-origin attack does not kill a citizen.
         save = f.battle(); field(save, "units").array.pop_back(); field(save, "cities").array.push_back(city());
-        f.reject(save, "notice.capture_pending");
+        game=f.load(save);CHECK(game.apply({Order::Move,1,1,0},error));
+        CHECK(error=="notice.city_captured" && game.cityAt(10,10)->owner==0 && game.unit(1)->x==10);
 
         // Every successful unwalled city battle reduces population, not only
         // the last defender. A surviving city retains its other garrison.

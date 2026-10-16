@@ -3777,5 +3777,27 @@
       100
     ],
     "stack_loss_outside_city_or_fortress": true
+  },
+  "capture": {
+    "population_loss": 1,
+    "gold_multiply_threshold": 32000,
+    "building_survival_groups": [
+      [
+        "barracks",
+        "library",
+        "city_walls",
+        "bank",
+        "university",
+        "colosseum",
+        "manufacturing_plant"
+      ],
+      [
+        "granary",
+        "marketplace",
+        "aqueduct",
+        "mass_transit",
+        "factory"
+      ]
+    ]
   }
 }

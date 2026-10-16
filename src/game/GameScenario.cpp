@@ -48,7 +48,7 @@ void defaultField(J& node,const char* key,J value) {
     if (!node.contains(key)) field(node,key)=std::move(value);
 }
 void applySetup(Game& game,const J& setup,std::string& error) {
-    fields(setup,{"default_terrain","explored","tiles","units","cities","random_state","money","capital"});
+    fields(setup,{"default_terrain","explored","tiles","units","cities","random_state","money","capital","foreign_knowledge","foreign_treasuries"});
     auto saved=game.snapshot(); const auto& rules=game.rules();
     auto& tiles=field(saved,"tiles");
     if (tiles.size()!=size_t(rules.width)*size_t(rules.height)) throw std::runtime_error("Scenario setup requires a game in progress");
@@ -121,6 +121,7 @@ void applySetup(Game& game,const J& setup,std::string& error) {
     for (const auto* key:{"random_state","money","capital"}) if (setup.contains(key)) {
         counter(setup,key); field(saved,key)=setup[key];
     }
+    for (const auto* key:{"foreign_knowledge","foreign_treasuries"}) if (setup.contains(key)) field(saved,key)=setup[key];
     auto nextId=counter(saved,"next_id");
     for (const auto* key:{"units","cities"}) for (const auto& entity:saved[key].array) {
         const auto id=counter(entity,"id");

@@ -91,6 +91,10 @@ struct CombatRules {
     std::array<int,5> enemyAttackPercent{50,50,100,100,100};
     bool stackLoss = true;
 };
+struct CaptureRules {
+    uint64_t populationLoss = 1, goldMultiplyThreshold = 32000;
+    std::vector<std::vector<std::string>> buildingSurvivalGroups;
+};
 struct ImprovementRules {
     WorkRule pollutionCleanup;
     WorkRule railroad, fortress;
@@ -135,6 +139,7 @@ struct Rules {
     CityEconomy economy;
     ImprovementRules improvements;
     CombatRules combat;
+    CaptureRules capture;
     int terrain(const std::string& id) const;
     int unit(const std::string& id) const;
     int building(const std::string& id) const;

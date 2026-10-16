@@ -203,8 +203,18 @@ and additional starting lists. F6 chooses research; F2 edits trade-rate tenths.
 Products carry technology prerequisites and obsolescence. Buildings add maintenance,
 effects, category/scope, locations, required buildings/wonders and exclusion groups.
 `enabled: false` keeps cataloged spacecraft products out of production until their
-assembly is implemented. Effect keys without a consumer (combat, diplomacy or
+assembly is implemented. Effect keys without a consumer (diplomacy or
 victory) are catalog metadata awaiting those systems, not functioning features.
 Government effect sets and the calendar are also JSON. Terrain `shield_pattern`
 is null or `[x_multiplier, y_multiplier, mask]`; the native grassland/river pattern
 is `[7, 11, 2]`. Saves retain knowledge, rates, buildings, random state and calendar.
+
+## Occupation rules
+
+`capture.population_loss` controls the citizen loss on occupation.
+`capture.gold_multiply_threshold` preserves the original plunder rounding branch.
+`capture.building_survival_groups` contains alternative lists of ordinary building
+IDs. One shared random draw chooses the surviving group; wonders are independent.
+An empty group is valid; an empty group collection, duplicate IDs within a group,
+unknown IDs and wonder/spacecraft IDs are rejected. These fields participate in
+save ruleset matching. Matching pre-occupation saves migrate automatically.

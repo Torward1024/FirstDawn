@@ -1,0 +1,108 @@
+{
+  "setup": {
+    "default_terrain": "grassland",
+    "explored": true,
+    "random_state": 1,
+    "money": 0,
+    "foreign_treasuries": [
+      {
+        "owner": 1,
+        "money": 101
+      }
+    ],
+    "foreign_knowledge": [
+      {
+        "owner": 1,
+        "known": [
+          "writing",
+          "masonry"
+        ]
+      }
+    ],
+    "tiles": [
+      {
+        "x": 17,
+        "y": 25,
+        "road": true
+      },
+      {
+        "x": 18,
+        "y": 25,
+        "road": true
+      }
+    ],
+    "units": [
+      {
+        "id": 1,
+        "type": "chariot",
+        "x": 16,
+        "y": 25,
+        "owner": 0
+      },
+      {
+        "id": 2,
+        "type": "militia",
+        "x": 25,
+        "y": 25,
+        "owner": 1,
+        "home": 10
+      }
+    ],
+    "cities": [
+      {
+        "id": 10,
+        "x": 17,
+        "y": 25,
+        "owner": 1,
+        "name": "Library Town",
+        "population": 3,
+        "food": 17,
+        "shields": 29,
+        "buildings": [
+          "granary",
+          "library",
+          "city_walls"
+        ]
+      },
+      {
+        "id": 11,
+        "x": 18,
+        "y": 25,
+        "owner": 1,
+        "name": "River Town",
+        "population": 2
+      }
+    ]
+  },
+  "commands": [
+    {
+      "order": "move",
+      "unit": 1,
+      "dx": 1,
+      "dy": 0
+    },
+    {
+      "order": "end_turn",
+      "accepted": false
+    },
+    {
+      "order": "research",
+      "technology": "writing"
+    },
+    {
+      "order": "move",
+      "unit": 1,
+      "dx": 1,
+      "dy": 0
+    },
+    {
+      "order": "research",
+      "technology": "masonry"
+    }
+  ],
+  "expect": {
+    "turn": 0,
+    "units": 1,
+    "cities": 2
+  }
+}

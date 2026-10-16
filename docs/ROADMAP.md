@@ -84,6 +84,14 @@ are implemented. JSON scenarios provide controlled encounters with stationary
 foreign defenders; normal new games still have no opponents or AI turn.
 City occupation, nuclear attacks and diplomacy remain pending.
 
+## Available: city occupation (0.9.0)
+
+Empty enemy cities can be occupied by land units. Population/building losses,
+shield reset, food retention, remote home-unit losses, gold and a choice of one
+acquired advance follow the inspected executable. Rules and foreign fixture state
+are JSON; pending choices and inherited production survive saves. Capital-capture
+civil wars, elimination and later production legality still need restoration.
+
 ## Next: establish an original reference
 
 Identify the DOS build/localization, capture representative original screens and

@@ -1,0 +1,98 @@
+#include "Game.h"
+#include <algorithm>
+#include <stdexcept>
+
+namespace firstdawn {
+namespace {
+uint64_t add(uint64_t a,uint64_t b) {
+    if (b>UINT64_MAX-a) throw std::runtime_error("Capture counter overflow");
+    return a+b;
+}
+}
+bool Game::canTakeTechnology(const std::string& id) const {
+    const int index=rules_.technology(id);
+    const auto nation=foreignKnowledge_.find(conquestOwner_);
+    return index>=0 && nation!=foreignKnowledge_.end() && nation->second.count(id) &&
+        !knows(id) && !rules_.technologies[size_t(index)].repeatable;
+}
+void Game::removeUnits(std::set<EntityId> lost) {
+    // A lost transport takes the land units in its ocean stack; carriers also
+    // take aircraft. Another ship in that stack does not rescue passengers.
+    for (const auto& ship:units_) if (lost.count(ship.id) && !rules_.terrains[size_t(tile(ship.x,ship.y)->terrain)].land) {
+        const auto& vessel=rules_.units[size_t(ship.type)];
+        for (const auto& u:units_) if (u.owner==ship.owner && u.x==ship.x && u.y==ship.y) {
+            const auto domain=rules_.units[size_t(u.type)].domain;
+            if ((vessel.capacity && domain==Domain::Land) || (vessel.carrier && domain==Domain::Air)) lost.insert(u.id);
+        }
+    }
+    for (auto& u:units_) if (u.transport && lost.count(u.transport)) {
+        if (rules_.terrains[size_t(tile(u.x,u.y)->terrain)].land) u.transport=0;
+        else lost.insert(u.id);
+    }
+    units_.erase(std::remove_if(units_.begin(),units_.end(),[&](const Unit& u){return lost.count(u.id)!=0;}),units_.end());
+}
+void Game::destroyCity(EntityId id) {
+    const auto city=std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.id==id;});
+    if (city==cities_.end()) throw std::runtime_error("Missing city during destruction");
+    std::set<EntityId> lost;
+    for (const auto& u:units_) if ((u.owner==city->owner && u.home==id) ||
+        (u.x==city->x && u.y==city->y && rules_.units[size_t(u.type)].domain!=Domain::Land)) lost.insert(u.id);
+    removeUnits(std::move(lost));
+    for (const auto& b:city->buildings)
+        if (rules_.buildings[size_t(rules_.building(b))].category=="wonder") builtWonders_.insert(b);
+    auto& cell=tiles_[size_t(city->y)*rules_.width+city->x];
+    cell.road=cell.railroad=cell.irrigation=cell.mine=cell.pollution=cell.fortress=false;
+    cities_.erase(city);
+    for (auto& c:cities_) c.tradeRoutes.erase(std::remove(c.tradeRoutes.begin(),c.tradeRoutes.end(),id),c.tradeRoutes.end());
+    if (capital_==id) capital_=0;
+    clampMovement();
+}
+bool Game::occupyCity(EntityId unitId,EntityId cityId,int cost,std::string& message) {
+    auto city=std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.id==cityId;});
+    auto mover=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==unitId;});
+    if (city==cities_.end() || mover==units_.end()) throw std::runtime_error("Missing capture participant");
+    const int formerOwner=city->owner;
+    const auto name=city->name;
+    uint64_t total=0;
+    for (const auto& c:cities_) if (c.owner==formerOwner) total=add(total,c.population);
+    const uint64_t denominator=add(total,1),size=city->population;
+    const auto treasury=foreignTreasuries_.find(formerOwner);
+    const uint64_t gold=treasury==foreignTreasuries_.end() ? 0 : treasury->second;
+    // Preserve the original overflow-avoidance branch and its different rounding.
+    // The first product is below the configured threshold; size <= denominator
+    // makes the second product no greater than gold.
+    const uint64_t plunder=gold<rules_.capture.goldMultiplyThreshold/size ?
+        gold*size/denominator : (gold/denominator)*size;
+    const uint64_t money=add(money_,plunder);
+    if (!Limits::allows(limits_.money,money)) {message="notice.money_limit";return false;}
+
+    mover->x=city->x;mover->y=city->y;mover->transport=0;mover->moves=std::max(0,mover->moves-cost);
+    money_=money;
+    if (treasury!=foreignTreasuries_.end()) treasury->second-=plunder;
+    city->shields=0;
+    const auto& keep=rules_.capture.buildingSurvivalGroups[size_t(random(int(rules_.capture.buildingSurvivalGroups.size())))];
+    for (auto it=city->buildings.begin();it!=city->buildings.end();) {
+        const auto& spec=rules_.buildings[size_t(rules_.building(*it))];
+        if (spec.category!="wonder" && std::find(keep.begin(),keep.end(),*it)==keep.end()) it=city->buildings.erase(it);
+        else ++it;
+    }
+    city->walls=std::any_of(city->buildings.begin(),city->buildings.end(),[&](const std::string& id){return rules_.buildings[size_t(rules_.building(id))].walls;});
+    const bool razed=city->population<=rules_.capture.populationLoss;
+    if (razed) destroyCity(cityId);
+    else {
+        city->population-=rules_.capture.populationLoss;
+        city->owner=0;
+        city->inheritedProduction=!canProduce(cityId,city->production);
+        city->manualWorkers=false;city->workers.clear();city->specialistRoles.clear();city->disorderTurns=0;
+        std::set<EntityId> lost;
+        for (const auto& u:units_) if (u.owner==formerOwner && u.home==cityId && (u.x!=city->x || u.y!=city->y)) lost.insert(u.id);
+        removeUnits(std::move(lost));
+    }
+    conquestOwner_=formerOwner;
+    if (std::none_of(rules_.technologies.begin(),rules_.technologies.end(),[&](const TechnologyRule& t){return canTakeTechnology(t.id);})) conquestOwner_=-1;
+    clampMovement();normalizeWorkers();updateVision();
+    noticeArguments_={{"city",name},{"gold",std::to_string(plunder)}};
+    message=razed ? "notice.city_razed" : "notice.city_captured";
+    return true;
+}
+} // namespace firstdawn

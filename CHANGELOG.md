@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-10-16
+
+- Added land occupation of empty foreign cities using the local executable's
+  population loss, building masks, shield reset, food retention and home-unit losses.
+- Added treasury plunder and a required choice of one unknown enemy advance,
+  including advances whose prerequisites are not known. Pending choices survive saves.
+- Preserved captured wonders and production at the capture boundary; destruction
+  retains wonder history and shares cargo/unit cleanup with combat.
+- Added JSON capture settings, foreign scenario treasuries/knowledge, independent
+  capture/replay fixtures and migration of matching 0.8.0 saves.
+- Capital-capture civil wars, civilization elimination, diplomacy, nuclear attacks
+  and AI remain pending. Later inherited-production legality still needs verification.
+
 ## [0.8.0] - 2026-10-16
 
 - Added ordinary combat using the local executable's defender selection, terrain,

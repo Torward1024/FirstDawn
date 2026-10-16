@@ -71,7 +71,7 @@ int main() {
         save=fixture(game);const auto unchanged=encoded(game.snapshot());
         for(int n=0;n<6;++n) {
             auto broken=save;
-            if(n==0)known(broken,"[\"writing\"]");
+            if(n==0)known(broken,"[\"unknown_advance\"]");
             if(n==1)known(broken,"[\"pottery\",\"pottery\"]");
             if(n==2)field(field(broken,"knowledge"),"target").str="writing";
             if(n==3)field(broken,"trade_rates")=parsed("[0,4,7]");

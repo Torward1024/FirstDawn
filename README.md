@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.8.0: combat encounters** is a playable development slice: settlers,
+Version **0.9.0: city occupation** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. Full Civ1 reproduction is still ahead.
 
@@ -58,6 +58,10 @@ growth, unit production and saving/loading. Full Civ1 reproduction is still ahea
   and city population damage. Try the [prepared encounter](docs/SCENARIOS.md) with
   `firstdawn.exe --script tests/scenarios/combat.json`. Its opponents are stationary;
   ordinary new games still have no AI civilizations.
+- Entering an empty enemy city captures it, loses one citizen, resets shields and
+  applies the original building-loss mask. Gold and one chosen enemy technology
+  can be acquired. Try `firstdawn.exe --script tests/scenarios/capture.json`;
+  [behaviour notes](docs/ORIGINAL_LOGIC.md#city-occupation-090) describe remaining limits.
 
 The local resource set has 106 PIC images, 10 MAP images, 38 palettes and nine font
 sets. MAP files currently decode as indexed images; original world/save import is
@@ -71,7 +75,7 @@ calendar begins in 4000 BC. These implemented calculations do not establish full
 turn-by-turn DOS parity.
 
 The generator and city-center/worker policies remain development placeholders.
-City occupation, nuclear attacks, diplomacy/caravan actions, AI, government transitions, special resources,
+Capital-capture civil wars/elimination, nuclear attacks, diplomacy/caravan actions, AI, government transitions, special resources,
 railroad/fortress orders, spaceship assembly/victories, global warming and audio
 remain incomplete. Sea/air movement, transport and fuel are an initial implementation;
 complete combat abilities of the unit roster remain pending. Spacecraft entries are
@@ -80,7 +84,7 @@ technology compensation still needs restoration; the default slice starts with n
 free advances.
 Top menus are an interface scaffold; the city panel is a compact development UI.
 The map interface uses original FONTS.CV fonts; diagnostic mode retains a separate
-fallback font. City walls can be researched, built, saved and rendered; their combat effect awaits combat.
+fallback font. City walls can be researched, built, saved and rendered, and protect city defenders.
 See the [roadmap](docs/ROADMAP.md) and [behaviour notes](docs/ORIGINAL_LOGIC.md).
 
 ## Project layout

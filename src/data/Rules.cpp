@@ -444,6 +444,23 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
                 std::floor(field.second.number) != field.second.number || field.second.number < 1 || field.second.number > 1000)
                 throw std::runtime_error("Invalid land weight: " + field.first);
         }
+        const auto& capture=root["capture"];
+        if (!capture.isObject()) throw std::runtime_error("Missing capture rules");
+        next.capture.populationLoss=counter(capture,"population_loss");
+        next.capture.goldMultiplyThreshold=counter(capture,"gold_multiply_threshold",1);
+        const auto& groups=capture["building_survival_groups"];
+        if (!groups.isArray() || groups.array.empty() || groups.size()>INT32_MAX) throw std::runtime_error("Invalid capture building groups");
+        for (const auto& group:groups.array) {
+            if (!group.isArray()) throw std::runtime_error("Invalid capture building group");
+            std::vector<std::string> ids;
+            for (const auto& id:group.array) {
+                const int b=next.building(id.asString());
+                if (id.type!=J::Type::String || b<0 || next.buildings[size_t(b)].category!="building" ||
+                    std::find(ids.begin(),ids.end(),id.str)!=ids.end()) throw std::runtime_error("Invalid capture building");
+                ids.push_back(id.str);
+            }
+            next.capture.buildingSurvivalGroups.push_back(std::move(ids));
+        }
         *this = std::move(next); error.clear(); return true;
     } catch (const std::exception& e) { error = std::string("rules.json: ") + e.what(); return false; }
 }
