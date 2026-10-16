@@ -24,6 +24,11 @@ Version **0.9.0: city occupation** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. Full Civ1 reproduction is still ahead.
 
+Version **1.0.0 is reserved for complete reproduction of the original Civilization**:
+all original gameplay systems and a complete, verified game through victory or
+defeat. Development remains on `0.x` until then; `0.10.0`, `0.11.0` and later minor
+versions follow `0.9.0`. A development version number does not measure completeness.
+
 - SCRP provides JSON, layered resources/configuration, saves and SDL2 presentation.
 - Original PIC v3/PAL decoding supports X0/X1, LZW, RLE and M0 palettes.
 - The resource gallery, verification and local BMP export remain available.

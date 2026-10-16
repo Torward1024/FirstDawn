@@ -3,6 +3,16 @@
 My first goal is complete reproduction of DOS Civilization. Expansions follow
 verified original behaviour, with parameters and caps exposed as JSON.
 
+## Release milestone
+
+Version 1.0.0 requires all original Civilization gameplay systems and complete
+play from civilization selection through every original victory/defeat condition.
+The integrated game must be validated against the identified DOS version; complete
+catalogs or isolated working systems do not satisfy this milestone. Original
+resources continue to come from the user's copy. Gameplay extensions follow
+original parity. Until this milestone is met, development versions remain 0.x,
+including 0.10.0, 0.11.0 and later releases after 0.9.0.
+
 ## Available: first city (0.2.0)
 
 - Pinned shared SCRP runtime and original resource laboratory.
