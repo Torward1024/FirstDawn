@@ -160,6 +160,7 @@ bool Game::scenario(const scrp::JsonValue& script,std::string& error) {
             else if (kind=="irrigate") command.order=Order::Irrigate;
             else if (kind=="mine") command.order=Order::Mine;
             else if (kind=="clean_pollution") command.order=Order::CleanPollution;
+            else if (kind=="pillage") command.order=Order::Pillage;
             else if (kind=="auto_workers") command.order=Order::AutoWorkers;
             else if (kind=="unload") command.order=Order::Unload;
             else if (kind=="cycle_specialist") {command.order=Order::CycleSpecialist;command.citizen=counter(node,"index");}

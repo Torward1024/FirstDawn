@@ -305,6 +305,73 @@ int main() {
         save=flat(game,rules);legacyEngineering(field(save,"rules"));CHECK(game.restore(save,error));
         field(field(save,"rules"),"id").str="other_rules";CHECK(!game.restore(save,error));
 
+        // Pillage removes one layer per turn, preserving fortress and pollution.
+        for (const bool mining:{false,true}) {
+            save=flat(game,rules,mining ? "hills" : "grassland");
+            auto& t=cell(save,rules);t.array[2].number=t.array[6].number=t.array[7].number=t.array[5].number=1;
+            t.array[mining ? 4 : 3].number=1;
+            field(field(save,"units").array[0],"type").str="cavalry";
+            CHECK(game.restore(save,error));flow.reset();
+            const auto before=game.tileYield(rules.startX,rules.startY);
+            CHECK(dispatch({Order::Pillage,1}));CHECK(flow.shouldAdvance(game,false));
+            const auto* t1=game.tile(rules.startX,rules.startY);
+            CHECK(!t1->irrigation && !t1->mine && t1->railroad && t1->road && t1->fortress && t1->pollution);
+            CHECK(game.tileYield(rules.startX,rules.startY)!=before);
+            CHECK(game.unit(1)->moves==0 && game.unit(1)->activity==Activity::Active);
+            CHECK(restored.restore(game.snapshot(),error));CHECK(encoded(game.snapshot())==encoded(restored.snapshot()));
+            CHECK(!game.apply({Order::Pillage,1},error) && error=="notice.no_movement");
+            CHECK(game.apply({Order::EndTurn},error));CHECK(game.apply({Order::Pillage,1},error));
+            CHECK(!game.tile(rules.startX,rules.startY)->railroad && game.tile(rules.startX,rules.startY)->road);
+            CHECK(game.apply({Order::EndTurn},error));CHECK(game.apply({Order::Pillage,1},error));
+            CHECK(!game.tile(rules.startX,rules.startY)->road && game.tile(rules.startX,rules.startY)->fortress && game.tile(rules.startX,rules.startY)->pollution);
+            CHECK(game.apply({Order::EndTurn},error));const auto unchanged=encoded(game.snapshot());
+            flow.reset();CHECK(!dispatch({Order::Pillage,1}) && error=="notice.nothing_to_pillage");
+            CHECK(!flow.shouldAdvance(game,false));CHECK(unchanged==encoded(game.snapshot()));
+        }
+        // Native unit exclusions are Fighter, Diplomat and Caravan, not all civilians/aircraft.
+        for (const auto* type:{"settlers","militia","fighter","bomber","nuclear","diplomat","caravan"}) {
+            save=flat(game,rules);cell(save,rules).array[2].number=1;
+            auto& u=field(save,"units").array[0];field(u,"type").str=type;
+            field(u,"fuel").number=rules.units[size_t(rules.unit(type))].fuel;
+            CHECK(game.restore(save,error));const auto before=encoded(game.snapshot());
+            const bool allowed=rules.units[size_t(rules.unit(type))].canPillage;
+            CHECK(allowed==(std::string(type)!="fighter" && std::string(type)!="diplomat" && std::string(type)!="caravan"));
+            CHECK(game.apply({Order::Pillage,1},error)==allowed);
+            if (!allowed) CHECK(error=="notice.cannot_pillage" && before==encoded(game.snapshot()));
+        }
+        save=flat(game,rules);CHECK(game.restore(save,error));CHECK(game.apply({Order::FoundCity,1,0,0,"Camp"},error));
+        save=game.snapshot();auto replacement=flat(restored,rules)["units"].array[0];field(replacement,"id")=scrp::Json::uint64Value(3);
+        field(save,"units").array.push_back(replacement);field(save,"next_id")=scrp::Json::uint64Value(4);
+        CHECK(game.restore(save,error));const auto cityBefore=encoded(game.snapshot());
+        CHECK(!game.apply({Order::Pillage,3},error) && error=="notice.pillage_city");CHECK(cityBefore==encoded(game.snapshot()));
+        // Removing a construction prerequisite cancels just the now-invalid task.
+        save=flat(game,rules);engineeringKnowledge(save);cell(save,rules).array[2].number=1;
+        auto helper=save["units"].array[0];field(helper,"id")=scrp::Json::uint64Value(2);
+        field(save,"units").array.push_back(helper);field(helper,"id")=scrp::Json::uint64Value(3);
+        field(save,"units").array.push_back(helper);field(save,"next_id")=scrp::Json::uint64Value(4);
+        CHECK(game.restore(save,error));CHECK(game.apply({Order::Railroad,1},error));CHECK(game.apply({Order::Fortress,2},error));
+        CHECK(game.apply({Order::Pillage,3},error));CHECK(game.unit(1)->work==Work::None && !game.unit(1)->moves);
+        CHECK(game.unit(2)->work==Work::Fortress);CHECK(restored.restore(game.snapshot(),error));
+        // Modded priorities/capabilities are data, with no orphaned rail flags.
+        changedRules=rules.source;auto& priority=field(field(changedRules,"improvements"),"pillage_priority");
+        std::reverse(priority.array.begin(),priority.array.end());CHECK(fast.parse(changedRules,error));
+        Game modded(fast,limits);save=flat(modded,fast);cell(save,fast).array[2].number=cell(save,fast).array[6].number=1;
+        cell(save,fast).array[3].number=1;CHECK(modded.restore(save,error));CHECK(modded.apply({Order::Pillage,1},error));
+        CHECK(!modded.tile(fast.startX,fast.startY)->road && !modded.tile(fast.startX,fast.startY)->railroad && modded.tile(fast.startX,fast.startY)->irrigation);
+        CHECK(modded.restore(modded.snapshot(),error));
+        priority.array.push_back(priority.array[0]);CHECK(!fast.parse(changedRules,error));priority.array.pop_back();
+        priority.array[0].str="fortress";CHECK(!fast.parse(changedRules,error));
+        changedRules=rules.source;field(field(changedRules,"units").array[0],"can_pillage").boolean=false;
+        CHECK(fast.parse(changedRules,error));Game peaceful(fast,limits);save=flat(peaceful,fast);cell(save,fast).array[2].number=1;
+        CHECK(peaceful.restore(save,error));CHECK(!peaceful.apply({Order::Pillage,1},error) && error=="notice.cannot_pillage");
+        save=flat(game,rules);legacyPillage(field(save,"rules"));CHECK(game.restore(save,error));
+        field(field(save,"rules"),"id").str="different";CHECK(!game.restore(save,error));
+        std::ifstream pillageFile("tests/scenarios/pillage_replay.json",std::ios::binary);CHECK(bool(pillageFile));
+        CHECK(scrp::Json::parse(std::string(std::istreambuf_iterator<char>(pillageFile),{}),script));
+        game.newGame(1);CHECK(game.scenario(script,error));
+        CHECK(!game.tile(16,25)->irrigation && !game.tile(16,25)->railroad && !game.tile(16,25)->road);
+        CHECK(game.tile(16,25)->fortress && game.tile(16,25)->pollution);CHECK(restored.restore(game.snapshot(),error));
+
         std::cout<<"FirstDawn improvements: "<<checks<<" checks passed\n";scrp::Vfs::unmountAll();return 0;
     } catch(const std::exception& e) { scrp::Vfs::unmountAll();std::cerr<<"Improvement test failure: "<<e.what()<<'\n';return 1; }
 }

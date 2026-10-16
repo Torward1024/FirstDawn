@@ -40,6 +40,16 @@ are already known. `engineering_replay.json` completes all three projects:
 .\firstdawn.exe --simulate tests/scenarios/engineering_replay.json
 ```
 
+`pillage.json` places cavalry on irrigation, railroad and road, with a fortress
+and pollution underneath. Use Shift+P on three successive turns to remove the
+improvement layers; fortress and pollution remain. `pillage_replay.json` performs
+the sequence automatically:
+
+```powershell
+.\firstdawn.exe --script tests/scenarios/pillage.json
+.\firstdawn.exe --simulate tests/scenarios/pillage_replay.json
+```
+
 ## Setup
 
 Setup starts from the current game snapshot. It does not embed a ruleset or change
@@ -95,7 +105,7 @@ or decimal strings for larger values, matching the save format.
 
 Orders are `move`, `found_city`, `skip`, `end_turn`, `production`, `research`,
 `trade_rates`, `sentry`, `fortify`, `activate`, `road`, `railroad`, `fortress`, `irrigate`, `mine`,
-`clean_pollution`, `work_tile`, `auto_workers`, `cycle_specialist` and `unload`.
+`clean_pollution`, `pillage`, `work_tile`, `auto_workers`, `cycle_specialist` and `unload`.
 
 Use `unit` or `city` to identify the command target. Without `unit`, the first unit
 in the roster is selected. Movement and worker assignment require integer `dx`

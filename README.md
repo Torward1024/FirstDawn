@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.10.0: railroads and fortresses** is a playable development slice: settlers,
+Version **0.11.0: pillage** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. Full Civ1 reproduction is still ahead.
 
@@ -53,6 +53,8 @@ versions follow `0.9.0`. A development version number does not measure completen
   Improvements affect travel, yields and defense; construction progress is saved.
 - R/I/M/P/F letters identify ongoing settler work. P cleans an existing polluted tile;
   city names are centered below their map tile and clipped to the world panel.
+- Shift+P pillages one improvement layer and spends the remaining movement:
+  irrigation/mining, then railroad, then road. Eligibility and priority are JSON.
 - The default window is 1280x720 at 2x pixel scale. Resizing reveals more map tiles
   while retaining that scale; changing scale through a settings screen is pending.
 - Active selected units blink and slide between tiles. Sleep/fortify orders persist;
@@ -181,6 +183,7 @@ are read-only and never belong in this repository.
 | Settler road or railroad / agriculture / mining or forest | R / I / M |
 | Settler fortress | F |
 | Settler cleanup of existing pollution | P |
+| Pillage an improvement | Shift+P |
 | Civilization population summary | F1 |
 | Center selected unit | C |
 | Save / load | F5 / F9 |
@@ -218,8 +221,11 @@ point, or zero when entering railroad. Improvements affect the city's worked til
 Try `firstdawn.exe --script tests/scenarios/engineering.json` for a prepared map.
 Pollution cleanup takes four worker turns by default, persists in saves and shows P.
 Pollution halves tile yields, rounding upward. Industry and population can generate
-pollution; an unsafe nuclear plant in disorder can melt down. Global warming and
-Shift+P pillage are not implemented.
+pollution; an unsafe nuclear plant in disorder can melt down. Global warming is pending.
+Shift+P removes one improvement layer, leaving fortresses and pollution intact.
+Fighters, diplomats and caravans cannot pillage; cities cannot be pillaged.
+Treaty-breaking checks and diplomatic consequences are pending. Try
+`firstdawn.exe --script tests/scenarios/pillage.json` for a prepared map.
 A small hidden memorial honors my father.
 
 ## Resource and development tools

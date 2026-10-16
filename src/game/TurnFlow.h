@@ -18,7 +18,7 @@ public:
         if (order==Order::EndTurn) { reset(); return; }
         if (!accepted) return;
         if (order==Order::Move || order==Order::Skip || order==Order::Sentry ||
-            order==Order::Fortify || order==Order::FoundCity || order==Order::Road || order==Order::Irrigate || order==Order::Mine || order==Order::CleanPollution || order==Order::Railroad || order==Order::Fortress)
+            order==Order::Fortify || order==Order::FoundCity || order==Order::Road || order==Order::Irrigate || order==Order::Mine || order==Order::CleanPollution || order==Order::Railroad || order==Order::Fortress || order==Order::Pillage)
             pending_=hadReadyUnit && !game.hasReadyUnit();
     }
     bool shouldAdvance(const Game& game, bool busy) const {

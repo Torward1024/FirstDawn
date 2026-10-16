@@ -59,7 +59,15 @@ J beforeWorkers(J rules) {
             for (const auto* key:{"specialists","specialist_cycle","population_per_step"}) eraseField(cityField.second,key);
     return rules;
 }
+J beforePillage(J rules) {
+    for (auto& f:rules.object) {
+        if (f.first=="improvements") eraseField(f.second,"pillage_priority");
+        if (f.first=="units") for (auto& unit:f.second.array) eraseField(unit,"can_pillage");
+    }
+    return rules;
+}
 J beforeEngineering(J rules) {
+    rules=beforePillage(std::move(rules));
     for (auto& f:rules.object) {
         if (f.first=="improvements") {
             eraseField(f.second,"bridge_terrains");
@@ -748,6 +756,24 @@ bool Game::apply(const Command& command, std::string& message) {
         it->moves=0; message="notice.unit_waiting"; return true;
     }
     if (command.order == Order::Skip) { it->moves = 0; message = "notice.skipped"; return true; }
+    if (command.order==Order::Pillage) {
+        if (!rules_.units[size_t(it->type)].canPillage || it->transport) return fail("notice.cannot_pillage");
+        if (cityAt(it->x,it->y)) return fail("notice.pillage_city");
+        auto& cell=tiles_[size_t(it->y)*rules_.width+it->x];
+        for (const auto kind:rules_.improvements.pillagePriority) {
+            bool& flag=kind==Work::Irrigation ? cell.irrigation : kind==Work::Mine ? cell.mine : kind==Work::Railroad ? cell.railroad : cell.road;
+            if (!flag) continue;
+            flag=false;
+            if (kind==Work::Road) cell.railroad=false;
+            it->moves=0;
+            // Removing a road invalidates any railroad project on the same tile.
+            for (auto& worker:units_) if (worker.x==it->x && worker.y==it->y && worker.activity==Activity::Working && obsoleteWork(worker)) {
+                worker.moves=0;cancelWork(worker);
+            }
+            noticeArguments_={{"job",workName(kind)}};message="notice.pillaged";return true;
+        }
+        return fail("notice.nothing_to_pillage");
+    }
     if (command.order==Order::Road || command.order==Order::Irrigate || command.order==Order::Mine || command.order==Order::CleanPollution || command.order==Order::Railroad || command.order==Order::Fortress) {
         const Work kind=command.order==Order::Road ? Work::Road : command.order==Order::Irrigate ? Work::Irrigation : command.order==Order::Mine ? Work::Mine : command.order==Order::Railroad ? Work::Railroad : command.order==Order::Fortress ? Work::Fortress : Work::Pollution;
         noticeArguments_={{"job",workName(kind)}};
@@ -865,7 +891,8 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         const bool oldCombat=!root["rules"].contains("combat") && signature(root["rules"])==signature(beforeCombat(rules_.source));
         const bool oldCapture=!root["rules"].contains("capture") && signature(root["rules"])==signature(beforeCapture(rules_.source));
         const bool oldEngineering=!root["rules"]["improvements"].contains("bridge_terrains") && signature(root["rules"])==signature(beforeEngineering(rules_.source));
-        if (!legacy && !oldWorkers && !oldResearch && !oldCombat && !oldCapture && !oldEngineering && signature(root["rules"]) != signature(rules_.source)) throw std::runtime_error("Save uses a different ruleset");
+        const bool oldPillage=!root["rules"]["improvements"].contains("pillage_priority") && signature(root["rules"])==signature(beforePillage(rules_.source));
+        if (!legacy && !oldWorkers && !oldResearch && !oldCombat && !oldCapture && !oldEngineering && !oldPillage && signature(root["rules"]) != signature(rules_.source)) throw std::runtime_error("Save uses a different ruleset");
         next.known_={rules_.research.starting.begin(),rules_.research.starting.end()};next.tradeRates_=rules_.economy.tradeRates;
         next.civilization_=rules_.defaultCivilization;
         next.government_=rules_.defaultGovernment;next.year_=rules_.startingYear;

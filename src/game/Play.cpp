@@ -868,7 +868,7 @@ int play(const PlayOptions& options) {
                 else if (action == Action::Road) {const auto* u=game.unit(selected);order({u && game.tile(u->x,u->y)->road ? Order::Railroad : Order::Road});}
                 else if (action == Action::Irrigate) order({Order::Irrigate});
                 else if (action == Action::Mine) order({Order::Mine});
-                else if (action == Action::CleanPollution && !(event.key.keysym.mod & KMOD_SHIFT)) order({Order::CleanPollution});
+                else if (action == Action::CleanPollution) order({event.key.keysym.mod & KMOD_SHIFT ? Order::Pillage : Order::CleanPollution});
                 else if (action == Action::Population) populationOpen=true;
                 else if (action == Action::Science) openResearch();
                 else if (action == Action::Rates) { draftRates=game.tradeRates();rateIndex=0;ratesOpen=true; }

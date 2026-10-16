@@ -2,8 +2,19 @@
 #include "scrp/Json.h"
 #include <algorithm>
 
+inline void legacyPillage(scrp::JsonValue& rules) {
+    auto erase=[](scrp::JsonValue& node,const char* key) {
+        auto& fields=node.object;
+        fields.erase(std::remove_if(fields.begin(),fields.end(),[&](const auto& p){return p.first==key;}),fields.end());
+    };
+    for (auto& f:rules.object) {
+        if (f.first=="improvements") erase(f.second,"pillage_priority");
+        if (f.first=="units") for (auto& unit:f.second.array) erase(unit,"can_pillage");
+    }
+}
 // Reconstruct the default engineering fields written by versions 0.7-0.9.
 inline void legacyEngineering(scrp::JsonValue& rules) {
+    legacyPillage(rules);
     using J=scrp::JsonValue;
     auto number=[](int value) {J n;n.type=J::Type::Number;n.number=value;return n;};
     for (auto& f:rules.object) {

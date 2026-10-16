@@ -267,6 +267,15 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             }
         }
         const auto& improvements=root["improvements"];
+        if (!improvements["pillage_priority"].isArray() || improvements["pillage_priority"].array.empty())
+            throw std::runtime_error("Missing pillage priority");
+        for (const auto& value:improvements["pillage_priority"].array) {
+            const auto kind=workKind(value.asString());
+            if (value.type!=J::Type::String || (kind!=Work::Road && kind!=Work::Railroad && kind!=Work::Irrigation && kind!=Work::Mine) ||
+                std::find(next.improvements.pillagePriority.begin(),next.improvements.pillagePriority.end(),kind)!=next.improvements.pillagePriority.end())
+                throw std::runtime_error("Invalid or repeated pillage improvement");
+            next.improvements.pillagePriority.push_back(kind);
+        }
         next.improvements.pollutionCleanup.turns=counter(improvements,"pollution_cleanup_turns",1);
         next.improvements.pollutionYieldDivisor=counter(improvements,"pollution_yield_divisor",1);
         next.improvements.roadMovement=integer(improvements,"road_movement_thirds",1,std::numeric_limits<int>::max());
@@ -335,6 +344,7 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             u.militarySupport=boolean(node,"military_support");u.ignoresWalls=boolean(node,"ignores_walls");
             u.submarine=boolean(node,"submarine");u.carrier=boolean(node,"carrier");u.trireme=boolean(node,"trireme");
             u.interceptsAir=boolean(node,"intercepts_air");u.attackExhaustsMovement=boolean(node,"attack_exhausts_movement");
+            u.canPillage=boolean(node,"can_pillage");
             next.units.push_back(u);
         }
         if (!root["buildings"].isArray()) throw std::runtime_error("Missing building definitions");

@@ -1,0 +1,65 @@
+{
+  "setup": {
+    "default_terrain": "grassland",
+    "explored": true,
+    "units": [
+      {
+        "id": 1,
+        "type": "cavalry",
+        "x": 16,
+        "y": 25
+      }
+    ],
+    "cities": [
+      {
+        "id": 2,
+        "x": 14,
+        "y": 25,
+        "name": "Camp",
+        "population": 2,
+        "production": "settlers"
+      }
+    ],
+    "tiles": [
+      {
+        "x": 14,
+        "y": 25,
+        "road": true
+      },
+      {
+        "x": 16,
+        "y": 25,
+        "road": true,
+        "railroad": true,
+        "irrigation": true,
+        "fortress": true,
+        "pollution": true
+      }
+    ]
+  },
+  "commands": [
+    {
+      "order": "pillage",
+      "unit": 1
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "pillage",
+      "unit": 1
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "pillage",
+      "unit": 1
+    }
+  ],
+  "expect": {
+    "turn": 2,
+    "units": 1,
+    "cities": 1
+  }
+}

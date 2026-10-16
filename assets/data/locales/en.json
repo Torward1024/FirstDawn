@@ -394,6 +394,10 @@
     "work.fortress.marker": "F",
     "notice.work_technology": "This work requires {technology}.",
     "notice.railroad_needs_road": "Build a road before laying railroad.",
-    "notice.work_overflow": "The work duration exceeds the supported counter range."
+    "notice.work_overflow": "The work duration exceeds the supported counter range.",
+    "notice.cannot_pillage": "This unit cannot pillage.",
+    "notice.pillage_city": "City tiles cannot be pillaged.",
+    "notice.nothing_to_pillage": "There is no improvement to pillage here.",
+    "notice.pillaged": "Destroyed: {job}."
   }
 }

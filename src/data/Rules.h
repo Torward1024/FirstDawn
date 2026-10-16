@@ -83,7 +83,7 @@ struct UnitRule : ProductionRule {
     std::string ability = "none";
     std::vector<std::string> requiredWonders;
     bool militarySupport = true, ignoresWalls = false, submarine = false, carrier = false, trireme = false;
-    bool interceptsAir = false, attackExhaustsMovement = false;
+    bool interceptsAir = false, attackExhaustsMovement = false, canPillage = false;
 };
 struct CombatRules {
     int movementCost = 3, promotionPercent = 50;
@@ -96,6 +96,7 @@ struct CaptureRules {
     std::vector<std::vector<std::string>> buildingSurvivalGroups;
 };
 struct ImprovementRules {
+    std::vector<Work> pillagePriority;
     WorkRule pollutionCleanup;
     WorkRule railroad, fortress;
     std::string bridgeTechnology, railroadTechnology, fortressTechnology;

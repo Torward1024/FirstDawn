@@ -96,8 +96,8 @@ and parallel-worker policies need controlled DOS sequences.
 
 Cardinal water sources and city interruption follow CivOne's reconstruction,
 pending DOS verification. Clearing terrain bypasses water requirements. The current
-city-center policy prevents settler projects inside cities. Resource specials and
-pillage remain future work.
+city-center policy prevents settler projects inside cities. Resource specials
+remain future work.
 
 The local executable's F/R routines confirm the 0.10.0 engineering additions:
 river roads require Bridge Building, railroads require RailRoad and an existing
@@ -119,7 +119,16 @@ The manual distinguishes P cleanup from Shift+P pillage. Cleanup takes four turn
 additional settlers do not accelerate it. Pollution halves yields, rounding up.
 P cleanup, saved pollution/progress and R/I/M/P work letters are implemented.
 Timing follows the existing work scheduler and still needs DOS turn comparisons.
-Pollution markers currently use temporary JSON palette rectangles. Industrial/nuclear generation is implemented; global warming and pillage remain absent.
+Pollution markers currently use temporary JSON palette rectangles. Industrial/nuclear generation is implemented; global warming remains absent.
+
+In 0.11.0, Shift+P pillage follows the local executable's uppercase P handler:
+city tiles and unit IDs 14 (Fighter), 26 (Diplomat) and 27 (Caravan) are excluded.
+It removes irrigation/mining first, then railroad, then road and spends all remaining
+movement. Fortress and pollution flags are untouched. FirstDawn keeps eligibility
+and priority in JSON, rejects empty targets without spending movement, and cancels
+railroad work whose prerequisite road was destroyed. Its existing scenario model
+has no treaties: the original nearest-city diplomacy check, treaty-breaking prompt,
+Senate veto and diplomatic consequences remain pending with diplomacy.
 
 ## Input and selection
 

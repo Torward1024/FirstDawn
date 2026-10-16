@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-10-16
+
+- Added Shift+P pillage: remove irrigation/mining first, then railroad, then road,
+  spending the unit's remaining movement. Cities, fortresses and pollution survive.
+- Added JSON unit eligibility and improvement priority using the local executable's
+  exclusions, including Fighter, Diplomat and Caravan. Ordinary P remains cleanup.
+- Cancel railroad work when its road is destroyed; preserve other valid projects,
+  current tile yields and resumable saves. Matching 0.10.0 saves migrate.
+- Added independent interactive/replay fixtures. Treaty-breaking consequences and
+  the original diplomatic confirmation remain pending with diplomacy.
+
 ## [0.10.0] - 2026-10-16
 
 - Added river roads after Bridge Building, railroads after RailRoad and settler

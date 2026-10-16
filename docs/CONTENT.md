@@ -116,6 +116,14 @@ The defaults are four times movement and four plus movement, respectively. These
 are work requirements before unit progress/technology multipliers. Overflow is
 rejected. Matching 0.9.0 saves migrate the earlier engineering settings.
 
+Unit `can_pillage` enables pillage. `improvements.pillage_priority` is a nonempty,
+unique ordered list drawn from `irrigation`, `mine`, `railroad` and `road`.
+The first present layer is destroyed, consuming remaining movement. The default
+order matches that list; destroying a road also clears any railroad on it, even
+if a mod places road before railroad. City tiles and embarked units are excluded.
+Matching 0.10.0 saves migrate these fields. Shift plus the configured cleanup key
+selects pillage; the unmodified key retains pollution cleanup.
+
 Irrigation and mining exclude each other. Work starts by spending the current turn;
 it continues after city processing on subsequent turns. A completed worker has
 spent that turn and regains movement next turn. Activation cancels the task without

@@ -110,6 +110,13 @@ map layers follow the inspected executable. Progress and matching older saves lo
 engineering fixtures cover prerequisites, completion, cancellation and movement.
 Work scheduling/cooperation still needs controlled DOS comparison.
 
+## Available: pillage (0.11.0)
+
+Shift+P removes improvements in the original order, using JSON unit eligibility
+and priority. P remains pollution cleanup. Saves retain the resulting flags and
+cancelled railroad work; independent fixtures exercise the full sequence.
+Treaty-breaking checks and consequences remain part of future diplomacy work.
+
 ## Next: establish an original reference
 
 Identify the DOS build/localization, capture representative original screens and
@@ -120,7 +127,7 @@ layouts and original world/save import from MAP/SVE when their structures are kn
 ## City and civilization simulation
 
 Complete the original city screen, production buildings and units, resource
-specials and remaining improvement/transport orders. Complete pillage, global
+specials and remaining improvement/transport orders. Complete global
 warming and government transitions. Replace prototype worker policies with verified
 behaviour and compare the implemented calendar, research and happiness calculations
 against original turn sequences.
