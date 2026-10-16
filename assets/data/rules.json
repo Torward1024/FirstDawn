@@ -634,7 +634,9 @@
       "ignores_walls": false,
       "submarine": false,
       "carrier": false,
-      "trireme": false
+      "trireme": false,
+      "intercepts_air": false,
+      "attack_exhausts_movement": false
     },
     {
       "id": "militia",
@@ -659,7 +661,9 @@
       "ignores_walls": false,
       "submarine": false,
       "carrier": false,
-      "trireme": false
+      "trireme": false,
+      "intercepts_air": false,
+      "attack_exhausts_movement": false
     },
     {
       "id": "phalanx",
@@ -686,7 +690,9 @@
       "ignores_walls": false,
       "submarine": false,
       "carrier": false,
-      "trireme": false
+      "trireme": false,
+      "intercepts_air": false,
+      "attack_exhausts_movement": false
     },
     {
       "id": "legion",
@@ -713,7 +719,9 @@
       "ignores_walls": false,
       "submarine": false,
       "carrier": false,
-      "trireme": false
+      "trireme": false,
+      "intercepts_air": false,
+      "attack_exhausts_movement": false
     },
     {
       "id": "musketeers",
@@ -740,7 +748,9 @@
       "ignores_walls": false,
       "submarine": false,
       "carrier": false,
-      "trireme": false
+      "trireme": false,
+      "intercepts_air": false,
+      "attack_exhausts_movement": false
     },
     {
       "id": "riflemen",
@@ -767,7 +777,9 @@
       "ignores_walls": false,
       "submarine": false,
       "carrier": false,
-      "trireme": false
+      "trireme": false,
+      "intercepts_air": false,
+      "attack_exhausts_movement": false
     },
     {
       "id": "cavalry",
@@ -794,7 +806,9 @@
       "ignores_walls": false,
       "submarine": false,
       "carrier": false,
-      "trireme": false
+      "trireme": false,
+      "intercepts_air": false,
+      "attack_exhausts_movement": false
     },
     {
       "id": "knights",
@@ -821,7 +835,9 @@
       "ignores_walls": false,
       "submarine": false,
       "carrier": false,
-      "trireme": false
+      "trireme": false,
+      "intercepts_air": false,
+      "attack_exhausts_movement": false
     },
     {
       "id": "catapult",
@@ -848,7 +864,9 @@
       "ignores_walls": false,
       "submarine": false,
       "carrier": false,
-      "trireme": false
+      "trireme": false,
+      "intercepts_air": false,
+      "attack_exhausts_movement": false
     },
     {
       "id": "cannon",
@@ -875,7 +893,9 @@
       "ignores_walls": false,
       "submarine": false,
       "carrier": false,
-      "trireme": false
+      "trireme": false,
+      "intercepts_air": false,
+      "attack_exhausts_movement": false
     },
     {
       "id": "chariot",
@@ -902,7 +922,9 @@
       "ignores_walls": false,
       "submarine": false,
       "carrier": false,
-      "trireme": false
+      "trireme": false,
+      "intercepts_air": false,
+      "attack_exhausts_movement": false
     },
     {
       "id": "armor",
@@ -929,7 +951,9 @@
       "ignores_walls": false,
       "submarine": false,
       "carrier": false,
-      "trireme": false
+      "trireme": false,
+      "intercepts_air": false,
+      "attack_exhausts_movement": false
     },
     {
       "id": "mechanized_infantry",
@@ -956,7 +980,9 @@
       "ignores_walls": false,
       "submarine": false,
       "carrier": false,
-      "trireme": false
+      "trireme": false,
+      "intercepts_air": false,
+      "attack_exhausts_movement": false
     },
     {
       "id": "artillery",
@@ -983,7 +1009,9 @@
       "ignores_walls": true,
       "submarine": false,
       "carrier": false,
-      "trireme": false
+      "trireme": false,
+      "intercepts_air": false,
+      "attack_exhausts_movement": false
     },
     {
       "id": "fighter",
@@ -1010,7 +1038,9 @@
       "ignores_walls": false,
       "submarine": false,
       "carrier": false,
-      "trireme": false
+      "trireme": false,
+      "intercepts_air": true,
+      "attack_exhausts_movement": false
     },
     {
       "id": "bomber",
@@ -1037,7 +1067,9 @@
       "ignores_walls": true,
       "submarine": false,
       "carrier": false,
-      "trireme": false
+      "trireme": false,
+      "intercepts_air": false,
+      "attack_exhausts_movement": true
     },
     {
       "id": "trireme",
@@ -1064,7 +1096,9 @@
       "ignores_walls": false,
       "submarine": false,
       "carrier": false,
-      "trireme": true
+      "trireme": true,
+      "intercepts_air": false,
+      "attack_exhausts_movement": false
     },
     {
       "id": "sail",
@@ -1091,7 +1125,9 @@
       "ignores_walls": false,
       "submarine": false,
       "carrier": false,
-      "trireme": false
+      "trireme": false,
+      "intercepts_air": false,
+      "attack_exhausts_movement": false
     },
     {
       "id": "frigate",
@@ -1118,7 +1154,9 @@
       "ignores_walls": false,
       "submarine": false,
       "carrier": false,
-      "trireme": false
+      "trireme": false,
+      "intercepts_air": false,
+      "attack_exhausts_movement": false
     },
     {
       "id": "ironclad",
@@ -1145,7 +1183,9 @@
       "ignores_walls": false,
       "submarine": false,
       "carrier": false,
-      "trireme": false
+      "trireme": false,
+      "intercepts_air": false,
+      "attack_exhausts_movement": false
     },
     {
       "id": "cruiser",
@@ -1172,7 +1212,9 @@
       "ignores_walls": false,
       "submarine": false,
       "carrier": false,
-      "trireme": false
+      "trireme": false,
+      "intercepts_air": false,
+      "attack_exhausts_movement": false
     },
     {
       "id": "battleship",
@@ -1199,7 +1241,9 @@
       "ignores_walls": false,
       "submarine": false,
       "carrier": false,
-      "trireme": false
+      "trireme": false,
+      "intercepts_air": false,
+      "attack_exhausts_movement": false
     },
     {
       "id": "submarine",
@@ -1226,7 +1270,9 @@
       "ignores_walls": false,
       "submarine": true,
       "carrier": false,
-      "trireme": false
+      "trireme": false,
+      "intercepts_air": false,
+      "attack_exhausts_movement": false
     },
     {
       "id": "carrier",
@@ -1253,7 +1299,9 @@
       "ignores_walls": false,
       "submarine": false,
       "carrier": true,
-      "trireme": false
+      "trireme": false,
+      "intercepts_air": false,
+      "attack_exhausts_movement": false
     },
     {
       "id": "transport",
@@ -1280,7 +1328,9 @@
       "ignores_walls": false,
       "submarine": false,
       "carrier": false,
-      "trireme": false
+      "trireme": false,
+      "intercepts_air": false,
+      "attack_exhausts_movement": false
     },
     {
       "id": "nuclear",
@@ -1309,7 +1359,9 @@
       "ignores_walls": true,
       "submarine": false,
       "carrier": false,
-      "trireme": false
+      "trireme": false,
+      "intercepts_air": false,
+      "attack_exhausts_movement": false
     },
     {
       "id": "diplomat",
@@ -1336,7 +1388,9 @@
       "ignores_walls": false,
       "submarine": false,
       "carrier": false,
-      "trireme": false
+      "trireme": false,
+      "intercepts_air": false,
+      "attack_exhausts_movement": false
     },
     {
       "id": "caravan",
@@ -1363,7 +1417,9 @@
       "ignores_walls": false,
       "submarine": false,
       "carrier": false,
-      "trireme": false
+      "trireme": false,
+      "intercepts_air": false,
+      "attack_exhausts_movement": false
     }
   ],
   "improvements": {
@@ -3702,5 +3758,24 @@
         "step": 1
       }
     ]
+  },
+  "combat": {
+    "movement_cost_thirds": 3,
+    "promotion_percent": 50,
+    "human_attack_percent": [
+      200,
+      100,
+      100,
+      100,
+      100
+    ],
+    "enemy_attack_percent": [
+      50,
+      50,
+      100,
+      100,
+      100
+    ],
+    "stack_loss_outside_city_or_fortress": true
   }
 }

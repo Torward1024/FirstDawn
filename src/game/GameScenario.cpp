@@ -1,0 +1,180 @@
+#include "Game.h"
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <set>
+#include <stdexcept>
+
+namespace firstdawn {
+namespace {
+using J = scrp::JsonValue;
+J number(double n) { J value; value.type=J::Type::Number; value.number=n; return value; }
+J text(const std::string& s) { J value; value.type=J::Type::String; value.str=s; return value; }
+J array() { J value; value.type=J::Type::Array; return value; }
+J boolean(bool b) { J value; value.type=J::Type::Bool; value.boolean=b; return value; }
+J& field(J& value,const char* key) {
+    for (auto& entry:value.object) if (entry.first==key) return entry.second;
+    value.object.emplace_back(key,J{}); return value.object.back().second;
+}
+void fields(const J& node,std::initializer_list<const char*> allowed) {
+    if (!node.isObject()) throw std::runtime_error("Scenario entry must be an object");
+    std::set<std::string> seen;
+    for (const auto& entry:node.object) {
+        if (!seen.insert(entry.first).second ||
+            std::none_of(allowed.begin(),allowed.end(),[&](const char* key){return entry.first==key;}))
+            throw std::runtime_error("Unknown or duplicate scenario field: "+entry.first);
+    }
+}
+int integer(const J& node,const char* key,int low,int high) {
+    const auto& value=node[key];
+    if (value.type!=J::Type::Number || !std::isfinite(value.number) || std::floor(value.number)!=value.number ||
+        value.number<low || value.number>high) throw std::runtime_error(std::string("Invalid scenario integer: ")+key);
+    return int(value.number);
+}
+uint64_t counter(const J& node,const char* key) {
+    uint64_t value;
+    if (!scrp::Json::readUInt64(node[key],value)) throw std::runtime_error(std::string("Invalid scenario counter: ")+key);
+    return value;
+}
+std::string string(const J& node,const char* key) {
+    if (node[key].type!=J::Type::String) throw std::runtime_error(std::string("Invalid scenario string: ")+key);
+    return node[key].str;
+}
+bool flag(const J& node,const char* key) {
+    if (node[key].type!=J::Type::Bool) throw std::runtime_error(std::string("Invalid scenario flag: ")+key);
+    return node[key].boolean;
+}
+void defaultField(J& node,const char* key,J value) {
+    if (!node.contains(key)) field(node,key)=std::move(value);
+}
+void applySetup(Game& game,const J& setup,std::string& error) {
+    fields(setup,{"default_terrain","explored","tiles","units","cities","random_state","money","capital"});
+    auto saved=game.snapshot(); const auto& rules=game.rules();
+    auto& tiles=field(saved,"tiles");
+    if (tiles.size()!=size_t(rules.width)*size_t(rules.height)) throw std::runtime_error("Scenario setup requires a game in progress");
+    if (setup.contains("default_terrain")) {
+        const auto terrain=string(setup,"default_terrain");
+        if (rules.terrain(terrain)<0) throw std::runtime_error("Unknown scenario default terrain");
+        for (auto& cell:tiles.array) {
+            cell.array[0]=text(terrain);
+            for (size_t i=2;i<cell.size();++i) cell.array[i]=number(0);
+        }
+    }
+    if (setup.contains("explored")) {
+        const bool explored=flag(setup,"explored");
+        for (auto& cell:tiles.array) cell.array[1]=number(explored ? 1 : 0);
+    }
+    if (setup.contains("tiles")) {
+        if (!setup["tiles"].isArray()) throw std::runtime_error("Scenario tiles must be an array");
+        std::set<size_t> patched;
+        for (const auto& node:setup["tiles"].array) {
+            fields(node,{"x","y","terrain","explored","road","irrigation","mine","pollution","railroad","fortress"});
+            const int x=integer(node,"x",0,rules.width-1), y=integer(node,"y",0,rules.height-1);
+            const size_t index=size_t(y)*size_t(rules.width)+size_t(x);
+            if (!patched.insert(index).second) throw std::runtime_error("Duplicate scenario tile");
+            auto& cell=tiles.array[index];
+            if (node.contains("terrain")) cell.array[0]=text(string(node,"terrain"));
+            size_t i=1;
+            for (const auto* key:{"explored","road","irrigation","mine","pollution","railroad","fortress"}) {
+                if (node.contains(key)) cell.array[i]=number(flag(node,key) ? 1 : 0);
+                ++i;
+            }
+        }
+    }
+    if (setup.contains("units")) {
+        if (!setup["units"].isArray()) throw std::runtime_error("Scenario units must be an array");
+        auto units=array();
+        for (auto node:setup["units"].array) {
+            fields(node,{"id","type","x","y","owner","moves","activity","veteran","fuel","home","transport"});
+            const int type=rules.unit(string(node,"type"));
+            if (type<0) throw std::runtime_error("Unknown scenario unit type");
+            defaultField(node,"owner",number(0));
+            defaultField(node,"moves",number(rules.units[size_t(type)].movement));
+            defaultField(node,"activity",text("active"));
+            defaultField(node,"fuel",number(rules.units[size_t(type)].fuel));
+            if (node.contains("veteran")) field(node,"veteran")=number(flag(node,"veteran") ? 1 : 0);
+            units.array.push_back(std::move(node));
+        }
+        field(saved,"units")=std::move(units);
+    }
+    if (setup.contains("cities")) {
+        if (!setup["cities"].isArray()) throw std::runtime_error("Scenario cities must be an array");
+        auto cities=array();
+        for (auto node:setup["cities"].array) {
+            fields(node,{"id","x","y","name","owner","population","food","shields","production","buildings","walls"});
+            defaultField(node,"owner",number(0));
+            defaultField(node,"population",scrp::Json::uint64Value(1));
+            defaultField(node,"buildings",array());
+            if (!node["buildings"].isArray()) throw std::runtime_error("Scenario buildings must be an array");
+            bool walls=false;
+            for (const auto& id:node["buildings"].array) {
+                const int building=rules.building(id.asString());
+                if (id.type!=J::Type::String || building<0) throw std::runtime_error("Unknown scenario building");
+                walls=walls || rules.buildings[size_t(building)].walls;
+            }
+            defaultField(node,"walls",boolean(walls));
+            cities.array.push_back(std::move(node));
+        }
+        field(saved,"cities")=std::move(cities);
+        field(saved,"capital")=scrp::Json::uint64Value(0);
+    }
+    for (const auto* key:{"random_state","money","capital"}) if (setup.contains(key)) {
+        counter(setup,key); field(saved,key)=setup[key];
+    }
+    auto nextId=counter(saved,"next_id");
+    for (const auto* key:{"units","cities"}) for (const auto& entity:saved[key].array) {
+        const auto id=counter(entity,"id");
+        if (id==UINT64_MAX) throw std::runtime_error("Scenario entity ID leaves no next ID");
+        nextId=std::max(nextId,id+1);
+    }
+    field(saved,"next_id")=scrp::Json::uint64Value(nextId);
+    if (!game.restore(saved,error)) throw std::runtime_error("Invalid scenario setup: "+error);
+}
+} // namespace
+
+bool Game::scenario(const scrp::JsonValue& script,std::string& error) {
+    try {
+        if (!script.isObject() || !script["commands"].isArray()) throw std::runtime_error("Invalid scenario");
+        Game next=*this;
+        if (script.contains("setup")) applySetup(next,script["setup"],error);
+        for (const auto& node:script["commands"].array) {
+            fields(node,{"order","unit","city","dx","dy","name","item","technology","luxury","tax","index","accepted"});
+            Command command{Order::EndTurn}; const auto kind=string(node,"order");
+            if (kind=="move" || kind=="work_tile") {
+                command.order=kind=="move" ? Order::Move : Order::WorkTile;
+                command.dx=integer(node,"dx",INT32_MIN,INT32_MAX);command.dy=integer(node,"dy",INT32_MIN,INT32_MAX);
+            }
+            else if (kind=="found_city") {command.order=Order::FoundCity;command.name=node.contains("name") ? string(node,"name") : std::string{};}
+            else if (kind=="production") {command.order=Order::Production;command.name=string(node,"item");}
+            else if (kind=="research") {command.order=Order::Research;command.name=string(node,"technology");}
+            else if (kind=="trade_rates") {command.order=Order::TradeRates;command.dx=integer(node,"luxury",0,10);command.dy=integer(node,"tax",0,10);}
+            else if (kind=="skip") command.order=Order::Skip;
+            else if (kind=="sentry") command.order=Order::Sentry;
+            else if (kind=="fortify") command.order=Order::Fortify;
+            else if (kind=="activate") command.order=Order::Activate;
+            else if (kind=="road") command.order=Order::Road;
+            else if (kind=="irrigate") command.order=Order::Irrigate;
+            else if (kind=="mine") command.order=Order::Mine;
+            else if (kind=="clean_pollution") command.order=Order::CleanPollution;
+            else if (kind=="auto_workers") command.order=Order::AutoWorkers;
+            else if (kind=="unload") command.order=Order::Unload;
+            else if (kind=="cycle_specialist") {command.order=Order::CycleSpecialist;command.citizen=counter(node,"index");}
+            else if (kind!="end_turn") throw std::runtime_error("Unknown scenario order");
+            command.unit=next.units_.empty() ? 0 : next.units_.front().id;
+            if (node.contains("unit")) command.unit=counter(node,"unit");
+            if (node.contains("city")) command.city=counter(node,"city");
+            const bool expected=node.contains("accepted") ? flag(node,"accepted") : true;
+            const bool accepted=next.apply(command,error);
+            if (accepted!=expected) throw std::runtime_error("Unexpected scenario result: "+error);
+        }
+        if (script.contains("expect")) {
+            fields(script["expect"],{"turn","units","cities"});
+            for (const auto* name:{"turn","units","cities"}) if (script["expect"].contains(name)) {
+                const uint64_t actual=std::string(name)=="turn" ? next.turn_ : std::string(name)=="units" ? next.units_.size() : next.cities_.size();
+                if (counter(script["expect"],name)!=actual) throw std::runtime_error(std::string("Scenario mismatch: ")+name);
+            }
+        }
+        *this=std::move(next);error.clear();return true;
+    } catch (const std::exception& e) {error=e.what();return false;}
+}
+} // namespace firstdawn

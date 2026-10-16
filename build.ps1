@@ -26,7 +26,7 @@ $flags = @('-std=c++17', '-Wall', '-Wextra', '-Wpedantic', "-I$EngineDir\include
 if ($Release) { $flags += @('-O2', '-DNDEBUG') } else { $flags += @('-g', '-O0') }
 $core = @('Json.cpp', 'Localization.cpp', 'Vfs.cpp', 'IndexedImage.cpp', 'Config.cpp', 'SaveStore.cpp') | ForEach-Object { Join-Path $EngineDir "src\$_" }
 $civ = @(Join-Path $root 'src\core\civ1\PicDecoder.cpp'; Join-Path $root 'src\core\civ1\FontDecoder.cpp'; Join-Path $root 'src\core\civ1\Resources.cpp')
-$game = @('data\Rules.cpp', 'data\Limits.cpp', 'data\Visuals.cpp', 'game\Game.cpp', 'game\GameProgression.cpp', 'game\GameUnits.cpp') | ForEach-Object { Join-Path $root "src\$_" }
+$game = @('data\Rules.cpp', 'data\Limits.cpp', 'data\Visuals.cpp', 'game\Game.cpp', 'game\GameProgression.cpp', 'game\GameUnits.cpp', 'game\GameCombat.cpp', 'game\GameScenario.cpp') | ForEach-Object { Join-Path $root "src\$_" }
 function Compile([string[]]$sources, [string]$target, [string[]]$extra = @(), [string]$destination = $outputDir) {
     Write-Host "Building $target"
     & $compiler @flags @sources @extra '-o' (Join-Path $destination $target)
@@ -71,6 +71,12 @@ if ($Test) {
     Push-Location $root
     try { & (Join-Path $outputDir 'firstdawn_research_tests.exe') } finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw 'FirstDawn research tests failed' }
+    foreach ($suite in @('combat', 'scenarios')) {
+        Compile ($core + $game + @(Join-Path $root "tests\$suite.cpp")) "firstdawn_${suite}_tests.exe"
+        Push-Location $root
+        try { & (Join-Path $outputDir "firstdawn_${suite}_tests.exe") } finally { Pop-Location }
+        if ($LASTEXITCODE -ne 0) { throw "FirstDawn $suite tests failed" }
+    }
     & python (Join-Path $root 'tests\civ1_tables.py')
     if ($LASTEXITCODE -ne 0) { throw 'FirstDawn catalog reader tests failed' }
     Compile ($core + $presentation + @(Join-Path $root 'tests\input.cpp')) 'firstdawn_input_tests.exe' $extra

@@ -209,3 +209,37 @@ routes, support-deficit disbanding and complete happiness edge cases still requi
 controlled DOS comparisons. Six government effect sets are available in JSON/state;
 changing governments, diplomatic wonder behavior and victory rules are pending.
 Catalog completeness must not be presented as complete game parity.
+
+## Ordinary combat (0.8.0)
+
+The inspected build selects the first defender with the highest score. Selection
+uses unit defense, terrain, fortification and veteran status, excluding walls and
+fortresses. Ocean stacks score only sea units; the first unit remains the fallback
+when there are no scored candidates, so a lone aircraft can still defend at sea.
+Battle defense then applies
+fortress or fortification to land units; sea/air units use their base defense.
+Walls replace those modifiers for non-air defenders, including ships in cities.
+The original attack-value-12 wall exception is represented by the unit's JSON
+`ignores_walls` flag. Veteran bonuses follow these calculations.
+
+Attack strength is reduced for less than one full move remaining, then adjusted
+for difficulty. Two independent scaled random draws resolve the battle: defense
+first, attack second; the attacker must exceed the defender. Zero strength still
+consumes a draw. A third draw can promote the winner, even if already veteran.
+The saved Microsoft runtime stream makes save/reload outcomes reproducible.
+
+The surviving attacker stays on its tile and spends one move; a bomber spends all
+remaining movement. A lost transport at sea removes the land passengers in its
+stack; a carrier also loses stacked aircraft. Docked land cargo can defend and
+survives a ship's loss. Victory removes
+the defending stack outside cities/fortresses, otherwise only the chosen defender.
+Land units cannot attack from ocean, submarines cannot attack land, and only a
+fighter can attack an aircraft outside a city. Diplomat/nuclear actions are separate
+and remain unavailable. Zero-attack human units are not silently given attack power.
+
+A victorious attack from land reduces an unwalled city's population, except a
+Chieftain human defender's city. Reaching zero destroys the city, its home units,
+non-land units on its tile and tile improvements. Destroyed wonders remain recorded
+in world history. City occupation, barbarian modifiers, diplomacy and AI are pending.
+Independent fixtures test these rules; controlled DOS visual/turn comparisons are
+still needed for full parity.

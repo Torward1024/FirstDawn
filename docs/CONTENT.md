@@ -1,5 +1,11 @@
 # Content and modding
 
+For controlled starting maps and command replays, see [JSON scenarios](SCENARIOS.md).
+The `combat` object in rules.json configures movement cost, veteran promotion,
+difficulty attack percentages and stack losses. Unit flags `intercepts_air` and
+`attack_exhausts_movement` select fighter/bomber behavior; existing defense,
+veteran and wall percentages remain in `policies`.
+
 ## JSON documents
 
 | Document in `assets/data/` | Purpose |

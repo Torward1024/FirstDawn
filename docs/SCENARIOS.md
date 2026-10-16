@@ -1,0 +1,92 @@
+# JSON scenarios
+
+Scenarios use the active ruleset and can run without original resources:
+
+```powershell
+.\firstdawn.exe --simulate tests/scenarios/first_city.json
+.\firstdawn.exe --simulate tests/scenarios/combat.json
+```
+
+To play the prepared combat map with local original resources:
+
+```powershell
+.\firstdawn.exe --script tests/scenarios/combat.json
+```
+
+`combat.json` is an artificial development fixture. It places friendly units near
+foreign defenders, a fortified hill, an exposed stack and a walled city. It does
+not add opponents to ordinary new games or provide an AI turn.
+
+A scenario has a required `commands` array and optional `setup` and `expect`
+objects. An empty command array prepares a map for interactive play. Commands
+execute in order. Any invalid setup, unexpected command result or failed
+expectation rejects the whole scenario and preserves the previous game state.
+
+## Setup
+
+Setup starts from the current game snapshot. It does not embed a ruleset or change
+map dimensions. The normal save validator checks entity IDs, terrain, cargo,
+buildings, production availability and configured limits before accepting it.
+Unknown setup fields and duplicate tile overrides are errors.
+
+| Field | Meaning |
+| --- | --- |
+| `default_terrain` | Replace every tile's terrain and clear its improvements. |
+| `explored` | Boolean exploration flag applied to all tiles. |
+| `tiles` | Coordinate overrides applied after the defaults. |
+| `units` | Replace the unit roster. Omission preserves it; `[]` clears it. |
+| `cities` | Replace the city roster and clear the capital ID. Omission preserves both. |
+| `capital` | Set an existing owned palace city's ID, or zero for no capital. |
+| `money` | Replace the treasury, subject to `limits.json`. |
+| `random_state` | Explicitly set the saved 32-bit random state. Omission preserves it. |
+
+Each tile override requires integer `x` and `y`. Optional fields are `terrain` and
+the boolean flags `explored`, `road`, `irrigation`, `mine`, `pollution`, `railroad`
+and `fortress`. A single tile override preserves unspecified flags. Inconsistent
+combinations, such as a railroad without a road or improvements on ocean, fail
+validation.
+
+Each unit requires `id`, `type`, `x` and `y`. Optional fields are `owner`, `moves`,
+`activity`, `veteran`, `fuel`, `home` and `transport`. Owner zero is the player;
+foreign owners use the remaining civilization indices. Defaults are player
+ownership, normal movement and fuel allowances, active activity and no veteran,
+home or transport status. `veteran` is a boolean. Supported setup activities are
+`active`, `sentry` and `fortified`; worker progress must come from normal commands.
+
+Each city requires `id`, `x`, `y` and `name`. Optional fields are `owner`,
+`population`, `food`, `shields`, `production`, `buildings` and `walls`. Defaults are
+player ownership, one citizen, empty stores and building roster, the ruleset's
+default production and automatic worker allocation. Wall buildings imply the
+wall flag unless it is supplied explicitly. Home city and transport references
+must identify entities in the resulting state.
+
+IDs are unique across units and cities. The next entity ID is advanced as needed.
+Unsigned counters accept ordinary JSON integers within the exact numeric range
+or decimal strings for larger values, matching the save format.
+
+## Commands and expectations
+
+Orders are `move`, `found_city`, `skip`, `end_turn`, `production`, `research`,
+`trade_rates`, `sentry`, `fortify`, `activate`, `road`, `irrigate`, `mine`,
+`clean_pollution`, `work_tile`, `auto_workers`, `cycle_specialist` and `unload`.
+
+Use `unit` or `city` to identify the command target. Without `unit`, the first unit
+in the roster is selected. Movement and worker assignment require integer `dx`
+and `dy`; city founding accepts `name`; production uses `item`; research uses
+`technology`; trade rates use integer `luxury` and `tax` tenths; specialist cycling
+uses `index`. Set `accepted: false` when testing an intentionally rejected order.
+Other commands must succeed.
+
+`expect` can check the final `turn`, `units` count and `cities` count. For example:
+
+```json
+{
+  "setup": {
+    "default_terrain": "grassland",
+    "units": [{"id": 1, "type": "settlers", "x": 16, "y": 25}],
+    "cities": []
+  },
+  "commands": [{"order": "found_city", "unit": 1, "name": "Camp"}],
+  "expect": {"turn": 0, "units": 0, "cities": 1}
+}
+```

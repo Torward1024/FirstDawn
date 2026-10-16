@@ -1,0 +1,14 @@
+{
+  "setup": {
+    "default_terrain": "grassland",
+    "random_state": 1,
+    "units": [
+      {"id": 1, "type": "cavalry", "x": 16, "y": 25},
+      {"id": 2, "type": "militia", "x": 17, "y": 25, "owner": 1},
+      {"id": 3, "type": "settlers", "x": 17, "y": 25, "owner": 1}
+    ],
+    "cities": []
+  },
+  "commands": [{"order": "move", "unit": 1, "dx": 1, "dy": 0}],
+  "expect": {"turn": 0, "units": 1, "cities": 0}
+}

@@ -123,6 +123,23 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             return result;
         };
         next.policies=effects(root["policies"]);
+        const auto& combat=root["combat"];
+        if (!combat.isObject()) throw std::runtime_error("Missing combat rules");
+        next.combat.movementCost=integer(combat,"movement_cost_thirds",1,INT32_MAX);
+        next.combat.promotionPercent=integer(combat,"promotion_percent",0,100);
+        next.combat.stackLoss=boolean(combat,"stack_loss_outside_city_or_fortress");
+        auto difficultyFactors=[&](const char* key,std::array<int,5>& values) {
+            const auto& factors=combat[key];
+            if (!factors.isArray() || factors.size()!=values.size()) throw std::runtime_error("Invalid combat difficulty factors");
+            for (size_t i=0;i<values.size();++i) {
+                const auto& f=factors.at(i);
+                if (f.type!=J::Type::Number || !std::isfinite(f.number) || std::floor(f.number)!=f.number || f.number<0 || f.number>10000)
+                    throw std::runtime_error("Invalid combat difficulty factor");
+                values[i]=f.asInt();
+            }
+        };
+        difficultyFactors("human_attack_percent",next.combat.humanAttackPercent);
+        difficultyFactors("enemy_attack_percent",next.combat.enemyAttackPercent);
         auto techList=[&](const J& list) {
             if (!list.isArray()) throw std::runtime_error("Invalid technology list");
             std::vector<std::string> result;std::unordered_set<std::string> seen;
@@ -316,6 +333,7 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             u.requiredWonders=techList(node["requires_wonders"]);
             u.militarySupport=boolean(node,"military_support");u.ignoresWalls=boolean(node,"ignores_walls");
             u.submarine=boolean(node,"submarine");u.carrier=boolean(node,"carrier");u.trireme=boolean(node,"trireme");
+            u.interceptsAir=boolean(node,"intercepts_air");u.attackExhaustsMovement=boolean(node,"attack_exhausts_movement");
             next.units.push_back(u);
         }
         if (!root["buildings"].isArray()) throw std::runtime_error("Missing building definitions");

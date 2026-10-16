@@ -145,6 +145,7 @@ private:
     void advanceEnvironment();
     bool specialOrder(const Command& command,std::string& message);
     bool moveUnit(const Command& command,std::string& message);
+    bool attackUnit(EntityId attacker,int x,int y,std::string& message);
     int random(int max);
     bool sameContinent(const City& a,const City& b) const;
     bool worldKnows(const std::string& id) const;

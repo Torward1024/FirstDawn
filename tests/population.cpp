@@ -24,7 +24,7 @@ void preResearch(J& save) {
     auto& rules=field(save,"rules");
     erase(rules,"civilizations");erase(rules,"default_civilization");erase(save,"civilization");
     erase(rules,"technologies");erase(rules,"research");erase(rules,"buildings");
-    for (const auto* key:{"governments","default_government","policies","calendar"}) erase(rules,key);
+    for (const auto* key:{"governments","default_government","policies","calendar","combat"}) erase(rules,key);
     for (auto& t:field(rules,"terrains").array) {
         erase(t,"defense_percent");erase(t,"shield_pattern");
         if (t["id"].asString()=="grassland" || t["id"].asString()=="river")
@@ -34,7 +34,7 @@ void preResearch(J& save) {
     for (const auto* key:{"capital","government","year","random_state","future_technologies","research_catchup","spaceship","built_wonders","foreign_knowledge"}) erase(save,key);
     auto& units=field(rules,"units").array;
     units.erase(std::remove_if(units.begin(),units.end(),[](const J& u){return u["id"].asString()!="settlers" && u["id"].asString()!="militia";}),units.end());
-    for (auto& u:units) for (const auto* key:{"requires","obsolete_by","domain","attack","defense","fuel_turns","transport_capacity","ability","requires_wonders","military_support","ignores_walls","submarine","carrier","trireme"}) erase(u,key);
+    for (auto& u:units) for (const auto* key:{"requires","obsolete_by","domain","attack","defense","fuel_turns","transport_capacity","ability","requires_wonders","military_support","ignores_walls","submarine","carrier","trireme","intercepts_air","attack_exhausts_movement"}) erase(u,key);
     erase(field(field(rules,"cities"),"economy"),"trade_rates");
     erase(save,"knowledge");erase(save,"trade_rates");
     for (auto& c:field(save,"cities").array) erase(c,"buildings");

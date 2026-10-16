@@ -20,7 +20,11 @@ FirstDawn provides Civ resource codecs, typed JSON adapters, game state and UI.
 Game commands and JSON scenarios run without SDL or original artwork. Rendering
 reads state; it does not advance turns. The current world generator is a development
 placeholder. The calendar and city calculations use inspected CIV.EXE routines;
-the catalogs are complete while combat, diplomacy and victory systems are pending.
+the catalogs are complete while diplomacy and victory systems are pending.
+GameCombat applies ordinary attacks transactionally using the saved native random
+stream. GameScenario validates JSON setup through the save loader and commits a
+script only after its commands and expectations succeed. Both are game rules;
+they use SCRP's existing JSON/save facilities without changing the shared engine.
 City output assigns disjoint worked tiles deterministically. Ending a turn applies
 food, population and production to a candidate state before publishing the result.
 Gameplay limits block growth or production without losing a completed resource box.

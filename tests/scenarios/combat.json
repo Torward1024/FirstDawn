@@ -1,0 +1,29 @@
+{
+  "setup": {
+    "default_terrain": "grassland",
+    "explored": true,
+    "random_state": 1,
+    "tiles": [
+      {"x": 18, "y": 25, "terrain": "hills", "fortress": true},
+      {"x": 18, "y": 27, "terrain": "forest"},
+      {"x": 20, "y": 25, "road": true},
+      {"x": 15, "y": 25, "road": true}
+    ],
+    "units": [
+      {"id": 1, "type": "cavalry", "x": 16, "y": 25, "owner": 0, "veteran": true},
+      {"id": 2, "type": "cannon", "x": 16, "y": 27, "owner": 0},
+      {"id": 3, "type": "phalanx", "x": 18, "y": 25, "owner": 1, "activity": "fortified"},
+      {"id": 4, "type": "militia", "x": 18, "y": 27, "owner": 1},
+      {"id": 5, "type": "settlers", "x": 18, "y": 27, "owner": 1},
+      {"id": 6, "type": "phalanx", "x": 20, "y": 25, "owner": 1, "home": 10},
+      {"id": 7, "type": "militia", "x": 20, "y": 25, "owner": 1, "home": 10},
+      {"id": 8, "type": "settlers", "x": 15, "y": 25, "owner": 0, "home": 11}
+    ],
+    "cities": [
+      {"id": 10, "x": 20, "y": 25, "owner": 1, "name": "Walled Town", "population": 3, "buildings": ["city_walls"]},
+      {"id": 11, "x": 15, "y": 25, "owner": 0, "name": "Camp", "population": 2}
+    ]
+  },
+  "commands": [],
+  "expect": {"turn": 0, "units": 8, "cities": 2}
+}

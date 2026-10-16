@@ -59,7 +59,15 @@ J beforeWorkers(J rules) {
             for (const auto* key:{"specialists","specialist_cycle","population_per_step"}) eraseField(cityField.second,key);
     return rules;
 }
+J beforeCombat(J rules) {
+    eraseField(rules,"combat");
+    for (auto& field:rules.object) if (field.first=="units") for (auto& unit:field.second.array) {
+        eraseField(unit,"intercepts_air");eraseField(unit,"attack_exhausts_movement");
+    }
+    return rules;
+}
 J beforeResearch(J rules) {
+    rules=beforeCombat(std::move(rules));
     eraseField(rules,"technologies");eraseField(rules,"research");eraseField(rules,"buildings");
     eraseField(rules,"civilizations");eraseField(rules,"default_civilization");
     for (const auto* key:{"governments","default_government","policies","calendar"}) eraseField(rules,key);
@@ -653,7 +661,7 @@ bool Game::apply(const Command& command, std::string& message) {
     }
     if (command.order==Order::WorkTile || command.order==Order::AutoWorkers || command.order==Order::CycleSpecialist) {
         auto city=std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.id==command.city;});
-        if (city==cities_.end()) return fail("notice.unknown_city");
+        if (city==cities_.end() || city->owner!=0) return fail("notice.unknown_city");
         noticeArguments_={{"city",city->name}};
         if (command.order==Order::AutoWorkers) {
             city->manualWorkers=false;city->workers.clear();city->specialistRoles.clear();message="notice.workers_auto";return true;
@@ -807,7 +815,8 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         const bool oldResearch=!root["rules"].contains("technologies") && signature(root["rules"])==signature(preResearch);
         const bool legacy=!root["rules"].contains("improvements") && signature(root["rules"])==signature(beforeImprovements(oldRules));
         const bool oldWorkers=!root["rules"]["cities"]["economy"].contains("specialists") && signature(root["rules"])==signature(oldRules);
-        if (!legacy && !oldWorkers && !oldResearch && signature(root["rules"]) != signature(rules_.source)) throw std::runtime_error("Save uses a different ruleset");
+        const bool oldCombat=!root["rules"].contains("combat") && signature(root["rules"])==signature(beforeCombat(rules_.source));
+        if (!legacy && !oldWorkers && !oldResearch && !oldCombat && signature(root["rules"]) != signature(rules_.source)) throw std::runtime_error("Save uses a different ruleset");
         next.known_={rules_.research.starting.begin(),rules_.research.starting.end()};next.tradeRates_=rules_.economy.tradeRates;
         next.civilization_=rules_.defaultCivilization;
         next.government_=rules_.defaultGovernment;next.year_=rules_.startingYear;
@@ -1001,9 +1010,13 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             }
             next.cities_.push_back(c);
         }
+        std::map<std::pair<int,int>,int> occupied;
+        for (const auto& c:next.cities_) occupied.emplace(std::make_pair(c.x,c.y),c.owner);
         for (const auto& u : next.units_) {
-            if (u.home && std::none_of(next.cities_.begin(),next.cities_.end(),[&](const City& c){return c.id==u.home;}))
-                throw std::runtime_error("Unknown saved home city");
+            if (u.home && std::none_of(next.cities_.begin(),next.cities_.end(),[&](const City& c){return c.id==u.home && c.owner==u.owner;}))
+                throw std::runtime_error("Unknown or foreign saved home city");
+            const auto positionOwner=occupied.emplace(std::make_pair(u.x,u.y),u.owner);
+            if (!positionOwner.second && positionOwner.first->second!=u.owner) throw std::runtime_error("Conflicting saved tile owners");
             if (u.activity==Activity::Working && next.cityAt(u.x,u.y)) throw std::runtime_error("Worker task inside a city");
             const auto& spec=rules_.units[size_t(u.type)];
             if (u.moves>next.unitMovement(u)) throw std::runtime_error("Invalid saved movement allowance");
@@ -1040,50 +1053,5 @@ bool Game::save(const scrp::SaveStore& store, const std::string& name, std::stri
 }
 bool Game::load(const scrp::SaveStore& store, const std::string& name, std::string& error) {
     scrp::JsonValue value; return store.read(name, value, &error) && restore(value, error);
-}
-bool Game::scenario(const scrp::JsonValue& script, std::string& error) {
-    if (!script.isObject() || !script["commands"].isArray()) { error = "Invalid scenario"; return false; }
-    for (const auto& node : script["commands"].array) {
-        Command command{Order::EndTurn}; const auto kind = node["order"].asString();
-        if (kind == "move") { command.order = Order::Move; command.dx = node["dx"].asInt(); command.dy = node["dy"].asInt(); }
-        else if (kind == "found_city") { command.order = Order::FoundCity; command.name = node["name"].asString(); }
-        else if (kind == "skip") command.order = Order::Skip;
-        else if (kind == "production") { command.order=Order::Production; command.name=node["item"].asString(); }
-        else if (kind == "research") { command.order=Order::Research;command.name=node["technology"].asString(); }
-        else if (kind == "trade_rates") {
-            command.order=Order::TradeRates;
-            const auto& luxury=node["luxury"];const auto& tax=node["tax"];
-            if (luxury.type!=J::Type::Number || tax.type!=J::Type::Number || !std::isfinite(luxury.number) || !std::isfinite(tax.number) ||
-                luxury.number<0 || luxury.number>10 || tax.number<0 || tax.number>10 || std::floor(luxury.number)!=luxury.number || std::floor(tax.number)!=tax.number) {
-                error="Invalid scenario trade rates";return false;
-            }
-            command.dx=luxury.asInt();command.dy=tax.asInt();
-        }
-        else if (kind == "sentry") command.order=Order::Sentry;
-        else if (kind == "fortify") command.order=Order::Fortify;
-        else if (kind == "activate") command.order=Order::Activate;
-        else if (kind == "road") command.order=Order::Road;
-        else if (kind == "irrigate") command.order=Order::Irrigate;
-        else if (kind == "mine") command.order=Order::Mine;
-        else if (kind == "clean_pollution") command.order=Order::CleanPollution;
-        else if (kind == "work_tile") { command.order=Order::WorkTile;command.dx=node["dx"].asInt();command.dy=node["dy"].asInt(); }
-        else if (kind == "auto_workers") command.order=Order::AutoWorkers;
-        else if (kind == "cycle_specialist") {
-            command.order=Order::CycleSpecialist;
-            if (!scrp::Json::readUInt64(node["index"],command.citizen)) { error="Invalid scenario specialist index";return false; }
-        }
-        else if (kind != "end_turn") { error = "Unknown scenario order"; return false; }
-        command.unit = units_.empty() ? 0 : units_.front().id;
-        if (node.has("unit") && !scrp::Json::readUInt64(node["unit"], command.unit)) { error = "Invalid scenario unit id"; return false; }
-        if (node.has("city") && !scrp::Json::readUInt64(node["city"],command.city)) { error="Invalid scenario city id"; return false; }
-        const bool accepted = apply(command, error);
-        if (accepted != node["accepted"].asBool(true)) { error = "Unexpected scenario result: " + error; return false; }
-    }
-    for (const auto* name : {"turn", "units", "cities"}) if (script["expect"].has(name)) {
-        const uint64_t actual = std::string(name) == "turn" ? turn_ : std::string(name) == "units" ? units_.size() : cities_.size();
-        uint64_t expected;
-        if (!scrp::Json::readUInt64(script["expect"][name], expected) || expected != actual) { error = std::string("Scenario mismatch: ") + name; return false; }
-    }
-    error.clear(); return true;
 }
 } // namespace firstdawn

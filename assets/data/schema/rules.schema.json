@@ -809,6 +809,12 @@
           },
           "trireme": {
             "type": "boolean"
+          },
+          "intercepts_air": {
+            "type": "boolean"
+          },
+          "attack_exhausts_movement": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -834,7 +840,9 @@
           "ignores_walls",
           "submarine",
           "carrier",
-          "trireme"
+          "trireme",
+          "intercepts_air",
+          "attack_exhausts_movement"
         ],
         "additionalProperties": false
       },
@@ -3896,6 +3904,52 @@
         "periods"
       ],
       "additionalProperties": false
+    },
+    "combat": {
+      "type": "object",
+      "properties": {
+        "movement_cost_thirds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "promotion_percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "human_attack_percent": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          }
+        },
+        "enemy_attack_percent": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          }
+        },
+        "stack_loss_outside_city_or_fortress": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "movement_cost_thirds",
+        "promotion_percent",
+        "human_attack_percent",
+        "enemy_attack_percent",
+        "stack_loss_outside_city_or_fortress"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -3917,7 +3971,8 @@
     "policies",
     "default_government",
     "governments",
-    "calendar"
+    "calendar",
+    "combat"
   ],
   "additionalProperties": false,
   "$defs": {

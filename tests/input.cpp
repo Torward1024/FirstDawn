@@ -1,5 +1,6 @@
 #define SDL_MAIN_HANDLED
 #include "game/MapView.h"
+#include "game/UnitView.h"
 #include "scrp/Gfx.h"
 #include <SDL.h>
 #include <iostream>
@@ -18,6 +19,42 @@ int main() {
         if (!gfx.init(renderer,320,200)) throw std::runtime_error(SDL_GetError());
         firstdawn::MapView view{320,200,80,16,16,16,50,80,50,true};view.center(16,25);
         int checks=0;
+        auto check=[&](bool condition,const char* message) {
+            ++checks;
+            if (!condition) throw std::runtime_error(message);
+        };
+        firstdawn::Unit enemy;enemy.id=1;enemy.owner=1;enemy.moves=3;
+        firstdawn::Unit own;own.id=2;own.moves=3;
+        firstdawn::Unit cargo=own;cargo.id=3;cargo.transport=4;
+        firstdawn::Unit ship=own;ship.id=4;
+        std::vector<firstdawn::Unit> units{enemy,own,cargo,ship};
+        check(firstdawn::nextPlayerUnit(units,0,false)==own.id,"Initial selection chose a foreign unit");
+        check(firstdawn::nextPlayerUnit(units,own.id,true)==ship.id,"Cycling selected embarked cargo");
+        check(firstdawn::nextPlayerUnit(units,ship.id,true)==own.id,"Cycling across the list selected a foreign unit");
+        check(firstdawn::nextPlayerUnit(units,enemy.id,false)==own.id,"Foreign selection was retained");
+        check(firstdawn::nextPlayerUnit({enemy},own.id,false)==0,"Last friendly defeat selected the surviving enemy");
+        check(firstdawn::nextPlayerUnit({},own.id,false)==0,"Empty army retained a selection");
+        own.moves=0;own.activity=firstdawn::Activity::Sentry;
+        check(firstdawn::nextPlayerUnit({enemy,own,cargo},0,false)==own.id,"Idle army fell back to an enemy or embarked unit");
+        check(firstdawn::nextPlayerUnit({enemy,cargo},0,false)==0,"Embarked-only army exposed a selectable unit");
+        check(!firstdawn::playerCanSelect(enemy),"Foreign unit can be activated");
+        check(!firstdawn::playerCanSelect(cargo),"Embarked cargo can be activated");
+        check(firstdawn::playerCanSelect(own),"Sleeping friendly unit cannot be activated");
+        firstdawn::Tile tile;
+        check(!firstdawn::unitVisibleOnMap(enemy,&tile,false),"Unknown enemy is visible");
+        tile.explored=true;
+        check(!firstdawn::unitVisibleOnMap(enemy,&tile,false),"Remembered terrain reveals current enemy positions");
+        tile.visible=true;
+        check(firstdawn::unitVisibleOnMap(enemy,&tile,false),"Visible enemy is hidden");
+        check(firstdawn::unitVisibleOnMap(enemy,nullptr,true),"Reveal mode hides an enemy");
+        check(!firstdawn::unitVisibleOnMap(cargo,&tile,true),"Reveal mode draws embarked cargo over its transport");
+        check(firstdawn::unitVisibleOnMap(own,nullptr,false),"Friendly unit is hidden");
+        firstdawn::City foreignCity;foreignCity.owner=1;
+        tile={};
+        check(!firstdawn::cityKnownOnMap(foreignCity,&tile,false),"Undiscovered foreign city name is visible");
+        tile.explored=true;
+        check(firstdawn::cityKnownOnMap(foreignCity,&tile,false),"Remembered foreign city disappeared");
+        check(firstdawn::cityKnownOnMap(foreignCity,nullptr,true),"Reveal mode hides a foreign city");
         auto click=[&](int x,int y,firstdawn::MapArea expected) {
             int physicalX,physicalY;
             SDL_RenderLogicalToWindow(renderer,float(x),float(y),&physicalX,&physicalY);

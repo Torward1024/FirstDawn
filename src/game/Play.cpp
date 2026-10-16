@@ -5,6 +5,7 @@
 #include "CityMapView.h"
 #include "CitizenRoster.h"
 #include "UnitMotion.h"
+#include "UnitView.h"
 #include "TurnFlow.h"
 #include "core/civ1/Resources.h"
 #include "scrp/Config.h"
@@ -140,7 +141,7 @@ int play(const PlayOptions& options) {
     auto dataName = [&](const std::string& key, const std::string& fallback) {
         const auto translated = locale.text(key); return translated == key ? fallback : translated;
     };
-    EntityId selected = game.units().empty() ? 0 : game.units().front().id;
+    EntityId selected = nextPlayerUnit(game.units(), 0, false);
     int focusX = rules.startX, focusY = rules.startY;
     int& cameraX = view.x; int& cameraY = view.y;
     uint64_t blinkStart = SDL_GetTicks64();
@@ -170,18 +171,8 @@ int play(const PlayOptions& options) {
         view.center(focusX, focusY);
     };
     auto choose = [&](bool cycle) {
-        if (game.units().empty()) { selected = 0; return; }
-        auto it = std::find_if(game.units().begin(), game.units().end(), [&](const Unit& u) { return u.id == selected; });
-        size_t start = it == game.units().end() ? 0 : size_t(it - game.units().begin()) + (cycle ? 1 : 0);
-        for (size_t n = 0; n < game.units().size(); ++n) {
-            const auto& unit = game.units()[(start + n) % game.units().size()];
-            if (unit.moves > 0 && unit.activity == Activity::Active) {
-                selected = unit.id;
-                if (cycle || !view.contains(unit.x, unit.y)) center();
-                return;
-            }
-        }
-        if (!game.unit(selected)) selected = game.units().front().id;
+        selected = nextPlayerUnit(game.units(), selected, cycle);
+        if (const auto* unit = game.unit(selected); unit && (cycle || !view.contains(unit->x, unit->y))) center();
     };
     auto translatedArguments = [&](std::vector<std::pair<std::string,std::string>> arguments) {
         for (auto& argument:arguments) {
@@ -256,9 +247,12 @@ int play(const PlayOptions& options) {
         return true;
     };
     center();
-    if (!game.cities().empty() && game.units().empty()) {
-        const auto& city = game.cities().back(); focusX = city.x; focusY = city.y; selectedCity = game.cities().size() - 1;
-        center(); message = locale.text("notice.city_founded", {{"city", city.name}});
+    if (!selected) {
+        const auto city = std::find_if(game.cities().begin(), game.cities().end(), [](const City& c) { return c.owner == 0; });
+        if (city != game.cities().end()) {
+            focusX = city->x; focusY = city->y; selectedCity = size_t(city - game.cities().begin());
+            center(); message = locale.text("notice.city_founded", {{"city", city->name}});
+        }
     }
     const int cityX=8, cityY=top+4;
     int cityWidth=width-16, cityHeight=height-top-bottom-8;
@@ -272,7 +266,7 @@ int play(const PlayOptions& options) {
     auto researchFirst=[&]() { return technologyIndex/researchRows()*researchRows(); };
     auto startCivilization=[&]() {
         Game next(rules,limits);next.newGame(options.seed,rules.civilizations[civilizationIndex].id);game=std::move(next);
-        refreshArt();motion={};deferredInput.clear();turnFlow.reset();selected=game.units().front().id;
+        refreshArt();motion={};deferredInput.clear();turnFlow.reset();selected=nextPlayerUnit(game.units(),0,false);
         selectedCity=std::numeric_limits<size_t>::max();focusX=rules.startX;focusY=rules.startY;center();setupOpen=false;
         message=locale.text("notice.new_game");
     };
@@ -309,7 +303,9 @@ int play(const PlayOptions& options) {
     auto pickerFirst = [&]() { return pickerIndex < pickerRows ? size_t(0) : pickerIndex-pickerRows+1; };
     auto activatePicked = [&]() {
         if (pickerIndex < pickerUnits.size()) {
-            selected=pickerUnits[pickerIndex]; order({Order::Activate}); blinkStart=SDL_GetTicks64();
+            if (const auto* unit=game.unit(pickerUnits[pickerIndex]); unit && playerCanSelect(*unit)) {
+                selected=unit->id; order({Order::Activate}); blinkStart=SDL_GetTicks64();
+            }
         }
         unitPickerOpen=false;
     };
@@ -394,7 +390,8 @@ int play(const PlayOptions& options) {
         const auto& tribe=rules.civilizations[size_t(rules.civilization(game.civilization()))];
         label(gfx, 4, info, dataName("civilization."+tribe.id, tribe.name), {239,232,182,255}, sidebar/4-2);
         label(gfx,4,info+10,locale.text("panel.year",{{"year",std::to_string(game.year()<0 ? -game.year() : game.year())},{"era",locale.text(game.year()<0 ? "era.bc" : "era.ad")}}),{239,232,182,255},sidebar/4-2);
-        label(gfx, 4, info + 20, locale.text("panel.cities", {}, game.cities().size()), {239,232,182,255}, sidebar/4-2);
+        const auto ownedCities=std::count_if(game.cities().begin(),game.cities().end(),[](const City& city) { return city.owner==0; });
+        label(gfx, 4, info + 20, locale.text("panel.cities", {}, uint64_t(ownedCities)), {239,232,182,255}, sidebar/4-2);
         const auto population=game.population();
         label(gfx,4,info+30,locale.text(population.inhabitants ? "panel.population" : "panel.population_points",{{"total",std::to_string(population.inhabitants.value_or(population.citizens))}}),{239,232,182,255},sidebar/4-2,"small");
         if (!game.hasReadyUnit() && !motion.active(now)) {
@@ -407,6 +404,7 @@ int play(const PlayOptions& options) {
             label(gfx, 4, info + 45, dataName("unit."+rules.units[unit->type].id, rules.units[unit->type].name), {255, 255, 255, 255}, sidebar / 4 - 2);
             label(gfx, 4, info + 55, locale.text("panel.moves", {{"whole",std::to_string(unit->moves/3)},{"fraction",std::to_string(unit->moves%3)}}), {239,232,182,255}, sidebar/4-2);
             label(gfx, 4, info + 65, dataName("terrain."+rules.terrains[game.tile(unit->x, unit->y)->terrain].id, rules.terrains[game.tile(unit->x, unit->y)->terrain].name), {209, 207, 188, 255}, sidebar / 4 - 2);
+            if (unit->veteran) label(gfx,4,info+75,locale.text("panel.veteran"),{239,232,182,255},sidebar/4-2,"small");
         } else label(gfx, 4, info + 45, locale.text("panel.no_units"), {239,232,182,255}, sidebar/4-2, "small");
         label(gfx, 4, height - bottom - 30, locale.text("hint.found", {{"key",config["keys"]["found_city"].at(0).asString()}}), {239,232,182,255}, sidebar/4-2, "small");
         label(gfx, 4, height - bottom - 20, locale.text("hint.end_turn", {{"key",config["keys"]["end_turn"].at(0).asString()}}), {239,232,182,255}, sidebar/4-2, "small");
@@ -437,6 +435,7 @@ int play(const PlayOptions& options) {
         SDL_RenderSetClipRect(gfx.raw(),&mapClip);
         const auto* active=game.unit(selected);
         for (const auto& unit:game.units()) {
+            if (!unitVisibleOnMap(unit,game.tile(unit.x,unit.y),options.reveal)) continue;
             if (game.cityAt(unit.x,unit.y) && unit.activity!=Activity::Active) continue;
             if (active && active->x==unit.x && active->y==unit.y && active->activity==Activity::Active && unit.id!=selected) continue;
             const bool moving=motion.unit==unit.id && motion.active(now);
@@ -457,6 +456,7 @@ int play(const PlayOptions& options) {
         SDL_RenderSetClipRect(gfx.raw(),nullptr);
         SDL_RenderSetClipRect(gfx.raw(),&mapClip);
         for (const auto& city : game.cities()) {
+            if (!cityKnownOnMap(city,game.tile(city.x,city.y),options.reveal)) continue;
             int64_t col = int64_t(city.x) - cameraX;
             if (rules.wrapX) col = (col % rules.width + rules.width) % rules.width;
             const int row = city.y - cameraY;
@@ -476,7 +476,7 @@ int play(const PlayOptions& options) {
                 label(gfx, x + 8, y + 46, locale.text("dialog.confirm"), {239,232,182,255}, 35, "small");
             }
         }
-        if (cityOpen && selectedCity<game.cities().size()) {
+        if (cityOpen && selectedCity<game.cities().size() && game.cities()[selectedCity].owner==0) {
             const auto& city=game.cities()[selectedCity];CityOutput output;bool economyValid=true;
             try { output=game.cityOutput(city.id); }
             catch (const std::exception&) { economyValid=false;output=game.cityOutput(city.id,false); }
@@ -548,7 +548,7 @@ int play(const PlayOptions& options) {
             gfx.fillRectScreen(cityMapX,cityMapY+81,80,11,{93,93,69,255});
             label(gfx,cityMapX+1,cityMapY+83,locale.text(city.manualWorkers ? "city.workers_manual" : "city.workers_auto"),{239,232,182,255},19,"small");
             int unitX=cityMapX;
-            for (const auto& u:game.units()) if (u.x==city.x && u.y==city.y && unitX+16<=width-16) {
+            for (const auto& u:game.units()) if (playerCanSelect(u) && u.x==city.x && u.y==city.y && unitX+16<=width-16) {
                 unitIcon(u,unitX,cityMapY+94,16);
                 unitX+=17;
             }
@@ -562,7 +562,7 @@ int play(const PlayOptions& options) {
             const size_t first=pickerFirst();
             for (size_t row=0;row<pickerRows && first+row<pickerUnits.size();++row) {
                 const size_t index=first+row;
-                const auto* unit=game.unit(pickerUnits[index]); if (!unit) continue;
+                const auto* unit=game.unit(pickerUnits[index]); if (!unit || !playerCanSelect(*unit)) continue;
                 const int y=pickerY+28+int(row)*20;
                 if (index==pickerIndex) gfx.fillRectScreen(pickerX+4,y-1,pickerWidth-8,18,{77,76,60,255});
                 unitIcon(*unit,pickerX+8,y,16);
@@ -781,6 +781,7 @@ int play(const PlayOptions& options) {
                 }
             }
         } else if (cityOpen) {
+            if (selectedCity>=game.cities().size() || game.cities()[selectedCity].owner!=0) { cityOpen=false;draw();continue; }
             if (event.type==SDL_KEYDOWN && !event.key.repeat) {
                 if (event.key.keysym.sym==SDLK_ESCAPE || event.key.keysym.sym==SDLK_RETURN) cityOpen=false;
                 else if ((event.key.keysym.sym==SDLK_UP || event.key.keysym.sym==SDLK_DOWN) && selectedCity<game.cities().size()) {
@@ -811,7 +812,7 @@ int play(const PlayOptions& options) {
                     if (index<choices.size() && (y-productionY)%12<10) order({Order::Production,0,0,0,choices[index],city.id});
                 } else if (x>=cityMapX && y>=cityMapY+94 && y<cityMapY+110) {
                     int unitX=cityMapX;
-                    for (const auto& u:game.units()) if (u.x==city.x && u.y==city.y && unitX+16<=width-16) {
+                    for (const auto& u:game.units()) if (playerCanSelect(u) && u.x==city.x && u.y==city.y && unitX+16<=width-16) {
                         if (x>=unitX && x<unitX+16) { selected=u.id; order({Order::Activate}); break; }
                         unitX+=17;
                     }
@@ -838,7 +839,7 @@ int play(const PlayOptions& options) {
                     order({Order::Move, 0, dx[i], dy[i], {}});
                 } else if (action == Action::Found) {
                     const auto* unit = game.unit(selected);
-                    if (unit && unit->moves > 0 && rules.units[unit->type].foundCity && !game.cityAt(unit->x, unit->y)) {
+                    if (unit && playerCanSelect(*unit) && unit->moves > 0 && rules.units[unit->type].foundCity && !game.cityAt(unit->x, unit->y)) {
                         name = game.suggestedCityName(); nameEdited = false; naming = true; SDL_StartTextInput();
                     } else message = locale.text("notice.select_settler");
                 } else if (action == Action::End) order({Order::EndTurn, 0, 0, 0, {}});
@@ -861,7 +862,8 @@ int play(const PlayOptions& options) {
                 else if (action == Action::Load) {
                     if (game.load(saves, slot, error)) { motion={}; deferredInput.clear(); turnFlow.reset(); selected = 0; selectedCity = std::numeric_limits<size_t>::max(); choose(false);
                         refreshArt();
-                        if (!game.cities().empty()) { focusX = game.cities().front().x; focusY = game.cities().front().y; }
+                        const auto city=std::find_if(game.cities().begin(),game.cities().end(),[](const City& c) { return c.owner==0; });
+                        if (city!=game.cities().end()) { focusX = city->x; focusY = city->y; }
                         center(); message = locale.text("notice.loaded");
                     } else { message = locale.text("notice.load_failed"); std::cerr << error << '\n'; }
                 } else if (action == Action::New) {
@@ -886,13 +888,20 @@ int play(const PlayOptions& options) {
                         order({Order::Move, 0, dx, wy - unit->y, {}});
                     }
                 } else if (event.button.button == SDL_BUTTON_LEFT) {
-                    if (game.cityAt(wx,wy)) {
-                        for (size_t i=0;i<game.cities().size();++i) if (game.cities()[i].x==wx && game.cities()[i].y==wy) { selectedCity=i;cityMap.reset();roster.first=0;cityOpen=true;break; }
+                    if (const auto* city=game.cityAt(wx,wy); city && cityKnownOnMap(*city,clicked,options.reveal)) {
+                        if (city->owner==0) {
+                            for (size_t i=0;i<game.cities().size();++i) if (game.cities()[i].id==city->id) { selectedCity=i;cityMap.reset();roster.first=0;cityOpen=true;break; }
+                        } else message=locale.text("notice.foreign_city",{{"city",city->name}});
                         draw(); continue;
                     }
                     pickerUnits.clear();
-                    for (const auto& unit:game.units()) if (unit.x==wx && unit.y==wy) pickerUnits.push_back(unit.id);
+                    const Unit* foreign=nullptr;
+                    for (const auto& unit:game.units()) if (unit.x==wx && unit.y==wy) {
+                        if (playerCanSelect(unit)) pickerUnits.push_back(unit.id);
+                        else if (unitVisibleOnMap(unit,clicked,options.reveal)) foreign=&unit;
+                    }
                     if (!pickerUnits.empty()) { pickerIndex=0;unitPickerOpen=true; }
+                    else if (foreign) message=locale.text("notice.foreign_unit",{{"unit",dataName("unit."+rules.units[foreign->type].id,rules.units[foreign->type].name)}});
                     else { focusX=wx;focusY=wy;view.center(wx,wy); }
                 }
             }

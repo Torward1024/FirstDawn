@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-10-16
+
+- Added ordinary combat using the local executable's defender selection, terrain,
+  fortification, fortress, city walls, veteran and difficulty calculations.
+- Preserved native defense/attack/promotion draw order, stack losses and movement
+  consumption. Victorious attackers stay on their original tile. Unwalled cities
+  can lose population and be destroyed, including their home units and improvements.
+- Added JSON combat settings, transactional scenario setup and an interactive,
+  asset-independent battlefield. Matching 0.7.0 saves migrate automatically.
+- Restricted selection and city controls to the player; foreign units respect
+  current visibility and cargo remains hidden. Veterans appear in the unit panel.
+- City occupation, nuclear attacks, diplomacy and AI remain unimplemented.
+
 ## [0.7.0] - 2026-10-10
 
 - Restored CIV.EXE catalogs: 67 ordinary technologies plus repeatable Future Tech,

@@ -83,6 +83,13 @@ struct UnitRule : ProductionRule {
     std::string ability = "none";
     std::vector<std::string> requiredWonders;
     bool militarySupport = true, ignoresWalls = false, submarine = false, carrier = false, trireme = false;
+    bool interceptsAir = false, attackExhaustsMovement = false;
+};
+struct CombatRules {
+    int movementCost = 3, promotionPercent = 50;
+    std::array<int,5> humanAttackPercent{200,100,100,100,100};
+    std::array<int,5> enemyAttackPercent{50,50,100,100,100};
+    bool stackLoss = true;
 };
 struct ImprovementRules {
     WorkRule pollutionCleanup;
@@ -127,6 +134,7 @@ struct Rules {
     std::vector<std::string> cityNames;
     CityEconomy economy;
     ImprovementRules improvements;
+    CombatRules combat;
     int terrain(const std::string& id) const;
     int unit(const std::string& id) const;
     int building(const std::string& id) const;

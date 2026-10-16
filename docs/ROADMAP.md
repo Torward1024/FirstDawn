@@ -75,6 +75,15 @@ and BC/AD dates are implemented. Catalog completeness is separate from behaviora
 parity: combat, diplomatic/caravan actions, government transitions, spaceship
 assembly and starting geographic compensation still require implementation.
 
+## Available: combat encounters (0.8.0)
+
+Ordinary attacks use verified native defender selection, defense modifiers,
+independent strength rolls, veteran promotion and stack loss. Combat consumes
+movement without advancing the attacker. Unwalled city damage and destruction
+are implemented. JSON scenarios provide controlled encounters with stationary
+foreign defenders; normal new games still have no opponents or AI turn.
+City occupation, nuclear attacks and diplomacy remain pending.
+
 ## Next: establish an original reference
 
 Identify the DOS build/localization, capture representative original screens and
@@ -92,7 +101,7 @@ verified references rather than invented formulas.
 
 ## Complete game
 
-Add combat, diplomacy, AI, wonders, advisers, Civilopedia, victories and sound.
+Complete combat, diplomacy, AI, wonders, advisers, Civilopedia, victories and sound.
 Validate complete scenarios against the identified DOS version. Original resource
 files remain supplied by the user throughout this work.
 

@@ -10,8 +10,14 @@ bool Game::moveUnit(const Command& command,std::string& message) {
     const int x=wrap(int64_t(it->x)+command.dx),y=it->y+command.dy;
     const auto* target=tile(x,y);if (!target) return fail("notice.world_edge");
     const auto& terrain=rules_.terrains[size_t(target->terrain)];const auto& spec=rules_.units[size_t(it->type)];
-    if (std::any_of(units_.begin(),units_.end(),[&](const Unit& u){return u.owner!=it->owner && u.x==x && u.y==y;})) return fail("notice.combat_pending");
-    if (const auto* city=cityAt(x,y);city && city->owner!=it->owner) return fail("notice.combat_pending");
+    if (std::any_of(units_.begin(),units_.end(),[&](const Unit& u){return u.owner!=it->owner && u.x==x && u.y==y;})) {
+        Game next=*this;
+        try {
+            if (!next.attackUnit(it->id,x,y,message)) return false;
+        } catch (const std::exception&) { return fail("notice.combat_overflow"); }
+        *this=std::move(next);return true;
+    }
+    if (const auto* city=cityAt(x,y);city && city->owner!=it->owner) return fail("notice.capture_pending");
     EntityId transport=0;
     if (spec.domain==Domain::Land && !terrain.land) {
         for (const auto& ship:units_) if (ship.owner==it->owner && ship.x==x && ship.y==y && rules_.units[size_t(ship.type)].capacity) {
