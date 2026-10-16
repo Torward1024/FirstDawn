@@ -2406,7 +2406,105 @@
         ],
         "palette_index": 5
       }
-    ]
+    ],
+    "railroad": [
+      {
+        "atlas": "civ1_map",
+        "region": [
+          128,
+          96,
+          16,
+          16
+        ]
+      },
+      {
+        "atlas": "civ1_map",
+        "region": [
+          160,
+          96,
+          16,
+          16
+        ]
+      },
+      {
+        "atlas": "civ1_map",
+        "region": [
+          192,
+          96,
+          16,
+          16
+        ]
+      },
+      {
+        "atlas": "civ1_map",
+        "region": [
+          224,
+          96,
+          16,
+          16
+        ]
+      },
+      {
+        "atlas": "civ1_map",
+        "region": [
+          144,
+          96,
+          16,
+          16
+        ]
+      },
+      {
+        "atlas": "civ1_map",
+        "region": [
+          176,
+          96,
+          16,
+          16
+        ]
+      },
+      {
+        "atlas": "civ1_map",
+        "region": [
+          208,
+          96,
+          16,
+          16
+        ]
+      },
+      {
+        "atlas": "civ1_map",
+        "region": [
+          240,
+          96,
+          16,
+          16
+        ]
+      }
+    ],
+    "isolated_railroad": {
+      "destination": [
+        7,
+        7,
+        2,
+        2
+      ],
+      "palette_index": 0
+    },
+    "fortress": {
+      "atlas": "civ1_map",
+      "region": [
+        225,
+        113,
+        15,
+        15
+      ],
+      "destination": [
+        0,
+        0,
+        15,
+        15
+      ]
+    }
   },
   "population": {
     "workers": [

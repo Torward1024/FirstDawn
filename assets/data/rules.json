@@ -587,7 +587,7 @@
       },
       "work": {
         "road": {
-          "turns": 0,
+          "turns": 2,
           "bonus": 0,
           "result": null
         },
@@ -1460,11 +1460,14 @@
     },
     "pollution_cleanup_turns": 4,
     "pollution_yield_divisor": 2,
-    "railroad_turns": 2,
-    "fortress_turns": 3,
+    "railroad_turns": 4,
+    "fortress_turns": 4,
     "bridge_technology": "bridge_building",
     "railroad_technology": "rail_road",
-    "fortress_technology": "construction"
+    "fortress_technology": "construction",
+    "bridge_terrains": [
+      "river"
+    ]
   },
   "technologies": [
     {

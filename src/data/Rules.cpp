@@ -288,6 +288,7 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
                 out.push_back(id);
             }
         };
+        terrainList(improvements["bridge_terrains"],next.improvements.bridgeTerrains);
         terrainList(improvements["city_irrigation"],next.improvements.cityIrrigation);
         terrainList(water["terrains"],next.improvements.waterTerrains);
         terrainList(water["self_terrains"],next.improvements.selfWaterTerrains);

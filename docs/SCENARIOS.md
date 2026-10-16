@@ -31,6 +31,15 @@ city. `capture_replay.json` performs both occupations and choices automatically:
 .\firstdawn.exe --simulate tests/scenarios/capture_replay.json
 ```
 
+`engineering.json` provides three settlers for railroad, river road and fortress
+construction, plus cavalry beside a road/rail connection. The required technologies
+are already known. `engineering_replay.json` completes all three projects:
+
+```powershell
+.\firstdawn.exe --script tests/scenarios/engineering.json
+.\firstdawn.exe --simulate tests/scenarios/engineering_replay.json
+```
+
 ## Setup
 
 Setup starts from the current game snapshot. It does not embed a ruleset or change
@@ -47,6 +56,7 @@ Unknown setup fields and duplicate tile overrides are errors.
 | `cities` | Replace the city roster and clear the capital ID. Omission preserves both. |
 | `capital` | Set an existing owned palace city's ID, or zero for no capital. |
 | `money` | Replace the treasury, subject to `limits.json`. |
+| `known_technologies` | Replace player knowledge with unique technology IDs. The current research target is preserved and must remain valid. |
 | `foreign_treasuries` | Replace foreign balances: `[{"owner": 1, "money": 101}]`. |
 | `foreign_knowledge` | Replace foreign knowledge: `[{"owner": 1, "known": ["writing"]}]`. |
 | `random_state` | Explicitly set the saved 32-bit random state. Omission preserves it. |
@@ -84,7 +94,7 @@ or decimal strings for larger values, matching the save format.
 ## Commands and expectations
 
 Orders are `move`, `found_city`, `skip`, `end_turn`, `production`, `research`,
-`trade_rates`, `sentry`, `fortify`, `activate`, `road`, `irrigate`, `mine`,
+`trade_rates`, `sentry`, `fortify`, `activate`, `road`, `railroad`, `fortress`, `irrigate`, `mine`,
 `clean_pollution`, `work_tile`, `auto_workers`, `cycle_specialist` and `unload`.
 
 Use `unit` or `city` to identify the command target. Without `unit`, the first unit
@@ -92,7 +102,9 @@ in the roster is selected. Movement and worker assignment require integer `dx`
 and `dy`; city founding accepts `name`; production uses `item`; research uses
 `technology`; trade rates use integer `luxury` and `tax` tenths; specialist cycling
 uses `index`. Set `accepted: false` when testing an intentionally rejected order.
-Other commands must succeed.
+Other commands must succeed. Scenario `road`/`railroad` and `fortify`/`fortress`
+are explicit orders; interactive R/F keys choose the appropriate order for the
+selected unit and tile.
 
 `expect` can check the final `turn`, `units` count and `cities` count. For example:
 

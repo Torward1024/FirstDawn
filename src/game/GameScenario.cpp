@@ -48,7 +48,7 @@ void defaultField(J& node,const char* key,J value) {
     if (!node.contains(key)) field(node,key)=std::move(value);
 }
 void applySetup(Game& game,const J& setup,std::string& error) {
-    fields(setup,{"default_terrain","explored","tiles","units","cities","random_state","money","capital","foreign_knowledge","foreign_treasuries"});
+    fields(setup,{"default_terrain","explored","tiles","units","cities","random_state","money","capital","foreign_knowledge","foreign_treasuries","known_technologies"});
     auto saved=game.snapshot(); const auto& rules=game.rules();
     auto& tiles=field(saved,"tiles");
     if (tiles.size()!=size_t(rules.width)*size_t(rules.height)) throw std::runtime_error("Scenario setup requires a game in progress");
@@ -122,6 +122,7 @@ void applySetup(Game& game,const J& setup,std::string& error) {
         counter(setup,key); field(saved,key)=setup[key];
     }
     for (const auto* key:{"foreign_knowledge","foreign_treasuries"}) if (setup.contains(key)) field(saved,key)=setup[key];
+    if (setup.contains("known_technologies")) field(field(saved,"knowledge"),"known")=setup["known_technologies"];
     auto nextId=counter(saved,"next_id");
     for (const auto* key:{"units","cities"}) for (const auto& entity:saved[key].array) {
         const auto id=counter(entity,"id");
@@ -154,6 +155,8 @@ bool Game::scenario(const scrp::JsonValue& script,std::string& error) {
             else if (kind=="fortify") command.order=Order::Fortify;
             else if (kind=="activate") command.order=Order::Activate;
             else if (kind=="road") command.order=Order::Road;
+            else if (kind=="railroad") command.order=Order::Railroad;
+            else if (kind=="fortress") command.order=Order::Fortress;
             else if (kind=="irrigate") command.order=Order::Irrigate;
             else if (kind=="mine") command.order=Order::Mine;
             else if (kind=="clean_pollution") command.order=Order::CleanPollution;

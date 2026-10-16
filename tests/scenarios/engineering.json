@@ -1,0 +1,102 @@
+{
+  "setup": {
+    "default_terrain": "grassland",
+    "explored": true,
+    "known_technologies": [
+      "bridge_building",
+      "rail_road",
+      "construction"
+    ],
+    "units": [
+      {
+        "id": 1,
+        "type": "settlers",
+        "x": 16,
+        "y": 25
+      },
+      {
+        "id": 2,
+        "type": "settlers",
+        "x": 18,
+        "y": 25
+      },
+      {
+        "id": 3,
+        "type": "settlers",
+        "x": 20,
+        "y": 25
+      },
+      {
+        "id": 4,
+        "type": "cavalry",
+        "x": 16,
+        "y": 27
+      }
+    ],
+    "cities": [
+      {
+        "id": 10,
+        "x": 13,
+        "y": 25,
+        "name": "Camp",
+        "population": 2,
+        "production": "settlers"
+      }
+    ],
+    "tiles": [
+      {
+        "x": 13,
+        "y": 25,
+        "road": true
+      },
+      {
+        "x": 16,
+        "y": 25,
+        "road": true
+      },
+      {
+        "x": 18,
+        "y": 25,
+        "terrain": "river"
+      },
+      {
+        "x": 20,
+        "y": 25,
+        "terrain": "hills"
+      },
+      {
+        "x": 16,
+        "y": 27,
+        "road": true
+      },
+      {
+        "x": 17,
+        "y": 27,
+        "road": true,
+        "railroad": true
+      },
+      {
+        "x": 18,
+        "y": 27,
+        "road": true,
+        "railroad": true
+      },
+      {
+        "x": 19,
+        "y": 27,
+        "road": true
+      },
+      {
+        "x": 20,
+        "y": 27,
+        "fortress": true
+      }
+    ]
+  },
+  "commands": [],
+  "expect": {
+    "turn": 0,
+    "units": 4,
+    "cities": 1
+  }
+}

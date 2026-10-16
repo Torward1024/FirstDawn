@@ -102,6 +102,14 @@ acquired advance follow the inspected executable. Rules and foreign fixture stat
 are JSON; pending choices and inherited production survive saves. Capital-capture
 civil wars, elimination and later production legality still need restoration.
 
+## Available: railroads and fortresses (0.10.0)
+
+Bridge Building enables river roads. RailRoad enables road upgrades; Construction
+enables settler fortresses. Terrain-dependent work, manual rail movement and original
+map layers follow the inspected executable. Progress and matching older saves load;
+engineering fixtures cover prerequisites, completion, cancellation and movement.
+Work scheduling/cooperation still needs controlled DOS comparison.
+
 ## Next: establish an original reference
 
 Identify the DOS build/localization, capture representative original screens and
@@ -112,10 +120,10 @@ layouts and original world/save import from MAP/SVE when their structures are kn
 ## City and civilization simulation
 
 Complete the original city screen, production buildings and units, resource
-specials and further improvements. Add railroads, fortresses, pollution, transport
-and stacking orders. Replace prototype worker policies with verified behaviour.
-Implement the original calendar, technology, government and happiness rules from
-verified references rather than invented formulas.
+specials and remaining improvement/transport orders. Complete pillage, global
+warming and government transitions. Replace prototype worker policies with verified
+behaviour and compare the implemented calendar, research and happiness calculations
+against original turn sequences.
 
 ## Complete game
 

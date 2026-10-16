@@ -1,4 +1,5 @@
 #include "game/Game.h"
+#include "LegacyRules.h"
 #include "game/TurnFlow.h"
 #include "data/Visuals.h"
 #include "scrp/Vfs.h"
@@ -6,6 +7,7 @@
 #include <filesystem>
 #include <chrono>
 #include <iostream>
+#include <fstream>
 #include <stdexcept>
 
 namespace {
@@ -24,7 +26,7 @@ std::string encoded(const J& value) {
     std::string text,error;CHECK(scrp::Json::stringify(value,text,&error));return text;
 }
 void preResearch(J& save) {
-    auto& rules=field(save,"rules");
+    auto& rules=field(save,"rules");legacyEngineering(rules);
     erase(rules,"civilizations");erase(rules,"default_civilization");erase(save,"civilization");
     erase(rules,"technologies");erase(rules,"research");erase(rules,"buildings");
     for (const auto* key:{"governments","default_government","policies","calendar","combat","capture"}) erase(rules,key);
@@ -144,7 +146,7 @@ int main() {
         }
 
         save=flat(game,rules,"river");CHECK(game.restore(save,error));CHECK(!game.apply({Order::Road,1},error));
-        CHECK(error=="notice.work_unavailable");CHECK(game.irrigationWater(rules.startX,rules.startY));
+        CHECK(error=="notice.work_technology");CHECK(game.irrigationWater(rules.startX,rules.startY));
         CHECK(game.apply({Order::Irrigate,1},error));
         save=flat(game,rules,"mountains");CHECK(game.restore(save,error));CHECK(!game.apply({Order::Irrigate,1},error));
         field(field(save,"units").array[0],"type").str="militia";CHECK(game.restore(save,error));
@@ -234,6 +236,75 @@ int main() {
         erase(field(previous,"improvements"),"pollution_cleanup_turns");erase(field(previous,"improvements"),"pollution_yield_divisor");
         for (auto& tile:field(save,"tiles").array) tile.array.resize(5);
         CHECK(restored.restore(save,error));CHECK(!restored.tile(rules.startX,rules.startY)->pollution);
+        // Research gates, terrain-dependent work, resumable saves and completion.
+        auto engineeringKnowledge=[&](J& state) {
+            J ids;CHECK(scrp::Json::parse(R"(["bridge_building","rail_road","construction"])",ids));
+            field(field(state,"knowledge"),"known")=ids;
+        };
+        for (const auto kind:{Order::Railroad,Order::Fortress}) {
+            save=flat(game,rules);cell(save,rules).array[2].number=1;CHECK(game.restore(save,error));
+            const auto initial=encoded(game.snapshot());CHECK(!game.apply({kind,1},error));
+            CHECK(error=="notice.work_technology" && initial==encoded(game.snapshot()));
+            for (const auto* terrain:{"grassland","hills","mountains"}) {
+                save=flat(game,rules,terrain);engineeringKnowledge(save);
+                cell(save,rules).array[2].number=1;CHECK(game.restore(save,error));
+                const uint64_t move=uint64_t(rules.terrains[size_t(rules.terrain(terrain))].movement);
+                const uint64_t duration=kind==Order::Railroad ? 4*move : 4+move;
+                flow.reset();CHECK(dispatch({kind,1}));CHECK(flow.shouldAdvance(game,false));
+                CHECK(game.unit(1)->workRemaining==duration-1 && !game.unit(1)->moves);
+                CHECK(restored.restore(game.snapshot(),error));CHECK(encoded(restored.snapshot())==encoded(game.snapshot()));
+                for (uint64_t t=1;t<duration;++t) CHECK(game.apply({Order::EndTurn},error));
+                CHECK(game.unit(1)->work==Work::None && game.unit(1)->moves==0);
+                const auto* tile=game.tile(rules.startX,rules.startY);
+                CHECK(kind==Order::Railroad ? tile->railroad : tile->fortress);
+                CHECK(restored.restore(game.snapshot(),error));
+                CHECK(game.apply({Order::EndTurn},error));CHECK(!game.apply({kind,1},error));CHECK(error=="notice.work_exists");
+            }
+        }
+        CHECK(visuals.improvements.railroads[0].source.x==128 && visuals.improvements.railroads[0].source.y==96);
+        CHECK(visuals.improvements.fortress.source.x==225 && visuals.improvements.fortress.source.y==113);
+        save=flat(game,rules,"river");engineeringKnowledge(save);CHECK(game.restore(save,error));
+        CHECK(game.apply({Order::Road,1},error));CHECK(game.unit(1)->workRemaining==1);
+        CHECK(game.apply({Order::EndTurn},error));CHECK(game.tile(rules.startX,rules.startY)->road);
+        save=flat(game,rules);engineeringKnowledge(save);CHECK(game.restore(save,error));
+        CHECK(!game.apply({Order::Railroad,1},error) && error=="notice.railroad_needs_road");
+        // Cancellation and invalid progress never produce an obsolete project.
+        cell(save,rules).array[2].number=1;CHECK(game.restore(save,error));CHECK(game.apply({Order::Railroad,1},error));
+        auto inProgress=game.snapshot();broken=inProgress;cell(broken,rules).array[2].number=0;
+        CHECK(!restored.restore(broken,error));broken=inProgress;cell(broken,rules).array[6].number=1;
+        CHECK(!restored.restore(broken,error));CHECK(game.apply({Order::Activate,1},error));
+        CHECK(game.unit(1)->work==Work::None && !game.unit(1)->moves && !game.tile(rules.startX,rules.startY)->railroad);
+        // Road-to-rail entry is free in the original; the reverse costs a road step.
+        save=flat(game,rules);cell(save,rules).array[2].number=1;
+        cell(save,rules,1).array[2].number=cell(save,rules,1).array[6].number=1;
+        CHECK(game.restore(save,error));CHECK(game.apply({Order::Move,1,1,0},error));CHECK(game.unit(1)->moves==3);
+        CHECK(game.apply({Order::Move,1,-1,0},error));CHECK(game.unit(1)->moves==2);
+        // A completed project cancels another worker on that same site.
+        for (const auto order:{Order::Railroad,Order::Fortress}) {
+            save=flat(game,rules);engineeringKnowledge(save);cell(save,rules).array[2].number=1;
+            CHECK(game.restore(save,error));CHECK(game.apply({order,1},error));save=game.snapshot();
+            auto second=save["units"].array.front();field(second,"id")=scrp::Json::uint64Value(2);
+            field(field(field(save,"units").array.front(),"work"),"remaining")=scrp::Json::uint64Value(1);
+            field(save,"units").array.push_back(second);field(save,"next_id")=scrp::Json::uint64Value(3);
+            CHECK(game.restore(save,error));CHECK(game.apply({Order::EndTurn},error));
+            CHECK(game.unit(1)->work==Work::None && game.unit(2)->work==Work::None && !game.unit(2)->moves);
+            CHECK(restored.restore(game.snapshot(),error));
+        }
+        // The public fixture exercises setup knowledge and all three new paths.
+        std::ifstream scriptFile("tests/scenarios/engineering_replay.json",std::ios::binary);CHECK(bool(scriptFile));
+        J script;CHECK(scrp::Json::parse(std::string(std::istreambuf_iterator<char>(scriptFile),{}),script));
+        game.newGame(1);CHECK(game.scenario(script,error));
+        CHECK(game.tile(16,25)->railroad && game.tile(18,25)->road && game.tile(20,25)->fortress);
+        CHECK(restored.restore(game.snapshot(),error));
+        // Duration overflow rejects the command before changing worker state.
+        changedRules=rules.source;field(field(changedRules,"improvements"),"railroad_turns")=scrp::Json::uint64Value(UINT64_MAX);
+        CHECK(fast.parse(changedRules,error));Game huge(fast,limits);save=flat(huge,fast,"hills");engineeringKnowledge(save);
+        cell(save,fast).array[2].number=1;CHECK(huge.restore(save,error));const auto hugeBefore=encoded(huge.snapshot());
+        CHECK(!huge.apply({Order::Railroad,1},error));CHECK(error=="notice.work_overflow" && hugeBefore==encoded(huge.snapshot()));
+        // A genuine pre-engineering save migrates; unrelated rule changes do not.
+        save=flat(game,rules);legacyEngineering(field(save,"rules"));CHECK(game.restore(save,error));
+        field(field(save,"rules"),"id").str="other_rules";CHECK(!game.restore(save,error));
+
         std::cout<<"FirstDawn improvements: "<<checks<<" checks passed\n";scrp::Vfs::unmountAll();return 0;
     } catch(const std::exception& e) { scrp::Vfs::unmountAll();std::cerr<<"Improvement test failure: "<<e.what()<<'\n';return 1; }
 }

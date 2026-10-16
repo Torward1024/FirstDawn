@@ -96,6 +96,13 @@ bool Visuals::parse(const J& root, const Rules& rules, std::string& error) {
         }
         if (!improvements["road"].isArray() || improvements["road"].size()!=8) throw std::runtime_error("Road requires eight directional layers");
         for (size_t i=0;i<8;++i) next.improvements.roads[i]=layer(improvements["road"].at(i));
+        if (!improvements["railroad"].isArray() || improvements["railroad"].size()!=8) throw std::runtime_error("Railroad requires eight directional layers");
+        for (size_t i=0;i<8;++i) next.improvements.railroads[i]=layer(improvements["railroad"].at(i));
+        next.improvements.fortress=layer(improvements["fortress"]);
+        const auto& rail=improvements["isolated_railroad"];
+        const auto railDot=rect(rail["destination"]);
+        if (!railDot.w || railDot.x>16-railDot.w || railDot.y>16-railDot.h) throw std::runtime_error("Isolated railroad exceeds tile");
+        next.improvements.isolatedRailroad={railDot,number(rail["palette_index"],255)};
         const auto& isolated=improvements["isolated_road"];
         const auto dot=rect(isolated["destination"]);
         if (!dot.w || dot.x>16-dot.w || dot.y>16-dot.h) throw std::runtime_error("Isolated road exceeds tile");
@@ -201,6 +208,8 @@ std::vector<SpriteLayer> Visuals::allLayers() const {
     std::vector<SpriteLayer> layers{city.icon, city.walls};
     layers.insert(layers.end(),citizens.begin(),citizens.end());layers.insert(layers.end(),specialists.begin(),specialists.end());
     layers.insert(layers.end(),improvements.roads.begin(),improvements.roads.end());
+    layers.insert(layers.end(),improvements.railroads.begin(),improvements.railroads.end());
+    layers.push_back(improvements.fortress);
     layers.push_back(improvements.irrigation);layers.push_back(improvements.mine);
     for (const auto& u : units) layers.push_back(u.second);
     for (const auto& t : terrains) { layers.insert(layers.end(), t.second.base.begin(), t.second.base.end()); for (const auto& r : t.second.variants) if (r.w) layers.push_back({t.second.atlas, r, {}}); }

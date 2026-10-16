@@ -1,4 +1,5 @@
 #include "game/Game.h"
+#include "LegacyRules.h"
 #include "scrp/Vfs.h"
 #include <algorithm>
 #include <fstream>
@@ -86,7 +87,7 @@ int main() {
         CHECK(restored.restore(game.snapshot(),error));
         CHECK(encoded(restored.snapshot())==encoded(game.snapshot()));
         // Matching pre-combat saves retain research/state; unrelated rules reject.
-        auto old=game.snapshot();auto& oldRules=field(old,"rules");erase(oldRules,"combat");erase(oldRules,"capture");
+        auto old=game.snapshot();auto& oldRules=field(old,"rules");legacyEngineering(oldRules);erase(oldRules,"combat");erase(oldRules,"capture");
         for (auto& unit:field(oldRules,"units").array) {erase(unit,"intercepts_air");erase(unit,"attack_exhausts_movement");}
         CHECK(restored.restore(old,error));CHECK(encoded(restored.snapshot())==encoded(game.snapshot()));
         field(field(oldRules,"units").array[0],"attack").number=1;

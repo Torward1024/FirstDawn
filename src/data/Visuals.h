@@ -39,8 +39,9 @@ struct UnitActivityVisual {
 struct ImprovementVisual {
     std::vector<FlatLayer> pollution;
     std::array<SpriteLayer,8> roads; // N, E, S, W, NE, SE, SW, NW
-    FlatLayer isolatedRoad;
-    SpriteLayer irrigation, mine;
+    std::array<SpriteLayer,8> railroads;
+    FlatLayer isolatedRoad, isolatedRailroad;
+    SpriteLayer irrigation, mine, fortress;
 };
 struct Visuals {
     std::array<SpriteLayer,2> citizens;

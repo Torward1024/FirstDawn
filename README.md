@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.9.0: city occupation** is a playable development slice: settlers,
+Version **0.10.0: railroads and fortresses** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. Full Civ1 reproduction is still ahead.
 
@@ -48,9 +48,10 @@ versions follow `0.9.0`. A development version number does not measure completen
   workers, specialists, treasury and collected research. Specialist taxes/science
   accumulate each turn and persist in saves. F6 selects research; F2 allocates
   luxury, tax and science rates. New games offer all fourteen civilizations.
-- Settlers build roads, irrigate, mine and convert terrain. Connected roads speed
-  travel; improvements change worked-tile yields and construction progress is saved.
-- R/I/M/P letters identify ongoing settler work. P cleans an existing polluted tile;
+- Settlers build roads, irrigate, mine and convert terrain. Bridge Building unlocks
+  river roads, RailRoad unlocks railroads and Construction unlocks fortresses.
+  Improvements affect travel, yields and defense; construction progress is saved.
+- R/I/M/P/F letters identify ongoing settler work. P cleans an existing polluted tile;
   city names are centered below their map tile and clipped to the world panel.
 - The default window is 1280x720 at 2x pixel scale. Resizing reveals more map tiles
   while retaining that scale; changing scale through a settings screen is pending.
@@ -81,7 +82,7 @@ turn-by-turn DOS parity.
 
 The generator and city-center/worker policies remain development placeholders.
 Capital-capture civil wars/elimination, nuclear attacks, diplomacy/caravan actions, AI, government transitions, special resources,
-railroad/fortress orders, spaceship assembly/victories, global warming and audio
+spaceship assembly/victories, global warming and audio
 remain incomplete. Sea/air movement, transport and fuel are an initial implementation;
 complete combat abilities of the unit roster remain pending. Spacecraft entries are
 disabled for production until original assembly is implemented. Starting geographic
@@ -176,8 +177,9 @@ are read-only and never belong in this repository.
 | End turn | Enter; Space when no active unit has movement left |
 | Skip selected unit | Space while active units still have movement |
 | Next active unit | W or Tab |
-| Sleep / fortify | S / F |
-| Settler road / agriculture / mining or forest | R / I / M |
+| Sleep / fortify (non-workers) | S / F |
+| Settler road or railroad / agriculture / mining or forest | R / I / M |
+| Settler fortress | F |
 | Settler cleanup of existing pollution | P |
 | Civilization population summary | F1 |
 | Center selected unit | C |
@@ -208,8 +210,12 @@ units wait for Space/Enter. Set `turn_flow.confirm_end_of_turn` to `true` in `ga
 to always wait for confirmation. The waiting sidebar shows a blinking End of Turn.
 Settlers build roads, irrigate or mine, and clear/plant forest where the terrain
 permits. Work spans turns and survives saves; activate a working unit through its
-map icon to cancel. Roads connect in eight directions and use one third of a
-movement point between paved cells. Improvements affect the city's worked tiles.
+map icon to cancel. R builds a road or upgrades an existing road to railroad;
+F builds a fortress with settlers and fortifies other units. These upgrades require
+their corresponding technologies and cannot be built inside cities. Roads connect
+in eight directions. Moving between paved cells costs one third of a movement
+point, or zero when entering railroad. Improvements affect the city's worked tiles.
+Try `firstdawn.exe --script tests/scenarios/engineering.json` for a prepared map.
 Pollution cleanup takes four worker turns by default, persists in saves and shows P.
 Pollution halves tile yields, rounding upward. Industry and population can generate
 pollution; an unsafe nuclear plant in disorder can melt down. Global warming and

@@ -105,8 +105,16 @@ Counters accept exact decimal strings. There is no small work-duration cap.
 `improvements` defines road movement in thirds, automatic city roads/irrigation,
 water-source terrain IDs, self-supplying terrain, offsets and whether cities can
 supply water. The default uses cardinal water/irrigation neighbors; cities interrupt
-the chain. Clearing forest/jungle/swamp does not require water. River road work is
-disabled until bridge technology is modeled; city roads still work on rivers.
+the chain. Clearing forest/jungle/swamp does not require water. `bridge_terrains`
+lists terrains whose road work requires `bridge_technology` (river and Bridge
+Building by default). Automatic city roads still work on rivers.
+
+Railroad requires an existing road and `railroad_technology`; fortress construction
+requires `fortress_technology`. Both require land outside cities. `railroad_turns`
+is multiplied by terrain movement; `fortress_turns` is added to terrain movement.
+The defaults are four times movement and four plus movement, respectively. These
+are work requirements before unit progress/technology multipliers. Overflow is
+rejected. Matching 0.9.0 saves migrate the earlier engineering settings.
 
 Irrigation and mining exclude each other. Work starts by spending the current turn;
 it continues after city processing on subsequent turns. A completed worker has
@@ -122,8 +130,8 @@ automatic workers, zero research and missing pollution state.
 `improvements.pollution_cleanup_turns` and `pollution_yield_divisor` configure P
 cleanup and rounded-up yield reduction (defaults 4 and 2). Cleanup uses independent
 worker progress, without acceleration from adding settlers. A sixth tile field in
-saves records pollution; original five-field tiles load with no pollution. Pollution
-generation and global warming are not implemented. `visuals.improvements.pollution`
+saves records pollution; original five-field tiles load with no pollution. Industrial
+and nuclear pollution are implemented; global warming is pending. `visuals.improvements.pollution`
 contains temporary palette rectangles; original DOS smudge artwork is unverified.
 
 ## Overlay example
@@ -156,8 +164,10 @@ The gallery's `viewer.json` follows whole-file VFS replacement. The included
 and saved positions use whole tiles. Subsequent input waits for a slide to finish.
 `visuals.json` supplies `unit_activity.sentry_tint`, `fortify_color` and
 `fortify_thickness` in native tile pixels. City garrison and wall layers remain separate.
-Its `improvements` object supplies eight road layers in the standard neighbor order,
-an isolated-road palette rectangle, and irrigation/mine layers. Map and city previews
+Its `improvements` object supplies eight `road` and eight `railroad` layers in
+N/E/S/W/NE/SE/SW/NW order, `isolated_road`/`isolated_railroad` palette rectangles,
+and `fortress`, `irrigation` and `mine` layers. A connection uses railroad artwork
+when both paved endpoints contain a railroad or a city. Map and city previews
 compose these above terrain and below cities/units.
 
 Sprite names and filenames belong to `sprites.json`. Atlas palette, transparent

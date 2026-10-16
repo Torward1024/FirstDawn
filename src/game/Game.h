@@ -163,7 +163,9 @@ private:
     void improveCityTile(int x,int y);
     bool workable(const City& city,int x,int y) const;
     void normalizeWorkers();
-    const WorkRule& workRule(Work kind, int terrain) const;
+    WorkRule workRule(Work kind, int terrain) const;
+    bool obsoleteWork(const Unit& unit) const;
+    std::string workTechnology(Work kind,int terrain) const;
     void updateVision();
 };
 } // namespace firstdawn

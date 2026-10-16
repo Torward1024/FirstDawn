@@ -387,6 +387,13 @@
     "notice.choose_captured_technology": "Choose one captured advance before continuing.",
     "science.capture_title": "Captured knowledge",
     "science.capture_hint": "Choose one available advance. Prerequisites are not required.",
-    "science.capture_choice": "Select one advance from the captured civilization."
+    "science.capture_choice": "Select one advance from the captured civilization.",
+    "work.railroad": "Railroad",
+    "work.fortress": "Fortress",
+    "work.railroad.marker": "R",
+    "work.fortress.marker": "F",
+    "notice.work_technology": "This work requires {technology}.",
+    "notice.railroad_needs_road": "Build a road before laying railroad.",
+    "notice.work_overflow": "The work duration exceeds the supported counter range."
   }
 }

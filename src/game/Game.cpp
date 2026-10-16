@@ -59,7 +59,22 @@ J beforeWorkers(J rules) {
             for (const auto* key:{"specialists","specialist_cycle","population_per_step"}) eraseField(cityField.second,key);
     return rules;
 }
-J beforeCapture(J rules) { eraseField(rules,"capture");return rules; }
+J beforeEngineering(J rules) {
+    for (auto& f:rules.object) {
+        if (f.first=="improvements") {
+            eraseField(f.second,"bridge_terrains");
+            for (auto& p:f.second.object) {
+                if (p.first=="railroad_turns") p.second=num(2);
+                if (p.first=="fortress_turns") p.second=num(3);
+            }
+        }
+        if (f.first=="terrains") for (auto& t:f.second.array) if (t["id"].asString()=="river")
+            for (auto& w:t.object) if (w.first=="work") for (auto& job:w.second.object) if (job.first=="road")
+                for (auto& value:job.second.object) if (value.first=="turns") value.second=num(0);
+    }
+    return rules;
+}
+J beforeCapture(J rules) { rules=beforeEngineering(std::move(rules));eraseField(rules,"capture");return rules; }
 J beforeCombat(J rules) {
     rules=beforeCapture(std::move(rules));
     eraseField(rules,"combat");
@@ -351,17 +366,29 @@ void Game::improveCityTile(int x,int y) {
 void Game::cancelWork(Unit& u) {
     u.work=Work::None;u.workRemaining=0;u.workTerrain=-1;u.activity=Activity::Active;
 }
-const WorkRule& Game::workRule(Work kind,int terrain) const {
+std::string Game::workTechnology(Work kind,int terrain) const {
+    if (kind==Work::Railroad) return rules_.improvements.railroadTechnology;
+    if (kind==Work::Fortress) return rules_.improvements.fortressTechnology;
+    if (kind==Work::Road && std::find(rules_.improvements.bridgeTerrains.begin(),rules_.improvements.bridgeTerrains.end(),terrain)!=rules_.improvements.bridgeTerrains.end()) return rules_.improvements.bridgeTechnology;
+    return {};
+}
+bool Game::obsoleteWork(const Unit& u) const {
+    const auto& c=*tile(u.x,u.y);
+    return c.terrain!=u.workTerrain || !rules_.terrains[size_t(c.terrain)].land || cityAt(u.x,u.y) ||
+        (u.work==Work::Road && c.road) || (u.work==Work::Railroad && (!c.road || c.railroad)) ||
+        (u.work==Work::Fortress && c.fortress) || (u.work==Work::Irrigation && c.irrigation) ||
+        (u.work==Work::Mine && c.mine) || (u.work==Work::Pollution && !c.pollution);
+}
+WorkRule Game::workRule(Work kind,int terrain) const {
     if (kind==Work::Pollution) return rules_.improvements.pollutionCleanup;
-    if (kind==Work::Railroad) return rules_.improvements.railroad;
-    if (kind==Work::Fortress) return rules_.improvements.fortress;
+    if (kind==Work::Railroad) {auto rule=rules_.improvements.railroad;rule.turns=multiply(rule.turns,uint64_t(rules_.terrains[size_t(terrain)].movement));return rule;}
+    if (kind==Work::Fortress) {auto rule=rules_.improvements.fortress;rule.turns=add(rule.turns,uint64_t(rules_.terrains[size_t(terrain)].movement));return rule;}
     return rules_.terrains[size_t(terrain)].work[size_t(kind)-1];
 }
 void Game::workStep(Unit& u,bool recordEvent) {
     auto& cell=tiles_[size_t(u.y)*rules_.width+u.x];
     const auto kind=u.work;
-    if (cell.terrain!=u.workTerrain || (cityAt(u.x,u.y) && kind!=Work::Railroad) ||
-        (kind==Work::Road && cell.road) || (kind==Work::Irrigation && cell.irrigation) || (kind==Work::Mine && cell.mine) || (kind==Work::Pollution && !cell.pollution)) {
+    if (obsoleteWork(u)) {
         u.moves=0;cancelWork(u);return;
     }
     const auto& spec=workRule(kind,cell.terrain);
@@ -385,9 +412,7 @@ void Game::advanceWork() {
     for (auto& u:units_) if (u.activity==Activity::Working) workStep(u);
     // Another worker may have completed or converted this cell later in saved order.
     for (auto& u:units_) if (u.activity==Activity::Working) {
-        const auto& cell=*tile(u.x,u.y);
-        if (cell.terrain!=u.workTerrain || cityAt(u.x,u.y) ||
-            (u.work==Work::Road && cell.road) || (u.work==Work::Irrigation && cell.irrigation) || (u.work==Work::Mine && cell.mine) || (u.work==Work::Pollution && !cell.pollution)) {
+        if (obsoleteWork(u)) {
             u.moves=0;cancelWork(u);
         }
     }
@@ -723,16 +748,21 @@ bool Game::apply(const Command& command, std::string& message) {
         it->moves=0; message="notice.unit_waiting"; return true;
     }
     if (command.order == Order::Skip) { it->moves = 0; message = "notice.skipped"; return true; }
-    if (command.order==Order::Road || command.order==Order::Irrigate || command.order==Order::Mine || command.order==Order::CleanPollution) {
-        const Work kind=command.order==Order::Road ? Work::Road : command.order==Order::Irrigate ? Work::Irrigation : command.order==Order::Mine ? Work::Mine : Work::Pollution;
+    if (command.order==Order::Road || command.order==Order::Irrigate || command.order==Order::Mine || command.order==Order::CleanPollution || command.order==Order::Railroad || command.order==Order::Fortress) {
+        const Work kind=command.order==Order::Road ? Work::Road : command.order==Order::Irrigate ? Work::Irrigation : command.order==Order::Mine ? Work::Mine : command.order==Order::Railroad ? Work::Railroad : command.order==Order::Fortress ? Work::Fortress : Work::Pollution;
         noticeArguments_={{"job",workName(kind)}};
         if (!rules_.units[size_t(it->type)].workPerTurn) return fail("notice.not_worker");
         const auto& cell=*tile(it->x,it->y);
-        const auto& spec=workRule(kind,cell.terrain);
+        const auto technology=workTechnology(kind,cell.terrain);
+        if (!technology.empty() && !knows(technology)) {noticeArguments_.emplace_back("technology",technology);return fail("notice.work_technology");}
+        if (!rules_.terrains[size_t(cell.terrain)].land) return fail("notice.work_unavailable");
+        WorkRule spec;
+        try {spec=workRule(kind,cell.terrain);} catch (const std::exception&) {return fail("notice.work_overflow");}
         if (cityAt(it->x,it->y)) return fail("notice.work_city");
         if (!spec.turns) return fail("notice.work_unavailable");
         if (kind==Work::Pollution && !cell.pollution) return fail("notice.no_pollution");
-        if ((kind==Work::Road && cell.road) || (kind==Work::Irrigation && cell.irrigation) || (kind==Work::Mine && cell.mine))
+        if (kind==Work::Railroad && !cell.road) return fail("notice.railroad_needs_road");
+        if ((kind==Work::Road && cell.road) || (kind==Work::Railroad && cell.railroad) || (kind==Work::Fortress && cell.fortress) || (kind==Work::Irrigation && cell.irrigation) || (kind==Work::Mine && cell.mine))
             return fail("notice.work_exists");
         if (kind==Work::Irrigation && spec.result<0 && !irrigationWater(it->x,it->y)) return fail("notice.no_water");
         it->activity=Activity::Working;it->work=kind;it->workTerrain=cell.terrain;it->workRemaining=spec.turns;
@@ -834,7 +864,8 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         const bool oldWorkers=!root["rules"]["cities"]["economy"].contains("specialists") && signature(root["rules"])==signature(oldRules);
         const bool oldCombat=!root["rules"].contains("combat") && signature(root["rules"])==signature(beforeCombat(rules_.source));
         const bool oldCapture=!root["rules"].contains("capture") && signature(root["rules"])==signature(beforeCapture(rules_.source));
-        if (!legacy && !oldWorkers && !oldResearch && !oldCombat && !oldCapture && signature(root["rules"]) != signature(rules_.source)) throw std::runtime_error("Save uses a different ruleset");
+        const bool oldEngineering=!root["rules"]["improvements"].contains("bridge_terrains") && signature(root["rules"])==signature(beforeEngineering(rules_.source));
+        if (!legacy && !oldWorkers && !oldResearch && !oldCombat && !oldCapture && !oldEngineering && signature(root["rules"]) != signature(rules_.source)) throw std::runtime_error("Save uses a different ruleset");
         next.known_={rules_.research.starting.begin(),rules_.research.starting.end()};next.tradeRates_=rules_.economy.tradeRates;
         next.civilization_=rules_.defaultCivilization;
         next.government_=rules_.defaultGovernment;next.year_=rules_.startingYear;
@@ -1053,7 +1084,10 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 throw std::runtime_error("Unknown or foreign saved home city");
             const auto positionOwner=occupied.emplace(std::make_pair(u.x,u.y),u.owner);
             if (!positionOwner.second && positionOwner.first->second!=u.owner) throw std::runtime_error("Conflicting saved tile owners");
-            if (u.activity==Activity::Working && next.cityAt(u.x,u.y)) throw std::runtime_error("Worker task inside a city");
+            if (u.activity==Activity::Working) {
+                const auto technology=next.workTechnology(u.work,u.workTerrain);
+                if (next.obsoleteWork(u) || (!u.owner && !technology.empty() && !next.knows(technology))) throw std::runtime_error("Unavailable saved worker task");
+            }
             const auto& spec=rules_.units[size_t(u.type)];
             if (u.moves>next.unitMovement(u)) throw std::runtime_error("Invalid saved movement allowance");
             const bool land=rules_.terrains[size_t(next.tile(u.x,u.y)->terrain)].land;

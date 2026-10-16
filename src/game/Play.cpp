@@ -344,23 +344,27 @@ int play(const PlayOptions& options) {
         }
     };
     auto tileImprovements = [&](int wx,int wy,int x,int y,int size,SDL_Color tint) {
-        const auto& cell=*game.tile(wx,wy);unsigned connections=0;
+        const auto& cell=*game.tile(wx,wy);unsigned connections=0,rails=0;
         if (cell.pollution && !nativeAtlas) for (const auto& layer:visuals.improvements.pollution) {
             const auto& d=layer.destination;
             gfx.fillRectScreen(x+d.x*size/16,y+d.y*size/16,(d.x+d.w)*size/16-d.x*size/16,(d.y+d.h)*size/16-d.y*size/16,{0,0,0,255});
         }
         static const int dx[]={0,1,0,-1,1,1,-1,-1},dy[]={-1,0,1,0,-1,1,1,-1};
         if (cell.road) for (size_t i=0;i<8;++i) if (const auto* adjacent=game.tile(game.wrap(int64_t(wx)+dx[i]),wy+dy[i]))
-            if (adjacent->road && (adjacent->explored || options.reveal)) connections|=1u<<i;
-        if (nativeAtlas) require(art.drawImprovements(gfx,visuals.improvements,cell.road,cell.irrigation,cell.mine,cell.pollution,connections,x,y,size,tint),SDL_GetError());
+            if (adjacent->road && (adjacent->explored || options.reveal)) {
+                connections|=1u<<i;
+                if ((cell.railroad || game.cityAt(wx,wy)) && (adjacent->railroad || game.cityAt(game.wrap(int64_t(wx)+dx[i]),wy+dy[i]))) rails|=1u<<i;
+            }
+        if (nativeAtlas) require(art.drawImprovements(gfx,visuals.improvements,cell.road,cell.irrigation,cell.mine,cell.pollution,cell.railroad,cell.fortress,connections,rails,x,y,size,tint),SDL_GetError());
         else {
             if (cell.irrigation) gfx.drawRectScreen(x+1,y+1,size-2,size-2,{67,161,194,255});
+            if (cell.fortress) gfx.drawRectScreen(x,y,size-1,size-1,{210,210,210,255});
             if (cell.mine) gfx.fillRectScreen(x+size/3,y+size/3,std::max(1,size/3),std::max(1,size/3),{108,83,57,255});
             if (cell.road) {
                 const int cx=x+size/2,cy=y+size/2;const SDL_Color color{134,104,63,255};
-                if (!connections) gfx.fillRectScreen(cx,cy,2,2,color);
+                if (!connections) gfx.fillRectScreen(cx,cy,2,2,cell.railroad ? SDL_Color{0,0,0,255} : color);
                 for (size_t i=0;i<8;++i) if (connections & (1u<<i))
-                    gfx.drawLineScreen(cx,cy,cx+dx[i]*(size/2-1),cy+dy[i]*(size/2-1),color);
+                    gfx.drawLineScreen(cx,cy,cx+dx[i]*(size/2-1),cy+dy[i]*(size/2-1),(rails & (1u<<i)) ? SDL_Color{0,0,0,255} : color);
             }
         }
     };
@@ -860,8 +864,8 @@ int play(const PlayOptions& options) {
                 } else if (action == Action::End) order({Order::EndTurn, 0, 0, 0, {}});
                 else if (action == Action::Skip) order({Order::Skip, 0, 0, 0, {}});
                 else if (action == Action::Sentry) order({Order::Sentry});
-                else if (action == Action::Fortify) order({Order::Fortify});
-                else if (action == Action::Road) order({Order::Road});
+                else if (action == Action::Fortify) {const auto* u=game.unit(selected);order({u && rules.units[size_t(u->type)].workPerTurn ? Order::Fortress : Order::Fortify});}
+                else if (action == Action::Road) {const auto* u=game.unit(selected);order({u && game.tile(u->x,u->y)->road ? Order::Railroad : Order::Road});}
                 else if (action == Action::Irrigate) order({Order::Irrigate});
                 else if (action == Action::Mine) order({Order::Mine});
                 else if (action == Action::CleanPollution && !(event.key.keysym.mod & KMOD_SHIFT)) order({Order::CleanPollution});

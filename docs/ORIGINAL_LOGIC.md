@@ -95,11 +95,25 @@ obsolete projects rather than applying duplicate bonuses. These phase/cancellati
 and parallel-worker policies need controlled DOS sequences.
 
 Cardinal water sources and city interruption follow CivOne's reconstruction,
-pending DOS verification. Clearing terrain bypasses water requirements. River roads
-remain unavailable in the current engineering interface; bridge research is cataloged
-but the corresponding road order still needs integration. The current
-city-center policy prevents settler projects inside cities. Railroads, fortresses,
-resource specials and their work orders remain future work.
+pending DOS verification. Clearing terrain bypasses water requirements. The current
+city-center policy prevents settler projects inside cities. Resource specials and
+pillage remain future work.
+
+The local executable's F/R routines confirm the 0.10.0 engineering additions:
+river roads require Bridge Building, railroads require RailRoad and an existing
+road, and settler fortresses require Construction. Railroads and fortresses cannot
+be built inside cities or on ocean. Road work requires twice terrain movement,
+railroads four times movement, and fortresses four plus movement. JSON terrain road
+tables and engineering parameters express these values. The existing worker
+multiplier and scheduling still need controlled DOS verification.
+
+F selects fortress construction for settlers; R upgrades a road to railroad. Manual
+movement between paved cells is free when entering railroad, including entry from
+an ordinary road. Returning to an ordinary road costs one third of a move. A unit
+must still have movement remaining to receive an order; goto is not implemented.
+Original rendering uses eight railroad layers and a separate fortress overlay.
+A paved connection uses rail artwork when both ends contain a railroad or city;
+isolated rails use a black dot. These source regions and palette indices are JSON.
 
 The manual distinguishes P cleanup from Shift+P pillage. Cleanup takes four turns;
 additional settlers do not accelerate it. Pollution halves yields, rounding up.

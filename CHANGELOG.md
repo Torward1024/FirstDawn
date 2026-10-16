@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-10-16
+
+- Added river roads after Bridge Building, railroads after RailRoad and settler
+  fortresses after Construction. Terrain-dependent work requirements follow the
+  local executable; progress, cancellation and completed improvements survive saves.
+- R upgrades existing roads to railroads; F builds a fortress when a worker is
+  selected. Other units retain the fortify order. Work markers include R and F.
+- Added original directional railroad and fortress graphics through JSON bindings.
+  Manual road-to-rail entry is free; returning to a road costs one third of a move.
+- Added engineering scenarios, configurable bridge terrains and migration of
+  matching 0.9.0 saves. Worker scheduling and cooperation still need DOS comparison.
+
 ## [0.9.0] - 2026-10-16
 
 - Added land occupation of empty foreign cities using the local executable's

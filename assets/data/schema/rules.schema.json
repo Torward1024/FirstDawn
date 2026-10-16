@@ -972,6 +972,14 @@
         "fortress_technology": {
           "type": "string",
           "minLength": 1
+        },
+        "bridge_terrains": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
         }
       },
       "required": [
@@ -985,7 +993,8 @@
         "fortress_turns",
         "bridge_technology",
         "railroad_technology",
-        "fortress_technology"
+        "fortress_technology",
+        "bridge_terrains"
       ],
       "additionalProperties": false
     },

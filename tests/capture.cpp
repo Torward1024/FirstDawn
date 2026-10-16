@@ -1,4 +1,5 @@
 #include "game/Game.h"
+#include "LegacyRules.h"
 #include "scrp/Vfs.h"
 #include <algorithm>
 #include <iostream>
@@ -114,7 +115,7 @@ int main() {
             game=f.load(save); CHECK(game.hasWonder("pyramids",1)); capture(game);
             CHECK(game.cityAt(10,10)->buildings==(parity ? even : odd));
             CHECK(game.cityAt(10,10)->walls==!parity && game.cityAt(10,10)->population==2);
-            CHECK(game.unit(1)->moves==5 && game.hasWonder("pyramids") && !game.hasWonder("pyramids",1));
+            CHECK(game.unit(1)->moves==6 && game.hasWonder("pyramids") && !game.hasWonder("pyramids",1));
             CHECK(game.tile(10,10)->road && game.tile(10,10)->irrigation && game.tile(10,10)->railroad &&
                 game.tile(10,10)->fortress && game.tile(10,10)->pollution);
             CHECK(count(game.snapshot(),"random_state")==uint64_t(parity ? 4223961827u : 2745024u)); f.roundTrip(game);
@@ -238,7 +239,7 @@ int main() {
 
         // Save compatibility is exact apart from the newly introduced rules.
         save=f.base;
-        auto& oldRules=field(save,"rules");
+        auto& oldRules=field(save,"rules");legacyEngineering(oldRules);
         oldRules.object.erase(std::remove_if(oldRules.object.begin(),oldRules.object.end(),[](const auto& p){return p.first=="capture";}),oldRules.object.end());
         game=f.load(save); f.roundTrip(game);
         field(field(save,"rules"),"id").str="different_rules";

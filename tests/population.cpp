@@ -1,4 +1,5 @@
 #include "game/Game.h"
+#include "LegacyRules.h"
 #include "game/CityMapView.h"
 #include "game/CitizenRoster.h"
 #include "game/TurnFlow.h"
@@ -21,7 +22,7 @@ void erase(J& node,const char* name) {
     node.object.erase(std::remove_if(node.object.begin(),node.object.end(),[&](const auto& item){return item.first==name;}),node.object.end());
 }
 void preResearch(J& save) {
-    auto& rules=field(save,"rules");
+    auto& rules=field(save,"rules");legacyEngineering(rules);
     erase(rules,"civilizations");erase(rules,"default_civilization");erase(save,"civilization");
     erase(rules,"technologies");erase(rules,"research");erase(rules,"buildings");
     for (const auto* key:{"governments","default_government","policies","calendar","combat","capture"}) erase(rules,key);

@@ -37,7 +37,7 @@ bool Game::moveUnit(const Command& command,std::string& message) {
     int cost=3;
     if (spec.domain==Domain::Land && terrain.land) {
         const auto* from=tile(it->x,it->y);
-        cost=from->railroad && target->railroad ? 0 : from->road && target->road ? rules_.improvements.roadMovement : terrain.movement*3;
+        cost=from->road && target->road ? (target->railroad ? 0 : rules_.improvements.roadMovement) : terrain.movement*3;
     }
     if (cost>it->moves && !(rules_.allowFirstStep && it->moves==unitMovement(*it))) {
         it->moves=0;message="notice.insufficient_movement";return true;
