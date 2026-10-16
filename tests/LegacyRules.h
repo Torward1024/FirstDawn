@@ -2,7 +2,16 @@
 #include "scrp/Json.h"
 #include <algorithm>
 
+inline void legacyWorkSpeed(scrp::JsonValue& rules) {
+    for (auto& f:rules.object) if (f.first=="technologies") for (auto& tech:f.second.array)
+        if (tech["id"].asString()=="explosives") for (auto& property:tech.object)
+            if (property.first=="effects" && !property.second.contains("worker_multiplier")) {
+                scrp::JsonValue value;value.type=scrp::JsonValue::Type::Number;value.number=2;
+                property.second.object.emplace_back("worker_multiplier",value);
+            }
+}
 inline void legacyPillage(scrp::JsonValue& rules) {
+    legacyWorkSpeed(rules);
     auto erase=[](scrp::JsonValue& node,const char* key) {
         auto& fields=node.object;
         fields.erase(std::remove_if(fields.begin(),fields.end(),[&](const auto& p){return p.first==key;}),fields.end());

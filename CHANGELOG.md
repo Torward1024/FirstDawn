@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-10-16
+
+- Removed the incorrect Explosives worker-speed bonus from the default rules.
+  Native work counters advance independently, once per worker action.
+- Preserve movement when another worker has already completed a project before
+  this worker's turn slot. Workers that already contributed remain exhausted.
+- Preserve accrued work when migrating matching older saves. Added independent
+  worker, completion-order and research-speed regressions.
+- Original automatic road-to-rail continuation and full turn-phase comparisons
+  remain pending.
+
 ## [0.11.0] - 2026-10-16
 
 - Added Shift+P pillage: remove irrigation/mining first, then railroad, then road,

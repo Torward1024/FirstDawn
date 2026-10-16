@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.11.0: pillage** is a playable development slice: settlers,
+Version **0.11.1: worker timing fixes** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. Full Civ1 reproduction is still ahead.
 
@@ -51,6 +51,8 @@ versions follow `0.9.0`. A development version number does not measure completen
 - Settlers build roads, irrigate, mine and convert terrain. Bridge Building unlocks
   river roads, RailRoad unlocks railroads and Construction unlocks fortresses.
   Improvements affect travel, yields and defense; construction progress is saved.
+- Settler progress is independent per unit; Explosives does not double work speed.
+  A worker whose project finished before its turn slot retains its movement.
 - R/I/M/P/F letters identify ongoing settler work. P cleans an existing polluted tile;
   city names are centered below their map tile and clipped to the world panel.
 - Shift+P pillages one improvement layer and spends the remaining movement:

@@ -113,7 +113,7 @@ Railroad requires an existing road and `railroad_technology`; fortress construct
 requires `fortress_technology`. Both require land outside cities. `railroad_turns`
 is multiplied by terrain movement; `fortress_turns` is added to terrain movement.
 The defaults are four times movement and four plus movement, respectively. These
-are work requirements before unit progress/technology multipliers. Overflow is
+are work requirements before unit progress/optional mod technology multipliers. Overflow is
 rejected. Matching 0.9.0 saves migrate the earlier engineering settings.
 
 Unit `can_pillage` enables pillage. `improvements.pillage_priority` is a nonempty,
@@ -128,7 +128,15 @@ Irrigation and mining exclude each other. Work starts by spending the current tu
 it continues after city processing on subsequent turns. A completed worker has
 spent that turn and regains movement next turn. Activation cancels the task without
 refund. Concurrent workers keep separate progress; obsolete tasks are canceled,
-without applying a bonus twice. This scheduling policy awaits original comparisons.
+without applying a bonus twice. Cancellation preserves the worker's current
+movement: a worker already processed this turn remains exhausted, while one whose
+slot follows another worker's completion keeps its new movement. Exact interaction
+with the complete DOS turn cycle still needs comparison.
+
+The default Explosives advance has no work-speed effect. Mods can still set a
+`worker_multiplier` technology effect; pollution cleanup ignores that multiplier.
+Matching saves from 0.11.0 and earlier migrate the former incorrect bonus without
+resetting accrued work. The corrected default speed applies to subsequent ticks.
 
 Saves record tile flags and each worker's task, origin terrain and remaining work.
 Matching 0.4.x saves migrate missing improvement fields and city-center improvements;

@@ -59,7 +59,15 @@ J beforeWorkers(J rules) {
             for (const auto* key:{"specialists","specialist_cycle","population_per_step"}) eraseField(cityField.second,key);
     return rules;
 }
+J beforeWorkSpeed(J rules) {
+    for (auto& f:rules.object) if (f.first=="technologies") for (auto& tech:f.second.array)
+        if (tech["id"].asString()=="explosives") for (auto& property:tech.object)
+            if (property.first=="effects" && !property.second.contains("worker_multiplier"))
+                put(property.second,"worker_multiplier",num(2));
+    return rules;
+}
 J beforePillage(J rules) {
+    rules=beforeWorkSpeed(std::move(rules));
     for (auto& f:rules.object) {
         if (f.first=="improvements") eraseField(f.second,"pillage_priority");
         if (f.first=="units") for (auto& unit:f.second.array) eraseField(unit,"can_pillage");
@@ -397,7 +405,8 @@ void Game::workStep(Unit& u,bool recordEvent) {
     auto& cell=tiles_[size_t(u.y)*rules_.width+u.x];
     const auto kind=u.work;
     if (obsoleteWork(u)) {
-        u.moves=0;cancelWork(u);return;
+        // A project completed before this worker's slot does not spend its new turn.
+        cancelWork(u);return;
     }
     const auto& spec=workRule(kind,cell.terrain);
     if (!spec.turns) { u.moves=0;cancelWork(u);return; }
@@ -421,7 +430,7 @@ void Game::advanceWork() {
     // Another worker may have completed or converted this cell later in saved order.
     for (auto& u:units_) if (u.activity==Activity::Working) {
         if (obsoleteWork(u)) {
-            u.moves=0;cancelWork(u);
+            cancelWork(u);
         }
     }
 }
@@ -892,7 +901,8 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         const bool oldCapture=!root["rules"].contains("capture") && signature(root["rules"])==signature(beforeCapture(rules_.source));
         const bool oldEngineering=!root["rules"]["improvements"].contains("bridge_terrains") && signature(root["rules"])==signature(beforeEngineering(rules_.source));
         const bool oldPillage=!root["rules"]["improvements"].contains("pillage_priority") && signature(root["rules"])==signature(beforePillage(rules_.source));
-        if (!legacy && !oldWorkers && !oldResearch && !oldCombat && !oldCapture && !oldEngineering && !oldPillage && signature(root["rules"]) != signature(rules_.source)) throw std::runtime_error("Save uses a different ruleset");
+        const bool oldWorkSpeed=signature(root["rules"])==signature(beforeWorkSpeed(rules_.source));
+        if (!legacy && !oldWorkers && !oldResearch && !oldCombat && !oldCapture && !oldEngineering && !oldPillage && !oldWorkSpeed && signature(root["rules"]) != signature(rules_.source)) throw std::runtime_error("Save uses a different ruleset");
         next.known_={rules_.research.starting.begin(),rules_.research.starting.end()};next.tradeRates_=rules_.economy.tradeRates;
         next.civilization_=rules_.defaultCivilization;
         next.government_=rules_.defaultGovernment;next.year_=rules_.startingYear;

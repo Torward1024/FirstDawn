@@ -287,7 +287,7 @@ int main() {
             field(field(field(save,"units").array.front(),"work"),"remaining")=scrp::Json::uint64Value(1);
             field(save,"units").array.push_back(second);field(save,"next_id")=scrp::Json::uint64Value(3);
             CHECK(game.restore(save,error));CHECK(game.apply({Order::EndTurn},error));
-            CHECK(game.unit(1)->work==Work::None && game.unit(2)->work==Work::None && !game.unit(2)->moves);
+            CHECK(game.unit(1)->work==Work::None && game.unit(2)->work==Work::None && game.unit(2)->moves==3);
             CHECK(restored.restore(game.snapshot(),error));
         }
         // The public fixture exercises setup knowledge and all three new paths.
@@ -371,6 +371,46 @@ int main() {
         game.newGame(1);CHECK(game.scenario(script,error));
         CHECK(!game.tile(16,25)->irrigation && !game.tile(16,25)->railroad && !game.tile(16,25)->road);
         CHECK(game.tile(16,25)->fortress && game.tile(16,25)->pollution);CHECK(restored.restore(game.snapshot(),error));
+
+        // Explosives does not accelerate native settler work. Each worker owns its progress.
+        struct Job {Order order;const char* terrain;uint64_t duration;};
+        for (const auto job:{Job{Order::Road,"hills",4},Job{Order::Railroad,"hills",8},Job{Order::Fortress,"hills",6},
+                            Job{Order::Mine,"hills",10},Job{Order::Irrigate,"forest",5},Job{Order::CleanPollution,"grassland",4}}) {
+            save=flat(game,rules,job.terrain);if (job.order!=Order::Road) engineeringKnowledge(save);
+            J explosives;CHECK(scrp::Json::parse(R"("explosives")",explosives));
+            field(field(save,"knowledge"),"known").array.push_back(explosives);
+            if (job.order==Order::Railroad) cell(save,rules).array[2].number=1;
+            if (job.order==Order::CleanPollution) cell(save,rules).array[5].number=1;
+            auto other=save["units"].array[0];field(other,"id")=scrp::Json::uint64Value(2);
+            field(save,"units").array.push_back(other);field(save,"next_id")=scrp::Json::uint64Value(3);
+            CHECK(game.restore(save,error));CHECK(game.apply({job.order,1},error));CHECK(game.apply({job.order,2},error));
+            CHECK(game.unit(1)->workRemaining==job.duration-1 && game.unit(2)->workRemaining==job.duration-1);
+            CHECK(game.apply({Order::EndTurn},error));
+            CHECK(game.unit(1)->workRemaining==job.duration-2 && game.unit(2)->workRemaining==job.duration-2);
+            CHECK(restored.restore(game.snapshot(),error));
+            for (uint64_t t=2;t<job.duration;++t) CHECK(game.apply({Order::EndTurn},error));
+            CHECK(game.unit(1)->work==Work::None && game.unit(1)->moves==0);
+            CHECK(game.unit(2)->work==Work::None && game.unit(2)->moves==3);
+            CHECK(game.hasReadyUnit());CHECK(restored.restore(game.snapshot(),error));
+        }
+        // A worker that already spent this turn stays exhausted when a later worker finishes.
+        save=flat(game,rules);engineeringKnowledge(save);CHECK(game.restore(save,error));
+        CHECK(game.apply({Order::Fortress,1},error));save=game.snapshot();
+        helper=save["units"].array[0];field(helper,"id")=scrp::Json::uint64Value(2);
+        field(field(helper,"work"),"remaining")=scrp::Json::uint64Value(1);
+        field(save,"units").array.push_back(helper);field(save,"next_id")=scrp::Json::uint64Value(3);
+        CHECK(game.restore(save,error));CHECK(game.apply({Order::EndTurn},error));
+        CHECK(game.unit(1)->work==Work::None && !game.unit(1)->moves && !game.unit(2)->moves);
+        CHECK(restored.restore(game.snapshot(),error));
+        // Old saves retain accrued work; only future ticks use the corrected rate.
+        save=flat(game,rules,"hills");engineeringKnowledge(save);
+        J explosives;CHECK(scrp::Json::parse(R"("explosives")",explosives));
+        field(field(save,"knowledge"),"known").array.push_back(explosives);CHECK(game.restore(save,error));
+        CHECK(game.apply({Order::Road,1},error));save=game.snapshot();legacyWorkSpeed(field(save,"rules"));
+        field(field(field(save,"units").array[0],"work"),"remaining")=scrp::Json::uint64Value(2);
+        CHECK(game.restore(save,error));CHECK(game.unit(1)->workRemaining==2);
+        CHECK(game.apply({Order::EndTurn},error));CHECK(game.unit(1)->workRemaining==1);
+        field(field(save,"rules"),"id").str="other_rules";CHECK(!game.restore(save,error));
 
         std::cout<<"FirstDawn improvements: "<<checks<<" checks passed\n";scrp::Vfs::unmountAll();return 0;
     } catch(const std::exception& e) { scrp::Vfs::unmountAll();std::cerr<<"Improvement test failure: "<<e.what()<<'\n';return 1; }

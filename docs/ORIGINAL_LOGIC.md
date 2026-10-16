@@ -90,9 +90,12 @@ see [the data notes](ORIGINAL_DATA.md) for its fingerprint and table offset.
 
 Work occupies the issuing turn, continues after city processing, and consumes the
 completion turn. Activating a worker cancels its progress without returning spent
-movement. Workers track projects independently; completed/converting cells cancel
-obsolete projects rather than applying duplicate bonuses. These phase/cancellation
-and parallel-worker policies need controlled DOS sequences.
+movement. Inspected handlers increment each worker's own counter once; they do not
+pool progress or apply an Explosives multiplier. In 0.11.1 the incorrect default
+speed bonus is removed. Completed/converting cells cancel obsolete projects rather
+than applying duplicate bonuses. Cancellation before a worker acts preserves its
+movement; cancellation after it acted does not refund it. The complete city/unit
+turn-phase sequence still needs controlled DOS comparison.
 
 Cardinal water sources and city interruption follow CivOne's reconstruction,
 pending DOS verification. Clearing terrain bypasses water requirements. The current
@@ -104,8 +107,11 @@ river roads require Bridge Building, railroads require RailRoad and an existing
 road, and settler fortresses require Construction. Railroads and fortresses cannot
 be built inside cities or on ocean. Road work requires twice terrain movement,
 railroads four times movement, and fortresses four plus movement. JSON terrain road
-tables and engineering parameters express these values. The existing worker
-multiplier and scheduling still need controlled DOS verification.
+tables and engineering parameters express these values. Modded technology speed
+multipliers remain supported but are absent from the default advances. Original
+automatic R can continue toward railroad when another worker finishes the road;
+FirstDawn's explicit road projects currently stop there. That continuation and its
+preserved progress still need implementation.
 
 F selects fortress construction for settlers; R upgrades a road to railroad. Manual
 movement between paved cells is free when entering railroad, including entry from

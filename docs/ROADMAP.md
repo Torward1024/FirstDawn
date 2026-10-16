@@ -117,6 +117,14 @@ and priority. P remains pollution cleanup. Saves retain the resulting flags and
 cancelled railroad work; independent fixtures exercise the full sequence.
 Treaty-breaking checks and consequences remain part of future diplomacy work.
 
+## Available: worker timing corrections (0.11.1)
+
+Independent worker counters and completion ordering are covered by regressions.
+Explosives no longer doubles default work speed. An obsolete project consumes no
+movement before its worker acts; earlier contributors remain exhausted. Matching
+older saves retain accrued progress. Automatic road-to-rail continuation and the
+complete DOS turn-phase sequence remain pending.
+
 ## Next: establish an original reference
 
 Identify the DOS build/localization, capture representative original screens and
