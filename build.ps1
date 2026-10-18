@@ -24,7 +24,7 @@ $toolchainBin = Split-Path $compiler
 $env:PATH = $toolchainBin + ';' + $env:PATH
 $flags = @('-std=c++17', '-Wall', '-Wextra', '-Wpedantic', "-I$EngineDir\include", "-I$root\src")
 if ($Release) { $flags += @('-O2', '-DNDEBUG') } else { $flags += @('-g', '-O0') }
-$core = @('Json.cpp', 'Localization.cpp', 'Vfs.cpp', 'IndexedImage.cpp', 'Config.cpp', 'SaveStore.cpp') | ForEach-Object { Join-Path $EngineDir "src\$_" }
+$core = @('Json.cpp', 'Localization.cpp', 'Vfs.cpp', 'IndexedImage.cpp', 'Config.cpp', 'SaveStore.cpp', 'Rnc.cpp', 'PackWriter.cpp') | ForEach-Object { Join-Path $EngineDir "src\$_" }
 $civ = @(Join-Path $root 'src\core\civ1\PicDecoder.cpp'; Join-Path $root 'src\core\civ1\FontDecoder.cpp'; Join-Path $root 'src\core\civ1\Resources.cpp')
 $game = @('data\Rules.cpp', 'data\Limits.cpp', 'data\Visuals.cpp', 'game\Game.cpp', 'game\GameProgression.cpp', 'game\GameUnits.cpp', 'game\GameCombat.cpp', 'game\GameCapture.cpp', 'game\GameScenario.cpp') | ForEach-Object { Join-Path $root "src\$_" }
 function Compile([string[]]$sources, [string]$target, [string[]]$extra = @(), [string]$destination = $outputDir) {
