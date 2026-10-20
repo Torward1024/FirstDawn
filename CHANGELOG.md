@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-10-20
+
+- Reconstruct original terrain deposition, temperature, rainfall, erosion and rivers
+  from CIV.EXE; compare all cells and final RNG states for five original-code traces.
+- Add JSON world customization and native CUSTOM.PIC presentation, plus map size
+  presets 80x50, 120x75 and 160x100. Larger dimensions are a configurable extension.
+- Save dimensions/settings and update camera/minimap state across new/load sessions;
+  migrate matching older saves without regenerating their maps.
+- Test all 81 parameter combinations, large/small maps, invalid settings, size limits,
+  save replay and configuration screens with independent fixtures.
+- Full native region finalization, specials/huts, civilization placement and starting
+  bonuses remain open. The initial safe clearing is still a development policy.
+
 ## [0.12.0] - 2026-10-20
 
 - Added main/new/load/resume flow, difficulty selection, civilization selection and

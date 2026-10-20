@@ -39,7 +39,8 @@ int run(int argc, char** argv) {
                       << "  --civilization ID Select a JSON civilization and skip its selection screen\n"
                       << "  --difficulty 0..4 Set a new game's difficulty\n"
                       << "  --leader NAME     Set a new game's leader name\n"
-                      << "  --setup-screen ID Inspect main/difficulty/civilization/leader startup screen\n"
+                      << "  --map-size ID     Select a JSON map size preset (original/large/huge)\n"
+                      << "  --setup-screen ID Inspect a startup or world configuration screen\n"
                       << "  --script FILE     Execute a JSON command scenario\n"
                       << "  --simulate FILE   Verify a scenario without SDL or original assets\n"
                       << "  --diagnostic      Use placeholder graphics for independent testing\n"
@@ -69,7 +70,7 @@ int run(int argc, char** argv) {
         else if (arg == "--smoke-test") smoke = true;
         else if (arg == "--resources" || arg == "--assets" || arg == "--mod" || arg == "--image" || arg == "--export" ||
                  arg == "--script" || arg == "--simulate" || arg == "--capture" || arg == "--seed" || arg == "--save-dir" || arg == "--language" || arg=="--civilization" ||
-                 arg=="--difficulty" || arg=="--leader" || arg=="--setup-screen") {
+                 arg=="--difficulty" || arg=="--leader" || arg=="--setup-screen" || arg=="--map-size") {
             if (++i == argc) { std::cerr << "Missing value for " << arg << '\n'; return 2; }
             if (arg == "--resources") resourceDir = argv[i];
             if (arg == "--assets") assetsDir = argv[i];
@@ -84,6 +85,7 @@ int run(int argc, char** argv) {
             if (arg == "--civilization") play.civilization = argv[i];
             if (arg == "--leader") play.leader = argv[i];
             if (arg == "--setup-screen") play.setupScreen = argv[i];
+            if (arg == "--map-size") play.mapSize = argv[i];
             if (arg == "--difficulty") {
                 const std::string value=argv[i];
                 const auto parsed=std::from_chars(value.data(),value.data()+value.size(),play.difficulty);

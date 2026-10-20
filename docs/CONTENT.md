@@ -285,3 +285,21 @@ IDs. One shared random draw chooses the surviving group; wonders are independent
 An empty group is valid; an empty group collection, duplicate IDs within a group,
 unknown IDs and wonder/spacecraft IDs are rejected. These fields participate in
 save ruleset matching. Matching pre-occupation saves migrate automatically.
+
+## World generation and sizes
+
+`generator.algorithm` selects `civ1` or the retained `development` generator;
+legacy documents without that field use development ellipses and weights.
+`generator.civ1` defines the native terrain-stage budgets, walks, latitude bands,
+rainfall, erosion transitions, river attempts and default values 0..2 for
+`land_mass`, `temperature`, `climate`, and `age`. `generator.sizes` is a list of
+`{id, name, width, height}` presets; `world_size.<id>` optionally localizes the name.
+The original reference is 80x50; larger maps scale area budgets and latitude.
+Preset dimensions must be at least 8x8, as with existing world rules. There is no
+new upper gameplay cap: `limits.json` and allocation checks apply before generation.
+The canonical rules fingerprint retains base dimensions; saved `setup.world`
+contains each session's chosen dimensions/settings. Loading uses those dimensions
+for tile counts, entity/worker coordinates, wrapping, camera and minimap mapping.
+A missing world block in an older save uses the rule document's base dimensions.
+Changing gameplay or generator parameters still rejects an incompatible ruleset;
+matching old ellipse-only documents have an explicit migration path.

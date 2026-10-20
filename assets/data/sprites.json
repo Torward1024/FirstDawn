@@ -128,5 +128,18 @@
       0
     ],
     "fallback": "#000000"
+  },
+  "civ1_world_setup": {
+    "file": "CUSTOM.PIC",
+    "frame": [
+      320,
+      200
+    ],
+    "columns": 1,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#000000"
   }
 }

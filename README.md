@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.12.0: startup and saved player settings** is a playable development slice: settlers,
+Version **0.13.0: terrain generation and larger worlds** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. Full Civ1 reproduction is still ahead.
 
@@ -46,8 +46,10 @@ versions follow `0.9.0`. A development version number does not measure completen
   to cycle entertainer, taxman and scientist; their availability and yields are JSON.
 - Startup provides new/load/resume, difficulty, civilization and editable leader name.
   Settings are saved per game; chosen difficulty affects the implemented rules.
-  Native LOGO/DIFFS artwork uses JSON bindings and its original palettes. World
-  configuration, competition, geographic bonuses and the original generator remain pending.
+  Native LOGO/DIFFS/CUSTOM artwork uses JSON bindings and its original palettes.
+  World customization controls native land, temperature, climate and erosion/river
+  stages. JSON map presets include 80x50, 120x75 and 160x100; sizes and settings
+  persist in saves. Competition, native starts and geographic bonuses remain pending.
 - Civilization totals sum all cities. F1 shows inhabitants, population points,
   workers, specialists, treasury and collected research. Specialist taxes/science
   accumulate each turn and persist in saves. F6 selects research; F2 allocates
@@ -94,7 +96,8 @@ bonuses, happiness/disorder, industrial pollution and nuclear meltdowns. The
 calendar begins in 4000 BC. These implemented calculations do not establish full
 turn-by-turn DOS parity.
 
-The generator and city-center/worker policies remain development placeholders.
+Terrain stages match local original-code traces; full native map finalization,
+starting-site selection and city-center/worker policies still need restoration.
 Capital-capture civil wars/elimination, nuclear attacks, diplomacy/caravan actions, AI, government transitions, special resources,
 spaceship assembly/victories, global warming and audio
 remain incomplete. Sea/air movement, transport and fuel are an initial implementation;
@@ -284,3 +287,8 @@ My code and project documentation are distributed under the [MIT license](LICENS
 Original Civilization artwork, fonts, sound and other game resources retain their
 owners' licenses and are supplied separately by the user. Dependencies retain their
 own licenses; SDL2 uses the [zlib license](https://www.libsdl.org/license.php).
+
+Map sizes are configured in `assets/data/rules.json` under `generator.sizes`.
+Choose a size after **Start a New Game** or **Customize World**, or pass
+`--map-size huge`. Add more presets in JSON; `limits.json` controls optional caps.
+The 120x75 and 160x100 presets contain 2.25 and 4 times the original tile count.

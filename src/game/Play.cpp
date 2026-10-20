@@ -69,11 +69,21 @@ struct Display {
 
 int play(const PlayOptions& options) {
     std::string error;
-    Rules rules; Limits limits;
-    require(rules.load(error), error); require(limits.load(error), error);
+    Rules defaults; Limits limits;
+    require(defaults.load(error), error); require(limits.load(error), error);
     scrp::Localization locale;
     require(locale.load("data/localization.json", &error, options.language), error);
-    Game game(rules, limits); game.newGame(options.seed,options.civilization,options.difficulty,options.leader);
+    Game game(defaults, limits);
+    const auto& rules=game.rules();
+    std::optional<WorldSettings> requestedWorld;
+    if (!options.mapSize.empty()) {
+        const auto size=std::find_if(defaults.worldSizes.begin(),defaults.worldSizes.end(),
+            [&](const auto& preset){return preset.id==options.mapSize;});
+        require(size!=defaults.worldSizes.end(),"Unknown map size preset");
+        requestedWorld=defaults.generation.defaults;
+        requestedWorld->width=size->width;requestedWorld->height=size->height;
+    }
+    game.newGame(options.seed,options.civilization,options.difficulty,options.leader,requestedWorld);
     if (!options.script.empty()) {
         J script; require(loadScript(options.script, script, error), error); require(game.scenario(script, error), error);
     }
@@ -162,11 +172,18 @@ int play(const PlayOptions& options) {
         startup.begin(game,false);
     if (!options.setupScreen.empty()) {
         const std::map<std::string,Startup::Step> steps{{"main",Startup::Step::Main},{"difficulty",Startup::Step::Difficulty},
-            {"civilization",Startup::Step::Civilization},{"leader",Startup::Step::Leader}};
+            {"civilization",Startup::Step::Civilization},{"leader",Startup::Step::Leader},
+            {"size",Startup::Step::Size},{"land_mass",Startup::Step::LandMass},{"temperature",Startup::Step::Temperature},
+            {"climate",Startup::Step::Climate},{"age",Startup::Step::Age}};
         const auto found=steps.find(options.setupScreen);require(found!=steps.end(),"Unknown startup screen");
         startup.step=found->second;
         startup.selected=startup.step==Startup::Step::Difficulty ? size_t(startup.difficulty) :
-            startup.step==Startup::Step::Civilization ? startup.civilization : 0;
+            startup.step==Startup::Step::Civilization ? startup.civilization :
+            startup.step==Startup::Step::Size ? startup.size :
+            startup.step==Startup::Step::LandMass ? size_t(startup.world.landMass) :
+            startup.step==Startup::Step::Temperature ? size_t(startup.world.temperature) :
+            startup.step==Startup::Step::Climate ? size_t(startup.world.climate) :
+            startup.step==Startup::Step::Age ? size_t(startup.world.age) : 0;
         if (startup.step==Startup::Step::Leader && !options.smoke) SDL_StartTextInput();
     }
     std::string setupMessage;
@@ -289,6 +306,7 @@ int play(const PlayOptions& options) {
     auto researchRows=[&]() { return size_t(std::max(1,(cityHeight-98)/12)); };
     auto researchFirst=[&]() { return technologyIndex/researchRows()*researchRows(); };
     auto resetSessionView=[&]() {
+        view.worldWidth=rules.width;view.worldHeight=rules.height;
         motion={};deferredInput.clear();turnFlow.reset();selected=nextPlayerUnit(game.units(),0,false);
         selectedCity=std::numeric_limits<size_t>::max();focusX=rules.startX;focusY=rules.startY;
         naming=cityOpen=unitPickerOpen=memorialOpen=populationOpen=researchOpen=ratesOpen=false;
@@ -314,7 +332,7 @@ int play(const PlayOptions& options) {
         else if (action==Startup::Action::Start) {
             Game next(rules,limits);
             try {
-                next.newGame(options.seed,rules.civilizations[startup.civilization].id,startup.difficulty,startup.leader);
+                next.newGame(options.seed,rules.civilizations[startup.civilization].id,startup.difficulty,startup.leader,startup.world);
             } catch (const std::exception& e) {setupMessage=locale.text("setup.failed");std::cerr<<e.what()<<'\n';return;}
             game=std::move(next);resetSessionView();message=locale.text("notice.new_game");
         } else if (startup.step==Startup::Step::Leader && !validLeaderName(startup.leader,limits))
@@ -426,6 +444,12 @@ int play(const PlayOptions& options) {
         return SDL_Rect{v[0],v[1],v[2],v[3]};
     };
     const auto setupMainPanel=setupRect(setupConfig["main_panel"]),setupSelectionPanel=setupRect(setupConfig["selection_panel"]);
+    require(setupConfig["world_panels"].isArray() && setupConfig["world_panels"].size()==5,"Missing world setup panels");
+    std::array<SDL_Rect,5> setupWorldPanels;
+    for (size_t i=0;i<setupWorldPanels.size();++i) {
+        setupWorldPanels[i]=setupRect(setupConfig["world_panels"].at(i));
+        require(setupWorldPanels[i].w>=32 && setupWorldPanels[i].h>=24+3*setupRowHeight,"World setup panel is too small");
+    }
     require(setupMainPanel.w>=32 && setupMainPanel.h>=24+4*setupRowHeight &&
             setupSelectionPanel.w>=32 && setupSelectionPanel.h>=24+setupRowHeight,"Startup panel is too small");
     require(setupConfig["portraits"].isArray() && setupConfig["portraits"].size()==5,"Missing startup portraits");
@@ -434,7 +458,11 @@ int play(const PlayOptions& options) {
     const auto selectedPortrait=setupRect(setupConfig["selected_portrait"]);
     std::map<std::string,scrp::SpriteId> setupArt;
     auto setupOrigin=[&]() {return SDL_Point{std::max(0,(width-setupWidth)/2),std::max(0,(height-setupHeight)/2)};};
-    auto setupPanel=[&]() {return startup.step==Startup::Step::Main ? setupMainPanel : setupSelectionPanel;};
+    auto setupPanel=[&]() {
+        const int world=int(startup.step)-int(Startup::Step::Size);
+        if (world>=0 && world<int(setupWorldPanels.size())) return setupWorldPanels[size_t(world)];
+        return startup.step==Startup::Step::Main ? setupMainPanel : setupSelectionPanel;
+    };
     auto setupPageRows=[&]() {return size_t(std::max(1,(setupPanel().h-24)/setupRowHeight));};
     auto setupFirst=[&]() {return startup.selected/setupPageRows()*setupPageRows();};
     auto setupImage=[&](const std::string& role,const SDL_Rect& source,const SDL_Rect& destination) {
@@ -456,16 +484,20 @@ int play(const PlayOptions& options) {
         const auto origin=setupOrigin();const auto panel=setupPanel();
         const int x=origin.x+panel.x,y=origin.y+panel.y;
         const bool main=startup.step==Step::Main;
+        const bool world=startup.step==Step::Size || startup.step==Step::LandMass || startup.step==Step::Temperature ||
+            startup.step==Step::Climate || startup.step==Step::Age;
         gfx.fillRectScreen(0,0,width,height,{0,0,0,255});
-        setupImage(main ? "main" : "difficulty",{0,0,setupWidth,setupHeight},{origin.x,origin.y,setupWidth,setupHeight});
-        if (!main && startup.step!=Step::Difficulty) {
+        setupImage(main ? "main" : world ? "world" : "difficulty",{0,0,setupWidth,setupHeight},{origin.x,origin.y,setupWidth,setupHeight});
+        if (!main && !world && startup.step!=Step::Difficulty) {
             gfx.fillRectScreen(origin.x,origin.y,setupSelectionPanel.x-6,setupHeight,{0,0,0,255});
             auto dest=selectedPortrait;dest.x+=origin.x;dest.y+=origin.y;
             setupImage("difficulty",setupPortraits[size_t(startup.difficulty)],dest);
         }
         gfx.fillRectScreen(x,y,panel.w,panel.h,{255,255,255,255});
         gfx.drawRectScreen(x-1,y-1,panel.w+2,panel.h+2,{184,144,40,255});
-        const auto title=main ? "setup.main" : startup.step==Step::Difficulty ? "setup.difficulty" :
+        const auto worldKey=startup.step==Step::Size ? "size" : startup.step==Step::LandMass ? "land_mass" :
+            startup.step==Step::Temperature ? "temperature" : startup.step==Step::Climate ? "climate" : "age";
+        const auto title=world ? std::string("setup.")+worldKey : main ? "setup.main" : startup.step==Step::Difficulty ? "setup.difficulty" :
             startup.step==Step::Civilization ? "setup.title" : "setup.leader";
         label(gfx,x+4,y+4,locale.text(title),{0,0,0,255},(panel.w-8)/4,"small");
         if (startup.step==Step::Leader) {
@@ -485,17 +517,23 @@ int play(const PlayOptions& options) {
             for (size_t row=0;row<setupPageRows() && first+row<startup.rows(rules);++row) {
                 const size_t index=first+row;const int rowY=y+18+int(row)*setupRowHeight;
                 std::string text;
-                if (main) text=locale.text(index==0 ? "setup.new" : index==1 ? "setup.load" :
+                if (main) text=locale.text(rules.generation.native && index==startup.rows(rules)-1 ? "setup.customize" :
+                    index==0 ? "setup.new" : index==1 ? "setup.load" :
                     startup.resume && index==2 ? "setup.resume" : "setup.quit");
+                else if (startup.step==Step::Size) {
+                    const auto& size=rules.worldSizes[index];
+                    text=dataName("world_size."+size.id,size.name)+" ("+std::to_string(size.width)+"x"+std::to_string(size.height)+")";
+                } else if (world) text=locale.text(std::string("world.")+worldKey+"."+std::to_string(index));
                 else if (startup.step==Step::Difficulty) text=locale.text("difficulty."+std::to_string(index));
                 else {const auto& civ=rules.civilizations[index];text=dataName("civilization."+civ.id,civ.name);}
                 if (index==startup.selected) gfx.fillRectScreen(x+2,rowY-1,panel.w-4,setupRowHeight,{210,210,210,255});
                 label(gfx,x+4,rowY,text,{0,0,0,255},(panel.w-8)/4,"small");
             }
         }
-        label(gfx,main ? origin.x+4 : x+4,main ? origin.y+setupHeight-10 : y+panel.h+8,
-              setupMessage.empty() ? locale.text("setup.hint") : setupMessage,
-              {239,232,182,255},(main ? setupWidth-8 : panel.w-8)/4,"small");
+        if (!world || y+panel.h+16<=height)
+            label(gfx,main ? origin.x+4 : x+4,main ? origin.y+setupHeight-10 : y+panel.h+8,
+                  setupMessage.empty() ? locale.text("setup.hint") : setupMessage,
+                  {239,232,182,255},(main ? setupWidth-8 : panel.w-8)/4,"small");
     };
     auto draw = [&]() {
         const uint64_t now=SDL_GetTicks64();

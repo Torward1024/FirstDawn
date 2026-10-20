@@ -5,7 +5,7 @@ Ranks are implementation order, not optional scope. All entries are required for
 Statuses describe complete behavior/presentation, not catalog presence. Broad partial
 items can contain tested subrules. No completion percentage is inferred from this inventory.
 
-Requirements: missing: 57, partial: 60, unresearched: 4, verified: 0.
+Requirements: missing: 56, partial: 61, unresearched: 4, verified: 0.
 See [the extraction strategy](PARITY.md) for evidence and release gates.
 
 ## 1. Startup through the first research decision
@@ -27,7 +27,7 @@ Dependencies: none.
 | `research-offers` | rule | partial | Compare implemented native slot order, two protected choices and modulo-three cycle in original games, including bonus/free advances. |
 | `research-progression` | rule | partial | Verify costs, rounding, acquisition paths, target persistence, future advances and discovery flow across difficulties. |
 | `screen-main` | screen | partial | Restore original main menu, new/load/quit and all original entry branches. |
-| `screen-world-config` | screen | missing | Restore original world-choice and map parameter sequence; controls must change the generated world. |
+| `screen-world-config` | screen | partial | Restore original world-choice and map parameter sequence; controls must change the generated world. |
 | `screen-difficulty` | screen | partial | Restore native difficulty selection with keyboard/mouse and persistent effects. |
 | `screen-identity` | screen | partial | Restore complete civilization and editable leader-name flow, back/cancel and validation. |
 | `screen-creation` | screen | missing | Restore world-creation presentation, transitions and starting narrative using native resources. |

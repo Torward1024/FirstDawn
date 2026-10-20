@@ -73,7 +73,8 @@ int main() {
         // Navigation is a draft. Back/cancel/load requests never change game state.
         game.newGame(73);Startup flow;flow.begin(game,false);
         flow.back();CHECK(flow.step==Startup::Step::Main);
-        CHECK(flow.choose(rules,limits)==Startup::Action::None && flow.step==Startup::Step::Difficulty);
+        CHECK(flow.choose(rules,limits)==Startup::Action::None && flow.step==Startup::Step::Size);
+        flow.choose(rules,limits);CHECK(flow.step==Startup::Step::Difficulty);
         flow.move(4,rules);flow.choose(rules,limits);
         CHECK(flow.difficulty==4 && flow.step==Startup::Step::Civilization);
         flow.selected=size_t(rules.civilization("greeks"));flow.choose(rules,limits);
@@ -86,7 +87,7 @@ int main() {
         flow.back();CHECK(flow.step==Startup::Step::Civilization);
         flow.choose(rules,capped);CHECK(flow.leader=="Ada");
         flow.back();flow.back();CHECK(flow.step==Startup::Step::Difficulty && flow.selected==4);
-        flow.back();flow.selected=1;CHECK(flow.choose(rules,limits)==Startup::Action::Load && flow.open());
+        flow.back();CHECK(flow.step==Startup::Step::Size);flow.back();flow.selected=1;CHECK(flow.choose(rules,limits)==Startup::Action::Load && flow.open());
         CHECK(encode(game.snapshot())==baseline);
         flow.begin(game,true);flow.selected=2;flow.choose(rules,limits);CHECK(!flow.open());
         flow.begin(game,true);flow.back();CHECK(!flow.open());

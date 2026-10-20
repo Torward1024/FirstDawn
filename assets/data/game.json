@@ -133,9 +133,9 @@
     "row_height": 8,
     "main_panel": [
       96,
-      126,
+      118,
       216,
-      58
+      66
     ],
     "selection_panel": [
       156,
@@ -183,7 +183,40 @@
     ],
     "art": {
       "main": "civ1_title",
-      "difficulty": "civ1_difficulties"
-    }
+      "difficulty": "civ1_difficulties",
+      "world": "civ1_world_setup"
+    },
+    "world_panels": [
+      [
+        200,
+        1,
+        119,
+        48
+      ],
+      [
+        200,
+        1,
+        119,
+        48
+      ],
+      [
+        200,
+        51,
+        119,
+        48
+      ],
+      [
+        200,
+        101,
+        119,
+        48
+      ],
+      [
+        200,
+        151,
+        119,
+        48
+      ]
+    ]
   }
 }

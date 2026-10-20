@@ -123,6 +123,29 @@ struct CityEconomy {
     std::vector<std::pair<int,int>> radius;
     std::string defaultProduction;
 };
+struct WorldSettings {
+    int landMass=1, temperature=1, climate=1, age=1;
+    int width=0, height=0;
+    bool valid() const {
+        return landMass>=0 && landMass<3 && temperature>=0 && temperature<3 &&
+               climate>=0 && climate<3 && age>=0 && age<3 && width>=0 && height>=0 &&
+               ((width==0)==(height==0));
+    }
+};
+struct WorldSize { std::string id, name; int width=0, height=0; };
+struct WorldGenerationRules {
+    bool native=false;
+    WorldSettings defaults;
+    int referenceWidth=80, referenceHeight=50, walkLength=64;
+    int seedMarginX=4, seedMarginY=8, walkBorder=2, coastBorder=2;
+    std::array<int,3> landBudget{}, temperatureAdjustment{}, rainfallDecay{}, erosionSteps{};
+    int latitudeJitter=8, latitudeOrigin=29, latitudeBand=6, rainEquator=25;
+    int westRainLatitude=12, westRainClimate=4, eastRainDivisor=2, mountainRainLoss=3;
+    int wetLatitude=10, wetRainReset=-2, riverAttempts=256, riverMinimumLength=5;
+    int riverBase=6, riverSettingMultiplier=2;
+    std::array<int,8> latitudeTerrain{};
+    std::map<int,int> erosion;
+};
 struct Rules {
     scrp::JsonValue source;
     std::string id;
@@ -145,6 +168,8 @@ struct Rules {
     ImprovementRules improvements;
     CombatRules combat;
     CaptureRules capture;
+    WorldGenerationRules generation;
+    std::vector<WorldSize> worldSizes;
     int terrain(const std::string& id) const;
     int unit(const std::string& id) const;
     int building(const std::string& id) const;

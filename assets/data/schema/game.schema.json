@@ -163,7 +163,8 @@
         "selection_panel",
         "portraits",
         "selected_portrait",
-        "art"
+        "art",
+        "world_panels"
       ],
       "additionalProperties": false,
       "properties": {
@@ -231,7 +232,8 @@
           "type": "object",
           "required": [
             "main",
-            "difficulty"
+            "difficulty",
+            "world"
           ],
           "properties": {
             "main": {
@@ -241,9 +243,28 @@
             "difficulty": {
               "type": "string",
               "minLength": 1
+            },
+            "world": {
+              "type": "string",
+              "minLength": 1
             }
           },
           "additionalProperties": false
+        },
+        "world_panels": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1024
+            }
+          }
         }
       }
     }

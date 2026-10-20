@@ -40,7 +40,7 @@ native decoders and JSON content belong in FirstDawn.
 - JSON rules, visual bindings and optional limits; independent command scenarios.
 - A memorial easter egg for my father, George Rudnitskij.
 
-This is a development slice, not a complete game. The terrain generator and menus
+This is a development slice, not a complete game. Parts of map finalization and the menus
 are scaffolds. Text uses native fonts and localization. Wall state has visual
 support; wall construction remains future work.
 
@@ -170,7 +170,7 @@ systems and persists with the leader name. Back/cancel and malformed saves prese
 the current game; older saves migrate. Independent state/navigation tests and
 four diagnostic screen renders cover the new path.
 
-The world is still the development generator. Next: original generation,
+Terrain stages and configurable map sizes are now available in 0.13.0. Next: native map finalization,
 competition/site placement and geographic starting bonuses with their real menus.
 EARTH, hall of fame, creation narrative and full native layout comparisons remain open.
 
@@ -197,6 +197,6 @@ files remain supplied by the user throughout this work.
 
 ## Extensions after parity
 
-Add optional expanded rules, larger worlds and new content through JSON and mods.
+Extend the configurable larger worlds with expanded rules and new content through JSON and mods.
 Create an original open source asset set. Keep generic facilities in SCRP and
 Civ-specific behaviour in FirstDawn.

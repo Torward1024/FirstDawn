@@ -3,6 +3,45 @@
 These notes separate reference-backed behaviour from prototype assumptions. The
 local DOS executable version/localization has not yet been identified conclusively.
 
+## Terrain generation and larger worlds (0.13.0)
+
+The terrain stages are reconstructed from the supported local CIV.EXE (SHA-256
+in `parity.json`), overlay 07. Land deposition is at 0x08BE..0x0A32; its caller
+at 0x0073..0x01B0 accumulates cloud pixels and repairs diagonal connections.
+The budget is 640/960/1280 deposited pixels, including overlaps between clouds,
+not a requested final land percentage. Temperature occupies 0x01B1..0x02A3,
+west/east rainfall 0x02A4..0x046C, erosion 0x046D..0x0573 and river attempts
+0x065C..0x08BD. Direction tables are at DS:0x1882/0x18E4 and the scratch-color
+to terrain table at DS:0x2B56. Rainfall changes a tile even when that tile's
+random moisture subtraction exhausts the incoming rain. River attempts restore
+the previous terrain when they fail; accepted sources alter nearby forests.
+
+A private emulator executes these original routines with pixel, blit and RNG
+adapters and skips presentation. For seeds 1, 42, 12345, 0 and UINT32_MAX with
+five different setting tuples, the C++ result matches every one of the 4,000
+terrain cells and the final RNG state. CI checks the resulting synthetic-input
+hashes/states and all 81 customization combinations without original assets.
+This validates these terrain stages, not a complete native new-game sequence.
+Region cleanup/classification, special resources, huts, river-bank orientation
+metadata, native site allocation and geographic bonus advances remain pending.
+The single-player development start still clears a small configured area.
+
+`generator.civ1` stores the stage parameters and default land mass, temperature,
+climate and age. `generator.sizes` supplies selectable width/height presets:
+80x50, 120x75 and 160x100. The latter two are extensions: deposition/erosion and
+river targets scale by map area, latitude uses the original reference height,
+and cloud walk size remains configurable. There is no hardcoded maximum world
+size; JSON limits and representable/allocatable dimensions still apply. A map
+without hills terminates river generation instead of repeating source search.
+New Game uses configured defaults; Customize World exposes all four parameters.
+Native CUSTOM.PIC supplies artwork. Exact original popup placement/transitions
+and random defaults for the uncustomized DOS path are not yet claimed.
+
+Saved `setup.world` records dimensions and the four settings. Loads restore the
+map directly and update camera/minimap dimensions without regenerating it.
+Matching pre-generator saves migrate with their original terrain and RNG intact.
+The old development generator remains available for legacy/modded rule documents.
+
 ## Startup settings and presentation (0.12.0)
 
 Overlay 05 at 0x003A..0x005E builds the five-entry difficulty menu and stores the
@@ -13,8 +52,9 @@ y=100 and presents the competition/civilization sequence. These image bindings
 and the five difficulty values are used by the current startup screens.
 
 The reconstructed route currently supports new/load/resume, difficulty,
-civilization and editable leader identity. It retains the development generator.
-The full original route also has competition selection, EARTH, world customization,
+civilization and editable leader identity. Version 0.13.0 adds the terrain stages
+and world customization described above.
+The full original route also has competition selection, EARTH,
 hall of fame and creation narrative; those are not restored by these screens.
 Their controls will be added together with their game behavior. Initial native
 resolution comparisons use the owner's LOGO.PIC/DIFFS.PIC with embedded palettes;
@@ -62,8 +102,8 @@ Terrain movement costs are configured in JSON and represented in thirds of a
 movement point. Land settlers cannot enter ocean without transport. The prototype's
 permission for an expensive first step is a configurable hypothesis awaiting a
 controlled DOS comparison. Sight radii and exact fog edge behaviour also need
-that comparison. The current deterministic continent/biome generator is a
-placeholder; it does not reproduce the original generator. Calendar steps now
+that comparison. The default generator now restores the verified terrain stages above; native
+region cleanup, starts and special placement still require implementation. Calendar steps now
 follow the inspected executable and the map panel displays BC/AD dates.
 
 ## Native graphics

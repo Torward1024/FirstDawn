@@ -1,4 +1,5 @@
 #include "Game.h"
+#include "WorldGeneration.h"
 #include "Startup.h"
 #include "scrp/Rng.h"
 #include "scrp/Utf8.h"
@@ -27,6 +28,26 @@ std::string signature(const J& value) {
     std::string result, error;
     if (!scrp::Json::stringify(value, result, &error)) throw std::runtime_error(error);
     return result;
+}
+J beforeWorldGeneration(J rules) {
+    for (auto& field:rules.object) if (field.first=="generator") {
+        auto& fields=field.second.object;
+        fields.erase(std::remove_if(fields.begin(),fields.end(),[](const auto& p) {
+            return p.first=="algorithm" || p.first=="civ1" || p.first=="sizes";
+        }),fields.end());
+    }
+    return rules;
+}
+void worldDimensions(Rules& rules,WorldSettings& world,const Limits& limits) {
+    const auto& source=rules.source["world"];
+    if (!world.width) {world.width=source["width"].asInt();world.height=source["height"].asInt();}
+    if (world.width<8 || world.height<8 ||
+        !Limits::allows(limits.mapWidth,world.width) || !Limits::allows(limits.mapHeight,world.height) ||
+        !Limits::allows(limits.mapTiles,uint64_t(world.width)*uint64_t(world.height)))
+        throw std::runtime_error("World dimensions exceed supported settings or limits.json");
+    rules.width=world.width;rules.height=world.height;
+    rules.startX=int(int64_t(source["start_x"].asInt())*rules.width/source["width"].asInt());
+    rules.startY=std::clamp(int(int64_t(source["start_y"].asInt())*rules.height/source["height"].asInt()),1,rules.height-2);
 }
 uint64_t add(uint64_t a, uint64_t b) {
     if (b > UINT64_MAX - a) throw std::runtime_error("City counter overflow");
@@ -644,17 +665,27 @@ void Game::advanceCities() {
         }
     }
 }
-void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,const std::string& leader) {
+void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,const std::string& leader,
+                  std::optional<WorldSettings> world) {
     const auto civ=civilization.empty() ? rules_.defaultCivilization : civilization;
     if (rules_.civilization(civ)<0) throw std::runtime_error("Unknown starting civilization");
     const int level=difficulty==-1 ? rules_.research.difficulty : difficulty;
     const auto name=leader.empty() ? rules_.civilizations[size_t(rules_.civilization(civ))].leader : leader;
     if (level<0 || level>4) throw std::runtime_error("Invalid starting difficulty");
     if (!validLeaderName(name,limits_)) throw std::runtime_error("Invalid starting leader name");
-    if (!Limits::allows(limits_.mapWidth, rules_.width) || !Limits::allows(limits_.mapHeight, rules_.height) ||
-        !Limits::allows(limits_.mapTiles, uint64_t(rules_.width) * rules_.height) || !Limits::allows(limits_.units, 1))
+    auto settings=world.value_or(rules_.generation.defaults);
+    if (!settings.valid()) throw std::runtime_error("Invalid starting world settings");
+    auto configured=rules_;worldDimensions(configured,settings,limits_);
+    if (!configured.generation.native && (configured.width!=rules_.source["world"]["width"].asInt() ||
+        configured.height!=rules_.source["world"]["height"].asInt()))
+        throw std::runtime_error("Development generator requires its configured dimensions");
+    if (!Limits::allows(limits_.units, 1))
         throw std::runtime_error("Starting world exceeds limits.json");
-    if (size_t(rules_.width) > tiles_.max_size() / size_t(rules_.height)) throw std::runtime_error("Map allocation size overflow");
+    if (size_t(configured.width) > tiles_.max_size() / size_t(configured.height)) throw std::runtime_error("Map allocation size overflow");
+    // Generate before replacing the current session, including potentially failing allocations.
+    std::optional<GeneratedWorld> generated;
+    if (configured.generation.native) generated=generateWorld(configured,seed,settings);
+    rules_=std::move(configured);worldSettings_=settings;
     seed_ = seed; turn_ = money_ = research_ = 0; nextId_ = 1; units_.clear(); cities_.clear(); noticeArguments_.clear(); turnEvents_.clear();
     known_={rules_.research.starting.begin(),rules_.research.starting.end()};researchTarget_.clear();tradeRates_=rules_.economy.tradeRates;
     civilization_=civ;difficulty_=level;leader_=name;
@@ -662,7 +693,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
     capital_=0;spaceship_={};launched_=arrived_=false;arrivalTurn_=0;
     foreignTreasuries_.clear();conquestOwner_=-1;
     builtWonders_.clear();foreignKnowledge_.clear();embassies_.clear();peace_.clear();
-    randomCounter_=seed;year_=rules_.startingYear;researchCatchup_=0;
+    randomCounter_=generated ? generated->randomState : seed;year_=rules_.startingYear;researchCatchup_=0;
     const auto& starting=rules_.civilizations[size_t(rules_.civilization(civ))].starting;
     known_.insert(starting.begin(),starting.end());
     scrp::Rng bonusRng(seed);
@@ -672,6 +703,9 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
         known_.insert(choices[size_t(bonusRng.rangeInt(0,int(choices.size())-1))]);
     }
     tiles_.assign(size_t(rules_.width) * rules_.height, {});
+    if (generated) {
+        for (size_t i=0;i<tiles_.size();++i) tiles_[i].terrain=generated->terrain[i];
+    } else {
     scrp::Rng rng(seed);
     const auto& generator = rules_.source["generator"];
     int total = 0; for (const auto& field : generator["land_weights"].object) total += field.second.asInt();
@@ -692,6 +726,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
         }
         if (y == 0 || y == rules_.height - 1) terrain = rules_.terrain("arctic");
         tiles_[size_t(y) * rules_.width + x].terrain = terrain;
+    }
     }
     // A safe starting area is a development-generator policy, not a DOS algorithm.
     for (int dy = -1; dy <= 1; ++dy) for (int dx = -1; dx <= 1; ++dx) {
@@ -907,7 +942,11 @@ scrp::JsonValue Game::snapshot() const {
     put(root, "turn", scrp::Json::uint64Value(turn_)); put(root, "money", scrp::Json::uint64Value(money_));
     put(root,"research",scrp::Json::uint64Value(research_));
     put(root,"civilization",text(civilization_));
-    auto setup=object();put(setup,"difficulty",num(difficulty_));put(setup,"leader",text(leader_));put(root,"setup",std::move(setup));
+    auto setup=object();put(setup,"difficulty",num(difficulty_));put(setup,"leader",text(leader_));
+    auto world=object();put(world,"width",num(rules_.width));put(world,"height",num(rules_.height));
+    put(world,"land_mass",num(worldSettings_.landMass));put(world,"temperature",num(worldSettings_.temperature));
+    put(world,"climate",num(worldSettings_.climate));put(world,"age",num(worldSettings_.age));
+    put(setup,"world",std::move(world));put(root,"setup",std::move(setup));
     put(root,"government",text(government_));put(root,"year",year_<0 ? num(double(year_)) : scrp::Json::uint64Value(uint64_t(year_)));
     put(root,"capital",scrp::Json::uint64Value(capital_));put(root,"future_technologies",scrp::Json::uint64Value(futureTechnologies_));
     put(root,"free_advances",scrp::Json::uint64Value(freeAdvances_));
@@ -964,19 +1003,24 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         Game next(rules_, limits_);
         const int saveVersion=integer(root,"schema_version",1,2);
         if (saveVersion==2 && !root.contains("setup")) throw std::runtime_error("Missing saved setup");
+        auto savedRules=root["rules"];
+        if (!savedRules["generator"].contains("algorithm") &&
+            signature(savedRules["generator"])==signature(beforeWorldGeneration(rules_.source)["generator"])) {
+            for (auto& field:savedRules.object) if (field.first=="generator") field.second=rules_.source["generator"];
+        }
         const auto preResearch=beforeResearch(rules_.source);
         const auto oldRules=beforeWorkers(preResearch);
-        const bool oldResearch=!root["rules"].contains("technologies") && signature(root["rules"])==signature(preResearch);
-        const bool legacy=!root["rules"].contains("improvements") && signature(root["rules"])==signature(beforeImprovements(oldRules));
-        const bool oldWorkers=!root["rules"]["cities"]["economy"].contains("specialists") && signature(root["rules"])==signature(oldRules);
-        const bool oldCombat=!root["rules"].contains("combat") && signature(root["rules"])==signature(beforeCombat(rules_.source));
-        const bool oldCapture=!root["rules"].contains("capture") && signature(root["rules"])==signature(beforeCapture(rules_.source));
-        const bool oldEngineering=!root["rules"]["improvements"].contains("bridge_terrains") && signature(root["rules"])==signature(beforeEngineering(rules_.source));
-        const bool oldPillage=!root["rules"]["improvements"].contains("pillage_priority") && signature(root["rules"])==signature(beforePillage(rules_.source));
-        const bool oldWorkSpeed=signature(root["rules"])==signature(beforeWorkSpeed(rules_.source));
-        const bool oldRoadContinuation=signature(root["rules"])==signature(beforeRoadContinuation(rules_.source));
-        const bool oldWorkRetarget=signature(root["rules"])==signature(beforeWorkRetarget(rules_.source));
-        if (!legacy && !oldWorkers && !oldResearch && !oldCombat && !oldCapture && !oldEngineering && !oldPillage && !oldWorkSpeed && !oldRoadContinuation && !oldWorkRetarget && signature(root["rules"]) != signature(rules_.source)) throw std::runtime_error("Save uses a different ruleset");
+        const bool oldResearch=!root["rules"].contains("technologies") && signature(savedRules)==signature(preResearch);
+        const bool legacy=!root["rules"].contains("improvements") && signature(savedRules)==signature(beforeImprovements(oldRules));
+        const bool oldWorkers=!root["rules"]["cities"]["economy"].contains("specialists") && signature(savedRules)==signature(oldRules);
+        const bool oldCombat=!root["rules"].contains("combat") && signature(savedRules)==signature(beforeCombat(rules_.source));
+        const bool oldCapture=!root["rules"].contains("capture") && signature(savedRules)==signature(beforeCapture(rules_.source));
+        const bool oldEngineering=!root["rules"]["improvements"].contains("bridge_terrains") && signature(savedRules)==signature(beforeEngineering(rules_.source));
+        const bool oldPillage=!root["rules"]["improvements"].contains("pillage_priority") && signature(savedRules)==signature(beforePillage(rules_.source));
+        const bool oldWorkSpeed=signature(savedRules)==signature(beforeWorkSpeed(rules_.source));
+        const bool oldRoadContinuation=signature(savedRules)==signature(beforeRoadContinuation(rules_.source));
+        const bool oldWorkRetarget=signature(savedRules)==signature(beforeWorkRetarget(rules_.source));
+        if (!legacy && !oldWorkers && !oldResearch && !oldCombat && !oldCapture && !oldEngineering && !oldPillage && !oldWorkSpeed && !oldRoadContinuation && !oldWorkRetarget && signature(savedRules) != signature(rules_.source)) throw std::runtime_error("Save uses a different ruleset");
         next.known_={rules_.research.starting.begin(),rules_.research.starting.end()};next.tradeRates_=rules_.economy.tradeRates;
         next.civilization_=rules_.defaultCivilization;
         next.difficulty_=rules_.research.difficulty;
@@ -1011,6 +1055,15 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             next.difficulty_=integer(setup,"difficulty",0,4);
             next.leader_=setup["leader"].str;
         }
+        next.worldSettings_=rules_.generation.defaults;
+        if (root["setup"].contains("world")) {
+            const auto& world=root["setup"]["world"];
+            auto& settings=next.worldSettings_;
+            settings.width=integer(world,"width",8,INT32_MAX);settings.height=integer(world,"height",8,INT32_MAX);
+            settings.landMass=integer(world,"land_mass",0,2);settings.temperature=integer(world,"temperature",0,2);
+            settings.climate=integer(world,"climate",0,2);settings.age=integer(world,"age",0,2);
+        }
+        worldDimensions(next.rules_,next.worldSettings_,limits_);
         if (!validLeaderName(next.leader_,limits_)) throw std::runtime_error("Invalid saved leader name");
         if (!scrp::Json::readUInt64(root["turn"], next.turn_) || !Limits::allows(limits_.turns, next.turn_) ||
             !scrp::Json::readUInt64(root["money"], next.money_) || !Limits::allows(limits_.money, next.money_) ||
@@ -1072,7 +1125,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 throw std::runtime_error("Invalid saved conquest choice");
         }
         const auto& tiles = root["tiles"];
-        if (!tiles.isArray() || tiles.size() != size_t(rules_.width) * rules_.height) throw std::runtime_error("Invalid saved map dimensions");
+        if (!tiles.isArray() || tiles.size() != size_t(next.rules_.width) * next.rules_.height) throw std::runtime_error("Invalid saved map dimensions");
         for (const auto& node : tiles.array) {
             if (!node.isArray() || (node.size()!=2 && node.size()!=5 && node.size()!=6 && node.size()!=8) || (legacy && node.size()!=2) || node.at(0).type != J::Type::String || node.at(1).type != J::Type::Number ||
                 (node.at(1).number != 0 && node.at(1).number != 1)) throw std::runtime_error("Invalid saved tile");
@@ -1092,14 +1145,14 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             }
             next.tiles_.push_back(saved);
         }
-        if (!Limits::allows(limits_.mapWidth, rules_.width) || !Limits::allows(limits_.mapHeight, rules_.height) ||
+        if (!Limits::allows(limits_.mapWidth, next.rules_.width) || !Limits::allows(limits_.mapHeight, next.rules_.height) ||
             !Limits::allows(limits_.mapTiles, tiles.size()) || !root["units"].isArray() || !Limits::allows(limits_.units, root["units"].size()) ||
             !root["cities"].isArray() || !Limits::allows(limits_.cities, root["cities"].size()))
             throw std::runtime_error("Invalid saved entities");
         std::unordered_set<EntityId> ids;
         auto position = [&](const J& node, EntityId& id, int& x, int& y) {
             if (!scrp::Json::readUInt64(node["id"], id) || id == 0 || id >= next.nextId_) throw std::runtime_error("Invalid saved entity id");
-            x = integer(node, "x", 0, rules_.width - 1); y = integer(node, "y", 0, rules_.height - 1);
+            x = integer(node, "x", 0, next.rules_.width - 1); y = integer(node, "y", 0, next.rules_.height - 1);
             if (!ids.insert(id).second) throw std::runtime_error("Invalid entity id");
         };
         for (const auto& node : root["units"].array) {
@@ -1178,7 +1231,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                     if (!coordinate.isArray() || coordinate.size()!=2) throw std::runtime_error("Invalid saved worker coordinate");
                     int xy[2];
                     for (size_t i=0;i<2;++i) {
-                        const auto& n=coordinate.at(i);const int maximum=i ? rules_.height-1 : rules_.width-1;
+                        const auto& n=coordinate.at(i);const int maximum=i ? next.rules_.height-1 : next.rules_.width-1;
                         if (n.type!=J::Type::Number || !std::isfinite(n.number) || std::floor(n.number)!=n.number || n.number<0 || n.number>maximum)
                             throw std::runtime_error("Invalid saved worker position");
                         xy[i]=n.asInt();
@@ -1229,7 +1282,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         next.updateVision();
         std::unordered_set<size_t> assigned;
         for (const auto& c:next.cities_) for (const auto& p:c.workers)
-            if (!next.workable(c,p.first,p.second) || !assigned.insert(size_t(p.second)*rules_.width+p.first).second)
+            if (!next.workable(c,p.first,p.second) || !assigned.insert(size_t(p.second)*next.rules_.width+p.first).second)
                 throw std::runtime_error("Unavailable or shared saved worker tile");
         *this = std::move(next); error.clear(); return true;
     } catch (const std::exception& e) { error = e.what(); return false; }

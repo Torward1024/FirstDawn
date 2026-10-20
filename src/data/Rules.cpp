@@ -465,6 +465,75 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             next.economy.radius.emplace_back(xy[0],xy[1]);
         }
         const auto& generator = root["generator"];
+        if (generator.contains("algorithm")) {
+            const auto algorithm=string(generator,"algorithm");
+            if (algorithm!="development" && algorithm!="civ1") throw std::runtime_error("Unknown world generator");
+            next.generation.native=algorithm=="civ1";
+        }
+        if (next.generation.native) {
+            auto& g=next.generation;const auto& node=generator["civ1"];
+            const auto& defaults=node["defaults"];
+            g.defaults.landMass=integer(defaults,"land_mass",0,2);
+            g.defaults.temperature=integer(defaults,"temperature",0,2);
+            g.defaults.climate=integer(defaults,"climate",0,2);
+            g.defaults.age=integer(defaults,"age",0,2);
+            g.referenceWidth=integer(node,"reference_width",1,32767);
+            g.referenceHeight=integer(node,"reference_height",1,32767);
+            g.walkLength=integer(node,"walk_length",1,INT32_MAX);
+            g.seedMarginX=integer(node,"seed_margin_x",0,INT32_MAX);
+            g.seedMarginY=integer(node,"seed_margin_y",0,INT32_MAX);
+            g.walkBorder=integer(node,"walk_border",0,INT32_MAX);
+            g.coastBorder=integer(node,"coast_border",0,INT32_MAX);
+            arrayInts(node,"land_budget",g.landBudget.data(),3,32767);
+            arrayInts(node,"rainfall_decay",g.rainfallDecay.data(),3,32767);
+            arrayInts(node,"erosion_steps",g.erosionSteps.data(),3,INT32_MAX);
+            for (int i=0;i<3;++i) {
+                if (!g.landBudget[size_t(i)] || !g.rainfallDecay[size_t(i)] || !g.erosionSteps[size_t(i)])
+                    throw std::runtime_error("World generation budgets must be positive");
+                const auto& v=node["temperature_adjustment"].at(size_t(i));
+                if (node["temperature_adjustment"].size()!=3 || v.type!=J::Type::Number ||
+                    v.number!=std::floor(v.number) || v.number< -32767 || v.number>32767)
+                    throw std::runtime_error("Invalid temperature adjustment");
+                g.temperatureAdjustment[size_t(i)]=v.asInt();
+            }
+            g.latitudeJitter=integer(node,"latitude_jitter",1,32767);
+            g.latitudeOrigin=integer(node,"latitude_origin",0,32767);
+            g.latitudeBand=integer(node,"latitude_band",1,32767);
+            g.rainEquator=integer(node,"rain_equator",0,32767);
+            g.westRainLatitude=integer(node,"west_rain_latitude",0,32767);
+            g.westRainClimate=integer(node,"west_rain_climate",0,32767);
+            g.eastRainDivisor=integer(node,"east_rain_divisor",1,32767);
+            g.mountainRainLoss=integer(node,"mountain_rain_loss",0,32767);
+            g.wetLatitude=integer(node,"wet_latitude",0,32767);
+            g.wetRainReset=integer(node,"wet_rain_reset",-32767,0);
+            g.riverAttempts=integer(node,"river_attempts",0,INT32_MAX);
+            g.riverMinimumLength=integer(node,"river_minimum_length",1,INT32_MAX);
+            g.riverBase=integer(node,"river_base",0,32767);
+            g.riverSettingMultiplier=integer(node,"river_setting_multiplier",0,32767);
+            for (const auto* id:{"hills","mountains","forest","plains","tundra","desert","swamp","jungle","river"})
+                if (next.terrain(id)<0) throw std::runtime_error(std::string("World generation requires terrain: ")+id);
+            if (!node["latitude_terrain"].isArray() || node["latitude_terrain"].size()!=8)
+                throw std::runtime_error("Invalid latitude terrain bands");
+            for (size_t i=0;i<8;++i) {
+                const auto& id=node["latitude_terrain"].at(i);
+                g.latitudeTerrain[i]=next.terrain(id.asString());
+                if (id.type!=J::Type::String || g.latitudeTerrain[i]<0) throw std::runtime_error("Invalid latitude terrain");
+            }
+            if (!node["erosion"].isObject()) throw std::runtime_error("Missing erosion transitions");
+            for (const auto& pair:node["erosion"].object) {
+                const int from=next.terrain(pair.first),to=next.terrain(pair.second.asString());
+                if (from<0 || to<0 || pair.second.type!=J::Type::String || from==next.terrain("mountains"))
+                    throw std::runtime_error("Invalid erosion terrain");
+                g.erosion.emplace(from,to);
+            }
+            if (!generator["sizes"].isArray() || generator["sizes"].array.empty()) throw std::runtime_error("Missing world sizes");
+            std::unordered_set<std::string> sizes;
+            for (const auto& size:generator["sizes"].array) {
+                WorldSize item{string(size,"id"),string(size,"name"),integer(size,"width",8,INT32_MAX),integer(size,"height",8,INT32_MAX)};
+                if (!sizes.insert(item.id).second) throw std::runtime_error("Duplicate world size");
+                next.worldSizes.push_back(std::move(item));
+            }
+        }
         if (!generator["continents"].isArray() || generator["continents"].array.empty())
             throw std::runtime_error("Missing continent definitions");
         for (const auto& continent : generator["continents"].array) {

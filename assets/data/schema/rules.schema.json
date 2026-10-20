@@ -514,13 +514,302 @@
             "minimum": 1,
             "maximum": 1000
           }
+        },
+        "algorithm": {
+          "enum": [
+            "development",
+            "civ1"
+          ]
+        },
+        "civ1": {
+          "type": "object",
+          "properties": {
+            "defaults": {
+              "type": "object",
+              "properties": {
+                "land_mass": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2
+                },
+                "temperature": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2
+                },
+                "climate": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2
+                },
+                "age": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2
+                }
+              },
+              "required": [
+                "land_mass",
+                "temperature",
+                "climate",
+                "age"
+              ],
+              "additionalProperties": false
+            },
+            "reference_width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32767
+            },
+            "reference_height": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32767
+            },
+            "walk_length": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "seed_margin_x": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647
+            },
+            "seed_margin_y": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647
+            },
+            "walk_border": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647
+            },
+            "coast_border": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647
+            },
+            "land_budget": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 32767
+              }
+            },
+            "temperature_adjustment": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": "integer",
+                "minimum": -32767,
+                "maximum": 32767
+              }
+            },
+            "rainfall_decay": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 32767
+              }
+            },
+            "erosion_steps": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              }
+            },
+            "latitude_jitter": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32767
+            },
+            "latitude_origin": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 32767
+            },
+            "latitude_band": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32767
+            },
+            "rain_equator": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 32767
+            },
+            "west_rain_latitude": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 32767
+            },
+            "west_rain_climate": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 32767
+            },
+            "east_rain_divisor": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32767
+            },
+            "mountain_rain_loss": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 32767
+            },
+            "wet_latitude": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 32767
+            },
+            "wet_rain_reset": {
+              "type": "integer",
+              "minimum": -32767,
+              "maximum": 0
+            },
+            "river_attempts": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647
+            },
+            "river_minimum_length": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "river_base": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 32767
+            },
+            "river_setting_multiplier": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 32767
+            },
+            "latitude_terrain": {
+              "type": "array",
+              "minItems": 8,
+              "maxItems": 8,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "erosion": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "required": [
+            "defaults",
+            "reference_width",
+            "reference_height",
+            "walk_length",
+            "seed_margin_x",
+            "seed_margin_y",
+            "walk_border",
+            "coast_border",
+            "land_budget",
+            "temperature_adjustment",
+            "rainfall_decay",
+            "erosion_steps",
+            "latitude_jitter",
+            "latitude_origin",
+            "latitude_band",
+            "rain_equator",
+            "west_rain_latitude",
+            "west_rain_climate",
+            "east_rain_divisor",
+            "mountain_rain_loss",
+            "wet_latitude",
+            "wet_rain_reset",
+            "river_attempts",
+            "river_minimum_length",
+            "river_base",
+            "river_setting_multiplier",
+            "latitude_terrain",
+            "erosion"
+          ],
+          "additionalProperties": false
+        },
+        "sizes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 8,
+                "maximum": 2147483647
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 8,
+                "maximum": 2147483647
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "width",
+              "height"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [
         "continents",
         "land_weights"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "algorithm": {
+                "const": "civ1"
+              }
+            },
+            "required": [
+              "algorithm"
+            ]
+          },
+          "then": {
+            "required": [
+              "civ1",
+              "sizes"
+            ]
+          }
+        }
+      ]
     },
     "terrains": {
       "type": "array",
@@ -974,7 +1263,12 @@
         },
         "terrain_change_work": {
           "type": "array",
-          "items": {"enum": ["irrigation", "mine"]},
+          "items": {
+            "enum": [
+              "irrigation",
+              "mine"
+            ]
+          },
           "uniqueItems": true
         },
         "railroad_technology": {
@@ -1767,15 +2061,35 @@
         "offer_selection": {
           "type": "object",
           "properties": {
-            "period": {"type": "integer", "minimum": 0},
-            "protected_choices": {"type": "integer", "minimum": 0},
-            "minimum_difficulty": {"type": "integer", "minimum": 0, "maximum": 4},
+            "period": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "protected_choices": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "minimum_difficulty": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4
+            },
             "order": {
               "type": "array",
-              "items": {"type": ["string", "null"]}
+              "items": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
             }
           },
-          "required": ["period", "protected_choices", "minimum_difficulty", "order"],
+          "required": [
+            "period",
+            "protected_choices",
+            "minimum_difficulty",
+            "order"
+          ],
           "additionalProperties": false
         },
         "initial_advance_count": {

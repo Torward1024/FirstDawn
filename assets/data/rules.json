@@ -178,6 +178,97 @@
       "jungle": 3,
       "swamp": 3,
       "tundra": 2
+    },
+    "algorithm": "civ1",
+    "sizes": [
+      {
+        "id": "original",
+        "name": "Original",
+        "width": 80,
+        "height": 50
+      },
+      {
+        "id": "large",
+        "name": "Large",
+        "width": 120,
+        "height": 75
+      },
+      {
+        "id": "huge",
+        "name": "Huge",
+        "width": 160,
+        "height": 100
+      }
+    ],
+    "civ1": {
+      "defaults": {
+        "land_mass": 1,
+        "temperature": 1,
+        "climate": 1,
+        "age": 1
+      },
+      "reference_width": 80,
+      "reference_height": 50,
+      "walk_length": 64,
+      "seed_margin_x": 4,
+      "seed_margin_y": 8,
+      "walk_border": 2,
+      "coast_border": 2,
+      "land_budget": [
+        640,
+        960,
+        1280
+      ],
+      "temperature_adjustment": [
+        1,
+        0,
+        -1
+      ],
+      "rainfall_decay": [
+        7,
+        5,
+        3
+      ],
+      "erosion_steps": [
+        800,
+        1600,
+        2400
+      ],
+      "latitude_jitter": 8,
+      "latitude_origin": 29,
+      "latitude_band": 6,
+      "rain_equator": 25,
+      "west_rain_latitude": 12,
+      "west_rain_climate": 4,
+      "east_rain_divisor": 2,
+      "mountain_rain_loss": 3,
+      "wet_latitude": 10,
+      "wet_rain_reset": -2,
+      "river_attempts": 256,
+      "river_minimum_length": 5,
+      "river_base": 6,
+      "river_setting_multiplier": 2,
+      "latitude_terrain": [
+        "desert",
+        "desert",
+        "plains",
+        "plains",
+        "tundra",
+        "tundra",
+        "arctic",
+        "arctic"
+      ],
+      "erosion": {
+        "forest": "jungle",
+        "swamp": "grassland",
+        "plains": "hills",
+        "tundra": "hills",
+        "grassland": "forest",
+        "jungle": "swamp",
+        "hills": "mountains",
+        "desert": "plains",
+        "arctic": "mountains"
+      }
     }
   },
   "terrains": [
@@ -1490,7 +1581,10 @@
     "pollution_yield_divisor": 2,
     "railroad_turns": 4,
     "road_auto_railroad": true,
-    "terrain_change_work": ["irrigation", "mine"],
+    "terrain_change_work": [
+      "irrigation",
+      "mine"
+    ],
     "fortress_turns": 4,
     "bridge_technology": "bridge_building",
     "railroad_technology": "rail_road",
