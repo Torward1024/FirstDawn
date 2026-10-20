@@ -97,6 +97,13 @@ than applying duplicate bonuses. Cancellation before a worker acts preserves its
 movement; cancellation after it acted does not refund it. The complete city/unit
 turn-phase sequence still needs controlled DOS comparison.
 
+The local executable's R handler rechecks road bit 0x08 at root 0x5438 and requires
+RailRoad (technology 0x31) when it is set. At 0x54F4..0x5526 it selects a two- or
+four-times-movement duration, then increments the existing worker counter without
+resetting it. Version 0.11.2 follows this continuation when another worker completes
+the road. A worker whose slot already ran waits until its next slot, retaining its
+counter through save/load. The road finisher clears its own order normally.
+
 Cardinal water sources and city interruption follow CivOne's reconstruction,
 pending DOS verification. Clearing terrain bypasses water requirements. The current
 city-center policy prevents settler projects inside cities. Resource specials

@@ -281,6 +281,7 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
         next.improvements.roadMovement=integer(improvements,"road_movement_thirds",1,std::numeric_limits<int>::max());
         next.improvements.cityRoad=boolean(improvements,"city_road");
         next.improvements.railroad.turns=counter(improvements,"railroad_turns",1);
+        next.improvements.roadAutoRailroad=boolean(improvements,"road_auto_railroad");
         next.improvements.fortress.turns=counter(improvements,"fortress_turns",1);
         next.improvements.bridgeTechnology=string(improvements,"bridge_technology");
         next.improvements.railroadTechnology=string(improvements,"railroad_technology");

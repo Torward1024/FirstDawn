@@ -412,6 +412,93 @@ int main() {
         CHECK(game.apply({Order::EndTurn},error));CHECK(game.unit(1)->workRemaining==1);
         field(field(save,"rules"),"id").str="other_rules";CHECK(!game.restore(save,error));
 
+        // R retains each worker's accrued counter when a different worker finishes the road.
+        J pendingRoad;
+        for (const bool finisherFirst:{true,false}) {
+            save=flat(game,rules,"hills");engineeringKnowledge(save);CHECK(game.restore(save,error));
+            CHECK(game.apply({Order::Road,1},error));save=game.snapshot();
+            helper=save["units"].array[0];field(helper,"id")=scrp::Json::uint64Value(2);
+            field(save,"units").array.push_back(helper);field(save,"next_id")=scrp::Json::uint64Value(3);
+            const EntityId finisher=finisherFirst ? 1 : 2, follower=finisherFirst ? 2 : 1;
+            field(field(field(save,"units").array[size_t(finisher-1)],"work"),"remaining")=scrp::Json::uint64Value(1);
+            CHECK(game.restore(save,error));flow.reset();CHECK(dispatch({Order::EndTurn}));
+            CHECK(game.tile(rules.startX,rules.startY)->road && !game.tile(rules.startX,rules.startY)->railroad);
+            CHECK(game.unit(finisher)->work==Work::None && game.unit(finisher)->moves==0);
+            CHECK(game.unit(follower)->moves==0 && !game.hasReadyUnit());
+            CHECK(game.unit(follower)->work==(finisherFirst ? Work::Railroad : Work::Road));
+            CHECK(game.unit(follower)->workRemaining==(finisherFirst ? 6 : 2));
+            if (!finisherFirst) pendingRoad=game.snapshot();
+            CHECK(restored.restore(game.snapshot(),error));
+            CHECK(restored.apply({Order::EndTurn},error));CHECK(game.apply({Order::EndTurn},error));
+            CHECK(encoded(restored.snapshot())==encoded(game.snapshot()));
+            CHECK(game.unit(follower)->work==Work::Railroad && game.unit(follower)->workRemaining==5);
+            CHECK(game.unit(finisher)->work==Work::None && game.unit(finisher)->moves==3);
+            for (int t=0;t<5;++t) CHECK(game.apply({Order::EndTurn},error));
+            CHECK(game.tile(rules.startX,rules.startY)->railroad);
+            CHECK(game.unit(follower)->work==Work::None && game.unit(follower)->moves==0);
+            CHECK(restored.restore(game.snapshot(),error));
+        }
+        // Pending upgrades are valid saves only with available research and an unchanged site.
+        CHECK(game.restore(pendingRoad,error));const auto beforeInvalid=encoded(game.snapshot());
+        for (int invalid=0;invalid<5;++invalid) {
+            broken=pendingRoad;
+            if (invalid==0) field(field(broken,"knowledge"),"known").array.clear();
+            if (invalid==1) cell(broken,rules).array[6].number=1;
+            if (invalid==2) cell(broken,rules).array[0].str="plains";
+            if (invalid==3) field(field(field(broken,"units").array[0],"work"),"remaining")=scrp::Json::uint64Value(5);
+            if (invalid==4) field(field(field(broken,"units").array[0],"work"),"remaining")=scrp::Json::uint64Value(0);
+            CHECK(!game.restore(broken,error));CHECK(encoded(game.snapshot())==beforeInvalid);
+        }
+        // Continuation uses the worker owner's research, never another civilization's.
+        save=pendingRoad;field(save,"units").array.resize(1);field(field(save,"units").array[0],"owner").number=1;
+        CHECK(!game.restore(save,error));
+        J foreignKnowledge;CHECK(scrp::Json::parse(R"([{"owner":1,"known":["rail_road"]}])",foreignKnowledge));
+        field(save,"foreign_knowledge")=foreignKnowledge;field(field(save,"knowledge"),"known").array.clear();
+        CHECK(game.restore(save,error));CHECK(game.apply({Order::EndTurn},error));
+        CHECK(game.unit(1)->work==Work::Railroad && game.unit(1)->workRemaining==5);
+        // River upgrades also retain the bridge prerequisite.
+        save=pendingRoad;cell(save,rules).array[0].str="river";
+        field(field(field(save,"units").array[0],"work"),"terrain").str="river";
+        field(field(save,"knowledge"),"known").array.erase(field(field(save,"knowledge"),"known").array.begin());
+        CHECK(!game.restore(save,error));engineeringKnowledge(save);CHECK(game.restore(save,error));
+        CHECK(game.apply({Order::EndTurn},error));CHECK(game.unit(1)->work==Work::Railroad && game.unit(1)->workRemaining==3);
+        // Mods may disable continuation, shorten its target duration, or exceed counter storage.
+        for (int variant=0;variant<3;++variant) {
+            changedRules=rules.source;
+            if (variant==0) field(field(changedRules,"improvements"),"road_auto_railroad").boolean=false;
+            else field(field(changedRules,"improvements"),"railroad_turns")=scrp::Json::uint64Value(variant==1 ? 1 : UINT64_MAX);
+            CHECK(fast.parse(changedRules,error));Game modified(fast,limits);
+            save=pendingRoad;field(save,"rules")=changedRules;
+            if (variant==0) {
+                CHECK(!modified.restore(save,error));
+                cell(save,rules).array[2].number=0;
+                auto& finisher=field(save,"units").array[1];finisher=save["units"].array[0];
+                field(finisher,"id")=scrp::Json::uint64Value(2);
+                field(field(finisher,"work"),"remaining")=scrp::Json::uint64Value(1);
+            }
+            CHECK(modified.restore(save,error));const auto unchanged=encoded(modified.snapshot());
+            CHECK(modified.apply({Order::EndTurn},error)==(variant!=2));
+            if (variant==2) CHECK(encoded(modified.snapshot())==unchanged);
+            else {
+                CHECK(modified.unit(1)->work==Work::None && modified.unit(1)->moves==0);
+                CHECK(modified.tile(rules.startX,rules.startY)->railroad==(variant==1));
+            }
+        }
+        changedRules=rules.source;field(field(changedRules,"improvements"),"road_auto_railroad")=scrp::Json::uint64Value(1);
+        CHECK(!fast.parse(changedRules,error));
+        // The immediately preceding ruleset migrates without changing unfinished road progress.
+        save=flat(game,rules,"hills");engineeringKnowledge(save);CHECK(game.restore(save,error));
+        CHECK(game.apply({Order::Road,1},error));save=game.snapshot();legacyRoadContinuation(field(save,"rules"));
+        CHECK(game.restore(save,error));CHECK(game.unit(1)->workRemaining==3);
+        CHECK(game.apply({Order::EndTurn},error));CHECK(game.unit(1)->workRemaining==2);
+        field(field(save,"rules"),"id").str="other_rules";CHECK(!game.restore(save,error));
+
+        std::ifstream continuationFile("tests/scenarios/road_continuation_replay.json",std::ios::binary);CHECK(bool(continuationFile));
+        CHECK(scrp::Json::parse(std::string(std::istreambuf_iterator<char>(continuationFile),{}),script));
+        game.newGame(1);CHECK(game.scenario(script,error));
+        CHECK(game.tile(16,25)->railroad && game.tile(18,25)->railroad);
+        for (EntityId id=1;id<=4;++id) CHECK(game.unit(id)->work==Work::None);
+        CHECK(restored.restore(game.snapshot(),error));
         std::cout<<"FirstDawn improvements: "<<checks<<" checks passed\n";scrp::Vfs::unmountAll();return 0;
     } catch(const std::exception& e) { scrp::Vfs::unmountAll();std::cerr<<"Improvement test failure: "<<e.what()<<'\n';return 1; }
 }

@@ -1,0 +1,29 @@
+{
+  "setup": {
+    "default_terrain": "hills",
+    "explored": true,
+    "known_technologies": ["rail_road"],
+    "units": [
+      {"id": 1, "type": "settlers", "x": 16, "y": 25},
+      {"id": 2, "type": "settlers", "x": 16, "y": 25},
+      {"id": 3, "type": "settlers", "x": 18, "y": 25},
+      {"id": 4, "type": "settlers", "x": 18, "y": 25}
+    ],
+    "cities": []
+  },
+  "commands": [
+    {"order": "road", "unit": 1},
+    {"order": "road", "unit": 4},
+    {"order": "end_turn"},
+    {"order": "road", "unit": 2},
+    {"order": "road", "unit": 3},
+    {"order": "end_turn"},
+    {"order": "end_turn"},
+    {"order": "end_turn"},
+    {"order": "end_turn"},
+    {"order": "end_turn"},
+    {"order": "end_turn"},
+    {"order": "end_turn"}
+  ],
+  "expect": {"turn": 8, "units": 4, "cities": 0}
+}

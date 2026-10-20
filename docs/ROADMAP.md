@@ -122,8 +122,15 @@ Treaty-breaking checks and consequences remain part of future diplomacy work.
 Independent worker counters and completion ordering are covered by regressions.
 Explosives no longer doubles default work speed. An obsolete project consumes no
 movement before its worker acts; earlier contributors remain exhausted. Matching
-older saves retain accrued progress. Automatic road-to-rail continuation and the
-complete DOS turn-phase sequence remain pending.
+older saves retain accrued progress.
+
+## Available: road work continuation (0.11.2)
+
+An unfinished R order can continue into rails after another settler completes the
+road, preserving its own accrued counter. The road finisher stops normally.
+Research, worker ordering, save/load, JSON duration changes and overflow rollback
+are covered by regressions and an independent replay. The complete DOS turn-phase
+sequence and irrigation/mining reinterpretation remain pending.
 
 ## Next: establish an original reference
 

@@ -116,6 +116,13 @@ The defaults are four times movement and four plus movement, respectively. These
 are work requirements before unit progress/optional mod technology multipliers. Overflow is
 rejected. Matching 0.9.0 saves migrate the earlier engineering settings.
 
+`road_auto_railroad` defaults to true: an unfinished road order re-evaluates a road
+completed by another worker and continues as railroad if its owner has the required
+research. Its accrued work counts toward the railroad duration. The worker that
+completed the road stops; it does not automatically start a new project. If the
+road appeared after a worker's turn slot, that worker keeps its road task and
+counter in the save until its next slot. Matching 0.11.1 rulesets migrate this option.
+
 Unit `can_pillage` enables pillage. `improvements.pillage_priority` is a nonempty,
 unique ordered list drawn from `irrigation`, `mine`, `railroad` and `road`.
 The first present layer is destroyed, consuming remaining movement. The default

@@ -969,6 +969,9 @@
           "type": "string",
           "minLength": 1
         },
+        "road_auto_railroad": {
+          "type": "boolean"
+        },
         "railroad_technology": {
           "type": "string",
           "minLength": 1
@@ -1007,6 +1010,7 @@
         "pollution_cleanup_turns",
         "pollution_yield_divisor",
         "railroad_turns",
+        "road_auto_railroad",
         "fortress_turns",
         "bridge_technology",
         "railroad_technology",

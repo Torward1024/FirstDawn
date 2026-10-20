@@ -2,7 +2,14 @@
 #include "scrp/Json.h"
 #include <algorithm>
 
+inline void legacyRoadContinuation(scrp::JsonValue& rules) {
+    for (auto& f:rules.object) if (f.first=="improvements") {
+        auto& fields=f.second.object;
+        fields.erase(std::remove_if(fields.begin(),fields.end(),[](const auto& p){return p.first=="road_auto_railroad";}),fields.end());
+    }
+}
 inline void legacyWorkSpeed(scrp::JsonValue& rules) {
+    legacyRoadContinuation(rules);
     for (auto& f:rules.object) if (f.first=="technologies") for (auto& tech:f.second.array)
         if (tech["id"].asString()=="explosives") for (auto& property:tech.object)
             if (property.first=="effects" && !property.second.contains("worker_multiplier")) {

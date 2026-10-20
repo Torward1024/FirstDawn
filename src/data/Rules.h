@@ -103,7 +103,7 @@ struct ImprovementRules {
     int railroadBonus = 50;
     uint64_t pollutionYieldDivisor = 2;
     int roadMovement = 1;
-    bool cityRoad = true, citiesSupplyWater = false;
+    bool cityRoad = true, citiesSupplyWater = false, roadAutoRailroad = true;
     std::vector<int> cityIrrigation, waterTerrains, selfWaterTerrains, bridgeTerrains;
     std::vector<std::pair<int,int>> waterOffsets;
 };

@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [0.11.2] - 2026-10-20
+
+- Pending R work can continue into railroad construction after another worker
+  completes the road, retaining its own accrued progress and consuming one work
+  tick per turn. The worker completing the road stops normally.
+- Added the JSON `road_auto_railroad` option, enabled by default. Continuation
+  checks the worker owner's research and the current tile.
+- Preserve pending continuation across saves and migrate matching 0.11.1 saves.
+  Regressions cover worker ordering, research, modified durations, invalid saves
+  and transactional overflow; an independent replay exercises both worker orders.
+- Full turn-phase comparisons and irrigation/mining reinterpretation remain pending.
+
 ## [0.11.1] - 2026-10-16
 
 - Removed the incorrect Explosives worker-speed bonus from the default rules.

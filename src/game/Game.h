@@ -165,6 +165,7 @@ private:
     void normalizeWorkers();
     WorkRule workRule(Work kind, int terrain) const;
     bool obsoleteWork(const Unit& unit) const;
+    bool canContinueRoad(const Unit& unit) const;
     std::string workTechnology(Work kind,int terrain) const;
     void updateVision();
 };
