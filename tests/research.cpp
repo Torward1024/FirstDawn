@@ -2,6 +2,7 @@
 #include "data/Visuals.h"
 #include "scrp/Vfs.h"
 #include <algorithm>
+#include <fstream>
 #include <iostream>
 #include <stdexcept>
 
@@ -26,6 +27,40 @@ int main() {
         CHECK(rules.technologies.size()==68 && rules.civilizations.size()==14);
         Game game(rules,limits),restored(rules,limits);auto save=fixture(game);
         CHECK(game.researchCost()==11 && game.canResearch("pottery") && !game.canResearch("writing"));
+        auto offered=[&](const Game& state,const std::string& id) {
+            const auto choices=state.researchChoices();
+            return std::find(choices.begin(),choices.end(),size_t(rules.technology(id)))!=choices.end();
+        };
+        CHECK(offered(game,"pottery") && !offered(game,"writing") && !offered(game,"future_tech"));
+        for (int difficulty=0;difficulty<5;++difficulty) {
+            auto source=rules.source;field(field(source,"research"),"difficulty").number=difficulty;
+            Rules level;CHECK(level.parse(source,error));Game selection(level,limits);
+            auto initialSelection=fixture(selection);const auto choices=selection.researchChoices();
+            std::vector<std::string> names;for (auto index:choices) names.push_back(level.technologies[index].id);
+            const std::vector<std::string> expected=difficulty==0
+                ? std::vector<std::string>{"alphabet","masonry","bronze_working","ceremonial_burial","horseback_riding","the_wheel","pottery"}
+                : std::vector<std::string>{"alphabet","masonry","bronze_working","the_wheel","pottery"};
+            CHECK(names==expected);
+            if (difficulty) {
+                const auto before=encoded(selection.snapshot());
+                CHECK(!selection.apply({Order::Research,0,0,0,"ceremonial_burial"},error));
+                CHECK(encoded(selection.snapshot())==before);
+                known(initialSelection,"[\"alphabet\"]");CHECK(selection.restore(initialSelection,error));
+                CHECK(offered(selection,"ceremonial_burial") && !offered(selection,"bronze_working"));
+                field(initialSelection,"free_advances")=scrp::Json::uint64Value(1);
+                CHECK(selection.restore(initialSelection,error));
+                CHECK(!selection.apply({Order::Research,0,0,0,"bronze_working"},error));
+                CHECK(selection.apply({Order::Research,0,0,0,"ceremonial_burial"},error));
+            }
+        }
+        for (int malformed=0;malformed<2;++malformed) {
+            auto source=rules.source;auto& order=field(field(field(source,"research"),"offer_selection"),"order").array;
+            if (malformed==0) order.pop_back();else order.push_back(order.front());
+            Rules invalid;CHECK(!invalid.parse(source,error));
+        }
+        auto withAlphabet=save;known(withAlphabet,"[\"alphabet\"]");CHECK(restored.restore(withAlphabet,error));
+        CHECK(offered(restored,"writing") && !offered(restored,"alphabet") && !offered(restored,"literacy"));
+        CHECK(restored.apply({Order::Research,0,0,0,"writing"},error));CHECK(offered(restored,"writing"));
         CHECK(!game.canProduce(2,"phalanx") && !game.canProduce(2,"granary"));
         const auto initial=encoded(game.snapshot());
         CHECK(!game.apply({Order::Research,0,0,0,"writing"},error));CHECK(initial==encoded(game.snapshot()));
@@ -38,6 +73,7 @@ int main() {
         CHECK(restored.apply({Order::EndTurn},error));CHECK(restored.knows("pottery") && restored.researchTarget().empty() && restored.research()==0);
         CHECK(restored.canProduce(2,"granary") && !restored.canProduce(2,"library"));
         CHECK(restored.turnEvents().back().key=="notice.technology_discovered");
+        CHECK(!offered(restored,"pottery") && offered(restored,"masonry"));
         // City trade works before specialists, and every point is allocated once.
         save=fixture(game);CHECK(game.cityOutput(2).science==1 && game.cityOutput(2).taxes==0);
         CHECK(game.apply({Order::TradeRates,0,0,10},error));CHECK(game.cityOutput(2).science==0 && game.cityOutput(2).taxes==1);
@@ -107,6 +143,7 @@ int main() {
         CHECK(game.restore(save,error));CHECK(game.researchCost()==409);
         CHECK(!game.canProduce(2,"militia") && game.canProduce(2,"riflemen"));
         CHECK(!game.canProduce(2,"ss_structural") && game.canResearch("future_tech"));
+        CHECK(game.researchChoices()==std::vector<size_t>{size_t(rules.technology("future_tech"))});
         CHECK(!game.canProduce(2,"university") && !game.canProduce(2,"bank"));
         field(field(save,"cities").array[0],"buildings")=parsed("[\"palace\",\"library\",\"university\",\"isaac_newtons_college\",\"copernicus_observatory\",\"seti_program\"]");
         CHECK(game.restore(save,error));CHECK(game.cityOutput(2).science==24);
@@ -130,6 +167,19 @@ int main() {
         CHECK(game.futureTechnologies()==1 && game.freeAdvances()==1);
         CHECK(restored.restore(game.snapshot(),error));CHECK(restored.apply({Order::Research,0,0,0,"future_tech"},error));
         CHECK(restored.futureTechnologies()==2 && restored.freeAdvances()==0);
+        CHECK(offered(restored,"future_tech"));
+        // A ruleset without repeatable advances may exhaust its research catalogue.
+        auto finiteSource=rules.source;
+        for (auto& technology:field(finiteSource,"technologies").array) field(technology,"repeatable").boolean=false;
+        Rules finite;CHECK(finite.parse(finiteSource,error));
+        auto finishedSave=restored.snapshot();field(finishedSave,"rules")=finiteSource;
+        Game finished(finite,limits);CHECK(finished.restore(finishedSave,error));
+        CHECK(finished.researchChoices().empty());
+        std::ifstream replay("tests/scenarios/research_choices_replay.json",std::ios::binary);CHECK(bool(replay));
+        J script;CHECK(scrp::Json::parse(std::string(std::istreambuf_iterator<char>(replay),{}),script));
+        game.newGame(1);CHECK(game.scenario(script,error));
+        CHECK(game.research()>0 && game.researchTarget().empty());
+        CHECK(offered(game,"writing") && !offered(game,"alphabet") && !offered(game,"literacy"));
         // Grassland shields follow the executable's coordinate pattern; pollution rounds upward.
         save=fixture(game);CHECK(game.tileYield(16,25)[1]==1 && game.tileYield(16,27)[1]==0);
         auto& dirty=field(save,"tiles").array[size_t(25)*rules.width+16];dirty.array[5].number=1;

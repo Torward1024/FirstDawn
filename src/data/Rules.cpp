@@ -187,6 +187,20 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
         next.research.difficulty=integer(root["research"],"difficulty",0,4);
         next.research.earlyFloor=integer(root["research"],"early_cost_floor",0,10000);
         next.research.initialCount=counter(root["research"],"initial_advance_count",1);
+        const auto& offers=root["research"]["offer_selection"];
+        next.research.offerPeriod=counter(offers,"period");
+        next.research.protectedChoices=counter(offers,"protected_choices");
+        next.research.offerMinimumDifficulty=integer(offers,"minimum_difficulty",0,4);
+        if (!offers["order"].isArray()) throw std::runtime_error("Missing research offer order");
+        std::unordered_set<int> offered;
+        for (const auto& entry:offers["order"].array) {
+            if (entry.isNull()) { next.research.offerOrder.push_back(-1);continue; }
+            const int index=next.technology(entry.asString());
+            if (entry.type!=J::Type::String || index<0 || !offered.insert(index).second)
+                throw std::runtime_error("Unknown or duplicate research offer");
+            next.research.offerOrder.push_back(index);
+        }
+        if (offered.size()!=next.technologies.size()) throw std::runtime_error("Research offer order omits a technology");
         next.startingYear=integer(root["calendar"],"start_year",INT32_MIN,INT32_MAX);
         if (!root["calendar"]["periods"].isArray() || !root["calendar"]["periods"].size()) throw std::runtime_error("Missing calendar periods");
         int64_t previous=INT64_MIN;
@@ -267,6 +281,14 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             }
         }
         const auto& improvements=root["improvements"];
+        if (!improvements["terrain_change_work"].isArray()) throw std::runtime_error("Missing terrain-change work policy");
+        for (const auto& value:improvements["terrain_change_work"].array) {
+            const auto kind=workKind(value.asString());
+            if (value.type!=J::Type::String || (kind!=Work::Irrigation && kind!=Work::Mine) ||
+                std::find(next.improvements.terrainChangeWork.begin(),next.improvements.terrainChangeWork.end(),kind)!=next.improvements.terrainChangeWork.end())
+                throw std::runtime_error("Invalid or repeated terrain-change work");
+            next.improvements.terrainChangeWork.push_back(kind);
+        }
         if (!improvements["pillage_priority"].isArray() || improvements["pillage_priority"].array.empty())
             throw std::runtime_error("Missing pillage priority");
         for (const auto& value:improvements["pillage_priority"].array) {

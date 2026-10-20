@@ -167,6 +167,7 @@
     "science.progress": "{target}: {stock}/{cost} science",
     "science.requires": "Requires: {list}",
     "science.none": "none",
+    "science.no_choices": "No technologies are available for research.",
     "science.hint": "Arrows/PgUp/PgDn: browse; Enter: choose; Esc: close",
     "science.known": "Known: {count}/{total}; free advances: {free}",
     "science.cost_overflow": "outside counter range",

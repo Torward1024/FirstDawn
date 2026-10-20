@@ -202,6 +202,9 @@ int main() {
         CHECK(!game.canResearch("writing") && !game.canTakeTechnology("writing")); capture(game);
         CHECK(game.conquestChoice() && game.canTakeTechnology("writing") && game.canTakeTechnology("masonry"));
         CHECK(!game.canTakeTechnology("pottery") && !game.canTakeTechnology("future_tech") && !game.canTakeTechnology("unknown"));
+        const auto offered=game.researchChoices();CHECK(offered.size()==2);
+        CHECK(offered[0]>offered[1]); // Preserve the existing reverse JSON-catalog display order; native ordering remains under review.
+        for (const auto index:offered) CHECK(game.canTakeTechnology(f.rules.technologies[index].id));
         CHECK(game.snapshot()["conquest_owner"].asInt()==1 && game.research()==17); f.roundTrip(game);
         for (const Command& command:std::vector<Command>{{Order::Move,1,1,0},{Order::EndTurn},{Order::Skip,1},
                 {Order::Production,0,0,0,"militia",20},{Order::Research,0,0,0,"pottery"}}) reject(game,command);

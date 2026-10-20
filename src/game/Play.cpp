@@ -161,16 +161,14 @@ int play(const PlayOptions& options) {
     auto refreshArt=[&]() { require(visuals.load(rules,error),error);require(visuals.selectCivilization(game.civilization()),"Missing selected civilization visuals");if (nativeAtlas) require(art.load(gfx,visuals,error),error); };
     std::array<int,3> draftRates=game.tradeRates();
     auto openResearch=[&]() {
-        researchOpen=true;technologyIndex=0;technologyChoices.clear();
-        if (game.conquestChoice()) {
-            for (size_t i=rules.technologies.size();i>0;--i) if (game.canTakeTechnology(rules.technologies[i-1].id)) technologyChoices.push_back(i-1);
-        } else {
-            for (size_t i=0;i<rules.technologies.size();++i) technologyChoices.push_back(i);
-            for (size_t i=0;i<rules.technologies.size();++i) if (rules.technologies[i].id==game.researchTarget() ||
-                (game.researchTarget().empty() && game.canResearch(rules.technologies[i].id))) { technologyIndex=i;break; }
-        }
+        researchOpen=true;technologyIndex=0;technologyChoices=game.researchChoices();
+        for (size_t i=0;i<technologyChoices.size();++i)
+            if (rules.technologies[technologyChoices[i]].id==game.researchTarget()) { technologyIndex=i;break; }
     };
-    if (game.conquestChoice()) openResearch();
+    auto resumeResearchChoice=[&]() {
+        if (game.conquestChoice() || game.freeAdvances() || (game.researchTarget().empty() && game.research()>0)) openResearch();
+    };
+    resumeResearchChoice();
     std::string secret;
     auto center = [&]() {
         if (const auto* unit = game.unit(selected)) { focusX = unit->x; focusY = unit->y; }
@@ -285,9 +283,14 @@ int play(const PlayOptions& options) {
         message=locale.text("notice.new_game");
     };
     auto selectTechnology=[&]() {
+        if (technologyChoices.empty()) return;
         if (!game.conquestChoice() && !game.researchTarget().empty() && !game.freeAdvances()) { researchOpen=false;return; }
         const auto& t=rules.technologies[technologyChoices[technologyIndex]];
-        if (game.conquestChoice() ? game.canTakeTechnology(t.id) : game.canResearch(t.id)) { order({Order::Research,0,0,0,t.id});researchOpen=game.conquestChoice(); }
+        if (game.conquestChoice() ? game.canTakeTechnology(t.id) : game.canResearch(t.id)) {
+            order({Order::Research,0,0,0,t.id});
+            researchOpen=game.conquestChoice() || game.freeAdvances();
+            if (researchOpen) openResearch();
+        }
         else message=locale.text("notice.invalid_research");
     };
     auto adjustRate=[&](int delta) {
@@ -612,13 +615,12 @@ int play(const PlayOptions& options) {
             const auto first=researchFirst();
             for (size_t row=0;row<researchRows() && first+row<technologyChoices.size();++row) {
                 const auto index=first+row;const auto& t=rules.technologies[technologyChoices[index]];const int y=cityY+42+int(row)*12;
-                const bool available=game.conquestChoice() ? game.canTakeTechnology(t.id) : game.canResearch(t.id),known=game.knows(t.id);
                 if (index==technologyIndex) gfx.fillRectScreen(cityX+4,y-1,cityWidth-8,11,{77,76,60,255});
-                label(gfx,cityX+8,y,std::string(known ? "+ " : available ? "> " : "X ")+dataName("technology."+t.id,t.name),
-                    known ? SDL_Color{170,220,140,255} : available ? SDL_Color{255,255,255,255} : SDL_Color{150,150,140,255},(cityWidth-16)/4,"small");
+                label(gfx,cityX+8,y,"> "+dataName("technology."+t.id,t.name),{255,255,255,255},(cityWidth-16)/4,"small");
             }
+            if (technologyChoices.empty()) label(gfx,cityX+8,cityY+42,locale.text("science.no_choices"),{239,232,182,255},(cityWidth-16)/4,"small");
             std::string required;
-            for (const auto& id:rules.technologies[technologyChoices[technologyIndex]].required) {
+            if (!technologyChoices.empty()) for (const auto& id:rules.technologies[technologyChoices[technologyIndex]].required) {
                 if (!required.empty()) required+=" + ";
                 required+=dataName("technology."+id,rules.technologies[size_t(rules.technology(id))].name);
             }
@@ -739,11 +741,11 @@ int play(const PlayOptions& options) {
                 const auto key=event.key.keysym.sym;
                 if (key==SDLK_ESCAPE && !game.conquestChoice()) researchOpen=false;
                 else if (key==SDLK_RETURN) selectTechnology();
-                else if (key==SDLK_UP || key==SDLK_DOWN || key==SDLK_PAGEUP || key==SDLK_PAGEDOWN) {
+                else if (!technologyChoices.empty() && (key==SDLK_UP || key==SDLK_DOWN || key==SDLK_PAGEUP || key==SDLK_PAGEDOWN)) {
                     const int64_t delta=(key==SDLK_UP || key==SDLK_PAGEUP ? -1 : 1)*int64_t(key==SDLK_PAGEUP || key==SDLK_PAGEDOWN ? researchRows() : 1);
                     technologyIndex=size_t(std::clamp<int64_t>(int64_t(technologyIndex)+delta,0,int64_t(technologyChoices.size())-1));
                 }
-            } else if (event.type==SDL_MOUSEWHEEL) {
+            } else if (event.type==SDL_MOUSEWHEEL && !technologyChoices.empty()) {
                 technologyIndex=size_t(std::clamp<int64_t>(int64_t(technologyIndex)-event.wheel.y,0,int64_t(technologyChoices.size())-1));
             } else if (event.type==SDL_MOUSEBUTTONDOWN && event.button.button==SDL_BUTTON_LEFT) {
                 const int x=event.button.x,y=event.button.y;
@@ -883,7 +885,7 @@ int play(const PlayOptions& options) {
                         refreshArt();
                         const auto city=std::find_if(game.cities().begin(),game.cities().end(),[](const City& c) { return c.owner==0; });
                         if (city!=game.cities().end()) { focusX = city->x; focusY = city->y; }
-                        center(); message = locale.text("notice.loaded");if (game.conquestChoice()) openResearch();
+                        center(); message = locale.text("notice.loaded");resumeResearchChoice();
                     } else { message = locale.text("notice.load_failed"); std::cerr << error << '\n'; }
                 } else if (action == Action::New) {
                     setupOpen=true;civilizationIndex=size_t(rules.civilization(game.civilization()));

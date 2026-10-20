@@ -53,6 +53,9 @@ struct ResearchRules {
     std::vector<std::string> starting;
     int difficulty = 0, earlyFloor = 11;
     uint64_t initialCount = 1;
+    std::vector<int> offerOrder;
+    uint64_t offerPeriod = 3, protectedChoices = 2;
+    int offerMinimumDifficulty = 1;
 };
 struct CivilizationRule {
     std::string id, name, leader;
@@ -96,6 +99,7 @@ struct CaptureRules {
     std::vector<std::vector<std::string>> buildingSurvivalGroups;
 };
 struct ImprovementRules {
+    std::vector<Work> terrainChangeWork;
     std::vector<Work> pillagePriority;
     WorkRule pollutionCleanup;
     WorkRule railroad, fortress;

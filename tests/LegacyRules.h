@@ -2,7 +2,18 @@
 #include "scrp/Json.h"
 #include <algorithm>
 
+inline void legacyWorkRetarget(scrp::JsonValue& rules) {
+    for (auto& f:rules.object) if (f.first=="research") {
+        auto& fields=f.second.object;
+        fields.erase(std::remove_if(fields.begin(),fields.end(),[](const auto& p){return p.first=="offer_selection";}),fields.end());
+    }
+    for (auto& f:rules.object) if (f.first=="improvements") {
+        auto& fields=f.second.object;
+        fields.erase(std::remove_if(fields.begin(),fields.end(),[](const auto& p){return p.first=="terrain_change_work";}),fields.end());
+    }
+}
 inline void legacyRoadContinuation(scrp::JsonValue& rules) {
+    legacyWorkRetarget(rules);
     for (auto& f:rules.object) if (f.first=="improvements") {
         auto& fields=f.second.object;
         fields.erase(std::remove_if(fields.begin(),fields.end(),[](const auto& p){return p.first=="road_auto_railroad";}),fields.end());

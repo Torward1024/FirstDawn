@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.11.2: road work continuation** is a playable development slice: settlers,
+Version **0.11.3: research choices and terrain work** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. Full Civ1 reproduction is still ahead.
 
@@ -48,6 +48,8 @@ versions follow `0.9.0`. A development version number does not measure completen
   workers, specialists, treasury and collected research. Specialist taxes/science
   accumulate each turn and persist in saves. F6 selects research; F2 allocates
   luxury, tax and science rates. New games offer all fourteen civilizations.
+  The research chooser shows eligible advances only, hiding locked and already
+  known nonrepeatable technologies, with the native offer cycle above Chieftain.
 - Settlers build roads, irrigate, mine and convert terrain. Bridge Building unlocks
   river roads, RailRoad unlocks railroads and Construction unlocks fortresses.
   Improvements affect travel, yields and defense; construction progress is saved.
@@ -55,6 +57,8 @@ versions follow `0.9.0`. A development version number does not measure completen
   A worker whose project finished before its turn slot retains its movement.
   With RailRoad known, unfinished R work continues into rails when another settler
   completes the road, preserving that worker's accrued progress.
+  Irrigation/mining also retain progress when another worker changes the terrain,
+  provided the same order remains possible there.
 - R/I/M/P/F letters identify ongoing settler work. P cleans an existing polluted tile;
   city names are centered below their map tile and clipped to the world panel.
 - Shift+P pillages one improvement layer and spends the remaining movement:
@@ -97,7 +101,8 @@ free advances.
 Top menus are an interface scaffold; the city panel is a compact development UI.
 The map interface uses original FONTS.CV fonts; diagnostic mode retains a separate
 fallback font. City walls can be researched, built, saved and rendered, and protect city defenders.
-See the [roadmap](docs/ROADMAP.md) and [behaviour notes](docs/ORIGINAL_LOGIC.md).
+See the [ranked parity backlog](docs/PARITY_STATUS.md), [extraction strategy](docs/PARITY.md),
+[roadmap](docs/ROADMAP.md) and [behaviour notes](docs/ORIGINAL_LOGIC.md).
 
 ## Project layout
 

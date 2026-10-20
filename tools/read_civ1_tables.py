@@ -111,6 +111,9 @@ def check_rules(data, rules):
             tech_ids[row["index"]] = candidate["id"]
     if differences:
         return differences
+    expected_order = [tech_ids.get(index) for index in range(72)]
+    if rules["research"]["offer_selection"]["order"] != expected_order:
+        differences.append("Native research offer slot order")
     for row in ordinary:
         expected = [tech_ids[index] for index in row["values"] if index >= 0]
         candidate = tech_by_name[normalize(row["name"])]

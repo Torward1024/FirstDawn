@@ -972,6 +972,11 @@
         "road_auto_railroad": {
           "type": "boolean"
         },
+        "terrain_change_work": {
+          "type": "array",
+          "items": {"enum": ["irrigation", "mine"]},
+          "uniqueItems": true
+        },
         "railroad_technology": {
           "type": "string",
           "minLength": 1
@@ -1011,6 +1016,7 @@
         "pollution_yield_divisor",
         "railroad_turns",
         "road_auto_railroad",
+        "terrain_change_work",
         "fortress_turns",
         "bridge_technology",
         "railroad_technology",
@@ -1758,6 +1764,20 @@
           "minimum": 0,
           "maximum": 10000
         },
+        "offer_selection": {
+          "type": "object",
+          "properties": {
+            "period": {"type": "integer", "minimum": 0},
+            "protected_choices": {"type": "integer", "minimum": 0},
+            "minimum_difficulty": {"type": "integer", "minimum": 0, "maximum": 4},
+            "order": {
+              "type": "array",
+              "items": {"type": ["string", "null"]}
+            }
+          },
+          "required": ["period", "protected_choices", "minimum_difficulty", "order"],
+          "additionalProperties": false
+        },
         "initial_advance_count": {
           "oneOf": [
             {
@@ -1779,6 +1799,7 @@
         "bonus_technologies",
         "difficulty",
         "early_cost_floor",
+        "offer_selection",
         "initial_advance_count"
       ],
       "additionalProperties": false

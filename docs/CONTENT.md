@@ -123,6 +123,13 @@ completed the road stops; it does not automatically start a new project. If the
 road appeared after a worker's turn slot, that worker keeps its road task and
 counter in the save until its next slot. Matching 0.11.1 rulesets migrate this option.
 
+`terrain_change_work` lists orders that re-evaluate changed terrain at their next
+work slot; the default is `["irrigation", "mine"]`, and an empty list disables this.
+The order must remain supported on the new terrain. Accrued work counts toward
+the new duration, including a shorter requirement that is already satisfied.
+Unprocessed workers retain their previous terrain/duration in saves until their
+next slot. Matching 0.11.2 rulesets migrate this policy.
+
 Unit `can_pillage` enables pillage. `improvements.pillage_priority` is a nonempty,
 unique ordered list drawn from `irrigation`, `mine`, `railroad` and `road`.
 The first present layer is destroyed, consuming remaining movement. The default
@@ -232,6 +239,17 @@ Unicode values to stored glyph slots. See [localization](LOCALIZATION.md).
 starting lists and `bonus_technologies` are mod policies; original geographic
 compensation is not yet implemented. Civilization records select names, leaders
 and additional starting lists. F6 chooses research; F2 edits trade-rate tenths.
+
+`research.offer_selection.order` maps native slots to technology IDs, with `null`
+for unused slots. Every technology must appear exactly once. The default native
+table has 72 slots; the alphabetical JSON catalog is not the native table order.
+Above `minimum_difficulty` (inclusive), `period` filters out slots whose remainder
+matches the discovered-advance count, after `protected_choices` eligible entries.
+Defaults are difficulty 1, period 3 and two protected choices. Period zero disables
+this additional filter. Prerequisites still apply. The count includes
+`initial_advance_count` and known ordinary advances. A committed valid target stays
+visible; capture acquisitions use separate eligibility and ordering. These policies
+participate in save matching and matching pre-0.11.3 saves migrate.
 
 Products carry technology prerequisites and obsolescence. Buildings add maintenance,
 effects, category/scope, locations, required buildings/wonders and exclusion groups.

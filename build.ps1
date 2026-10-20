@@ -79,6 +79,10 @@ if ($Test) {
     }
     & python (Join-Path $root 'tests\civ1_tables.py')
     if ($LASTEXITCODE -ne 0) { throw 'FirstDawn catalog reader tests failed' }
+    & python (Join-Path $root 'tools\check_parity.py')
+    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn parity inventory failed' }
+    & python (Join-Path $root 'tests\parity.py')
+    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn parity checks failed' }
     Compile ($core + $presentation + @(Join-Path $root 'tests\input.cpp')) 'firstdawn_input_tests.exe' $extra
     $previousVideoDriver = $env:SDL_VIDEODRIVER
     try {

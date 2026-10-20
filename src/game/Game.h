@@ -82,6 +82,7 @@ public:
     uint64_t researchCost() const;
     bool knows(const std::string& id) const;
     bool canResearch(const std::string& id) const;
+    std::vector<size_t> researchChoices() const;
     bool conquestChoice() const { return conquestOwner_ >= 0; }
     bool canTakeTechnology(const std::string& id) const;
     bool canProduce(EntityId city, const std::string& id) const;
@@ -166,6 +167,8 @@ private:
     WorkRule workRule(Work kind, int terrain) const;
     bool obsoleteWork(const Unit& unit) const;
     bool canContinueRoad(const Unit& unit) const;
+    bool canRetargetWork(const Unit& unit) const;
+    std::vector<size_t> offeredResearch() const;
     std::string workTechnology(Work kind,int terrain) const;
     void updateVision();
 };

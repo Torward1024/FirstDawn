@@ -1,0 +1,14 @@
+{
+  "setup": {
+    "default_terrain": "grassland",
+    "explored": true,
+    "known_technologies": ["alphabet"],
+    "units": [{"id": 1, "type": "settlers", "x": 18, "y": 25}],
+    "cities": [
+      {"id": 2, "name": "Rome", "x": 16, "y": 25, "population": 2, "production": "militia"}
+    ],
+    "tiles": [{"x": 16, "y": 25, "terrain": "river", "road": true}]
+  },
+  "commands": [{"order": "end_turn"}],
+  "expect": {"turn": 1, "units": 1, "cities": 1}
+}

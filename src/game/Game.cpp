@@ -59,7 +59,15 @@ J beforeWorkers(J rules) {
             for (const auto* key:{"specialists","specialist_cycle","population_per_step"}) eraseField(cityField.second,key);
     return rules;
 }
+J beforeWorkRetarget(J rules) {
+    for (auto& f:rules.object) {
+        if (f.first=="improvements") eraseField(f.second,"terrain_change_work");
+        if (f.first=="research") eraseField(f.second,"offer_selection");
+    }
+    return rules;
+}
 J beforeRoadContinuation(J rules) {
+    rules=beforeWorkRetarget(std::move(rules));
     for (auto& f:rules.object) if (f.first=="improvements") eraseField(f.second,"road_auto_railroad");
     return rules;
 }
@@ -395,10 +403,16 @@ std::string Game::workTechnology(Work kind,int terrain) const {
 }
 bool Game::obsoleteWork(const Unit& u) const {
     const auto& c=*tile(u.x,u.y);
-    return c.terrain!=u.workTerrain || !rules_.terrains[size_t(c.terrain)].land || cityAt(u.x,u.y) ||
+    return !rules_.terrains[size_t(c.terrain)].land || cityAt(u.x,u.y) ||
+        (c.terrain!=u.workTerrain && !canRetargetWork(u)) ||
         (u.work==Work::Road && c.road && !canContinueRoad(u)) || (u.work==Work::Railroad && (!c.road || c.railroad)) ||
         (u.work==Work::Fortress && c.fortress) || (u.work==Work::Irrigation && c.irrigation) ||
         (u.work==Work::Mine && c.mine) || (u.work==Work::Pollution && !c.pollution);
+}
+bool Game::canRetargetWork(const Unit& u) const {
+    const auto& enabled=rules_.improvements.terrainChangeWork;
+    return std::find(enabled.begin(),enabled.end(),u.work)!=enabled.end() &&
+        workRule(u.work,tile(u.x,u.y)->terrain).turns!=0;
 }
 bool Game::canContinueRoad(const Unit& u) const {
     const auto foreign=foreignKnowledge_.find(u.owner);
@@ -421,17 +435,17 @@ void Game::workStep(Unit& u,bool recordEvent) {
         // A project completed before this worker's slot does not spend its new turn.
         cancelWork(u);return;
     }
-    if (u.work==Work::Road && cell.road) {
-        // Native R re-evaluates the tile at this worker's slot, retaining its counter.
-        const auto accrued=workRule(Work::Road,u.workTerrain).turns-u.workRemaining;
-        const auto duration=workRule(Work::Railroad,u.workTerrain).turns;
+    const auto kind=u.work==Work::Road && cell.road ? Work::Railroad : u.work;
+    if (kind!=u.work || cell.terrain!=u.workTerrain) {
+        // Native orders re-evaluate the tile at this worker's slot, retaining its counter.
+        const auto accrued=workRule(u.work,u.workTerrain).turns-u.workRemaining;
+        const auto duration=workRule(kind,cell.terrain).turns;
         u.workRemaining=duration-std::min(duration,accrued);
-        u.work=Work::Railroad;
+        u.work=kind;u.workTerrain=cell.terrain;
     }
-    const auto kind=u.work;
     const auto& spec=workRule(kind,cell.terrain);
-    if (!spec.turns) { u.moves=0;cancelWork(u);return; }
-    if (kind==Work::Irrigation && spec.result<0 && !irrigationWater(u.x,u.y)) { u.moves=0;cancelWork(u);return; }
+    if (!spec.turns) { cancelWork(u);return; }
+    if (kind==Work::Irrigation && spec.result<0 && !irrigationWater(u.x,u.y)) { cancelWork(u);return; }
     u.moves=0;
     const uint64_t speed=kind==Work::Pollution ? 1 : uint64_t(std::max(1,technologyEffect("worker_multiplier")));
     u.workRemaining-=std::min(u.workRemaining,multiply(rules_.units[size_t(u.type)].workPerTurn,speed));
@@ -449,7 +463,7 @@ void Game::workStep(Unit& u,bool recordEvent) {
 void Game::advanceWork() {
     for (auto& u:units_) if (u.activity==Activity::Working) workStep(u);
     // Another worker may have completed or converted this cell later in saved order.
-    // A pending R upgrade keeps its road counter until its next slot; do not tick twice.
+    // Pending upgrades/terrain changes retain their old counters until the next slot.
     for (auto& u:units_) if (u.activity==Activity::Working) {
         if (obsoleteWork(u)) {
             cancelWork(u);
@@ -462,6 +476,30 @@ bool Game::canResearch(const std::string& id) const {
     if (index<0 || (knows(id) && !rules_.technologies[size_t(index)].repeatable)) return false;
     const auto& required=rules_.technologies[size_t(index)].required;
     return std::all_of(required.begin(),required.end(),[&](const std::string& t){return knows(t);});
+}
+std::vector<size_t> Game::offeredResearch() const {
+    const auto& policy=rules_.research;
+    uint64_t count=policy.initialCount;
+    for (const auto& t:rules_.technologies) if (!t.repeatable && knows(t.id)) count=add(count,1);
+    std::vector<size_t> result;
+    for (size_t slot=0;slot<policy.offerOrder.size();++slot) {
+        const int index=policy.offerOrder[slot];
+        if (index<0 || !canResearch(rules_.technologies[size_t(index)].id)) continue;
+        const bool committed=rules_.technologies[size_t(index)].id==researchTarget_;
+        if (!committed && policy.offerPeriod && policy.difficulty>=policy.offerMinimumDifficulty &&
+            result.size()>=policy.protectedChoices && slot%policy.offerPeriod==count%policy.offerPeriod) continue;
+        result.push_back(size_t(index));
+    }
+    return result;
+}
+std::vector<size_t> Game::researchChoices() const {
+    if (!conquestChoice()) return offeredResearch();
+    std::vector<size_t> result;
+    for (size_t i=0;i<rules_.technologies.size();++i)
+        if (canTakeTechnology(rules_.technologies[i].id))
+            result.push_back(i);
+    std::reverse(result.begin(),result.end());
+    return result;
 }
 uint64_t Game::researchCost() const {
     uint64_t count=rules_.research.initialCount;
@@ -715,7 +753,12 @@ bool Game::apply(const Command& command, std::string& message) {
         next.updateVision(); *this = std::move(next); message = "notice.new_turn"; return true;
     }
     if (command.order==Order::Research) {
-        if (freeAdvances_ && canResearch(command.name)) {
+        bool offered=false;
+        try {
+            const auto choices=offeredResearch();const int index=rules_.technology(command.name);
+            offered=index>=0 && std::find(choices.begin(),choices.end(),size_t(index))!=choices.end();
+        } catch (const std::exception&) { return fail("notice.economy_overflow"); }
+        if (freeAdvances_ && offered) {
             Game next=*this;
             try {--next.freeAdvances_;next.discover(command.name);next.refreshProduction();}
             catch (const std::exception&) {return fail("notice.economy_overflow");}
@@ -723,7 +766,7 @@ bool Game::apply(const Command& command, std::string& message) {
             noticeArguments_={{"technology",command.name}};message="notice.technology_discovered";return true;
         }
         if (!researchTarget_.empty()) return fail("notice.research_committed");
-        if (!canResearch(command.name)) return fail("notice.invalid_research");
+        if (!offered) return fail("notice.invalid_research");
         researchTarget_=command.name;noticeArguments_={{"technology",command.name}};message="notice.research_selected";return true;
     }
     if (command.order==Order::TradeRates) {
@@ -925,7 +968,8 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         const bool oldPillage=!root["rules"]["improvements"].contains("pillage_priority") && signature(root["rules"])==signature(beforePillage(rules_.source));
         const bool oldWorkSpeed=signature(root["rules"])==signature(beforeWorkSpeed(rules_.source));
         const bool oldRoadContinuation=signature(root["rules"])==signature(beforeRoadContinuation(rules_.source));
-        if (!legacy && !oldWorkers && !oldResearch && !oldCombat && !oldCapture && !oldEngineering && !oldPillage && !oldWorkSpeed && !oldRoadContinuation && signature(root["rules"]) != signature(rules_.source)) throw std::runtime_error("Save uses a different ruleset");
+        const bool oldWorkRetarget=signature(root["rules"])==signature(beforeWorkRetarget(rules_.source));
+        if (!legacy && !oldWorkers && !oldResearch && !oldCombat && !oldCapture && !oldEngineering && !oldPillage && !oldWorkSpeed && !oldRoadContinuation && !oldWorkRetarget && signature(root["rules"]) != signature(rules_.source)) throw std::runtime_error("Save uses a different ruleset");
         next.known_={rules_.research.starting.begin(),rules_.research.starting.end()};next.tradeRates_=rules_.economy.tradeRates;
         next.civilization_=rules_.defaultCivilization;
         next.government_=rules_.defaultGovernment;next.year_=rules_.startingYear;
@@ -1057,7 +1101,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 const auto& task=node["work"];u.work=workKind(task["kind"].asString());
                 u.workTerrain=rules_.terrain(task["terrain"].asString());
                 if (legacy || !task.isObject() || task["kind"].type!=J::Type::String || task["terrain"].type!=J::Type::String ||
-                    u.work==Work::None || u.workTerrain!=next.tile(u.x,u.y)->terrain ||
+                    u.work==Work::None || u.workTerrain<0 ||
                     !scrp::Json::readUInt64(task["remaining"],u.workRemaining) || !u.workRemaining || u.moves || !rules_.units[u.type].workPerTurn)
                     throw std::runtime_error("Invalid saved worker task");
                 const auto& spec=next.workRule(u.work,u.workTerrain);

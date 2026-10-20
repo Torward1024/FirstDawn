@@ -13,6 +13,25 @@ resources continue to come from the user's copy. Gameplay extensions follow
 original parity. Until this milestone is met, development versions remain 0.x,
 including 0.10.0, 0.11.0 and later releases after 0.9.0.
 
+## Current ranked plan
+
+The [parity strategy](PARITY.md) defines extraction, evidence and release gates.
+The [generated backlog](PARITY_STATUS.md) is the current ranked checklist; its
+single source of truth is [parity.json](parity.json). CI checks every current
+command, catalog entry and effect key against that inventory. Unknown native
+regions remain explicit research tasks.
+
+The next delivery is startup through the first research decision: original menus,
+real world configuration/generation, rival placement, starting-condition bonuses,
+difficulty, civilization and leader name. Then independent rival turns, the full
+city screen, remaining orders, diplomacy/trade, global systems and endings follow
+in dependency order. Native screens, graphics and input ship with each block.
+
+The milestone notes below are historical increments, not current full-system
+completion claims. All original gameplay, interfaces, graphics and sound remain
+required for 1.0.0. Generic facilities belong in SCRP; Civ rules, screen flows,
+native decoders and JSON content belong in FirstDawn.
+
 ## Available: first city (0.2.0)
 
 - Pinned shared SCRP runtime and original resource laboratory.
@@ -130,7 +149,17 @@ An unfinished R order can continue into rails after another settler completes th
 road, preserving its own accrued counter. The road finisher stops normally.
 Research, worker ordering, save/load, JSON duration changes and overflow rollback
 are covered by regressions and an independent replay. The complete DOS turn-phase
-sequence and irrigation/mining reinterpretation remain pending.
+sequence still needs comparison.
+
+## Available: eligible research and terrain work (0.11.3)
+
+The research chooser filters out locked/known nonrepeatable advances, handles empty
+lists and resumes pending choices after loading. Capture research uses its separate
+eligibility rules. I/M work can continue across terrain conversion with preserved
+progress and JSON policy; loss of irrigation water cancels without spending new
+movement. Ordinary research also uses the native slot order and modulo-three offer
+cycle above Chieftain. Original screen layout and full DOS sequence comparisons
+remain open; geographic starting bonuses depend on the forthcoming world/start flow.
 
 ## Next: establish an original reference
 

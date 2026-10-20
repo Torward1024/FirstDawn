@@ -1,0 +1,319 @@
+# Original parity backlog
+
+Generated from [parity.json](parity.json) by `python tools/check_parity.py --write-report`.
+Ranks are implementation order, not optional scope. All entries are required for 1.0.0.
+Statuses describe complete behavior/presentation, not catalog presence. Broad partial
+items can contain tested subrules. No completion percentage is inferred from this inventory.
+
+Requirements: missing: 59, partial: 58, unresearched: 4, verified: 0.
+See [the extraction strategy](PARITY.md) for evidence and release gates.
+
+## 1. Startup through the first research decision
+
+A configured normal game reaches its first research choice with native generation, starts and bonus knowledge.
+
+Dependencies: none.
+
+| ID | Kind | Status | Acceptance / remaining comparison |
+| --- | --- | --- | --- |
+| `reference-build` | rule | unresearched | Identify the exact DOS build/localization and establish reproducible original input/save/screen traces. |
+| `startup-settings` | rule | partial | All new-game choices affect saved game state; cancel/back and defaults match original transitions. |
+| `world-generation` | rule | partial | Replace the development generator with native landmass, climate, age, terrain, rivers and coast generation. |
+| `world-specials` | rule | missing | Restore special-resource placement and grassland shield patterns with native yields and artwork. |
+| `starting-sites` | rule | missing | Restore continent/site evaluation, rival allocation, spacing and starting units. |
+| `starting-bonuses` | rule | partial | Replace the optional fixed mod bonus with native geographic compensation and its selection sequence. |
+| `civilization-selection` | rule | partial | All fourteen civilizations support native availability, shared slots/colors, rival selection and leader names. |
+| `difficulty` | rule | partial | Apply all difficulty-dependent human/AI rules; trace defaults and every native difficulty branch. |
+| `research-offers` | rule | partial | Compare implemented native slot order, two protected choices and modulo-three cycle in original games, including bonus/free advances. |
+| `research-progression` | rule | partial | Verify costs, rounding, acquisition paths, target persistence, future advances and discovery flow across difficulties. |
+| `screen-main` | screen | missing | Restore original main menu, new/load/quit and all original entry branches. |
+| `screen-world-config` | screen | missing | Restore original world-choice and map parameter sequence; controls must change the generated world. |
+| `screen-difficulty` | screen | missing | Restore native difficulty selection with keyboard/mouse and persistent effects. |
+| `screen-identity` | screen | partial | Restore complete civilization and editable leader-name flow, back/cancel and validation. |
+| `screen-creation` | screen | missing | Restore world-creation presentation, transitions and starting narrative using native resources. |
+| `screen-science` | screen | partial | Restore native research chooser layout, scrolling, mandatory-choice rules and only genuinely offered advances. |
+| `screen-discovery` | screen | missing | Restore discovery announcements, advance descriptions and transition into the next research decision. |
+
+## 2. Independent civilizations and rival turns
+
+A normal multi-civilization game advances all owners and opponents make persistent decisions.
+
+Dependencies: startup.
+
+| ID | Kind | Status | Acceptance / remaining comparison |
+| --- | --- | --- | --- |
+| `civilization-state` | rule | partial | Give every civilization independent economy, research, government, diplomacy, cities, units and saved state. |
+| `turn-dispatch` | rule | partial | Restore complete city, unit, civilization and world phase order with interleaved choices and deterministic random draws. |
+| `ai-economy` | rule | missing | Restore AI workers, city production, expansion, rates, research and government decisions by difficulty/personality. |
+| `ai-movement` | rule | missing | Restore AI exploration, settlement, routes, transport, threats, target selection and war operations. |
+| `ai-diplomacy` | rule | missing | Restore AI contact, attitudes, demands and agreements with persistent consequences. |
+| `barbarians` | rule | missing | Restore barbarian creation, leaders, movement, combat, ransom and city behavior. |
+| `huts` | rule | missing | Restore hut placement and all outcomes with eligibility and native random selection. |
+| `calendar` | rule | partial | Compare turn/year progression, milestones and late-game behavior with the original. |
+| `exploration` | rule | partial | Compare sight, revealed maps, ownership/contact discovery, map exchange and minimap visibility. |
+| `screen-map` | screen | partial | Restore full native world interface, selection/sidebar, scroll/minimap interactions and turn prompts. |
+| `screen-events` | screen | missing | Display original encounters, huts, barbarian and turn-event dialogs without skipping pending choices. |
+
+## 3. Complete cities and the original city screen
+
+Manage a city entirely through the original interface with verified economy and production.
+
+Dependencies: turns.
+
+| ID | Kind | Status | Acceptance / remaining comparison |
+| --- | --- | --- | --- |
+| `city-founding` | rule | partial | Compare legal sites, naming, capital allocation, initial tiles and settler consumption. |
+| `city-labor` | rule | partial | Compare city radius, shared tiles, automatic assignment, manual workers and specialist restrictions/cycling. |
+| `city-yields` | rule | partial | Verify every terrain/special/improvement yield, center minimum, government adjustment and rounding. |
+| `city-growth` | rule | partial | Verify food boxes, retention, growth caps, starvation, settler population cost and celebration growth. |
+| `city-support` | rule | partial | Verify food/shield support, home-city reassignment, away units and insufficient support consequences. |
+| `city-trade` | rule | partial | Verify corruption, waste, tax/science/luxury rounding, specialists and treasury across all governments. |
+| `city-happiness` | rule | partial | Verify content/happy/unhappy stages, martial law, away troops, disorder, celebrations and riots. |
+| `city-production` | rule | partial | Verify availability, obsolescence, switching penalties, shield overflow, completion and defaults. |
+| `city-building-effects` | rule | partial | Audit every ordinary building effect, location/exclusion rule, upkeep and obsolete-building behavior. |
+| `city-buy` | rule | missing | Restore rush purchase prices, restrictions, treasury changes and completion timing. |
+| `city-sell` | rule | missing | Restore building sale eligibility, refund, per-turn limits and immediate effects. |
+| `city-maintenance` | rule | partial | Verify insolvency, maintenance order, exemptions and forced sales/losses. |
+| `screen-city` | screen | partial | Restore complete original city layout, background, citizens, workers, yields, stores, supported/present units and buildings. |
+| `screen-production` | screen | partial | Restore unit/building/wonder chooser with native icons, costs, prerequisites and help. |
+| `screen-buy-sell` | screen | missing | Restore original purchase/sale confirmations, prices and unavailable-action feedback. |
+| `screen-city-name` | screen | partial | Restore city naming/renaming dialogs, default name sequence and input behavior. |
+| `screen-city-events` | screen | missing | Restore growth, disorder, celebration, starvation and production-completion presentations. |
+
+## 4. All unit orders and combat outcomes
+
+Every unit has its original usable abilities, movement, combat and consequences.
+
+Dependencies: turns, cities.
+
+| ID | Kind | Status | Acceptance / remaining comparison |
+| --- | --- | --- | --- |
+| `unit-catalog-behavior` | rule | partial | Audit all 28 unit types beyond numeric catalog fields, including domain and special-ability exceptions. |
+| `movement-cost` | rule | partial | Restore native partial-movement chance, terrain/roads/rails, diagonals, wrapping and movement exhaustion. |
+| `zone-of-control` | rule | missing | Restore enemy zone checks, exceptions and interaction with cities, embarkation and diplomacy. |
+| `orders-activity` | rule | partial | Compare skip, sleep/sentry, fortify, wake, movement retention and per-unit turn order. |
+| `orders-goto` | rule | missing | Restore goto/path selection, long-distance movement, interruption and keyboard/mouse flow. |
+| `orders-home-disband` | rule | missing | Restore home-city reassignment and disband eligibility, shield effects and confirmations. |
+| `settler-work` | rule | partial | Finish native turn-phase, water routing, parallel-worker and inactive-counter comparisons for every engineering task. |
+| `pillage` | rule | partial | Complete treaty consequences and original confirmation alongside implemented destruction priority. |
+| `sea-transport` | rule | partial | Compare loading/unloading, capacity, coastal entry, stack/cargo loss and transport orders. |
+| `air-units` | rule | partial | Compare fuel, bases/carriers, refueling, interception, bomber/fighter restrictions and crash timing. |
+| `trireme-loss` | rule | partial | Compare coast safety, wonder exemptions, native random draws and loss timing. |
+| `combat` | rule | partial | Compare defender selection, strengths, randomness, promotion, stack loss and every sea/air/city exception. |
+| `capture` | rule | partial | Complete native spoils ordering, post-capture production, ownership effects, capitals and full turn comparisons. |
+| `civil-war` | rule | missing | Restore capital-loss civil-war conditions, city/unit split and successor civilizations. |
+| `elimination` | rule | missing | Restore civilization defeat, respawn conditions, remaining units and contacts. |
+| `nuclear` | rule | missing | Restore nuclear targeting/interception, blast effects, population/building/unit loss and pollution. |
+| `screen-unit-orders` | screen | partial | Restore original Orders menu, unit stack picker, goto cursor and ability-dependent keyboard bindings. |
+| `screen-combat` | screen | partial | Restore combat animation, loss/promotion messages and sound with correct modal timing. |
+| `screen-capture` | screen | partial | Restore occupation, spoils, acquired-technology selection, city destruction and civilization-loss presentation. |
+
+## 5. Diplomacy, espionage and caravan trade
+
+Foreign encounters support the original meetings, agreements, covert actions and trade.
+
+Dependencies: turns, orders.
+
+| ID | Kind | Status | Acceptance / remaining comparison |
+| --- | --- | --- | --- |
+| `contact` | rule | missing | Restore first contact, embassies, attitudes, reputation, leader personalities and communication eligibility. |
+| `treaties` | rule | missing | Restore war/peace, ceasefire if supported, demands, tributes, alliances and all native treaty branches. |
+| `negotiations` | rule | missing | Restore exchange/gifts of advances, money/maps and negotiation acceptance conditions. |
+| `embassy` | rule | missing | Restore diplomat embassy establishment, costs/consumption and information access. |
+| `investigate` | rule | missing | Restore diplomat city investigation, information visibility and unit consumption. |
+| `sabotage` | rule | missing | Restore sabotage targets, outcomes, costs, randomness and diplomatic consequences. |
+| `steal-tech` | rule | missing | Restore technology theft selection, restrictions, discovery effects and consequences. |
+| `bribe` | rule | missing | Restore unit bribery eligibility/prices, conversion, home state and failure branches. |
+| `incite` | rule | missing | Restore city revolt prices, immunity, acquisition effects and diplomatic consequences. |
+| `caravan-trade` | rule | missing | Restore route eligibility, partner/distance/goods effects, immediate reward and recurring trade. |
+| `caravan-wonder` | rule | missing | Restore wonder assistance restrictions, shields, completion and caravan consumption. |
+| `screen-diplomacy` | screen | missing | Restore all original leader meetings, portraits/animations, negotiation options and responses. |
+| `screen-diplomat` | screen | missing | Restore embassy/investigation/sabotage/theft/bribery/revolt menus and confirmations. |
+| `screen-caravan` | screen | missing | Restore caravan destination/action dialogs, route display and delivery messages. |
+| `screen-intelligence` | screen | missing | Restore embassy intelligence, foreign government/treasury/research and relationship information. |
+
+## 6. Governments, wonders and global events
+
+Government transitions, every wonder effect and global events function across civilizations.
+
+Dependencies: cities, diplomacy.
+
+| ID | Kind | Status | Acceptance / remaining comparison |
+| --- | --- | --- | --- |
+| `government-transition` | rule | missing | Restore revolution entry, anarchy length, available government choice and immediate/turn effects. |
+| `government-effects` | rule | partial | Audit all six government effect sets, transitions and interaction with support, economy, happiness and diplomacy. |
+| `wonder-effects` | rule | partial | Audit all 21 wonder effects by owner/scope, expiry, capture/destruction and global interactions. |
+| `wonder-competition` | rule | partial | Restore uniqueness, competing production, cancellation and completion/expiry notifications. |
+| `pollution` | rule | partial | Compare industrial/population pollution, cleanup, meltdown and event random draws/order. |
+| `global-warming` | rule | missing | Restore global pollution threshold, warming probability, map conversion and feedback. |
+| `world-events` | rule | unresearched | Enumerate all remaining reachable global/city event branches and implement their actual conditions and effects. |
+| `technology-effects` | rule | partial | Audit all advance effects beyond prerequisites, including bridges, railroad, governments and global obsolescence. |
+| `screen-government` | screen | missing | Restore revolution confirmation and government selection with original timing and feedback. |
+| `screen-rates` | screen | partial | Restore original tax/luxury/science controls, constraints, figures and keyboard behavior. |
+| `screen-wonder` | screen | missing | Restore wonder construction/completion, native presentation and expiry notices. |
+| `screen-global-events` | screen | missing | Restore pollution, meltdown, warming and other verified global-event presentations. |
+
+## 7. Spaceships and every ending
+
+A game can be won, lost or retired with original scoring and ending sequences.
+
+Dependencies: orders, global.
+
+| ID | Kind | Status | Acceptance / remaining comparison |
+| --- | --- | --- | --- |
+| `spaceship-assembly` | rule | missing | Enable native structural/components/modules production, placement, limits and statistics. |
+| `spaceship-launch` | rule | missing | Restore launch eligibility, flight time, arrival probability and capital-loss effects. |
+| `victory` | rule | missing | Restore conquest/space victory triggers and ordering relative to other civilization phases. |
+| `defeat-retirement` | rule | missing | Restore elimination defeat, retirement/year-limit flow and continuation choices. |
+| `score` | rule | missing | Restore scoring components, difficulty modifiers, ranking, history and persistent hall of fame. |
+| `screen-spaceship` | screen | missing | Restore ship view, assembly controls, stats, launch/arrival presentation and all unavailable states. |
+| `screen-ending` | screen | missing | Restore victory, defeat, retirement, ending artwork, animations and continuation. |
+| `screen-score` | screen | missing | Restore score, historical ranking, hall of fame, replay and endgame statistics. |
+
+## 8. Advisors, reports and Civilopedia
+
+Every original menu/report provides correct game state and navigation.
+
+Dependencies: cities, diplomacy, endgame.
+
+| ID | Kind | Status | Acceptance / remaining comparison |
+| --- | --- | --- | --- |
+| `screen-game-menu` | screen | missing | Restore complete original Game menu, options, save/load, retirement and quit confirmations. |
+| `screen-advisors` | screen | partial | Restore original domestic/city, military, intelligence, trade and science advisors with correct shortcut bindings. |
+| `screen-world-menu` | screen | missing | Restore original world reports, demographics, graphs, wonders, top cities and spaceship navigation. |
+| `screen-civilopedia` | screen | missing | Restore every original Civilopedia category, item page, prerequisites, stats, artwork and cross-navigation. |
+| `screen-help` | screen | missing | Restore original help/context information and command explanations where present. |
+
+## 9. Close graphics, input and audio comparisons
+
+Finish outstanding original screen, palette, animation, input and audio comparisons across all packages.
+
+Dependencies: reports.
+
+| ID | Kind | Status | Acceptance / remaining comparison |
+| --- | --- | --- | --- |
+| `graphics-terrain` | asset | partial | Compare all base/overlay terrain combinations, specials, coasts, rivers, improvements and pollution. |
+| `graphics-units-cities` | asset | partial | Compare all unit sprites, ownership colors, activity letters, veterans, city sizes, garrisons and walls. |
+| `graphics-screens` | asset | partial | Bind and compare native artwork/palettes for every screen state and transition; eliminate development placeholders. |
+| `graphics-fonts` | asset | partial | Compare font roles, glyph widths, clipping, line wrapping and all required original text resources. |
+| `graphics-animation` | asset | partial | Compare blink, movement, combat, leader/wonder/ending animation and timing. |
+| `audio-formats` | asset | unresearched | Identify and decode original music/effect formats and drivers required by the selected DOS reference. |
+| `audio-playback` | asset | missing | Bind original music/effects to every trigger, transitions, volume/sound options and playback lifetime. |
+| `input-parity` | rule | partial | Audit every original key, shortcut, mouse/double-click, cursor, modal focus, cancellation and repeat behavior. |
+| `viewport-scaling` | rule | partial | Preserve original layout at native scale and verify expanded canvases, resize and selectable integer scaling. |
+| `localization` | rule | partial | Externalize normal UI text and validate catalog fallback, layout and glyphs without altering the hardcoded dedication. |
+| `screen-options` | screen | missing | Restore sound, animation and game options plus the requested scale setting; persist effective choices. |
+
+## 10. Persistence and full-game release validation
+
+Verify original import, all save boundaries and complete reference games before 1.0.0.
+
+Dependencies: endgame, presentation.
+
+| ID | Kind | Status | Acceptance / remaining comparison |
+| --- | --- | --- | --- |
+| `save-state` | compatibility | partial | Persist all civilizations and every pending choice/phase; verify deterministic continuation and migration/validation failures. |
+| `original-saves` | compatibility | missing | Decode original SVE/MAP world/state formats and import complete supported original games. |
+| `resource-coverage` | compatibility | partial | Verify every required PIC/PAL/CVL/font/text resource association; resolve inherited palettes and unsupported formats. |
+| `native-semantic-map` | compatibility | unresearched | Classify all root/overlay regions and map every reachable gameplay/UI branch to a requirement or justified non-game code. |
+| `full-games` | compatibility | missing | Compare complete games across difficulties, civilizations, government paths and all endings with recorded DOS evidence. |
+| `screen-save-load` | screen | partial | Restore original save/load file selection, metadata, errors, cancellation and pending-dialog restoration. |
+
+## Declared commands
+
+| Command | Status | Requirement |
+| --- | --- | --- |
+| Move | partial | `movement-cost` |
+| FoundCity | partial | `city-founding` |
+| Skip | partial | `orders-activity` |
+| EndTurn | partial | `turn-dispatch` |
+| Production | partial | `city-production` |
+| Sentry | partial | `orders-activity` |
+| Fortify | partial | `orders-activity` |
+| Activate | partial | `orders-activity` |
+| Road | partial | `settler-work` |
+| Irrigate | partial | `settler-work` |
+| Mine | partial | `settler-work` |
+| WorkTile | partial | `city-labor` |
+| AutoWorkers | partial | `city-labor` |
+| CycleSpecialist | partial | `city-labor` |
+| CleanPollution | partial | `settler-work` |
+| Research | partial | `research-offers` |
+| TradeRates | partial | `city-trade` |
+| Government | missing | `government-transition` |
+| SellBuilding | missing | `city-sell` |
+| Railroad | partial | `settler-work` |
+| Fortress | partial | `settler-work` |
+| Pillage | partial | `pillage` |
+| Trade | missing | `caravan-trade` |
+| HelpWonder | missing | `caravan-wonder` |
+| Embark | missing | `sea-transport` |
+| Unload | partial | `sea-transport` |
+| Embassy | missing | `embassy` |
+| Investigate | missing | `investigate` |
+| Sabotage | missing | `sabotage` |
+| StealTechnology | missing | `steal-tech` |
+| Bribe | missing | `bribe` |
+| Incite | missing | `incite` |
+| Peace | missing | `treaties` |
+| ShipPart | missing | `spaceship-assembly` |
+| Launch | missing | `spaceship-launch` |
+
+## Catalog coverage
+
+Every current ID is listed in parity.json. These statuses concern behavior;
+the native table reader separately checks the documented data fields.
+
+| Catalog | Entries | Behavior status |
+| --- | --- | --- |
+| technologies | 68 | partial: 68 |
+| units | 28 | partial: 28 |
+| buildings | 45 | missing: 3, partial: 42 |
+| civilizations | 14 | partial: 14 |
+| terrains | 12 | partial: 12 |
+| governments | 6 | partial: 6 |
+
+All 52 distinct catalog effect keys are also inventoried.
+An effect key is not proof that a handler consumes it.
+
+| Effect with a confirmed missing consumer | Requirement |
+| --- | --- |
+| `buildings.no_anarchy` | `government-transition` |
+| `buildings.nuclear_defense` | `nuclear` |
+| `buildings.nuclear_weapons` | `nuclear` |
+| `buildings.peace_offer` | `treaties` |
+| `buildings.reveal_cities` | `exploration` |
+| `buildings.spaceships` | `spaceship-assembly` |
+
+## Native coverage gaps
+
+| Module | Status | Inspected anchors |
+| --- | --- | --- |
+| root | partial | 0x558A..0x5B40 (exclusive); 0xC8BA..0xC987 (exclusive) |
+| overlay-01 | unresearched | No reviewed spans indexed |
+| overlay-02 | unresearched | No reviewed spans indexed |
+| overlay-03 | unresearched | No reviewed spans indexed |
+| overlay-04 | unresearched | No reviewed spans indexed |
+| overlay-05 | partial | 0x1344..0x1378 (exclusive) |
+| overlay-06 | unresearched | No reviewed spans indexed |
+| overlay-07 | unresearched | No reviewed spans indexed |
+| overlay-08 | unresearched | No reviewed spans indexed |
+| overlay-09 | unresearched | No reviewed spans indexed |
+| overlay-10 | unresearched | No reviewed spans indexed |
+| overlay-11 | unresearched | No reviewed spans indexed |
+| overlay-12 | unresearched | No reviewed spans indexed |
+| overlay-13 | unresearched | No reviewed spans indexed |
+| overlay-14 | unresearched | No reviewed spans indexed |
+| overlay-15 | unresearched | No reviewed spans indexed |
+| overlay-16 | unresearched | No reviewed spans indexed |
+| overlay-17 | unresearched | No reviewed spans indexed |
+| overlay-18 | unresearched | No reviewed spans indexed |
+| overlay-19 | unresearched | No reviewed spans indexed |
+| overlay-20 | unresearched | No reviewed spans indexed |
+| overlay-21 | unresearched | No reviewed spans indexed |
+| overlay-22 | unresearched | No reviewed spans indexed |
+| overlay-23 | unresearched | No reviewed spans indexed |
+
+Unlisted addresses remain unclassified; code, tables, padding and unreachable
+branches must be separated before coverage can be asserted. Listed anchors
+do not imply that every byte or every rule in the range has been understood.

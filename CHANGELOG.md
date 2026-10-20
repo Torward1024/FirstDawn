@@ -2,6 +2,25 @@
 
 ## [Unreleased]
 
+## [0.11.3] - 2026-10-20
+
+- The research chooser lists only eligible advances, excluding locked and already
+  known nonrepeatable technologies. Capture choices retain their separate eligibility
+  and ordering. Pending choices reopen after loading; empty lists are safe.
+- Ordinary research follows the inspected native slot order and modulo-three offer
+  cycle above Chieftain, with the first two eligible choices protected. JSON retains
+  unused native slots explicitly; command validation uses the same list as the UI.
+- Irrigation/mining re-evaluate terrain changed by another worker and retain their
+  accrued progress. The JSON `terrain_change_work` list controls this behavior.
+  Pending changes survive saves; matching 0.11.2 saves migrate.
+- Automatic irrigation cancellation after loss of water preserves unspent movement.
+- Added ordering, save, research-choice and mod-policy regressions, plus an independent
+  research-screen replay.
+- Added a ranked parity registry covering gameplay, original screens and presentation,
+  every current command/catalog item/effect key, and unknown native modules. CI checks
+  coverage and the generated report. Private exports include all configured values;
+  complete extraction of native semantics remains ongoing.
+
 ## [0.11.2] - 2026-10-20
 
 - Pending R work can continue into railroad construction after another worker

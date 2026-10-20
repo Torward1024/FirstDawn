@@ -493,6 +493,80 @@ int main() {
         CHECK(game.apply({Order::EndTurn},error));CHECK(game.unit(1)->workRemaining==2);
         field(field(save,"rules"),"id").str="other_rules";CHECK(!game.restore(save,error));
 
+        // Agriculture rechecks converted terrain while retaining each worker's own counter.
+        J pendingTerrain, beforeConversion;
+        for (const auto order:{Order::Irrigate,Order::Mine}) for (const bool finisherFirst:{true,false}) {
+            const char* origin=order==Order::Irrigate ? "forest" : "jungle";
+            const char* target=order==Order::Irrigate ? "plains" : "grassland";
+            const uint64_t oldDuration=order==Order::Irrigate ? 5 : 15, duration=order==Order::Irrigate ? 5 : 10;
+            const EntityId finisher=finisherFirst ? 1 : 2, follower=finisherFirst ? 2 : 1;
+            save=flat(game,rules,origin);cell(save,rules,1).array[0].str="ocean";cell(save,rules).array[2].number=1;
+            helper=save["units"].array[0];field(helper,"id")=scrp::Json::uint64Value(2);
+            field(save,"units").array.push_back(helper);field(save,"next_id")=scrp::Json::uint64Value(3);
+            CHECK(game.restore(save,error));CHECK(game.apply({Order::Irrigate,finisher},error));CHECK(game.apply({order,follower},error));
+            save=game.snapshot();
+            field(field(field(save,"units").array[size_t(finisher-1)],"work"),"remaining")=scrp::Json::uint64Value(1);
+            field(field(field(save,"units").array[size_t(follower-1)],"work"),"remaining")=scrp::Json::uint64Value(oldDuration-2);
+            if (order==Order::Irrigate && !finisherFirst) beforeConversion=save;
+            CHECK(game.restore(save,error));CHECK(game.apply({Order::EndTurn},error));
+            CHECK(game.tile(rules.startX,rules.startY)->terrain==rules.terrain(target));
+            CHECK(game.unit(finisher)->work==Work::None && game.unit(finisher)->moves==0);
+            CHECK(game.unit(follower)->moves==0);
+            CHECK(game.unit(follower)->workTerrain==rules.terrain(finisherFirst ? target : origin));
+            CHECK(game.unit(follower)->workRemaining==(finisherFirst ? duration : oldDuration)-3);
+            if (order==Order::Irrigate && !finisherFirst) pendingTerrain=game.snapshot();
+            CHECK(restored.restore(game.snapshot(),error));
+            CHECK(game.apply({Order::EndTurn},error));CHECK(restored.apply({Order::EndTurn},error));
+            CHECK(encoded(game.snapshot())==encoded(restored.snapshot()));
+            CHECK(game.unit(follower)->workRemaining==duration-4);
+            for (uint64_t t=0;t<duration-4;++t) CHECK(game.apply({Order::EndTurn},error));
+            CHECK(game.unit(follower)->work==Work::None && game.unit(follower)->moves==0);
+            CHECK(game.tile(rules.startX,rules.startY)->road);
+            CHECK(game.tile(rules.startX,rules.startY)->terrain==rules.terrain(order==Order::Irrigate ? "plains" : "forest"));
+            CHECK(game.tile(rules.startX,rules.startY)->irrigation==(order==Order::Irrigate));
+            CHECK(restored.restore(game.snapshot(),error));
+        }
+        // Invalid origins, unsupported targets and completed improvements still reject atomically.
+        CHECK(game.restore(pendingTerrain,error));const auto terrainState=encoded(game.snapshot());
+        for (int invalid=0;invalid<4;++invalid) {
+            broken=pendingTerrain;
+            if (invalid==0) field(field(field(broken,"units").array[0],"work"),"terrain").str="unknown";
+            if (invalid==1) field(field(field(broken,"units").array[0],"work"),"terrain").str="tundra";
+            if (invalid==2) cell(broken,rules).array[0].str="mountains";
+            if (invalid==3) cell(broken,rules).array[3].number=1;
+            CHECK(!game.restore(broken,error));CHECK(encoded(game.snapshot())==terrainState);
+        }
+        // Losing water cancels before spending a new movement allowance, including after clearing.
+        for (const bool converted:{false,true}) {
+            save=converted ? pendingTerrain : flat(game,rules,"plains");
+            if (!converted) {
+                cell(save,rules,1).array[0].str="ocean";CHECK(game.restore(save,error));
+                CHECK(game.apply({Order::Irrigate,1},error));save=game.snapshot();
+            }
+            cell(save,rules,1).array[0].str="plains";CHECK(game.restore(save,error));
+            CHECK(game.apply({Order::EndTurn},error));
+            CHECK(game.unit(1)->work==Work::None && game.unit(1)->moves==3 && game.hasReadyUnit());
+            CHECK(!game.tile(rules.startX,rules.startY)->irrigation);CHECK(restored.restore(game.snapshot(),error));
+        }
+        // Work beyond the shorter target's requirement completes once, without unsigned underflow.
+        save=pendingTerrain;field(field(field(save,"units").array[0],"work"),"terrain").str="jungle";
+        field(field(field(save,"units").array[0],"work"),"remaining")=scrp::Json::uint64Value(1);
+        CHECK(game.restore(save,error));CHECK(game.apply({Order::EndTurn},error));
+        CHECK(game.tile(rules.startX,rules.startY)->irrigation && game.unit(1)->work==Work::None);
+        // An empty JSON policy restores cancellation when another worker changes terrain.
+        changedRules=rules.source;field(field(changedRules,"improvements"),"terrain_change_work").array.clear();
+        CHECK(fast.parse(changedRules,error));Game noRetarget(fast,limits);
+        save=pendingTerrain;field(save,"rules")=changedRules;CHECK(!noRetarget.restore(save,error));
+        save=beforeConversion;field(save,"rules")=changedRules;CHECK(noRetarget.restore(save,error));
+        CHECK(noRetarget.apply({Order::EndTurn},error));CHECK(noRetarget.unit(1)->work==Work::None && noRetarget.unit(1)->moves==0);
+        for (const char* policy:{R"(["road"])",R"(["mine","mine"])",R"("mine")"}) {
+            changedRules=rules.source;J invalid;CHECK(scrp::Json::parse(policy,invalid));
+            field(field(changedRules,"improvements"),"terrain_change_work")=invalid;CHECK(!fast.parse(changedRules,error));
+        }
+        save=beforeConversion;legacyWorkRetarget(field(save,"rules"));
+        CHECK(game.restore(save,error));CHECK(game.unit(1)->workRemaining==3);
+        CHECK(game.apply({Order::EndTurn},error));CHECK(game.unit(1)->workTerrain==rules.terrain("forest"));
+
         std::ifstream continuationFile("tests/scenarios/road_continuation_replay.json",std::ios::binary);CHECK(bool(continuationFile));
         CHECK(scrp::Json::parse(std::string(std::istreambuf_iterator<char>(continuationFile),{}),script));
         game.newGame(1);CHECK(game.scenario(script,error));

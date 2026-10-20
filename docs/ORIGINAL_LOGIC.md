@@ -3,6 +3,33 @@
 These notes separate reference-backed behaviour from prototype assumptions. The
 local DOS executable version/localization has not yet been identified conclusively.
 
+## Research offers and starting knowledge (0.11.3)
+
+The native research selector in the unpacked root image at 0xC8BA..0xC987 tests
+prerequisites before building its list. At 0xC911..0xC915 it protects the first two
+eligible choices. Above Chieftain, later slots are omitted when the native slot
+number minus the discovered-advance count is divisible by three (0xC91F..0xC932).
+The loop covers all 72 native slots; four unused slots precede Future Tech.
+The JSON catalog is alphabetical, so explicit native slot IDs are necessary.
+
+`research.offer_selection` preserves this mapping and policy. With the default
+initial advance count of one and no bonus knowledge, Chieftain offers Alphabet,
+Masonry, Bronze Working, Ceremonial Burial, Horseback Riding, The Wheel and Pottery.
+Higher difficulties omit Ceremonial Burial and Horseback Riding on this first
+cycle. Acquiring knowledge changes later offers. Prerequisite eligibility remains
+separate from the offer list for other acquisition paths. Existing committed
+targets remain visible in FirstDawn; full DOS chooser/phase comparison is open.
+Capture uses its own eligibility; its current reverse JSON-catalog display order
+has not been established as the native slot order.
+
+Starting bonus advances are real. Overlay 05 at 0x1344..0x1378 repeatedly calls the
+grant routine according to the difference between a maximum starting-condition
+score and the player's score. The surrounding geographic/site scoring and complete
+initialization sequence still need reconstruction. Current JSON starting lists and
+the optional fixed bonus count are mod policies, not this native compensation.
+Restore the native algorithm together with world generation and rival placement;
+do not assign guessed fixed technologies to civilizations.
+
 ## First-city commands
 
 The original manual describes eight-direction movement, founding with B, naming
@@ -103,6 +130,18 @@ four-times-movement duration, then increments the existing worker counter withou
 resetting it. Version 0.11.2 follows this continuation when another worker completes
 the road. A worker whose slot already ran waits until its next slot, retaining its
 counter through save/load. The road finisher clears its own order normally.
+
+The I/M handlers also read the current terrain each time: root 0x562A..5647 and
+0x5853..5870 select its current work result; 0x5716 and 0x58EB increment the
+existing counter. Version 0.11.3 retains pending I/M work across terrain changes
+when the new terrain supports that order. Clearing forest can therefore be followed
+by irrigation from another worker with its own accrued progress. Unsupported work
+still cancels. The water rejection at 0x5691..56D9 precedes the movement write at
+0x56FF; cancellation after water loss now preserves unspent movement.
+
+Inactive native counter retention after early rejection, low-duration mining
+conversion counter quirks and the full automatic-order sequence still need comparison.
+The save model currently discards progress when an order is canceled.
 
 Cardinal water sources and city interruption follow CivOne's reconstruction,
 pending DOS verification. Clearing terrain bypasses water requirements. The current
