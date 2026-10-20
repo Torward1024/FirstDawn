@@ -170,8 +170,10 @@ systems and persists with the leader name. Back/cancel and malformed saves prese
 the current game; older saves migrate. Independent state/navigation tests and
 four diagnostic screen renders cover the new path.
 
-Terrain stages and configurable map sizes are now available in 0.13.0. Next: native map finalization,
-competition/site placement and geographic starting bonuses with their real menus.
+Terrain stages and configurable map sizes arrived in 0.13.0. Version 0.14.0 adds
+polar belts, site evaluation and first-player placement without a forced clearing.
+Next: competition/rival placement and geographic starting bonuses with their real menus;
+special-resource/hut gameplay and native navigation graphs also remain open.
 EARTH, hall of fame, creation narrative and full native layout comparisons remain open.
 
 ## Next: establish an original reference

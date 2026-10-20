@@ -5,7 +5,7 @@ Ranks are implementation order, not optional scope. All entries are required for
 Statuses describe complete behavior/presentation, not catalog presence. Broad partial
 items can contain tested subrules. No completion percentage is inferred from this inventory.
 
-Requirements: missing: 56, partial: 61, unresearched: 4, verified: 0.
+Requirements: missing: 55, partial: 62, unresearched: 4, verified: 0.
 See [the extraction strategy](PARITY.md) for evidence and release gates.
 
 ## 1. Startup through the first research decision
@@ -20,7 +20,7 @@ Dependencies: none.
 | `startup-settings` | rule | partial | All new-game choices affect saved game state; cancel/back and defaults match original transitions. |
 | `world-generation` | rule | partial | Replace the development generator with native landmass, climate, age, terrain, rivers and coast generation. |
 | `world-specials` | rule | missing | Restore special-resource placement and grassland shield patterns with native yields and artwork. |
-| `starting-sites` | rule | missing | Restore continent/site evaluation, rival allocation, spacing and starting units. |
+| `starting-sites` | rule | partial | Restore continent/site evaluation, rival allocation, spacing and starting units. |
 | `starting-bonuses` | rule | partial | Replace the optional fixed mod bonus with native geographic compensation and its selection sequence. |
 | `civilization-selection` | rule | partial | All fourteen civilizations support native availability, shared slots/colors, rival selection and leader names. |
 | `difficulty` | rule | partial | Apply all difficulty-dependent human/AI rules; trace defaults and every native difficulty branch. |
@@ -294,9 +294,9 @@ An effect key is not proof that a handler consumes it.
 | overlay-02 | unresearched | No reviewed spans indexed |
 | overlay-03 | unresearched | No reviewed spans indexed |
 | overlay-04 | unresearched | No reviewed spans indexed |
-| overlay-05 | partial | 0x1344..0x1378 (exclusive); 0x0000..0x012C (exclusive) |
+| overlay-05 | partial | 0x1344..0x1378 (exclusive); 0x0000..0x012C (exclusive); 0x0A54..0x0C16 (exclusive) |
 | overlay-06 | unresearched | No reviewed spans indexed |
-| overlay-07 | unresearched | No reviewed spans indexed |
+| overlay-07 | unresearched | 0x0A33..0x0DCE (exclusive); 0x0DF0..0x0EC4 (exclusive); 0x0EC4..0x1142 (exclusive) |
 | overlay-08 | unresearched | No reviewed spans indexed |
 | overlay-09 | unresearched | No reviewed spans indexed |
 | overlay-10 | unresearched | No reviewed spans indexed |

@@ -1,3 +1,4 @@
+#include "DevelopmentWorld.h"
 #include "game/Game.h"
 #include "data/Visuals.h"
 #include "scrp/Vfs.h"
@@ -23,7 +24,7 @@ void known(J& save,const std::string& ids) {field(field(save,"knowledge"),"known
 int main() {
     try {
         CHECK(scrp::Vfs::mountDir("assets"));Rules rules;Limits limits;Visuals visuals;std::string error;
-        CHECK(rules.load(error));CHECK(limits.load(error));CHECK(visuals.load(rules,error));
+        CHECK(rules.load(error));useDevelopmentWorld(rules);CHECK(limits.load(error));CHECK(visuals.load(rules,error));
         CHECK(rules.technologies.size()==68 && rules.civilizations.size()==14);
         Game game(rules,limits),restored(rules,limits);auto save=fixture(game);
         CHECK(game.researchCost()==11 && game.canResearch("pottery") && !game.canResearch("writing"));

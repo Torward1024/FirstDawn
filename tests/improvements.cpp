@@ -1,3 +1,4 @@
+#include "DevelopmentWorld.h"
 #include "game/Game.h"
 #include "LegacyRules.h"
 #include "game/TurnFlow.h"
@@ -59,7 +60,7 @@ int main() {
     try {
         CHECK(scrp::Vfs::mountDir("assets"));std::string error;
         Rules rules;Limits limits;Visuals visuals;
-        CHECK(rules.load(error));CHECK(limits.load(error));CHECK(visuals.load(rules,error));
+        CHECK(rules.load(error));useDevelopmentWorld(rules);CHECK(limits.load(error));CHECK(visuals.load(rules,error));
         CHECK(rules.terrains[size_t(rules.terrain("hills"))].work[2].turns==10);
         CHECK(rules.terrains[size_t(rules.terrain("plains"))].work[2].turns==15);
         CHECK(visuals.improvements.irrigation.source.x==64 && visuals.improvements.mine.source.x==80);

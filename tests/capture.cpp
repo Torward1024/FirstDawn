@@ -1,3 +1,4 @@
+#include "DevelopmentWorld.h"
 #include "game/Game.h"
 #include "LegacyRules.h"
 #include "scrp/Vfs.h"
@@ -85,7 +86,7 @@ void reject(Game& game,const Command& command) {
 int main() {
     try {
         CHECK(scrp::Vfs::mountDir("assets")); Rules rules; Limits limits; std::string error;
-        CHECK(rules.load(error)); CHECK(limits.load(error)); Fixture f(rules,limits);
+        CHECK(rules.load(error));useDevelopmentWorld(rules); CHECK(limits.load(error)); Fixture f(rules,limits);
 
         // Occupation costs ordinary movement, preserves food and the unit's
         // home, and consumes one building-loss draw even without buildings.

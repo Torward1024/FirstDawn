@@ -1,3 +1,4 @@
+#include "DevelopmentWorld.h"
 #include "game/Game.h"
 #include "LegacyRules.h"
 #include "game/CityMapView.h"
@@ -60,7 +61,7 @@ void removeWorkers(Game& game,const Rules& rules,EntityId city=2) {
 int main() {
     try {
         CHECK(scrp::Vfs::mountDir("assets"));Rules rules;Limits limits;Visuals visuals;std::string error;
-        CHECK(rules.load(error));auto specialistRules=rules.source;
+        CHECK(rules.load(error));useDevelopmentWorld(rules);auto specialistRules=rules.source;
         field(field(field(field(specialistRules,"cities"),"economy"),"center_minimum"),"trade")=scrp::Json::uint64Value(0);
         CHECK(rules.parse(specialistRules,error));CHECK(limits.load(error));CHECK(visuals.load(rules,error));
         CHECK(!limits.research && rules.economy.populationPerStep==10000);

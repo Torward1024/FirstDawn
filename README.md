@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.13.0: terrain generation and larger worlds** is a playable development slice: settlers,
+Version **0.14.0: native site scoring and first-player starts** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. Full Civ1 reproduction is still ahead.
 
@@ -96,8 +96,9 @@ bonuses, happiness/disorder, industrial pollution and nuclear meltdowns. The
 calendar begins in 4000 BC. These implemented calculations do not establish full
 turn-by-turn DOS parity.
 
-Terrain stages match local original-code traces; full native map finalization,
-starting-site selection and city-center/worker policies still need restoration.
+Terrain stages, polar belts, site scores and isolated first-civilization placement
+match local original-code traces. Starts use existing land without a forced clearing.
+Complete rival allocation, navigation graphs and city-center/worker policies still need restoration.
 Capital-capture civil wars/elimination, nuclear attacks, diplomacy/caravan actions, AI, government transitions, special resources,
 spaceship assembly/victories, global warming and audio
 remain incomplete. Sea/air movement, transport and fuel are an initial implementation;

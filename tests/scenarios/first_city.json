@@ -1,4 +1,8 @@
 {
+  "setup": {
+    "default_terrain": "grassland",
+    "units": [{"id": 1, "type": "settlers", "x": 16, "y": 25}]
+  },
   "commands": [
     {"order": "move", "dx": 1, "dy": 0},
     {"order": "move", "dx": 1, "dy": 0, "accepted": false},

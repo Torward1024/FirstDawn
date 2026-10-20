@@ -716,6 +716,170 @@
                 "type": "string",
                 "minLength": 1
               }
+            },
+            "finalization": {
+              "type": "object",
+              "properties": {
+                "polar_patches": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2147483647
+                },
+                "score_border": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2147483647
+                },
+                "margin_x": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2147483647
+                },
+                "margin_y": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2147483647
+                },
+                "minimum_quality": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 32767
+                },
+                "quality_relaxation": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                },
+                "minimum_sites": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2147483647
+                },
+                "sites_relaxation": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                },
+                "search_attempts": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                },
+                "shield_bonus": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 32767
+                },
+                "center_penalty": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 32767
+                },
+                "score_offset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 32767
+                },
+                "score_divisor": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 32767
+                },
+                "score_minimum": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 32767
+                },
+                "score_maximum": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 32767
+                },
+                "quality_divisor": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 32767
+                },
+                "quality_base": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 32767
+                },
+                "terrain_scores": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "additionalProperties": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 32767
+                    }
+                  }
+                },
+                "eligible_terrain": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "neighborhood": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 2147483647,
+                  "items": {
+                    "type": "array",
+                    "minItems": 3,
+                    "maxItems": 3,
+                    "prefixItems": [
+                      {
+                        "type": "integer",
+                        "minimum": -32767,
+                        "maximum": 32767
+                      },
+                      {
+                        "type": "integer",
+                        "minimum": -32767,
+                        "maximum": 32767
+                      },
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 32767
+                      }
+                    ],
+                    "items": false
+                  }
+                }
+              },
+              "required": [
+                "polar_patches",
+                "score_border",
+                "margin_x",
+                "margin_y",
+                "minimum_quality",
+                "quality_relaxation",
+                "minimum_sites",
+                "sites_relaxation",
+                "search_attempts",
+                "shield_bonus",
+                "center_penalty",
+                "score_offset",
+                "score_divisor",
+                "score_minimum",
+                "score_maximum",
+                "quality_divisor",
+                "quality_base",
+                "terrain_scores",
+                "eligible_terrain",
+                "neighborhood"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [
@@ -746,7 +910,8 @@
             "river_base",
             "river_setting_multiplier",
             "latitude_terrain",
-            "erosion"
+            "erosion",
+            "finalization"
           ],
           "additionalProperties": false
         },

@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-10-20
+
+- Add native polar terrain, city-site scoring and first-civilization start sampling.
+  The player now starts on generated land without an artificial grassland clearing.
+- Compare final terrain, all site scores, starting coordinates and final RNG state
+  against five executions of the original routines, isolated from rival setup.
+- Store scoring, polar density and placement thresholds in JSON. Retain all land
+  components on extended worlds; bound start searches with a deterministic fallback.
+- Preserve maps/RNG when migrating matching pre-finalization saves. Make old gameplay
+  fixtures explicit about their fixed development world and add native start tests.
+- Rival allocation/spacing, navigation graphs, geographic bonus advances and actual
+  special-resource/hut gameplay remain pending; complete new-game parity is not claimed.
+
 ## [0.13.0] - 2026-10-20
 
 - Reconstruct original terrain deposition, temperature, rainfall, erosion and rivers

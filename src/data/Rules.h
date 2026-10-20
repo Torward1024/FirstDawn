@@ -133,6 +133,16 @@ struct WorldSettings {
     }
 };
 struct WorldSize { std::string id, name; int width=0, height=0; };
+struct WorldStartRules {
+    int polarPatches=20, scoreBorder=2, marginX=8, marginY=8;
+    int minimumQuality=12, qualityRelaxation=32, minimumSites=32, sitesRelaxation=64;
+    int searchAttempts=4096, shieldBonus=2, centerPenalty=16;
+    int scoreOffset=120, scoreDivisor=8, scoreMinimum=1, scoreMaximum=15;
+    int qualityDivisor=2, qualityBase=8;
+    std::vector<std::array<int,2>> terrainScores;
+    std::vector<int> eligibleTerrain;
+    std::vector<std::array<int,3>> neighborhood;
+};
 struct WorldGenerationRules {
     bool native=false;
     WorldSettings defaults;
@@ -145,6 +155,7 @@ struct WorldGenerationRules {
     int riverBase=6, riverSettingMultiplier=2;
     std::array<int,8> latitudeTerrain{};
     std::map<int,int> erosion;
+    WorldStartRules start;
 };
 struct Rules {
     scrp::JsonValue source;

@@ -684,7 +684,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
     if (size_t(configured.width) > tiles_.max_size() / size_t(configured.height)) throw std::runtime_error("Map allocation size overflow");
     // Generate before replacing the current session, including potentially failing allocations.
     std::optional<GeneratedWorld> generated;
-    if (configured.generation.native) generated=generateWorld(configured,seed,settings);
+    if (configured.generation.native) generated=prepareWorldStart(configured,seed,generateWorld(configured,seed,settings));
     rules_=std::move(configured);worldSettings_=settings;
     seed_ = seed; turn_ = money_ = research_ = 0; nextId_ = 1; units_.clear(); cities_.clear(); noticeArguments_.clear(); turnEvents_.clear();
     known_={rules_.research.starting.begin(),rules_.research.starting.end()};researchTarget_.clear();tradeRates_=rules_.economy.tradeRates;
@@ -729,12 +729,13 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
     }
     }
     // A safe starting area is a development-generator policy, not a DOS algorithm.
-    for (int dy = -1; dy <= 1; ++dy) for (int dx = -1; dx <= 1; ++dx) {
+    if (!generated) for (int dy = -1; dy <= 1; ++dy) for (int dx = -1; dx <= 1; ++dx) {
         const int x = wrap(rules_.startX + dx), y = rules_.startY + dy;
         if (tile(x, y)) tiles_[size_t(y) * rules_.width + x].terrain = rules_.terrain("grassland");
     }
     const int type = rules_.unit(rules_.source["start_unit"].asString());
-    units_.push_back({nextId_++, type, rules_.startX, rules_.startY, rules_.units[type].movement});
+    units_.push_back({nextId_++, type, generated ? generated->startX : rules_.startX,
+        generated ? generated->startY : rules_.startY, rules_.units[type].movement});
     updateVision();
 }
 void Game::updateVision() {
@@ -1004,6 +1005,13 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         const int saveVersion=integer(root,"schema_version",1,2);
         if (saveVersion==2 && !root.contains("setup")) throw std::runtime_error("Missing saved setup");
         auto savedRules=root["rules"];
+        // Finalization changes new worlds only; older saved tiles and RNG remain authoritative.
+        if (!savedRules["generator"]["civ1"].contains("finalization")) {
+            auto previous=rules_.source["generator"];
+            for (auto& f:previous.object) if (f.first=="civ1") eraseField(f.second,"finalization");
+            if (signature(savedRules["generator"])==signature(previous))
+                for (auto& f:savedRules.object) if (f.first=="generator") f.second=rules_.source["generator"];
+        }
         if (!savedRules["generator"].contains("algorithm") &&
             signature(savedRules["generator"])==signature(beforeWorldGeneration(rules_.source)["generator"])) {
             for (auto& field:savedRules.object) if (field.first=="generator") field.second=rules_.source["generator"];

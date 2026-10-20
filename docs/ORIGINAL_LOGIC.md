@@ -22,9 +22,9 @@ five different setting tuples, the C++ result matches every one of the 4,000
 terrain cells and the final RNG state. CI checks the resulting synthetic-input
 hashes/states and all 81 customization combinations without original assets.
 This validates these terrain stages, not a complete native new-game sequence.
-Region cleanup/classification, special resources, huts, river-bank orientation
-metadata, native site allocation and geographic bonus advances remain pending.
-The single-player development start still clears a small configured area.
+Version 0.14.0 adds the finalization and isolated start stages described below.
+Special-resource/hut gameplay, river-bank orientation, navigation graphs,
+multi-civilization allocation and geographic bonus advances remain pending.
 
 `generator.civ1` stores the stage parameters and default land mass, temperature,
 climate and age. `generator.sizes` supplies selectable width/height presets:
@@ -41,6 +41,56 @@ Saved `setup.world` records dimensions and the four settings. Loads restore the
 map directly and update camera/minimap dimensions without regenerating it.
 Matching pre-generator saves migrate with their original terrain and RNG intact.
 The old development generator remains available for legacy/modded rule documents.
+
+## Polar terrain and first-civilization placement (0.14.0)
+
+Overlay 07 labels eight-connected land and water regions at 0x0A33..0x0DCD,
+without connecting across the horizontal seam. This region pass does not alter
+the terrain. Its navigation graph builders at 0x1142..0x170B remain unimplemented.
+City-site evaluation at 0x0EC4..0x1141 precedes the polar pass at 0x0DF0..0x0EBE:
+the first and last map rows become arctic, then twenty iterations place tundra at
+random columns on rows 0, 1, 48 and 49, in that order.
+
+Only plains, grassland and river centers receive site scores. The evaluator uses
+the 21 offsets at DS:0x2498/0x24C2, with double weight for indices below nine and
+another doubling for index zero. Index zero is the north neighbor, not the center.
+Base scores combine the native ordinary/special yield records with potential
+terrain work: a negative irrigation descriptor contributes `-1 - descriptor`;
+otherwise a negative mining descriptor contributes twice that value. The
+grassland/river shield-pattern adjustment and center penalty are applied before
+clamping and encoding the final quality. All weights, score pairs and thresholds
+are editable under `generator.civ1.finalization`; they are site-selection values,
+not additional special-resource yields in the city economy.
+
+The special/hut coordinate lattice is confirmed at root 1B05:1828/1886.
+Site evaluation considers special potential and the start sampler avoids hut
+positions. This does not implement visible specials, hut discovery or rewards.
+Overlay 05 at 0x0A54..0x0C16 samples candidate coordinates inside an eight-tile
+margin. Initial quality 12 relaxes every 32 attempts, and the minimum 32 eligible
+sites in the region relaxes every 64 attempts. The current game runs this sampler
+for the first civilization with no pre-existing cities or rivals. Native rival
+distance/occupied-continent rules and their intervening random calls remain open.
+
+Five private original-code executions match all 4,000 final terrain cells, every
+quality value, the selected coordinate and final RNG state. The inputs are the
+same five terrain traces above; native scoring/clamp/resource routines execute
+with the DOS shared data/stack segment. Public tests store only the resulting
+hashes and numerical outcomes and run without original files. These comparisons
+validate isolated procedures, not an entire original new-game sequence.
+
+Two extensions are deliberate. Region storage retains every connected component
+instead of DOS's fourteen ranked regions and pooled remainder. Extremely fragmented
+maps can therefore select different starts; normal trace regions produce identical
+results. Polar patches scale with world width, and placement retains eight-tile
+margins where possible on larger worlds. A configurable search budget defaults
+to 4,096 attempts, followed by a deterministic best-quality land scan outside
+the poles; an impossible map reports an error. This avoids an unbounded native
+human-start loop on modded/tiny worlds. No land is manufactured for the start.
+
+Game saves retain their existing tiles and random state. Matching 0.13 rule
+documents migrate by adding only finalization configuration, without regeneration.
+The legacy development generator alone keeps its fixed cleared start for explicit
+test fixtures and modded development rules.
 
 ## Startup settings and presentation (0.12.0)
 

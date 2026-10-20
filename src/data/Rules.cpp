@@ -526,6 +526,55 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
                     throw std::runtime_error("Invalid erosion terrain");
                 g.erosion.emplace(from,to);
             }
+            auto& start=g.start;const auto& finalization=node["finalization"];
+            start.polarPatches=integer(finalization,"polar_patches",0,INT32_MAX);
+            start.scoreBorder=integer(finalization,"score_border",0,INT32_MAX);
+            start.marginX=integer(finalization,"margin_x",0,INT32_MAX);
+            start.marginY=integer(finalization,"margin_y",0,INT32_MAX);
+            start.minimumQuality=integer(finalization,"minimum_quality",0,32767);
+            start.qualityRelaxation=integer(finalization,"quality_relaxation",1,INT32_MAX);
+            start.minimumSites=integer(finalization,"minimum_sites",0,INT32_MAX);
+            start.sitesRelaxation=integer(finalization,"sites_relaxation",1,INT32_MAX);
+            start.searchAttempts=integer(finalization,"search_attempts",1,INT32_MAX);
+            start.shieldBonus=integer(finalization,"shield_bonus",0,32767);
+            start.centerPenalty=integer(finalization,"center_penalty",0,32767);
+            start.scoreOffset=integer(finalization,"score_offset",0,32767);
+            start.scoreDivisor=integer(finalization,"score_divisor",1,32767);
+            start.scoreMinimum=integer(finalization,"score_minimum",0,32767);
+            start.scoreMaximum=integer(finalization,"score_maximum",start.scoreMinimum,32767);
+            start.qualityDivisor=integer(finalization,"quality_divisor",1,32767);
+            start.qualityBase=integer(finalization,"quality_base",0,32767);
+            const auto& scores=finalization["terrain_scores"];
+            if (!scores.isObject() || scores.size()!=next.terrains.size()) throw std::runtime_error("Missing site terrain scores");
+            for (const auto& terrain:next.terrains) {
+                std::array<int,2> pair{};
+                arrayInts(scores,terrain.id.c_str(),pair.data(),2,32767);
+                start.terrainScores.push_back(pair);
+            }
+            if (!finalization["eligible_terrain"].isArray() || finalization["eligible_terrain"].size()==0)
+                throw std::runtime_error("Missing eligible site terrains");
+            for (const auto& id:finalization["eligible_terrain"].array) {
+                const int t=next.terrain(id.asString());
+                if (id.type!=J::Type::String || t<0 || !next.terrains[size_t(t)].land ||
+                    std::find(start.eligibleTerrain.begin(),start.eligibleTerrain.end(),t)!=start.eligibleTerrain.end())
+                    throw std::runtime_error("Invalid eligible site terrain");
+                start.eligibleTerrain.push_back(t);
+            }
+            if (!finalization["neighborhood"].isArray() || finalization["neighborhood"].size()==0 ||
+                finalization["neighborhood"].size()>size_t(INT32_MAX))
+                throw std::runtime_error("Missing site neighborhood");
+            for (const auto& p:finalization["neighborhood"].array) {
+                if (!p.isArray() || p.size()!=3) throw std::runtime_error("Invalid site neighbor");
+                std::array<int,3> point{};
+                for (size_t i=0;i<3;++i) {
+                    const auto& v=p.at(i);
+                    if (v.type!=J::Type::Number || v.number!=std::floor(v.number) ||
+                        v.number<(i==2 ? 0 : -32767) || v.number>32767)
+                        throw std::runtime_error("Invalid site neighbor");
+                    point[i]=v.asInt();
+                }
+                start.neighborhood.push_back(point);
+            }
             if (!generator["sizes"].isArray() || generator["sizes"].array.empty()) throw std::runtime_error("Missing world sizes");
             std::unordered_set<std::string> sizes;
             for (const auto& size:generator["sizes"].array) {

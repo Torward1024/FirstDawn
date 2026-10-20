@@ -1,3 +1,4 @@
+#include "DevelopmentWorld.h"
 #include "game/Game.h"
 #include "data/Visuals.h"
 #include "game/MapView.h"
@@ -25,7 +26,7 @@ int main() {
     try {
         CHECK(scrp::Vfs::mountDir("assets"));
         Rules rules; Limits limits; std::string error;
-        CHECK(rules.load(error)); CHECK(limits.load(error));
+        CHECK(rules.load(error));useDevelopmentWorld(rules); CHECK(limits.load(error));
         Visuals visuals; CHECK(visuals.load(rules,error));
         std::array<std::string,8> neighbors{};
         const auto land = visuals.tileLayers("grassland",neighbors);
