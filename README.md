@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.11.3: research choices and terrain work** is a playable development slice: settlers,
+Version **0.12.0: startup and saved player settings** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. Full Civ1 reproduction is still ahead.
 
@@ -44,6 +44,10 @@ versions follow `0.9.0`. A development version number does not measure completen
 - City population is divided into workers and specialists. Click a worked tile to
   release an entertainer, then a free tile to assign a worker. Click a specialist
   to cycle entertainer, taxman and scientist; their availability and yields are JSON.
+- Startup provides new/load/resume, difficulty, civilization and editable leader name.
+  Settings are saved per game; chosen difficulty affects the implemented rules.
+  Native LOGO/DIFFS artwork uses JSON bindings and its original palettes. World
+  configuration, competition, geographic bonuses and the original generator remain pending.
 - Civilization totals sum all cities. F1 shows inhabitants, population points,
   workers, specialists, treasury and collected research. Specialist taxes/science
   accumulate each turn and persist in saves. F6 selects research; F2 allocates
@@ -193,11 +197,11 @@ are read-only and never belong in this repository.
 | Settler fortress | F |
 | Settler cleanup of existing pollution | P |
 | Pillage an improvement | Shift+P |
+| Startup / new game menu | F3 |
 | Civilization population summary | F1 |
 | Center selected unit | C |
 | Save / load | F5 / F9 |
 | Research / luxury-tax-science rates | F6 / F2 |
-| New development game | F3 |
 | Quit / close dialog | Escape |
 
 Enlarge or maximize the window to see more of the map at 2x scale. The initial

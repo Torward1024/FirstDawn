@@ -248,7 +248,7 @@
     "building.library": "Library",
     "building.city_walls": "City Walls",
     "setup.title": "Choose your Civilization",
-    "setup.hint": "Up/Down: choose; Enter or click: start; Esc: return",
+    "setup.hint": "Enter: choose  Esc: back",
     "civilization.romans": "Romans",
     "leader.romans": "Caesar",
     "civilization.russians": "Russians",
@@ -399,6 +399,22 @@
     "notice.cannot_pillage": "This unit cannot pillage.",
     "notice.pillage_city": "City tiles cannot be pillaged.",
     "notice.nothing_to_pillage": "There is no improvement to pillage here.",
-    "notice.pillaged": "Destroyed: {job}."
+    "notice.pillaged": "Destroyed: {job}.",
+    "setup.main": "FirstDawn",
+    "setup.new": "Start a New Game",
+    "setup.load": "Load a Saved Game",
+    "setup.resume": "Resume Game",
+    "setup.quit": "Quit",
+    "setup.difficulty": "Difficulty Level...",
+    "setup.leader": "Your name...",
+    "setup.start": "Start Game",
+    "setup.failed": "Cannot start this game.",
+    "setup.invalid_name": "Enter a valid leader name.",
+    "difficulty.0": "Chieftain (easiest)",
+    "difficulty.1": "Warlord",
+    "difficulty.2": "Prince",
+    "difficulty.3": "King",
+    "difficulty.4": "Emperor (toughest)",
+    "panel.leader": "{leader} / {difficulty}"
   }
 }

@@ -126,5 +126,64 @@
   },
   "turn_flow": {
     "confirm_end_of_turn": false
+  },
+  "startup": {
+    "width": 320,
+    "height": 200,
+    "row_height": 8,
+    "main_panel": [
+      96,
+      126,
+      216,
+      58
+    ],
+    "selection_panel": [
+      156,
+      30,
+      130,
+      136
+    ],
+    "portraits": [
+      [
+        21,
+        6,
+        53,
+        47
+      ],
+      [
+        80,
+        41,
+        53,
+        47
+      ],
+      [
+        21,
+        76,
+        53,
+        47
+      ],
+      [
+        80,
+        111,
+        53,
+        47
+      ],
+      [
+        21,
+        146,
+        53,
+        47
+      ]
+    ],
+    "selected_portrait": [
+      20,
+      100,
+      53,
+      47
+    ],
+    "art": {
+      "main": "civ1_title",
+      "difficulty": "civ1_difficulties"
+    }
   }
 }

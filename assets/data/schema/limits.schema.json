@@ -175,6 +175,23 @@
         }
       ],
       "description": "null disables the gameplay cap. Use a decimal string above the exact JSON numeric range."
+    },
+    "leader_name_bytes": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        }
+      ],
+      "description": "null disables the gameplay cap. Use a decimal string above the exact JSON numeric range."
     }
   },
   "required": [

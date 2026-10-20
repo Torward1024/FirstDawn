@@ -152,6 +152,100 @@
         }
       },
       "additionalProperties": false
+    },
+    "startup": {
+      "type": "object",
+      "required": [
+        "width",
+        "height",
+        "row_height",
+        "main_panel",
+        "selection_panel",
+        "portraits",
+        "selected_portrait",
+        "art"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 160,
+          "maximum": 1024
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 128,
+          "maximum": 1024
+        },
+        "row_height": {
+          "type": "integer",
+          "minimum": 8,
+          "maximum": 24
+        },
+        "main_panel": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1024
+          }
+        },
+        "selection_panel": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1024
+          }
+        },
+        "selected_portrait": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1024
+          }
+        },
+        "portraits": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1024
+            }
+          }
+        },
+        "art": {
+          "type": "object",
+          "required": [
+            "main",
+            "difficulty"
+          ],
+          "properties": {
+            "main": {
+              "type": "string",
+              "minLength": 1
+            },
+            "difficulty": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      }
     }
   },
   "required": [
@@ -163,7 +257,8 @@
     "keys",
     "selection",
     "animation",
-    "turn_flow"
+    "turn_flow",
+    "startup"
   ],
   "additionalProperties": false
 }

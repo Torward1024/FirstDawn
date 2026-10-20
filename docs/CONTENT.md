@@ -234,6 +234,22 @@ Unicode values to stored glyph slots. See [localization](LOCALIZATION.md).
 
 ## Research and production catalogs
 
+New games save `setup.difficulty` and `setup.leader` independently of the ruleset.
+`research.difficulty` is now the default for a new game or a pre-0.12.0 save; changing
+the selected difficulty does not rewrite rules.json or prevent loading a game of
+another difficulty. All existing difficulty-dependent systems use the saved value.
+Save schema 2 requires this `setup` block. Schema 1 saves without it migrate to the
+old default and the selected civilization's catalog leader. Invalid names/levels
+reject the save without replacing current state. Pre-0.12.0 executables reject
+schema 2, preventing silent loss of the selected difficulty.
+`limits.json` optionally caps `leader_name_bytes`; null or omission disables that cap.
+
+`game.json.startup` supplies native canvas dimensions, panels, portrait regions,
+row height and artwork roles. `sprites.json` resolves these roles to LOGO.PIC and
+DIFFS.PIC; their own palettes are preserved. Normal startup text uses localization.
+The implemented route is main menu, difficulty, civilization, leader name and start.
+World customization and geographic compensation are still pending.
+
 `technologies` define `requires`, repeatability, effect keys and removed buildings.
 `research` supplies difficulty/cost factors and explicit starting advances. These
 starting lists and `bonus_technologies` are mod policies; original geographic

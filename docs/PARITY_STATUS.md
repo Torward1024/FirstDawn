@@ -5,7 +5,7 @@ Ranks are implementation order, not optional scope. All entries are required for
 Statuses describe complete behavior/presentation, not catalog presence. Broad partial
 items can contain tested subrules. No completion percentage is inferred from this inventory.
 
-Requirements: missing: 59, partial: 58, unresearched: 4, verified: 0.
+Requirements: missing: 57, partial: 60, unresearched: 4, verified: 0.
 See [the extraction strategy](PARITY.md) for evidence and release gates.
 
 ## 1. Startup through the first research decision
@@ -26,9 +26,9 @@ Dependencies: none.
 | `difficulty` | rule | partial | Apply all difficulty-dependent human/AI rules; trace defaults and every native difficulty branch. |
 | `research-offers` | rule | partial | Compare implemented native slot order, two protected choices and modulo-three cycle in original games, including bonus/free advances. |
 | `research-progression` | rule | partial | Verify costs, rounding, acquisition paths, target persistence, future advances and discovery flow across difficulties. |
-| `screen-main` | screen | missing | Restore original main menu, new/load/quit and all original entry branches. |
+| `screen-main` | screen | partial | Restore original main menu, new/load/quit and all original entry branches. |
 | `screen-world-config` | screen | missing | Restore original world-choice and map parameter sequence; controls must change the generated world. |
-| `screen-difficulty` | screen | missing | Restore native difficulty selection with keyboard/mouse and persistent effects. |
+| `screen-difficulty` | screen | partial | Restore native difficulty selection with keyboard/mouse and persistent effects. |
 | `screen-identity` | screen | partial | Restore complete civilization and editable leader-name flow, back/cancel and validation. |
 | `screen-creation` | screen | missing | Restore world-creation presentation, transitions and starting narrative using native resources. |
 | `screen-science` | screen | partial | Restore native research chooser layout, scrolling, mandatory-choice rules and only genuinely offered advances. |
@@ -294,7 +294,7 @@ An effect key is not proof that a handler consumes it.
 | overlay-02 | unresearched | No reviewed spans indexed |
 | overlay-03 | unresearched | No reviewed spans indexed |
 | overlay-04 | unresearched | No reviewed spans indexed |
-| overlay-05 | partial | 0x1344..0x1378 (exclusive) |
+| overlay-05 | partial | 0x1344..0x1378 (exclusive); 0x0000..0x012C (exclusive) |
 | overlay-06 | unresearched | No reviewed spans indexed |
 | overlay-07 | unresearched | No reviewed spans indexed |
 | overlay-08 | unresearched | No reviewed spans indexed |

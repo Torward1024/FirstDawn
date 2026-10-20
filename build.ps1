@@ -71,7 +71,7 @@ if ($Test) {
     Push-Location $root
     try { & (Join-Path $outputDir 'firstdawn_research_tests.exe') } finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw 'FirstDawn research tests failed' }
-    foreach ($suite in @('combat', 'capture', 'scenarios')) {
+    foreach ($suite in @('combat', 'capture', 'scenarios', 'startup')) {
         Compile ($core + $game + @(Join-Path $root "tests\$suite.cpp")) "firstdawn_${suite}_tests.exe"
         Push-Location $root
         try { & (Join-Path $outputDir "firstdawn_${suite}_tests.exe") } finally { Pop-Location }

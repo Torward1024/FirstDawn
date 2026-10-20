@@ -161,6 +161,19 @@ movement. Ordinary research also uses the native slot order and modulo-three off
 cycle above Chieftain. Original screen layout and full DOS sequence comparisons
 remain open; geographic starting bonuses depend on the forthcoming world/start flow.
 
+## Available: startup and saved player settings (0.12.0)
+
+Main/new/load/resume, difficulty, civilization and leader-name screens form a
+working startup path. Native LOGO/DIFFS artwork retains its own palettes; resource
+roles, portrait regions and layout are JSON. Difficulty affects implemented game
+systems and persists with the leader name. Back/cancel and malformed saves preserve
+the current game; older saves migrate. Independent state/navigation tests and
+four diagnostic screen renders cover the new path.
+
+The world is still the development generator. Next: original generation,
+competition/site placement and geographic starting bonuses with their real menus.
+EARTH, hall of fame, creation narrative and full native layout comparisons remain open.
+
 ## Next: establish an original reference
 
 Identify the DOS build/localization, capture representative original screens and

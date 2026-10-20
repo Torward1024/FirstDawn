@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-10-20
+
+- Added main/new/load/resume flow, difficulty selection, civilization selection and
+  editable leader names. Back/cancel keeps the current game; starting/loading clears
+  stale modal input and selections.
+- Difficulty and leader identity are saved per game. Existing difficulty consumers
+  (research, happiness, combat and pollution) use the chosen level. Older saves use
+  their prior rules default and civilization leader; malformed settings reject atomically.
+  Save schema 2 prevents old executables from silently discarding the new settings.
+- Added native LOGO/DIFFS artwork with its own palettes and JSON resource/layout
+  bindings. Startup text is localized, name editing uses UTF-8, and an optional
+  `leader_name_bytes` limit lives in limits.json.
+- Added independent setup/state/navigation tests and four diagnostic screen renders.
+  Original world generation, competition setup, geographic bonuses, EARTH and hall
+  of fame remain open; this release still starts the development world.
+
 ## [0.11.3] - 2026-10-20
 
 - The research chooser lists only eligible advances, excluding locked and already

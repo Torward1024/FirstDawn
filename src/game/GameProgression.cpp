@@ -146,7 +146,7 @@ void Game::advanceEnvironment() {
         const auto& out=outputs[i];
         uint64_t count=rules_.research.initialCount+futureTechnologies_;
         for (const auto& t:rules_.technologies) if (!t.repeatable && knows(t.id)) count=plus(count,1);
-        const auto reduction=std::min<uint64_t>(255,std::min<uint64_t>(count,510)*uint64_t(rules_.research.difficulty)/2);
+        const auto reduction=std::min<uint64_t>(255,std::min<uint64_t>(count,510)*uint64_t(difficulty_)/2);
         const int pollutionRoll=random(256-int(reduction));
         if (pollutionRoll<out.pollutionChance*2 && !rules_.economy.radius.empty()) {
             const auto offset=rules_.economy.radius[size_t(random(int(rules_.economy.radius.size())))];

@@ -7,6 +7,7 @@
 #include "UnitMotion.h"
 #include "UnitView.h"
 #include "TurnFlow.h"
+#include "Startup.h"
 #include "core/civ1/Resources.h"
 #include "scrp/Config.h"
 #include "scrp/Gfx.h"
@@ -72,7 +73,7 @@ int play(const PlayOptions& options) {
     require(rules.load(error), error); require(limits.load(error), error);
     scrp::Localization locale;
     require(locale.load("data/localization.json", &error, options.language), error);
-    Game game(rules, limits); game.newGame(options.seed,options.civilization);
+    Game game(rules, limits); game.newGame(options.seed,options.civilization,options.difficulty,options.leader);
     if (!options.script.empty()) {
         J script; require(loadScript(options.script, script, error), error); require(game.scenario(script, error), error);
     }
@@ -156,8 +157,19 @@ int play(const PlayOptions& options) {
     std::string message = locale.text("notice.await_orders"), name;
     bool naming = false, nameEdited = false, cityOpen = false, running = true, memorialOpen = false, unitPickerOpen = false, populationOpen = false;
     bool researchOpen=false,ratesOpen=false;size_t technologyIndex=0;std::vector<size_t> technologyChoices;int rateIndex=0;
-    bool setupOpen=!options.smoke && options.script.empty() && options.civilization.empty();
-    size_t civilizationIndex=size_t(rules.civilization(game.civilization()));
+    Startup startup;
+    if ((!options.smoke && !options.catalog && options.script.empty() && options.civilization.empty()) || !options.setupScreen.empty())
+        startup.begin(game,false);
+    if (!options.setupScreen.empty()) {
+        const std::map<std::string,Startup::Step> steps{{"main",Startup::Step::Main},{"difficulty",Startup::Step::Difficulty},
+            {"civilization",Startup::Step::Civilization},{"leader",Startup::Step::Leader}};
+        const auto found=steps.find(options.setupScreen);require(found!=steps.end(),"Unknown startup screen");
+        startup.step=found->second;
+        startup.selected=startup.step==Startup::Step::Difficulty ? size_t(startup.difficulty) :
+            startup.step==Startup::Step::Civilization ? startup.civilization : 0;
+        if (startup.step==Startup::Step::Leader && !options.smoke) SDL_StartTextInput();
+    }
+    std::string setupMessage;
     auto refreshArt=[&]() { require(visuals.load(rules,error),error);require(visuals.selectCivilization(game.civilization()),"Missing selected civilization visuals");if (nativeAtlas) require(art.load(gfx,visuals,error),error); };
     std::array<int,3> draftRates=game.tradeRates();
     auto openResearch=[&]() {
@@ -243,7 +255,7 @@ int play(const PlayOptions& options) {
         }
     };
     auto advanceIfReady = [&]() {
-        const bool busy=motion.active(SDL_GetTicks64()) || naming || cityOpen || unitPickerOpen || memorialOpen || populationOpen || researchOpen || ratesOpen || setupOpen;
+        const bool busy=motion.active(SDL_GetTicks64()) || naming || cityOpen || unitPickerOpen || memorialOpen || populationOpen || researchOpen || ratesOpen || startup.open();
         if (!turnFlow.shouldAdvance(game,busy)) return false;
         const auto previousTurn=game.turn(); order({Order::EndTurn});
         if (game.turn()!=previousTurn) {
@@ -276,11 +288,38 @@ int play(const PlayOptions& options) {
     };
     auto researchRows=[&]() { return size_t(std::max(1,(cityHeight-98)/12)); };
     auto researchFirst=[&]() { return technologyIndex/researchRows()*researchRows(); };
-    auto startCivilization=[&]() {
-        Game next(rules,limits);next.newGame(options.seed,rules.civilizations[civilizationIndex].id);game=std::move(next);
-        refreshArt();motion={};deferredInput.clear();turnFlow.reset();selected=nextPlayerUnit(game.units(),0,false);
-        selectedCity=std::numeric_limits<size_t>::max();focusX=rules.startX;focusY=rules.startY;center();setupOpen=false;
-        message=locale.text("notice.new_game");
+    auto resetSessionView=[&]() {
+        motion={};deferredInput.clear();turnFlow.reset();selected=nextPlayerUnit(game.units(),0,false);
+        selectedCity=std::numeric_limits<size_t>::max();focusX=rules.startX;focusY=rules.startY;
+        naming=cityOpen=unitPickerOpen=memorialOpen=populationOpen=researchOpen=ratesOpen=false;
+        startup.step=Startup::Step::Closed;setupMessage.clear();secret.clear();SDL_StopTextInput();
+        cityMap.reset();roster.first=0;draftRates=game.tradeRates();refreshArt();
+        const auto city=std::find_if(game.cities().begin(),game.cities().end(),[](const City& c){return c.owner==0;});
+        if (city!=game.cities().end()) {focusX=city->x;focusY=city->y;}
+        center();resumeResearchChoice();blinkStart=SDL_GetTicks64();
+        // Inputs confirming the old modal must not become first-turn orders.
+        SDL_FlushEvent(SDL_KEYDOWN);SDL_FlushEvent(SDL_MOUSEBUTTONDOWN);SDL_FlushEvent(SDL_TEXTINPUT);
+    };
+    auto loadSession=[&]() {
+        if (!game.load(saves,slot,error)) {
+            message=setupMessage=locale.text("notice.load_failed");std::cerr<<error<<'\n';return;
+        }
+        resetSessionView();message=locale.text("notice.loaded");
+    };
+    auto chooseStartup=[&]() {
+        const auto action=startup.choose(rules,limits);
+        setupMessage.clear();
+        if (action==Startup::Action::Quit) running=false;
+        else if (action==Startup::Action::Load) loadSession();
+        else if (action==Startup::Action::Start) {
+            Game next(rules,limits);
+            try {
+                next.newGame(options.seed,rules.civilizations[startup.civilization].id,startup.difficulty,startup.leader);
+            } catch (const std::exception& e) {setupMessage=locale.text("setup.failed");std::cerr<<e.what()<<'\n';return;}
+            game=std::move(next);resetSessionView();message=locale.text("notice.new_game");
+        } else if (startup.step==Startup::Step::Leader && !validLeaderName(startup.leader,limits))
+            setupMessage=locale.text("setup.invalid_name");
+        if (startup.step==Startup::Step::Leader) SDL_StartTextInput();else SDL_StopTextInput();
     };
     auto selectTechnology=[&]() {
         if (technologyChoices.empty()) return;
@@ -371,6 +410,93 @@ int play(const PlayOptions& options) {
             }
         }
     };
+    const auto& setupConfig=config["startup"];
+    const int setupWidth=dimension(setupConfig,"width",160,1024),setupHeight=dimension(setupConfig,"height",128,1024);
+    const int setupRowHeight=dimension(setupConfig,"row_height",8,24);
+    auto setupRect=[&](const J& node) {
+        require(node.isArray() && node.size()==4,"Invalid startup rectangle");
+        int v[4]{};
+        for (size_t i=0;i<4;++i) {
+            const auto& n=node.at(i);
+            require(n.type==J::Type::Number && std::isfinite(n.number) && std::floor(n.number)==n.number &&
+                    n.number>=0 && n.number<=1024,"Invalid startup coordinate");
+            v[i]=n.asInt();
+        }
+        require(v[2]>0 && v[3]>0 && v[0]+v[2]<=setupWidth && v[1]+v[3]<=setupHeight,"Startup rectangle exceeds canvas");
+        return SDL_Rect{v[0],v[1],v[2],v[3]};
+    };
+    const auto setupMainPanel=setupRect(setupConfig["main_panel"]),setupSelectionPanel=setupRect(setupConfig["selection_panel"]);
+    require(setupMainPanel.w>=32 && setupMainPanel.h>=24+4*setupRowHeight &&
+            setupSelectionPanel.w>=32 && setupSelectionPanel.h>=24+setupRowHeight,"Startup panel is too small");
+    require(setupConfig["portraits"].isArray() && setupConfig["portraits"].size()==5,"Missing startup portraits");
+    std::array<SDL_Rect,5> setupPortraits{};
+    for (size_t i=0;i<5;++i) setupPortraits[i]=setupRect(setupConfig["portraits"].at(i));
+    const auto selectedPortrait=setupRect(setupConfig["selected_portrait"]);
+    std::map<std::string,scrp::SpriteId> setupArt;
+    auto setupOrigin=[&]() {return SDL_Point{std::max(0,(width-setupWidth)/2),std::max(0,(height-setupHeight)/2)};};
+    auto setupPanel=[&]() {return startup.step==Startup::Step::Main ? setupMainPanel : setupSelectionPanel;};
+    auto setupPageRows=[&]() {return size_t(std::max(1,(setupPanel().h-24)/setupRowHeight));};
+    auto setupFirst=[&]() {return startup.selected/setupPageRows()*setupPageRows();};
+    auto setupImage=[&](const std::string& role,const SDL_Rect& source,const SDL_Rect& destination) {
+        if (!nativeAtlas) return;
+        if (!setupArt.count(role)) {
+            const auto& name=setupConfig["art"][role.c_str()];
+            require(name.type==J::Type::String,"Missing startup artwork binding");
+            const auto id=gfx.assets().find(name.str);require(id.valid(),"Unknown startup artwork sprite");
+            civ1::ViewerConfig viewer;civ1::PicImage image;std::string paletteSource;
+            require(civ1::loadViewerConfig(viewer,error),error);
+            require(civ1::loadImage(gfx.assets().def(id).file,viewer,image,paletteSource,error),error);
+            require(image.image.width==setupWidth && image.image.height==setupHeight,"Startup artwork dimensions differ");
+            require(gfx.assets().setIndexedImage(id,image.image,-1,&error),error);setupArt[role]=id;
+        }
+        require(gfx.drawRegionScreen(setupArt.at(role),source,destination),SDL_GetError());
+    };
+    auto drawStartup=[&]() {
+        using Step=Startup::Step;
+        const auto origin=setupOrigin();const auto panel=setupPanel();
+        const int x=origin.x+panel.x,y=origin.y+panel.y;
+        const bool main=startup.step==Step::Main;
+        gfx.fillRectScreen(0,0,width,height,{0,0,0,255});
+        setupImage(main ? "main" : "difficulty",{0,0,setupWidth,setupHeight},{origin.x,origin.y,setupWidth,setupHeight});
+        if (!main && startup.step!=Step::Difficulty) {
+            gfx.fillRectScreen(origin.x,origin.y,setupSelectionPanel.x-6,setupHeight,{0,0,0,255});
+            auto dest=selectedPortrait;dest.x+=origin.x;dest.y+=origin.y;
+            setupImage("difficulty",setupPortraits[size_t(startup.difficulty)],dest);
+        }
+        gfx.fillRectScreen(x,y,panel.w,panel.h,{255,255,255,255});
+        gfx.drawRectScreen(x-1,y-1,panel.w+2,panel.h+2,{184,144,40,255});
+        const auto title=main ? "setup.main" : startup.step==Step::Difficulty ? "setup.difficulty" :
+            startup.step==Step::Civilization ? "setup.title" : "setup.leader";
+        label(gfx,x+4,y+4,locale.text(title),{0,0,0,255},(panel.w-8)/4,"small");
+        if (startup.step==Step::Leader) {
+            const auto& civ=rules.civilizations[startup.civilization];
+            label(gfx,x+4,y+20,dataName("civilization."+civ.id,civ.name),{0,0,0,255},(panel.w-8)/4,"small");
+            std::string visible=startup.leader;
+            auto textWidth=[&](const std::string& value) {return nativeAtlas ? art.textWidth(value,"small") : int(value.size())*4;};
+            while (!visible.empty() && textWidth(visible)>panel.w-16) {
+                size_t pos=0;uint32_t code;if (!scrp::Utf8::next(visible,pos,code)) break;visible.erase(0,pos);
+            }
+            gfx.fillRectScreen(x+3,y+34,panel.w-6,12,{210,210,210,255});
+            label(gfx,x+5,y+36,visible,{0,0,0,255},(panel.w-10)/4,"small");
+            gfx.fillRectScreen(x+5+textWidth(visible),y+36,1,8,{0,0,0,255});
+            label(gfx,x+4,y+56,locale.text("setup.start"),{0,0,0,255},(panel.w-8)/4,"small");
+        } else {
+            const size_t first=setupFirst();
+            for (size_t row=0;row<setupPageRows() && first+row<startup.rows(rules);++row) {
+                const size_t index=first+row;const int rowY=y+18+int(row)*setupRowHeight;
+                std::string text;
+                if (main) text=locale.text(index==0 ? "setup.new" : index==1 ? "setup.load" :
+                    startup.resume && index==2 ? "setup.resume" : "setup.quit");
+                else if (startup.step==Step::Difficulty) text=locale.text("difficulty."+std::to_string(index));
+                else {const auto& civ=rules.civilizations[index];text=dataName("civilization."+civ.id,civ.name);}
+                if (index==startup.selected) gfx.fillRectScreen(x+2,rowY-1,panel.w-4,setupRowHeight,{210,210,210,255});
+                label(gfx,x+4,rowY,text,{0,0,0,255},(panel.w-8)/4,"small");
+            }
+        }
+        label(gfx,main ? origin.x+4 : x+4,main ? origin.y+setupHeight-10 : y+panel.h+8,
+              setupMessage.empty() ? locale.text("setup.hint") : setupMessage,
+              {239,232,182,255},(main ? setupWidth-8 : panel.w-8)/4,"small");
+    };
     auto draw = [&]() {
         const uint64_t now=SDL_GetTicks64();
         if (motion.unit && !motion.active(now)) {
@@ -382,6 +508,11 @@ int play(const PlayOptions& options) {
             blinkStart=now;
         }
         gfx.beginFrame({21, 22, 24, 255});
+        if (startup.open()) {
+            drawStartup();
+            if (!options.capture.empty()) require(gfx.captureBmp(options.capture,&error),error);
+            gfx.endFrame();return;
+        }
         gfx.fillRectScreen(0, 0, width, top, {165, 164, 148, 255});
         static const char* menuKeys[] = {"menu.game", "menu.orders", "menu.advisors", "menu.world", "menu.civilopedia"};
         int menuX = 4;
@@ -595,6 +726,8 @@ int play(const PlayOptions& options) {
         if (populationOpen) {
             gfx.fillRectScreen(cityX,cityY,cityWidth,cityHeight,{49,48,40,255});gfx.drawRectScreen(cityX,cityY,cityWidth,cityHeight,{239,232,182,255});
             label(gfx,cityX+8,cityY+8,locale.text("population.title"));
+            label(gfx,cityX+8,cityY+18,locale.text("panel.leader",{{"leader",game.leader()},
+                {"difficulty",locale.text("difficulty."+std::to_string(game.difficulty()))}}),{239,232,182,255},(cityWidth-16)/4,"small");
             label(gfx,cityX+8,cityY+26,locale.text("population.citizens",{{"total",std::to_string(population.citizens)}}),{239,232,182,255},(cityWidth-16)/4,"small");
             label(gfx,cityX+8,cityY+38,population.inhabitants ? locale.text("population.inhabitants",{{"total",std::to_string(*population.inhabitants)}}) : locale.text("population.large"),{239,232,182,255},(cityWidth-16)/4,"small");
             label(gfx,cityX+8,cityY+50,locale.text("population.workers",{{"total",std::to_string(population.workers)}}),{239,232,182,255},(cityWidth-16)/4,"small");
@@ -638,17 +771,6 @@ int play(const PlayOptions& options) {
                 if (i<2) { label(gfx,cityX+cityWidth-48,y,"-",{255,255,255,255});label(gfx,cityX+cityWidth-24,y,"+",{255,255,255,255}); }
             }
             label(gfx,cityX+8,cityY+cityHeight-26,locale.text("rates.hint"),{239,232,182,255},(cityWidth-16)/4,"small");
-        }
-        if (setupOpen) {
-            gfx.fillRectScreen(cityX,cityY,cityWidth,cityHeight,{49,48,40,255});gfx.drawRectScreen(cityX,cityY,cityWidth,cityHeight,{239,232,182,255});
-            label(gfx,cityX+8,cityY+8,locale.text("setup.title"));
-            const size_t rows=std::max<size_t>(1,size_t(cityHeight-68)/12),first=civilizationIndex/rows*rows;
-            for (size_t i=first;i<rules.civilizations.size() && i<first+rows;++i) {
-                const auto& c=rules.civilizations[i];const int y=cityY+28+int(i-first)*12;
-                if (i==civilizationIndex) gfx.fillRectScreen(cityX+4,y-1,cityWidth-8,11,{77,76,60,255});
-                label(gfx,cityX+8,y,dataName("civilization."+c.id,c.name)+" / "+dataName("leader."+c.id,c.leader),{239,232,182,255},(cityWidth-16)/4,"small");
-            }
-            label(gfx,cityX+8,cityY+cityHeight-26,locale.text("setup.hint"),{239,232,182,255},(cityWidth-16)/4,"small");
         }
         if (options.catalog) {
             gfx.fillRectScreen(0, 0, width, height, {0, 0, 0, 255});
@@ -717,18 +839,31 @@ int play(const PlayOptions& options) {
             if (event.type!=SDL_KEYDOWN || !event.key.repeat) deferredInput.push_back({event,game.turn()});
             draw();continue;
         }
-        if (setupOpen) {
+        if (startup.open()) {
+            if (event.type==SDL_TEXTINPUT) {startup.input(event.text.text,limits);setupMessage.clear();}
             if (event.type==SDL_KEYDOWN && !event.key.repeat) {
                 const auto key=event.key.keysym.sym;
-                if (key==SDLK_RETURN) startCivilization();
-                else if (key==SDLK_ESCAPE) setupOpen=false;
+                if (key==SDLK_RETURN) chooseStartup();
+                else if (key==SDLK_ESCAPE) {startup.back();setupMessage.clear();SDL_StopTextInput();}
+                else if (key==SDLK_BACKSPACE) startup.backspace();
                 else if (key==SDLK_UP || key==SDLK_DOWN)
-                    civilizationIndex=size_t((int(civilizationIndex)+int(rules.civilizations.size())+(key==SDLK_DOWN ? 1 : -1))%int(rules.civilizations.size()));
+                    startup.move(key==SDLK_DOWN ? 1 : -1,rules);
+            } else if (event.type==SDL_MOUSEWHEEL) {
+                startup.move(event.wheel.y<0 ? 1 : event.wheel.y>0 ? -1 : 0,rules);
             } else if (event.type==SDL_MOUSEBUTTONDOWN && event.button.button==SDL_BUTTON_LEFT) {
-                const int x=event.button.x,y=event.button.y;const size_t rows=std::max<size_t>(1,size_t(cityHeight-68)/12),first=civilizationIndex/rows*rows;
-                if (x>=cityX+4 && x<cityX+cityWidth-4 && y>=cityY+28 && y<cityY+28+int(rows)*12) {
-                    const auto index=first+size_t((y-cityY-28)/12);
-                    if (index<rules.civilizations.size()) { civilizationIndex=index;startCivilization(); }
+                const auto origin=setupOrigin();const auto panel=setupPanel();
+                const int x=event.button.x-origin.x,y=event.button.y-origin.y;
+                if (startup.step==Startup::Step::Difficulty) for (size_t i=0;i<setupPortraits.size();++i) {
+                    const auto& p=setupPortraits[i];
+                    if (x>=p.x && x<p.x+p.w && y>=p.y && y<p.y+p.h) {startup.selected=i;chooseStartup();break;}
+                }
+                if (x>=panel.x && x<panel.x+panel.w) {
+                    if (startup.step==Startup::Step::Leader) {
+                        if (y>=panel.y+54 && y<panel.y+68) chooseStartup();
+                    } else if (y>=panel.y+18 && y<panel.y+18+int(setupPageRows())*setupRowHeight) {
+                        const auto index=setupFirst()+size_t((y-panel.y-18)/setupRowHeight);
+                        if (index<startup.rows(rules)) {startup.selected=index;chooseStartup();}
+                    }
                 }
             }
         } else if (memorialOpen) {
@@ -881,14 +1016,9 @@ int play(const PlayOptions& options) {
                     if (!saved) std::cerr << error << '\n';
                 }
                 else if (action == Action::Load) {
-                    if (game.load(saves, slot, error)) { motion={}; deferredInput.clear(); turnFlow.reset(); selected = 0; selectedCity = std::numeric_limits<size_t>::max(); choose(false);
-                        refreshArt();
-                        const auto city=std::find_if(game.cities().begin(),game.cities().end(),[](const City& c) { return c.owner==0; });
-                        if (city!=game.cities().end()) { focusX = city->x; focusY = city->y; }
-                        center(); message = locale.text("notice.loaded");resumeResearchChoice();
-                    } else { message = locale.text("notice.load_failed"); std::cerr << error << '\n'; }
+                    loadSession();
                 } else if (action == Action::New) {
-                    setupOpen=true;civilizationIndex=size_t(rules.civilization(game.civilization()));
+                    startup.begin(game,true);setupMessage.clear();
                 } else if (action == Action::Quit) running = false;
                 break;
             }

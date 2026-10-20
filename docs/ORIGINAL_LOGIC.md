@@ -3,6 +3,28 @@
 These notes separate reference-backed behaviour from prototype assumptions. The
 local DOS executable version/localization has not yet been identified conclusively.
 
+## Startup settings and presentation (0.12.0)
+
+Overlay 05 at 0x003A..0x005E builds the five-entry difficulty menu and stores the
+selected index in DS:0x6B06. The string is at root image 0x2D686. Native setup uses
+DIFFS.PIC; the portrait rectangles are x=21/80 alternating, y=6+35*level, 53x47.
+After choosing difficulty, the native handler copies the chosen portrait to x=20,
+y=100 and presents the competition/civilization sequence. These image bindings
+and the five difficulty values are used by the current startup screens.
+
+The reconstructed route currently supports new/load/resume, difficulty,
+civilization and editable leader identity. It retains the development generator.
+The full original route also has competition selection, EARTH, world customization,
+hall of fame and creation narrative; those are not restored by these screens.
+Their controls will be added together with their game behavior. Initial native
+resolution comparisons use the owner's LOGO.PIC/DIFFS.PIC with embedded palettes;
+complete DOS transition/menu fidelity remains open.
+
+Difficulty is saved per game and feeds the existing research, happiness, combat
+and pollution implementations. Their broader native parity remains independently
+tracked. The leader name is saved independently of civilization defaults. The
+optional name cap is a JSON mod policy; the engine supplies UTF-8 primitives.
+
 ## Research offers and starting knowledge (0.11.3)
 
 The native research selector in the unpacked root image at 0xC8BA..0xC987 tests

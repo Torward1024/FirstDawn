@@ -37,6 +37,9 @@ int run(int argc, char** argv) {
                       << "  --seed NUMBER     Development world seed\n"
                       << "  --language TAG    Select a configured language (default from JSON)\n"
                       << "  --civilization ID Select a JSON civilization and skip its selection screen\n"
+                      << "  --difficulty 0..4 Set a new game's difficulty\n"
+                      << "  --leader NAME     Set a new game's leader name\n"
+                      << "  --setup-screen ID Inspect main/difficulty/civilization/leader startup screen\n"
                       << "  --script FILE     Execute a JSON command scenario\n"
                       << "  --simulate FILE   Verify a scenario without SDL or original assets\n"
                       << "  --diagnostic      Use placeholder graphics for independent testing\n"
@@ -65,7 +68,8 @@ int run(int argc, char** argv) {
         else if (arg == "--tile-catalog") play.catalog = true;
         else if (arg == "--smoke-test") smoke = true;
         else if (arg == "--resources" || arg == "--assets" || arg == "--mod" || arg == "--image" || arg == "--export" ||
-                 arg == "--script" || arg == "--simulate" || arg == "--capture" || arg == "--seed" || arg == "--save-dir" || arg == "--language" || arg=="--civilization") {
+                 arg == "--script" || arg == "--simulate" || arg == "--capture" || arg == "--seed" || arg == "--save-dir" || arg == "--language" || arg=="--civilization" ||
+                 arg=="--difficulty" || arg=="--leader" || arg=="--setup-screen") {
             if (++i == argc) { std::cerr << "Missing value for " << arg << '\n'; return 2; }
             if (arg == "--resources") resourceDir = argv[i];
             if (arg == "--assets") assetsDir = argv[i];
@@ -78,6 +82,15 @@ int run(int argc, char** argv) {
             if (arg == "--save-dir") play.saveDirectory = argv[i];
             if (arg == "--language") play.language = argv[i];
             if (arg == "--civilization") play.civilization = argv[i];
+            if (arg == "--leader") play.leader = argv[i];
+            if (arg == "--setup-screen") play.setupScreen = argv[i];
+            if (arg == "--difficulty") {
+                const std::string value=argv[i];
+                const auto parsed=std::from_chars(value.data(),value.data()+value.size(),play.difficulty);
+                if (parsed.ec!=std::errc{} || parsed.ptr!=value.data()+value.size() || play.difficulty<0 || play.difficulty>4) {
+                    std::cerr<<"Invalid difficulty\n";return 2;
+                }
+            }
             if (arg == "--seed") {
                 const std::string value = argv[i];
                 const auto parsed = std::from_chars(value.data(), value.data() + value.size(), play.seed);

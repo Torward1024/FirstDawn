@@ -9,5 +9,6 @@
   "money": null,
   "turns": null,
   "city_name_bytes": null,
-  "research": null
+  "research": null,
+  "leader_name_bytes": null
 }

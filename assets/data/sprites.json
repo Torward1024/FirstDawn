@@ -102,5 +102,31 @@
       0
     ],
     "fallback": "#FFFFFF"
+  },
+  "civ1_title": {
+    "file": "LOGO.PIC",
+    "frame": [
+      320,
+      200
+    ],
+    "columns": 1,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#000000"
+  },
+  "civ1_difficulties": {
+    "file": "DIFFS.PIC",
+    "frame": [
+      320,
+      200
+    ],
+    "columns": 1,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#000000"
   }
 }

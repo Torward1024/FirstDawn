@@ -1,4 +1,5 @@
 #include "Game.h"
+#include "Startup.h"
 #include "scrp/Rng.h"
 #include "scrp/Utf8.h"
 #include <algorithm>
@@ -296,7 +297,7 @@ std::vector<CityOutput> Game::cityOutputs(bool economy) const {
         out.support=supported>free ? supported-free : 0;
         out.shields=out.support<out.shields ? out.shields-out.support : 0;
         const uint64_t content=uint64_t(effect(rules_.policies,"initial_content"));
-        const uint64_t difficulty=uint64_t(rules_.research.difficulty);
+        const uint64_t difficulty=uint64_t(difficulty_);
         const uint64_t initiallyContent=content>difficulty ? content-difficulty : 0;
         out.unhappy=c.population>initiallyContent ? c.population-initiallyContent : 0;
         const uint64_t specialists=add(add(out.specialists[0],out.specialists[1]),out.specialists[2]);
@@ -486,7 +487,7 @@ std::vector<size_t> Game::offeredResearch() const {
         const int index=policy.offerOrder[slot];
         if (index<0 || !canResearch(rules_.technologies[size_t(index)].id)) continue;
         const bool committed=rules_.technologies[size_t(index)].id==researchTarget_;
-        if (!committed && policy.offerPeriod && policy.difficulty>=policy.offerMinimumDifficulty &&
+        if (!committed && policy.offerPeriod && difficulty_>=policy.offerMinimumDifficulty &&
             result.size()>=policy.protectedChoices && slot%policy.offerPeriod==count%policy.offerPeriod) continue;
         result.push_back(size_t(index));
     }
@@ -505,7 +506,7 @@ uint64_t Game::researchCost() const {
     uint64_t count=rules_.research.initialCount;
     for (const auto& t:rules_.technologies) if (knows(t.id) && !t.repeatable) count=add(count,1);
     count=add(count,futureTechnologies_);
-    const uint64_t base=add(add(rules_.research.perAdvanceCost,uint64_t(rules_.research.difficulty)*2),uint64_t(researchCatchup_));
+    const uint64_t base=add(add(rules_.research.perAdvanceCost,uint64_t(difficulty_)*2),uint64_t(researchCatchup_));
     const uint64_t early=count<uint64_t(rules_.research.earlyFloor) ? uint64_t(rules_.research.earlyFloor)-count : 0;
     return multiply(add(multiply(count,std::max(base,early)),1),year_<0 ? 1 : 2);
 }
@@ -585,7 +586,7 @@ void Game::advanceCities() {
         if (!effect(rules_.governments[size_t(rules_.government(government_))].effects,"no_economy")) {
             money_=add(money_,out.taxes);
             auto science=add(out.science,fraction(out.science,uint64_t(cityEffect(c,"research_bonus_percent")),100));
-            if (!rules_.research.difficulty && !researchTarget_.empty())
+            if (!difficulty_ && !researchTarget_.empty())
                 for (const auto& p:foreignKnowledge_) if (p.second.count(researchTarget_)) {science=add(science,out.science);break;}
             research_=add(research_,science);
         }
@@ -643,16 +644,20 @@ void Game::advanceCities() {
         }
     }
 }
-void Game::newGame(uint32_t seed,const std::string& civilization) {
+void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,const std::string& leader) {
     const auto civ=civilization.empty() ? rules_.defaultCivilization : civilization;
     if (rules_.civilization(civ)<0) throw std::runtime_error("Unknown starting civilization");
+    const int level=difficulty==-1 ? rules_.research.difficulty : difficulty;
+    const auto name=leader.empty() ? rules_.civilizations[size_t(rules_.civilization(civ))].leader : leader;
+    if (level<0 || level>4) throw std::runtime_error("Invalid starting difficulty");
+    if (!validLeaderName(name,limits_)) throw std::runtime_error("Invalid starting leader name");
     if (!Limits::allows(limits_.mapWidth, rules_.width) || !Limits::allows(limits_.mapHeight, rules_.height) ||
         !Limits::allows(limits_.mapTiles, uint64_t(rules_.width) * rules_.height) || !Limits::allows(limits_.units, 1))
         throw std::runtime_error("Starting world exceeds limits.json");
     if (size_t(rules_.width) > tiles_.max_size() / size_t(rules_.height)) throw std::runtime_error("Map allocation size overflow");
     seed_ = seed; turn_ = money_ = research_ = 0; nextId_ = 1; units_.clear(); cities_.clear(); noticeArguments_.clear(); turnEvents_.clear();
     known_={rules_.research.starting.begin(),rules_.research.starting.end()};researchTarget_.clear();tradeRates_=rules_.economy.tradeRates;
-    civilization_=civ;
+    civilization_=civ;difficulty_=level;leader_=name;
     government_=rules_.defaultGovernment;pendingGovernment_.clear();anarchyTurns_=futureTechnologies_=freeAdvances_=0;
     capital_=0;spaceship_={};launched_=arrived_=false;arrivalTurn_=0;
     foreignTreasuries_.clear();conquestOwner_=-1;
@@ -898,10 +903,11 @@ std::string Game::suggestedCityName() const {
     return names.front() + " " + std::to_string(cities_.size() + 1);
 }
 scrp::JsonValue Game::snapshot() const {
-    auto root = object(); put(root, "schema_version", num(1)); put(root, "rules", rules_.source);
+    auto root = object(); put(root, "schema_version", num(2)); put(root, "rules", rules_.source);
     put(root, "turn", scrp::Json::uint64Value(turn_)); put(root, "money", scrp::Json::uint64Value(money_));
     put(root,"research",scrp::Json::uint64Value(research_));
     put(root,"civilization",text(civilization_));
+    auto setup=object();put(setup,"difficulty",num(difficulty_));put(setup,"leader",text(leader_));put(root,"setup",std::move(setup));
     put(root,"government",text(government_));put(root,"year",year_<0 ? num(double(year_)) : scrp::Json::uint64Value(uint64_t(year_)));
     put(root,"capital",scrp::Json::uint64Value(capital_));put(root,"future_technologies",scrp::Json::uint64Value(futureTechnologies_));
     put(root,"free_advances",scrp::Json::uint64Value(freeAdvances_));
@@ -956,7 +962,8 @@ scrp::JsonValue Game::snapshot() const {
 bool Game::restore(const scrp::JsonValue& root, std::string& error) {
     try {
         Game next(rules_, limits_);
-        integer(root, "schema_version", 1, 1);
+        const int saveVersion=integer(root,"schema_version",1,2);
+        if (saveVersion==2 && !root.contains("setup")) throw std::runtime_error("Missing saved setup");
         const auto preResearch=beforeResearch(rules_.source);
         const auto oldRules=beforeWorkers(preResearch);
         const bool oldResearch=!root["rules"].contains("technologies") && signature(root["rules"])==signature(preResearch);
@@ -972,6 +979,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         if (!legacy && !oldWorkers && !oldResearch && !oldCombat && !oldCapture && !oldEngineering && !oldPillage && !oldWorkSpeed && !oldRoadContinuation && !oldWorkRetarget && signature(root["rules"]) != signature(rules_.source)) throw std::runtime_error("Save uses a different ruleset");
         next.known_={rules_.research.starting.begin(),rules_.research.starting.end()};next.tradeRates_=rules_.economy.tradeRates;
         next.civilization_=rules_.defaultCivilization;
+        next.difficulty_=rules_.research.difficulty;
         next.government_=rules_.defaultGovernment;next.year_=rules_.startingYear;
         if (!legacy && !oldWorkers && !oldResearch) {
             if (root["civilization"].type!=J::Type::String || rules_.civilization(root["civilization"].str)<0) throw std::runtime_error("Invalid saved civilization");
@@ -996,6 +1004,14 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             }
             if (next.tradeRates_[0]+next.tradeRates_[1]+next.tradeRates_[2]!=10) throw std::runtime_error("Saved trade rates do not sum to ten");
         } else if (root.contains("knowledge") || root.contains("trade_rates")) throw std::runtime_error("Technology state in a legacy save");
+        next.leader_=rules_.civilizations[size_t(rules_.civilization(next.civilization_))].leader;
+        if (root.contains("setup")) {
+            const auto& setup=root["setup"];
+            if (!setup.isObject() || setup["leader"].type!=J::Type::String) throw std::runtime_error("Invalid saved setup");
+            next.difficulty_=integer(setup,"difficulty",0,4);
+            next.leader_=setup["leader"].str;
+        }
+        if (!validLeaderName(next.leader_,limits_)) throw std::runtime_error("Invalid saved leader name");
         if (!scrp::Json::readUInt64(root["turn"], next.turn_) || !Limits::allows(limits_.turns, next.turn_) ||
             !scrp::Json::readUInt64(root["money"], next.money_) || !Limits::allows(limits_.money, next.money_) ||
             !scrp::Json::readUInt64(root["next_id"], next.nextId_) || next.nextId_ == 0)

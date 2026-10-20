@@ -64,7 +64,7 @@ bool Game::attackUnit(EntityId attackerId,int x,int y,std::string& message) {
 
     uint64_t attack=veteran(rules_,*attacker,uint64_t(a.attack)*8);
     if (attacker->moves<3) attack=attack*uint64_t(attacker->moves)/3;
-    const size_t difficulty=size_t(rules_.research.difficulty);
+    const size_t difficulty=size_t(difficulty_);
     if (!attacker->owner) attack=percent(attack,rules_.combat.humanAttackPercent[difficulty]);
     else if (!defender->owner) attack=percent(attack,rules_.combat.enemyAttackPercent[difficulty]);
     const auto defense=defenseStrength(rules_,*attacker,*defender,target,city);
@@ -87,7 +87,7 @@ bool Game::attackUnit(EntityId attackerId,int x,int y,std::string& message) {
     std::string destroyedCity;
     EntityId razed=0;
     if (won && city && !city->walls && rules_.terrains[size_t(tile(attacker->x,attacker->y)->terrain)].land &&
-        (city->owner!=0 || rules_.research.difficulty!=0)) {
+        (city->owner!=0 || difficulty_!=0)) {
         auto damaged=std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.id==city->id;});
         --damaged->population;
         if (!damaged->population) {razed=damaged->id;destroyedCity=damaged->name;}
