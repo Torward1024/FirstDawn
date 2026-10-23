@@ -167,6 +167,10 @@ struct RivalOpeningRules {
     int minimumQuality=8, distanceThreshold=15, nearbyQuality=8;
     std::vector<std::pair<int,int>> directions, excludedOffsets, nearbyOffsets;
 };
+struct CityGrowthRules {
+    bool enabled=false;
+    std::array<int,5> rivalFoodBoxPercent{};
+};
 struct WorldGenerationRules {
     bool native=false;
     WorldSettings defaults;
@@ -204,6 +208,7 @@ struct Rules {
     CombatRules combat;
     CaptureRules capture;
     RivalOpeningRules rivalOpening;
+    CityGrowthRules cityGrowth;
     WorldGenerationRules generation;
     CompetitionRules competition;
     StartingBonusRules startingBonuses;

@@ -113,7 +113,7 @@ int main() {
 
         // Growth adds one worker while retaining existing manual locations.
         save=fixture(game,rules);removeWorkers(game,rules);CHECK(game.apply({Order::WorkTile,0,1,0,{},2},error));
-        save=game.snapshot();field(field(save,"cities").array[0],"food")=scrp::Json::uint64Value(19);CHECK(game.restore(save,error));
+        save=game.snapshot();field(field(save,"cities").array[0],"food")=scrp::Json::uint64Value(20);CHECK(game.restore(save,error));
         CHECK(game.apply({Order::EndTurn},error));CHECK(game.population().citizens==2 && game.population().inhabitants==30000);
         CHECK(game.cities()[0].workers.size()==2 && game.cities()[0].workers[0]==std::make_pair(rules.startX+1,rules.startY));
         // Settler production decreases size and repairs allocations, without duplicating citizens.
@@ -124,6 +124,7 @@ int main() {
         // Starvation demotes roles that require a larger population.
         save=fixture(game,rules,5);removeWorkers(game,rules);CHECK(game.apply({Order::CycleSpecialist,0,0,0,{},2,0},error));
         CHECK(game.apply({Order::CycleSpecialist,0,0,0,{},2,1},error));CHECK(game.apply({Order::CycleSpecialist,0,0,0,{},2,1},error));
+        CHECK(game.apply({Order::EndTurn},error));CHECK(game.population().citizens==5 && game.cities()[0].foodDeficit==8);
         CHECK(game.apply({Order::EndTurn},error));CHECK(game.population().citizens==4 && game.cities()[0].specialistRoles.empty());
         CHECK(game.cityOutput(2).specialists[0]==4 && game.population().inhabitants==100000);
 

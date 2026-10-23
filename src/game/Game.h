@@ -28,6 +28,7 @@ struct City {
     EntityId id = 0; int x = 0, y = 0; uint64_t population = 1;
     std::string name; bool walls = false;
     uint64_t food = 0, shields = 0;
+    uint64_t foodDeficit = 0; // Magnitude of a negative store, resolved next city phase.
     std::string production;
     bool inheritedProduction = false; // Preserve the captured queue until the next production update.
     bool manualWorkers = false;
@@ -164,6 +165,8 @@ private:
     std::vector<TurnEvent> turnEvents_;
     std::vector<CityOutput> cityOutputs(bool economy = true) const;
     void advanceCities();
+    uint64_t cityFoodBox(const City& city) const;
+    void resolveCityFood();
     void advanceRivalOpenings();
     bool foundCity(EntityId unit,const std::string& name,std::string& message);
     void advanceResearch();

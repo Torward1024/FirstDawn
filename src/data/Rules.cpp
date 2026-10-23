@@ -123,6 +123,21 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             return result;
         };
         next.policies=effects(root["policies"]);
+        if (root.contains("city_growth")) {
+            const auto& growth=root["city_growth"];
+            if (!growth.isObject()) throw std::runtime_error("Invalid city growth rules");
+            for (const auto& field:growth.object) if (field.first!="enabled" && field.first!="rival_food_box_percent")
+                throw std::runtime_error("Unknown city growth rule");
+            next.cityGrowth.enabled=boolean(growth,"enabled");
+            const auto& factors=growth["rival_food_box_percent"];
+            if (!factors.isArray() || factors.size()!=5) throw std::runtime_error("Invalid rival food box factors");
+            for (size_t i=0;i<5;++i) {
+                const auto& f=factors.at(i);
+                if (f.type!=J::Type::Number || !std::isfinite(f.number) || std::floor(f.number)!=f.number || f.number<1 || f.number>10000)
+                    throw std::runtime_error("Invalid rival food box factor");
+                next.cityGrowth.rivalFoodBoxPercent[i]=f.asInt();
+            }
+        }
         const auto& combat=root["combat"];
         if (!combat.isObject()) throw std::runtime_error("Missing combat rules");
         next.combat.movementCost=integer(combat,"movement_cost_thirds",1,INT32_MAX);

@@ -4797,6 +4797,29 @@
         "nearby_offsets"
       ],
       "additionalProperties": false
+    },
+    "city_growth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "rival_food_box_percent"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "rival_food_box_percent": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          }
+        }
+      }
     }
   },
   "required": [

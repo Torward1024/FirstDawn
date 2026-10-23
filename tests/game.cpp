@@ -216,7 +216,9 @@ int main() {
         CHECK(output.food==4 && output.consumption==2 && output.shields==1 && output.foodBox==20);
         CHECK(output.worked.size()==1);
         for (int n=0;n<10;++n) CHECK(economy.apply({Order::EndTurn},error));
-        CHECK(economy.cities()[0].population==2 && economy.cities()[0].food==0);
+        CHECK(economy.cities()[0].population==1 && economy.cities()[0].food==20);
+        CHECK(economy.apply({Order::EndTurn},error));
+        CHECK(economy.cities()[0].population==2 && economy.cities()[0].food==2);
         CHECK(economy.units().size()==1 && rules.units[economy.units()[0].type].id=="militia");
         CHECK(economy.units()[0].home==2 && economy.units()[0].moves==3);
         CHECK(economy.apply({Order::Fortify,economy.units()[0].id},error));
@@ -266,12 +268,13 @@ int main() {
         CHECK(cappedCity.units().empty() && cappedCity.cities()[0].shields==10);
         CHECK(cappedCity.turnEvents().back().key=="notice.production_unit_limit");
         CHECK(cappedCity.apply({Order::EndTurn},error)); CHECK(cappedCity.cities()[0].shields==10);
-        // A food deficit consumes stores first, then removes one citizen.
+        // A food deficit consumes stores, then removes a citizen next city phase.
         field(savedCity,"population")=scrp::Json::uint64Value(3);field(savedCity,"food")=scrp::Json::uint64Value(0);
         for (auto& t:field(capSave,"tiles").array) {
             t.array[0].str="arctic";for (size_t i=2;i<5;++i) t.array[i].number=0;
         }
         Game starving(rules,limits);CHECK(starving.restore(capSave,error));
+        CHECK(starving.apply({Order::EndTurn},error)); CHECK(starving.cities()[0].population==3 && starving.cities()[0].foodDeficit==4);
         CHECK(starving.apply({Order::EndTurn},error)); CHECK(starving.cities()[0].population==2);
         CHECK(starving.turnEvents().front().key=="notice.city_starvation");
         auto invalidRules=rules.source;field(field(field(invalidRules,"cities"),"economy"),"radius").array.push_back(field(field(field(invalidRules,"cities"),"economy"),"radius").array[0]);

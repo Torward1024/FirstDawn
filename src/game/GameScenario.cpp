@@ -101,7 +101,7 @@ void applySetup(Game& game,const J& setup,std::string& error) {
         if (!setup["cities"].isArray()) throw std::runtime_error("Scenario cities must be an array");
         auto cities=array();
         for (auto node:setup["cities"].array) {
-            fields(node,{"id","x","y","name","owner","population","food","shields","production","buildings","walls"});
+            fields(node,{"id","x","y","name","owner","population","food","food_deficit","shields","production","buildings","walls"});
             defaultField(node,"owner",number(0));
             defaultField(node,"population",scrp::Json::uint64Value(1));
             defaultField(node,"buildings",array());

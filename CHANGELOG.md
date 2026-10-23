@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-10-23
+
+- Advance rival city food and shield stores, growth and starvation independently of
+  human balances and exploration. Rival production completion and choices remain pending.
+- Restore the native food phase for all owners: resolve the preceding turn's stores
+  before calculating new yields. Granaries retain half the next human-sized box;
+  excess food is discarded and aqueduct-blocked growth still resets storage.
+- Resolve starvation by removing a supported settler first, otherwise one citizen;
+  abandon a size-one city. Persist food deficits and show them in the city panel.
+- Add JSON rival food-box factors by difficulty, with native base values verified in
+  isolated executable branches. The later ranking discount and celebrations remain open.
+- Preserve old saves, manual worker assignments and atomic turn rollback. Add native
+  branch fixtures and generated-world growth/replay tests without original assets in CI.
+
 ## [0.17.1] - 2026-10-23
 
 - Isolate city yields, trade allocation, support and technology effects by owner.

@@ -3,6 +3,47 @@
 These notes separate reference-backed behaviour from prototype assumptions. The
 local DOS executable version/localization has not yet been identified conclusively.
 
+## City food phases and rival stores (0.18.0)
+
+Owned root 0xD453..0xD494 selects the native city cost factor: 10 for the human,
+16/14/12/10/8 for rivals at difficulty 0..4. Root 0xD775..0xD9CE resolves the
+preceding turn's signed food store; 0xE53A..0xE55E adds new food minus citizen
+and settler consumption afterward. Shield accumulation is at 0xE55E..0xE594,
+with civil disorder suppressing the new shields. These branches were executed
+locally with synthetic city/unit records and adapters for deletion/redrawing.
+CI uses independent numeric fixtures, never executable code or original assets.
+
+Reaching `(population + 1) * factor` grows once and discards the old food surplus.
+A granary retains `5 * (new population + 1)`, including for rivals; this uses
+the human-sized next box rather than half the rival threshold. The aqueduct gate
+is applied afterward: blocked growth still resets food, including the granary's
+value calculated for the attempted increase. JSON growth caps and retention effects
+generalize these constants. Configured population limits prevent growth and cap
+food at the current threshold as an extension.
+
+A negative store first removes the first supported settler in native unit-slot
+order, otherwise one citizen. Size zero destroys the city. FirstDawn chooses the
+lowest persistent unit ID among supported founders, allowing an uncapped unit
+roster. Food debt is stored separately as unsigned `food_deficit`, mutually exclusive
+with positive food, preserving the full counter range. Old saves default it to zero.
+The city panel displays negative stores and existing generic event messages report
+human losses/growth; foreign events do not expose hidden city names.
+
+`city_growth.enabled` enables these phases for all owners and rival food/shield
+collection. `rival_food_box_percent` scales the existing JSON food-box formula by
+difficulty, with stock values 160/140/120/100/80. Omitting the block retains the
+older prototype city loop for custom rulesets. Earlier matching stock saves adopt
+the new block without changing their current population, stores or terrain.
+
+Native food phases also allow growth from previously sufficient stores during
+disorder. New yields and worker assignments use the resulting population. Worker
+ranking and general yield formulas remain provisional. A native additional cost
+discount after BC years when the human ranking value is seven was verified in the
+isolated factor branch but is not integrated: the corresponding ranking state is
+not implemented. Celebration growth, exact per-owner/city interleaving, native
+starvation dialogs, rival queue decisions/completion, finances and research remain
+pending. The new rival phase accumulates stores; it does not build units or buildings.
+
 ## Civilization economy isolation (0.17.1)
 
 City queries now resolve government, trade rates, technology prerequisites and

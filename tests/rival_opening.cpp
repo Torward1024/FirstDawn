@@ -17,6 +17,8 @@ int main() {
     try {
         CHECK(scrp::Vfs::mountDir("assets"));Rules rules;Limits limits;std::string error;
         CHECK(rules.load(error));CHECK(limits.load(error));
+        // Isolate settlement paths from subsequent city growth, tested separately.
+        rules.cityGrowth.enabled=false;field(field(rules.source,"city_growth"),"enabled").boolean=false;
         const auto& config=rules.rivalOpening;
         // Results from the owned executable's isolated local-settlement branch.
         // External quality/zone services were supplied; full AI turns were not.
@@ -105,7 +107,7 @@ int main() {
 
         // Pre-opening saves gain the new rules without regenerating their map.
         Game old(rules,limits);old.newGame(1);auto save=old.snapshot();
-        auto& source=field(save,"rules");source.object.erase(std::remove_if(source.object.begin(),source.object.end(),[](const auto& p){return p.first=="rival_opening";}),source.object.end());
+        auto& source=field(save,"rules");source.object.erase(std::remove_if(source.object.begin(),source.object.end(),[](const auto& p){return p.first=="rival_opening" || p.first=="city_growth";}),source.object.end());
         Game migrated(rules,limits);CHECK(migrated.restore(save,error));
         CHECK(encode(migrated.snapshot()["tiles"])==encode(save["tiles"]));
         CHECK(migrated.apply({Order::EndTurn},error));CHECK(!migrated.cities().empty());

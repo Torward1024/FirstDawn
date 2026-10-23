@@ -691,7 +691,7 @@ int play(const PlayOptions& options) {
             }
             label(gfx,cityX+8,cityY+42,locale.text("city.population",{{"size",std::to_string(city.population)},{"workers",std::to_string(output.worked.size())}}),{239,232,182,255},(cityMapX-cityX-16)/4,"small");
             if (economyValid) {
-            label(gfx,cityX+8,cityY+54,locale.text("city.food",{{"stock",std::to_string(city.food)},{"box",std::to_string(output.foodBox)},
+            label(gfx,cityX+8,cityY+54,locale.text("city.food",{{"stock",city.foodDeficit ? "-"+std::to_string(city.foodDeficit) : std::to_string(city.food)},{"box",std::to_string(output.foodBox)},
                 {"total",std::to_string(output.food)},{"used",std::to_string(output.consumption)}}),{239,232,182,255},(cityMapX-cityX-16)/4,"small");
             const auto& product=*rules.product(city.production);
             label(gfx,cityX+8,cityY+66,locale.text("city.shields",{{"stock",std::to_string(city.shields)},{"cost",std::to_string(product.cost)},

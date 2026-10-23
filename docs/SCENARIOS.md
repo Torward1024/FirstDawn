@@ -86,10 +86,13 @@ home or transport status. `veteran` is a boolean. Supported setup activities are
 `active`, `sentry` and `fortified`; worker progress must come from normal commands.
 
 Each city requires `id`, `x`, `y` and `name`. Optional fields are `owner`,
-`population`, `food`, `shields`, `production`, `buildings` and `walls`. Defaults are
+`population`, `food`, `food_deficit`, `shields`, `production`, `buildings` and `walls`. Defaults are
 player ownership, one citizen, empty stores and building roster, the ruleset's
 default production and automatic worker allocation. Wall buildings imply the
-wall flag unless it is supplied explicitly. Home city and transport references
+wall flag unless it is supplied explicitly. `food_deficit` is the unsigned magnitude
+of a negative food store; it cannot coexist with positive `food`. A deficit is
+resolved at the next city phase, before new yields are collected. Omission means zero.
+Home city and transport references
 must identify entities in the resulting state.
 
 Foreign state requires unique valid non-player owners. Knowledge lists contain
@@ -103,7 +106,8 @@ duplicate owners and invalid policies reject the entire scenario.
 
 Foreign city queries use their owner's policies and knowledge. Worker allocation
 within their radius does not depend on human exploration; it still uses the
-prototype worker ranking. Foreign cities do not yet grow or complete production.
+prototype worker ranking. Foreign cities collect food/shields and resolve growth
+and starvation, but do not complete production or advance financial/research phases.
 Generated rivals have the bounded opening settlement behavior described in the
 README; general AI decisions remain pending. During a capture choice, `research` selects the acquired advance
 and all other commands are rejected until the choice is resolved.

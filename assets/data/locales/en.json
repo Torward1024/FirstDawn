@@ -85,6 +85,8 @@
     "unit.militia": "Militia",
     "notice.city_growth": "{city} grows to size {population}.",
     "notice.city_starvation": "{city} loses a citizen to starvation.",
+    "notice.city_settler_starvation": "{city} cannot feed its {item}; the unit is lost.",
+    "notice.city_starved": "{city} is abandoned after starvation.",
     "notice.production_population": "{city} needs more people to build settlers.",
     "notice.production_unit_limit": "{city}: production waits for the unit limit.",
     "notice.unit_built": "{city} completed {item}.",

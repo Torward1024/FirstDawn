@@ -365,7 +365,7 @@ std::vector<CityOutput> Game::cityOutputs(bool economy) const {
         const auto lateContent=uint64_t(cityEffect(c,"content_after_military"));
         out.unhappy=out.unhappy>lateContent ? out.unhappy-lateContent : 0;
         normalize();out.disorder=out.unhappy>out.happy;
-        out.foodBox=add(rules_.economy.foodBoxBase,multiply(c.population,rules_.economy.foodBoxPerCitizen));
+        out.foodBox=cityFoodBox(c);
         result.push_back(std::move(out));
     }
     for (size_t i=0;i<cities_.size();++i) {
@@ -606,7 +606,56 @@ void Game::advanceResearch() {
     }
     refreshProduction();
 }
+uint64_t Game::cityFoodBox(const City& c) const {
+    const auto base=add(rules_.economy.foodBoxBase,multiply(c.population,rules_.economy.foodBoxPerCitizen));
+    // Native base difficulty factors; the later ranking-based discount is pending.
+    return c.owner && rules_.cityGrowth.enabled ?
+        std::max<uint64_t>(1,fraction(base,uint64_t(rules_.cityGrowth.rivalFoodBoxPercent[size_t(difficulty_)]),100)) : base;
+}
+void Game::resolveCityFood() {
+    std::vector<EntityId> destroyed,grown;
+    auto event=[&](const char* key,const City& c,const std::string& item={}) {
+        if (!c.owner) turnEvents_.push_back({key,{{"city",c.name},{"population",std::to_string(c.population)},{"item",item}}});
+    };
+    // The original checks last turn's signed food store before computing new yields.
+    for (auto& c:cities_) {
+        if (c.foodDeficit) {
+            const Unit* settler=nullptr;
+            for (const auto& u:units_) if (u.owner==c.owner && u.home==c.id && rules_.units[size_t(u.type)].foundCity &&
+                (!settler || u.id<settler->id)) settler=&u;
+            if (settler) {
+                event("notice.city_settler_starvation",c,rules_.units[size_t(settler->type)].id);
+                removeUnits({settler->id});
+            } else if (c.population>1) {--c.population;event("notice.city_starvation",c);}
+            else {event("notice.city_starved",c);destroyed.push_back(c.id);continue;}
+            c.food=c.foodDeficit=0;
+        }
+        if (c.food<cityFoodBox(c)) continue;
+        if (c.population==UINT64_MAX || !Limits::allows(limits_.population,c.population+1)) {
+            c.food=cityFoodBox(c);continue;
+        }
+        int retained=0;
+        for (const auto& id:c.buildings) retained=std::max(retained,rules_.buildings[size_t(rules_.building(id))].foodRetention);
+        // Native granaries retain half the next human-sized box, even for rivals
+        // and even when an aqueduct subsequently prevents the population increase.
+        const auto nextBox=add(rules_.economy.foodBoxBase,multiply(c.population+1,rules_.economy.foodBoxPerCitizen));
+        c.food=fraction(nextBox,uint64_t(retained),100);
+        if (cityEffect(c,"growth_limit_removed") || c.population<uint64_t(effect(rules_.policies,"growth_limit"))) {
+            ++c.population;grown.push_back(c.id);event("notice.city_growth",c);
+        }
+    }
+    for (const auto id:destroyed) destroyCity(id);
+    normalizeWorkers();
+    for (auto& c:cities_) if (c.manualWorkers && std::find(grown.begin(),grown.end(),c.id)!=grown.end()) {
+        const auto available=cityOutput(c.id,false).available;
+        const auto next=std::find_if(available.begin(),available.end(),[&](const auto& p){
+            return std::find(c.workers.begin(),c.workers.end(),p)==c.workers.end();
+        });
+        if (next!=available.end()) c.workers.push_back(*next);
+    }
+}
 void Game::advanceCities() {
+    if (rules_.cityGrowth.enabled) resolveCityFood();
     const auto outputs = cityOutputs();
     std::vector<EntityId> grown;
     auto event = [&](const char* key,const City& city,const std::string& item = {}) {
@@ -625,8 +674,8 @@ void Game::advanceCities() {
     }};
     for (size_t i=0;i<cities_.size();++i) {
         auto& c = cities_[i]; const auto& out = outputs[i];
-        if (c.owner!=0) continue;
-        if (!effect(rules_.governments[size_t(rules_.government(government_))].effects,"no_economy")) {
+        if (c.owner!=0 && !rules_.cityGrowth.enabled) continue;
+        if (!c.owner && !effect(rules_.governments[size_t(rules_.government(government_))].effects,"no_economy")) {
             money_=add(money_,out.taxes);
             auto science=add(out.science,fraction(out.science,uint64_t(cityEffect(c,"research_bonus_percent")),100));
             if (!difficulty_ && !researchTarget_.empty())
@@ -634,7 +683,15 @@ void Game::advanceCities() {
             research_=add(research_,science);
         }
         const uint64_t oldPopulation=c.population;
-        if (out.food >= out.consumption) {
+        if (rules_.cityGrowth.enabled) {
+            if (out.food>=out.consumption) c.food=add(c.food,out.food-out.consumption);
+            else {
+                const auto deficit=out.consumption-out.food;
+                if (deficit<=c.food) c.food-=deficit;
+                else {c.foodDeficit=deficit-c.food;c.food=0;}
+            }
+            if (c.population==UINT64_MAX || !Limits::allows(limits_.population,c.population+1)) c.food=std::min(c.food,out.foodBox);
+        } else if (out.food >= out.consumption) {
             c.food=add(c.food,out.food-out.consumption);
             const bool aqueduct=cityEffect(c,"growth_limit_removed") || c.population<uint64_t(effect(rules_.policies,"growth_limit"));
             if (c.food>=out.foodBox && aqueduct && !out.disorder && c.population<UINT64_MAX && Limits::allows(limits_.population,c.population+1)) {
@@ -645,6 +702,12 @@ void Game::advanceCities() {
             const auto deficit = out.consumption-out.food;
             if (deficit<=c.food) c.food-=deficit;
             else { c.food=0; if (c.population>1) { --c.population; event("notice.city_starvation",c); } }
+        }
+        if (c.owner) {
+            c.disorderTurns=out.disorder ? add(c.disorderTurns,1) : 0;
+            if (!out.disorder) c.shields=add(c.shields,out.shields);
+            // Production choices/completion and financial/research phases are pending.
+            continue;
         }
         if (out.disorder) {
             if (!c.disorderTurns) event("notice.city_disorder",c);
@@ -1073,6 +1136,7 @@ scrp::JsonValue Game::snapshot() const {
         J walls; walls.type = J::Type::Bool; walls.boolean = c.walls; put(node, "walls", walls); cities.array.push_back(std::move(node));
         auto& saved = cities.array.back();
         put(saved,"food",scrp::Json::uint64Value(c.food)); put(saved,"shields",scrp::Json::uint64Value(c.shields)); put(saved,"production",text(c.production));
+        put(saved,"food_deficit",scrp::Json::uint64Value(c.foodDeficit));
         J inherited;inherited.type=J::Type::Bool;inherited.boolean=c.inheritedProduction;put(saved,"inherited_production",inherited);
         put(saved,"owner",num(c.owner));put(saved,"sold_turn",scrp::Json::uint64Value(c.soldTurn));put(saved,"disorder_turns",scrp::Json::uint64Value(c.disorderTurns));
         auto buildings=array();for (const auto& id:c.buildings) buildings.array.push_back(text(id));put(saved,"buildings",std::move(buildings));
@@ -1095,6 +1159,8 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             savedRules.object.emplace_back("starting_bonuses",rules_.source["starting_bonuses"]);
         if (!savedRules.contains("rival_opening") && rules_.source.contains("rival_opening"))
             savedRules.object.emplace_back("rival_opening",rules_.source["rival_opening"]);
+        if (!savedRules.contains("city_growth") && rules_.source.contains("city_growth"))
+            savedRules.object.emplace_back("city_growth",rules_.source["city_growth"]);
         // Finalization changes new worlds only; older saved tiles and RNG remain authoritative.
         if (!savedRules["generator"]["civ1"].contains("finalization")) {
             auto previous=rules_.source["generator"];
@@ -1349,6 +1415,8 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             c.production = rules_.economy.defaultProduction;
             if ((node.contains("food") && !scrp::Json::readUInt64(node["food"],c.food)) ||
                 (node.contains("shields") && !scrp::Json::readUInt64(node["shields"],c.shields))) throw std::runtime_error("Invalid saved city stores");
+            if (node.contains("food_deficit") && (!scrp::Json::readUInt64(node["food_deficit"],c.foodDeficit) ||
+                (c.foodDeficit && (c.food || !rules_.cityGrowth.enabled)))) throw std::runtime_error("Invalid saved food deficit");
             if (node.contains("production")) {
                 if (node["production"].type!=J::Type::String || !rules_.product(node["production"].str)) throw std::runtime_error("Invalid saved production");
                 c.production=node["production"].str;

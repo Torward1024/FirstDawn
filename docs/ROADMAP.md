@@ -230,3 +230,13 @@ human exploration no longer controls foreign workers. Human-wide wonder checks
 work when a rival founded first. Synthetic tests cover independence and save/replay
 compatibility. Native rival city phases, production decisions, difficulty modifiers
 and policy selection remain the next work; this does not enable rival growth.
+
+## Available: city food phases and rival stores (0.18.0)
+
+All cities resolve the preceding food store before collecting new yields. Native
+growth thresholds, next-box granary retention and starvation branches have isolated
+executable comparisons. Supported settlers are lost before citizens; size-one cities
+can disappear. Rivals collect food/shields and grow without sharing human finances
+or exploration. Difficulty factors live in JSON; saves preserve food debt. Full
+worker/yield parity, celebrations, ranking discounts, native phase interleaving and
+rival production/financial/research decisions remain pending.

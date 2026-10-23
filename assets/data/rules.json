@@ -4775,5 +4775,15 @@
         -3
       ]
     ]
+  },
+  "city_growth": {
+    "enabled": true,
+    "rival_food_box_percent": [
+      160,
+      140,
+      120,
+      100,
+      80
+    ]
   }
 }

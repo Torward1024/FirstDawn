@@ -87,9 +87,9 @@ int main() {
         CHECK(game.restore(save,error));CHECK(game.apply({Order::EndTurn},error));
         CHECK(game.cities()[0].buildings.count("granary") && game.cities()[0].production=="militia");
         CHECK(!game.canProduce(2,"granary") && !game.apply({Order::Production,0,0,0,"granary",2},error));
-        save=game.snapshot();field(field(save,"cities").array[0],"food")=scrp::Json::uint64Value(19);
+        save=game.snapshot();field(field(save,"cities").array[0],"food")=scrp::Json::uint64Value(20);
         CHECK(game.restore(save,error));CHECK(game.apply({Order::EndTurn},error));
-        CHECK(game.cities()[0].population==2 && game.cities()[0].food==10 && game.money()==8);
+        CHECK(game.cities()[0].population==2 && game.cities()[0].food==17 && game.money()==8);
         CHECK(restored.restore(game.snapshot(),error));CHECK(encoded(restored.snapshot())==encoded(game.snapshot()));
         // Science buildings also multiply scientist contributions.
         save=fixture(game);known(save,"[\"alphabet\",\"writing\"]");
