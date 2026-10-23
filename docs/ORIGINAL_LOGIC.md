@@ -24,7 +24,8 @@ hashes/states and all 81 customization combinations without original assets.
 This validates these terrain stages, not a complete native new-game sequence.
 Version 0.14.0 adds the finalization and isolated start stages described below.
 Special-resource/hut gameplay, river-bank orientation, navigation graphs,
-multi-civilization allocation and geographic bonus advances remain pending.
+and geographic bonus advances remain pending. Multi-civilization allocation is
+described in the 0.15.0 section below.
 
 `generator.civ1` stores the stage parameters and default land mass, temperature,
 climate and age. `generator.sizes` supplies selectable width/height presets:
@@ -67,9 +68,9 @@ Site evaluation considers special potential and the start sampler avoids hut
 positions. This does not implement visible specials, hut discovery or rewards.
 Overlay 05 at 0x0A54..0x0C16 samples candidate coordinates inside an eight-tile
 margin. Initial quality 12 relaxes every 32 attempts, and the minimum 32 eligible
-sites in the region relaxes every 64 attempts. The current game runs this sampler
-for the first civilization with no pre-existing cities or rivals. Native rival
-distance/occupied-continent rules and their intervening random calls remain open.
+sites in the region relaxes every 64 attempts. Version 0.14.0 restored this sampler
+for the first civilization with no pre-existing cities or rivals. Version 0.15.0
+extends it with the initial rival allocation and distance checks described below.
 
 Five private original-code executions match all 4,000 final terrain cells, every
 quality value, the selected coordinate and final RNG state. The inputs are the
@@ -92,6 +93,36 @@ documents migrate by adding only finalization configuration, without regeneratio
 The legacy development generator alone keeps its fixed cleared start for explicit
 test fixtures and modded development rules.
 
+## Competition and initial participants (0.15.0)
+
+Overlay 05 at 0x012E..0x01C0 offers seven through three total civilizations.
+Slots pair Romans/Russians, Babylonians/Zulus, Germans/French, Egyptians/Aztecs,
+Americans/Chinese, Greeks/English and Indians/Mongols. A count N enables the first
+N slots; the native menu lists their primary identities, then their alternatives.
+The JSON `competition` object holds these pairs, menu choices and placement settings.
+`--civilizations 1` provides an additional solo mode with every identity available.
+
+Initial slots are processed in ascending order, including the human's chosen slot.
+At 0x09E7..0x0A48 each rival repeatedly draws a native identity until its slot
+matches; this rejection sampling preserves intervening RNG calls. Start sampling
+requires distance `max(dx,dy) + min(dx,dy)/2` from earlier starts, with horizontal
+wrapping. The minimum distance starts at ten and relaxes every 64 attempts.
+The native rival failure path at 0x0CB5..0x0D0C removes unsuccessful participants;
+the human retains the bounded fallback described above. Extended/tiny worlds
+never place opposing initial settlers on the same cell and may have fewer rivals.
+
+Five private executions of the original identity and placement procedures match
+all participant identities, coordinates and final RNG states, including human
+slots other than one. They begin after the verified polar stage with no cities
+and the native initial negative continent-occupation flag. These are isolated
+procedure comparisons, not a replay of every initialization call in DOS.
+
+Saves record requested competition, identities, slots and initial coordinates.
+Older matching saves retain their original solo state without creating rivals.
+Each identity has JSON-bound unit/city atlas variants using the existing SCRP
+indexed-image API. Rival settlers are stationary; independent economies/turns,
+geographic bonus settlers/advances and complete native screen fidelity remain open.
+
 ## Startup settings and presentation (0.12.0)
 
 Overlay 05 at 0x003A..0x005E builds the five-entry difficulty menu and stores the
@@ -102,9 +133,9 @@ y=100 and presents the competition/civilization sequence. These image bindings
 and the five difficulty values are used by the current startup screens.
 
 The reconstructed route currently supports new/load/resume, difficulty,
-civilization and editable leader identity. Version 0.13.0 adds the terrain stages
-and world customization described above.
-The full original route also has competition selection, EARTH,
+competition, civilization and editable leader identity. Versions 0.13.0-0.15.0 add
+the terrain stages, world customization and competition described above.
+The full original route also has EARTH,
 hall of fame and creation narrative; those are not restored by these screens.
 Their controls will be added together with their game behavior. Initial native
 resolution comparisons use the owner's LOGO.PIC/DIFFS.PIC with embedded palettes;

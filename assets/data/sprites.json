@@ -141,5 +141,369 @@
       0
     ],
     "fallback": "#000000"
+  },
+  "civ1_units_romans": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_city_romans": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_units_russians": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_city_russians": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_units_greeks": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_city_greeks": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_units_english": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_city_english": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_units_babylonians": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_city_babylonians": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_units_zulus": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_city_zulus": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_units_french": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_city_french": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_units_germans": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_city_germans": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_units_egyptians": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_city_egyptians": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_units_aztecs": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_city_aztecs": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_units_americans": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_city_americans": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_units_chinese": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_city_chinese": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_units_indians": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_city_indians": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_units_mongols": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
+  },
+  "civ1_city_mongols": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
   }
 }

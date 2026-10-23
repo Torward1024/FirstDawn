@@ -1599,6 +1599,16 @@
           "maximum": 255
         }
       }
+    },
+    "civilization_atlases": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
     }
   },
   "required": [

@@ -4190,5 +4190,48 @@
         "factory"
       ]
     ]
+  },
+  "competition": {
+    "default_count": 7,
+    "choices": [
+      7,
+      6,
+      5,
+      4,
+      3
+    ],
+    "minimum_distance": 10,
+    "distance_relaxation": 64,
+    "rival_attempts": 2000,
+    "slots": [
+      [
+        "romans",
+        "russians"
+      ],
+      [
+        "babylonians",
+        "zulus"
+      ],
+      [
+        "germans",
+        "french"
+      ],
+      [
+        "egyptians",
+        "aztecs"
+      ],
+      [
+        "americans",
+        "chinese"
+      ],
+      [
+        "greeks",
+        "english"
+      ],
+      [
+        "indians",
+        "mongols"
+      ]
+    ]
   }
 }

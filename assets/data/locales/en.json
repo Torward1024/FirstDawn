@@ -436,6 +436,8 @@
     "world.climate.2": "Wet",
     "world.age.0": "3 billion years",
     "world.age.1": "4 billion years",
-    "world.age.2": "5 billion years"
+    "world.age.2": "5 billion years",
+    "setup.competition": "Civilizations",
+    "setup.civilization_count": "{count} civilizations"
   }
 }

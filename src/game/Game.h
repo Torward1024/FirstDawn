@@ -1,4 +1,5 @@
 #pragma once
+#include "WorldGeneration.h"
 #include "data/Rules.h"
 #include "data/Limits.h"
 #include "scrp/SaveStore.h"
@@ -69,6 +70,12 @@ public:
     const std::string& civilization() const { return civilization_; }
     const std::string& leader() const { return leader_; }
     int difficulty() const { return difficulty_; }
+    int competition() const { return competition_; }
+    const std::vector<StartingCivilization>& participants() const { return participants_; }
+    const StartingCivilization* participant(int owner) const {
+        for (const auto& player:participants_) if (player.owner==owner) return &player;
+        return nullptr;
+    }
     const WorldSettings& worldSettings() const { return worldSettings_; }
     const std::string& government() const { return government_; }
     uint64_t futureTechnologies() const { return futureTechnologies_; }
@@ -106,7 +113,8 @@ public:
     const Tile* tile(int x, int y) const;
     int wrap(int64_t x) const;
     void newGame(uint32_t seed, const std::string& civilization = {}, int difficulty = -1,
-                 const std::string& leader = {}, std::optional<WorldSettings> world = std::nullopt);
+                 const std::string& leader = {}, std::optional<WorldSettings> world = std::nullopt,
+                 int competition = -1);
     bool apply(const Command& command, std::string& message);
     const std::vector<std::pair<std::string, std::string>>& noticeArguments() const { return noticeArguments_; }
     std::string suggestedCityName() const;
@@ -123,6 +131,8 @@ private:
     std::string civilization_;
     std::string leader_;
     int difficulty_ = 0;
+    int competition_ = 1;
+    std::vector<StartingCivilization> participants_;
     WorldSettings worldSettings_;
     std::set<std::string> known_;
     std::array<int,3> tradeRates_{0,4,6};

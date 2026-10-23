@@ -83,7 +83,7 @@ int play(const PlayOptions& options) {
         requestedWorld=defaults.generation.defaults;
         requestedWorld->width=size->width;requestedWorld->height=size->height;
     }
-    game.newGame(options.seed,options.civilization,options.difficulty,options.leader,requestedWorld);
+    game.newGame(options.seed,options.civilization,options.difficulty,options.leader,requestedWorld,options.competition);
     if (!options.script.empty()) {
         J script; require(loadScript(options.script, script, error), error); require(game.scenario(script, error), error);
     }
@@ -172,18 +172,20 @@ int play(const PlayOptions& options) {
         startup.begin(game,false);
     if (!options.setupScreen.empty()) {
         const std::map<std::string,Startup::Step> steps{{"main",Startup::Step::Main},{"difficulty",Startup::Step::Difficulty},
-            {"civilization",Startup::Step::Civilization},{"leader",Startup::Step::Leader},
+            {"competition",Startup::Step::Competition},{"civilization",Startup::Step::Civilization},{"leader",Startup::Step::Leader},
             {"size",Startup::Step::Size},{"land_mass",Startup::Step::LandMass},{"temperature",Startup::Step::Temperature},
             {"climate",Startup::Step::Climate},{"age",Startup::Step::Age}};
         const auto found=steps.find(options.setupScreen);require(found!=steps.end(),"Unknown startup screen");
         startup.step=found->second;
         startup.selected=startup.step==Startup::Step::Difficulty ? size_t(startup.difficulty) :
-            startup.step==Startup::Step::Civilization ? startup.civilization :
+            startup.step==Startup::Step::Competition ? startup.competitionIndex :
+            startup.step==Startup::Step::Civilization ? 0 :
             startup.step==Startup::Step::Size ? startup.size :
             startup.step==Startup::Step::LandMass ? size_t(startup.world.landMass) :
             startup.step==Startup::Step::Temperature ? size_t(startup.world.temperature) :
             startup.step==Startup::Step::Climate ? size_t(startup.world.climate) :
             startup.step==Startup::Step::Age ? size_t(startup.world.age) : 0;
+        if (startup.step==Startup::Step::Civilization) startup.showCivilizations(rules);
         if (startup.step==Startup::Step::Leader && !options.smoke) SDL_StartTextInput();
     }
     std::string setupMessage;
@@ -332,7 +334,8 @@ int play(const PlayOptions& options) {
         else if (action==Startup::Action::Start) {
             Game next(rules,limits);
             try {
-                next.newGame(options.seed,rules.civilizations[startup.civilization].id,startup.difficulty,startup.leader,startup.world);
+                next.newGame(options.seed,rules.civilizations[startup.civilization].id,startup.difficulty,startup.leader,startup.world,
+                    startup.competitionAvailable ? startup.competition : 1);
             } catch (const std::exception& e) {setupMessage=locale.text("setup.failed");std::cerr<<e.what()<<'\n';return;}
             game=std::move(next);resetSessionView();message=locale.text("notice.new_game");
         } else if (startup.step==Startup::Step::Leader && !validLeaderName(startup.leader,limits))
@@ -384,8 +387,10 @@ int play(const PlayOptions& options) {
         unitPickerOpen=false;
     };
     auto unitIcon = [&](const Unit& unit,int x,int y,int size) {
+        const auto* participant=game.participant(unit.owner);
         if (nativeAtlas) require(art.drawUnit(gfx,visuals.units.at(rules.units[unit.type].id),visuals.unitActivity,
-            unit.activity==Activity::Sentry,unit.activity==Activity::Fortified,x,y,size),SDL_GetError());
+            unit.activity==Activity::Sentry,unit.activity==Activity::Fortified,x,y,size,
+            participant ? participant->civilization : std::string{}),SDL_GetError());
         else {
             const auto& c=visuals.unitActivity.sentryTint;
             const SDL_Color color=unit.activity==Activity::Sentry ? SDL_Color{Uint8(c[0]),Uint8(c[1]),Uint8(c[2]),255} : SDL_Color{246,246,215,255};
@@ -498,7 +503,7 @@ int play(const PlayOptions& options) {
         const auto worldKey=startup.step==Step::Size ? "size" : startup.step==Step::LandMass ? "land_mass" :
             startup.step==Step::Temperature ? "temperature" : startup.step==Step::Climate ? "climate" : "age";
         const auto title=world ? std::string("setup.")+worldKey : main ? "setup.main" : startup.step==Step::Difficulty ? "setup.difficulty" :
-            startup.step==Step::Civilization ? "setup.title" : "setup.leader";
+            startup.step==Step::Competition ? "setup.competition" : startup.step==Step::Civilization ? "setup.title" : "setup.leader";
         label(gfx,x+4,y+4,locale.text(title),{0,0,0,255},(panel.w-8)/4,"small");
         if (startup.step==Step::Leader) {
             const auto& civ=rules.civilizations[startup.civilization];
@@ -525,7 +530,8 @@ int play(const PlayOptions& options) {
                     text=dataName("world_size."+size.id,size.name)+" ("+std::to_string(size.width)+"x"+std::to_string(size.height)+")";
                 } else if (world) text=locale.text(std::string("world.")+worldKey+"."+std::to_string(index));
                 else if (startup.step==Step::Difficulty) text=locale.text("difficulty."+std::to_string(index));
-                else {const auto& civ=rules.civilizations[index];text=dataName("civilization."+civ.id,civ.name);}
+                else if (startup.step==Step::Competition) text=locale.text("setup.civilization_count",{{"count",std::to_string(rules.competition.choices[index])}});
+                else {const auto& civ=rules.civilizations[startup.civilizationChoices(rules)[index]];text=dataName("civilization."+civ.id,civ.name);}
                 if (index==startup.selected) gfx.fillRectScreen(x+2,rowY-1,panel.w-4,setupRowHeight,{210,210,210,255});
                 label(gfx,x+4,rowY,text,{0,0,0,255},(panel.w-8)/4,"small");
             }
@@ -615,7 +621,9 @@ int play(const PlayOptions& options) {
             } else gfx.fillRectScreen(x, y, tileSize, tileSize, {Uint8(terrain.color[0] * tint.r / 255), Uint8(terrain.color[1] * tint.g / 255), Uint8(terrain.color[2] * tint.b / 255), 255});
             tileImprovements(wx,wy,x,y,tileSize,tint);
             if (const auto* city = game.cityAt(wx, wy)) {
-                if (nativeAtlas) require(art.drawCity(gfx, visuals.city, city->population, city->walls, game.hasGarrison(*city), x, y, tileSize), SDL_GetError());
+                const auto* participant=game.participant(city->owner);
+                if (nativeAtlas) require(art.drawCity(gfx, visuals.city, city->population, city->walls, game.hasGarrison(*city), x, y, tileSize,
+                    participant ? participant->civilization : std::string{}), SDL_GetError());
                 else gfx.fillRectScreen(x + 3, y + 3, std::max(1, tileSize - 6), std::max(1, tileSize - 6), {225, 220, 153, 255});
                 if (!nativeAtlas) label(gfx, x, y + tileSize - 5, std::to_string(city->population), {255, 255, 255, 255});
             }

@@ -63,6 +63,7 @@ struct Visuals {
     std::array<int, 3> unexploredTint{255, 255, 255};
     std::string civilization;
     std::map<std::string,std::array<int,2>> civilizationColors; // Light/dark palette indices.
+    std::map<std::string,std::map<std::string,std::string>> civilizationAtlases;
     std::vector<FlatLayer> civilizationBaseBackground;
     bool selectCivilization(const std::string& id);
     bool parse(const scrp::JsonValue& root, const Rules& rules, std::string& error);

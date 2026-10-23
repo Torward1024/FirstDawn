@@ -172,7 +172,10 @@ four diagnostic screen renders cover the new path.
 
 Terrain stages and configurable map sizes arrived in 0.13.0. Version 0.14.0 adds
 polar belts, site evaluation and first-player placement without a forced clearing.
-Next: competition/rival placement and geographic starting bonuses with their real menus;
+Version 0.15.0 adds competition, native paired identities, rival placement and
+per-participant palettes. Five isolated native traces match identities, coordinates
+and RNG. Rivals are stationary; independent turns still require implementation.
+Next: geographic starting bonuses and the remaining native startup sequence;
 special-resource/hut gameplay and native navigation graphs also remain open.
 EARTH, hall of fame, creation narrative and full native layout comparisons remain open.
 

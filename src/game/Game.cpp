@@ -666,7 +666,7 @@ void Game::advanceCities() {
     }
 }
 void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,const std::string& leader,
-                  std::optional<WorldSettings> world) {
+                  std::optional<WorldSettings> world,int competition) {
     const auto civ=civilization.empty() ? rules_.defaultCivilization : civilization;
     if (rules_.civilization(civ)<0) throw std::runtime_error("Unknown starting civilization");
     const int level=difficulty==-1 ? rules_.research.difficulty : difficulty;
@@ -676,6 +676,9 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
     auto settings=world.value_or(rules_.generation.defaults);
     if (!settings.valid()) throw std::runtime_error("Invalid starting world settings");
     auto configured=rules_;worldDimensions(configured,settings,limits_);
+    const int count=competition==-1 ? (configured.generation.native ? configured.competition.defaultCount : 1) : competition;
+    if (count<1 || (!configured.generation.native && count!=1))
+        throw std::runtime_error("Invalid starting competition");
     if (!configured.generation.native && (configured.width!=rules_.source["world"]["width"].asInt() ||
         configured.height!=rules_.source["world"]["height"].asInt()))
         throw std::runtime_error("Development generator requires its configured dimensions");
@@ -684,11 +687,15 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
     if (size_t(configured.width) > tiles_.max_size() / size_t(configured.height)) throw std::runtime_error("Map allocation size overflow");
     // Generate before replacing the current session, including potentially failing allocations.
     std::optional<GeneratedWorld> generated;
-    if (configured.generation.native) generated=prepareWorldStart(configured,seed,generateWorld(configured,seed,settings));
+    if (configured.generation.native) generated=prepareCivilizations(configured,seed,generateWorld(configured,seed,settings),civ,count);
+    if (generated && !Limits::allows(limits_.units,generated->civilizations.size()))
+        throw std::runtime_error("Starting civilizations exceed limits.json");
     rules_=std::move(configured);worldSettings_=settings;
     seed_ = seed; turn_ = money_ = research_ = 0; nextId_ = 1; units_.clear(); cities_.clear(); noticeArguments_.clear(); turnEvents_.clear();
     known_={rules_.research.starting.begin(),rules_.research.starting.end()};researchTarget_.clear();tradeRates_=rules_.economy.tradeRates;
     civilization_=civ;difficulty_=level;leader_=name;
+    competition_=count;participants_=generated && !rules_.competition.slots.empty() ?
+        generated->civilizations : std::vector<StartingCivilization>{};
     government_=rules_.defaultGovernment;pendingGovernment_.clear();anarchyTurns_=futureTechnologies_=freeAdvances_=0;
     capital_=0;spaceship_={};launched_=arrived_=false;arrivalTurn_=0;
     foreignTreasuries_.clear();conquestOwner_=-1;
@@ -736,6 +743,10 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
     const int type = rules_.unit(rules_.source["start_unit"].asString());
     units_.push_back({nextId_++, type, generated ? generated->startX : rules_.startX,
         generated ? generated->startY : rules_.startY, rules_.units[type].movement});
+    for (const auto& player:participants_) if (player.owner) {
+        Unit unit{nextId_++,type,player.x,player.y,rules_.units[type].movement};
+        unit.owner=player.owner;units_.push_back(unit);
+    }
     updateVision();
 }
 void Game::updateVision() {
@@ -944,6 +955,13 @@ scrp::JsonValue Game::snapshot() const {
     put(root,"research",scrp::Json::uint64Value(research_));
     put(root,"civilization",text(civilization_));
     auto setup=object();put(setup,"difficulty",num(difficulty_));put(setup,"leader",text(leader_));
+    put(setup,"competition",num(competition_));auto players=array();
+    for (const auto& player:participants_) {
+        auto node=object();put(node,"owner",num(player.owner));put(node,"slot",num(player.slot));
+        put(node,"civilization",text(player.civilization));put(node,"x",num(player.x));put(node,"y",num(player.y));
+        players.array.push_back(std::move(node));
+    }
+    put(setup,"participants",std::move(players));
     auto world=object();put(world,"width",num(rules_.width));put(world,"height",num(rules_.height));
     put(world,"land_mass",num(worldSettings_.landMass));put(world,"temperature",num(worldSettings_.temperature));
     put(world,"climate",num(worldSettings_.climate));put(world,"age",num(worldSettings_.age));
@@ -1005,6 +1023,8 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         const int saveVersion=integer(root,"schema_version",1,2);
         if (saveVersion==2 && !root.contains("setup")) throw std::runtime_error("Missing saved setup");
         auto savedRules=root["rules"];
+        if (!savedRules.contains("competition") && rules_.source.contains("competition"))
+            savedRules.object.emplace_back("competition",rules_.source["competition"]);
         // Finalization changes new worlds only; older saved tiles and RNG remain authoritative.
         if (!savedRules["generator"]["civ1"].contains("finalization")) {
             auto previous=rules_.source["generator"];
@@ -1072,6 +1092,31 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             settings.climate=integer(world,"climate",0,2);settings.age=integer(world,"age",0,2);
         }
         worldDimensions(next.rules_,next.worldSettings_,limits_);
+        next.competition_=1;next.participants_.clear();
+        if (root["setup"].contains("competition") || root["setup"].contains("participants")) {
+            const auto& setup=root["setup"];
+            next.competition_=integer(setup,"competition",1,std::max(1,int(rules_.competition.slots.size())));
+            if (!setup["participants"].isArray() || setup["participants"].size()>size_t(next.competition_))
+                throw std::runtime_error("Invalid saved participants");
+            std::set<int> owners,slots;std::set<std::string> civilizations;
+            for (const auto& entry:setup["participants"].array) {
+                StartingCivilization player;
+                player.owner=integer(entry,"owner",0,int(rules_.civilizations.size())-1);
+                player.slot=integer(entry,"slot",1,int(rules_.competition.slots.size()));
+                player.x=integer(entry,"x",0,next.rules_.width-1);player.y=integer(entry,"y",0,next.rules_.height-1);
+                player.civilization=entry["civilization"].asString();
+                if (entry["civilization"].type!=J::Type::String || rules_.competition.slot(player.civilization)!=player.slot ||
+                    (player.owner!=0 && player.owner!=player.slot) ||
+                    (next.competition_>1 && player.slot>next.competition_) ||
+                    (player.owner==0 && player.civilization!=next.civilization_) ||
+                    !owners.insert(player.owner).second || !slots.insert(player.slot).second ||
+                    !civilizations.insert(player.civilization).second)
+                    throw std::runtime_error("Invalid saved civilization identity");
+                next.participants_.push_back(std::move(player));
+            }
+            if ((!next.participants_.empty() && !owners.count(0)) || (next.competition_>1 && next.participants_.empty()))
+                throw std::runtime_error("Missing human participant");
+        }
         if (!validLeaderName(next.leader_,limits_)) throw std::runtime_error("Invalid saved leader name");
         if (!scrp::Json::readUInt64(root["turn"], next.turn_) || !Limits::allows(limits_.turns, next.turn_) ||
             !scrp::Json::readUInt64(root["money"], next.money_) || !Limits::allows(limits_.money, next.money_) ||

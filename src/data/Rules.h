@@ -143,6 +143,15 @@ struct WorldStartRules {
     std::vector<int> eligibleTerrain;
     std::vector<std::array<int,3>> neighborhood;
 };
+struct CompetitionRules {
+    int defaultCount=1, minimumDistance=10, distanceRelaxation=64, rivalAttempts=2000;
+    std::vector<int> choices;
+    std::vector<std::array<std::string,2>> slots;
+    int slot(const std::string& id) const {
+        for (size_t i=0;i<slots.size();++i) if (slots[i][0]==id || slots[i][1]==id) return int(i)+1;
+        return 0;
+    }
+};
 struct WorldGenerationRules {
     bool native=false;
     WorldSettings defaults;
@@ -180,6 +189,7 @@ struct Rules {
     CombatRules combat;
     CaptureRules capture;
     WorldGenerationRules generation;
+    CompetitionRules competition;
     std::vector<WorldSize> worldSizes;
     int terrain(const std::string& id) const;
     int unit(const std::string& id) const;

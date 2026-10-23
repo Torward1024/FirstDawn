@@ -55,7 +55,7 @@ int main() {
             for (int t:ready.terrain) hash=(hash^uint64_t(color[size_t(t)]))*1099511628211ull;
             CHECK(hash==finalHashes[i]);CHECK(ready.randomState==finalStates[i]);
             CHECK(std::make_pair(ready.startX,ready.startY)==starts[i]);
-            Game native(rules,limits);native.newGame(seeds[i],"",0,"",inputs[i]);
+            Game native(rules,limits);native.newGame(seeds[i],"",0,"",inputs[i],1);
             CHECK(native.unit(1)->x==ready.startX && native.unit(1)->y==ready.startY);
             CHECK(native.snapshot()["random_state"].number==finalStates[i]);
             // No starting clearing or other mutation of the native map.

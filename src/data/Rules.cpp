@@ -465,6 +465,37 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             next.economy.radius.emplace_back(xy[0],xy[1]);
         }
         const auto& generator = root["generator"];
+        if (root.contains("competition")) {
+            const auto& node=root["competition"];auto& c=next.competition;
+            if (!node["slots"].isArray() || node["slots"].size()==0 || node["slots"].size()>size_t(INT32_MAX/2-1))
+                throw std::runtime_error("Invalid civilization slots");
+            std::unordered_set<std::string> assigned;
+            for (const auto& pair:node["slots"].array) {
+                if (!pair.isArray() || pair.size()!=2) throw std::runtime_error("Invalid civilization pair");
+                std::array<std::string,2> slot;
+                for (size_t i=0;i<2;++i) {
+                    slot[i]=pair.at(i).asString();
+                    if (pair.at(i).type!=J::Type::String || next.civilization(slot[i])<0 || !assigned.insert(slot[i]).second)
+                        throw std::runtime_error("Invalid civilization slot member");
+                }
+                c.slots.push_back(std::move(slot));
+            }
+            if (assigned.size()!=next.civilizations.size()) throw std::runtime_error("Civilizations must have exactly one slot");
+            c.defaultCount=integer(node,"default_count",1,int(c.slots.size()));
+            c.minimumDistance=integer(node,"minimum_distance",0,INT32_MAX);
+            c.distanceRelaxation=integer(node,"distance_relaxation",1,INT32_MAX);
+            c.rivalAttempts=integer(node,"rival_attempts",1,INT32_MAX);
+            if (!node["choices"].isArray() || node["choices"].size()==0) throw std::runtime_error("Missing competition choices");
+            for (const auto& value:node["choices"].array) {
+                if (value.type!=J::Type::Number || value.number!=std::floor(value.number) ||
+                    value.number<1 || value.number>double(c.slots.size()) ||
+                    std::find(c.choices.begin(),c.choices.end(),value.asInt())!=c.choices.end())
+                    throw std::runtime_error("Invalid competition choice");
+                c.choices.push_back(value.asInt());
+            }
+            if (std::find(c.choices.begin(),c.choices.end(),c.defaultCount)==c.choices.end())
+                throw std::runtime_error("Default competition is not a menu choice");
+        }
         if (generator.contains("algorithm")) {
             const auto algorithm=string(generator,"algorithm");
             if (algorithm!="development" && algorithm!="civ1") throw std::runtime_error("Unknown world generator");

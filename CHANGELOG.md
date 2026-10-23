@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-10-20
+
+- Add competition selection (3-7 civilizations), native paired slots and civilization
+  menu order. JSON defines counts, pairs and placement thresholds.
+- Match rival identity draws, spacing, starting coordinates and final RNG against
+  five isolated executions of the original routines, including later human slots.
+- Save participant identities and initial locations; preserve existing solo saves.
+  Draw each participant's units and cities with its own JSON-bound palette variants.
+- Support extended maps and a solo CLI mode. Rival settlers remain stationary:
+  independent turns, geographic bonus units/advances and full startup parity are pending.
+
 ## [0.14.0] - 2026-10-20
 
 - Add native polar terrain, city-site scoring and first-civilization start sampling.

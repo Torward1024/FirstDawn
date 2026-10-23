@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.14.0: native site scoring and first-player starts** is a playable development slice: settlers,
+Version **0.15.0: competition and civilization starts** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. Full Civ1 reproduction is still ahead.
 
@@ -44,16 +44,20 @@ versions follow `0.9.0`. A development version number does not measure completen
 - City population is divided into workers and specialists. Click a worked tile to
   release an entertainer, then a free tile to assign a worker. Click a specialist
   to cycle entertainer, taxman and scientist; their availability and yields are JSON.
-- Startup provides new/load/resume, difficulty, civilization and editable leader name.
+- Startup provides new/load/resume, difficulty, competition, civilization and editable leader name.
   Settings are saved per game; chosen difficulty affects the implemented rules.
   Native LOGO/DIFFS/CUSTOM artwork uses JSON bindings and its original palettes.
   World customization controls native land, temperature, climate and erosion/river
   stages. JSON map presets include 80x50, 120x75 and 160x100; sizes and settings
-  persist in saves. Competition, native starts and geographic bonuses remain pending.
+  persist in saves. Competition defaults to seven civilizations; the menu offers
+  three through seven, with native paired slots, availability and start spacing.
+  Participant identities and palette bindings persist across sessions. Geographic
+  bonus units/advances and the complete native startup sequence remain pending.
 - Civilization totals sum all cities. F1 shows inhabitants, population points,
   workers, specialists, treasury and collected research. Specialist taxes/science
   accumulate each turn and persist in saves. F6 selects research; F2 allocates
-  luxury, tax and science rates. New games offer all fourteen civilizations.
+  luxury, tax and science rates. Seven-player starts offer all fourteen civilizations;
+  lower competition counts restrict the available color slots as in the original.
   The research chooser shows eligible advances only, hiding locked and already
   known nonrepeatable technologies, with the native offer cycle above Chieftain.
 - Settlers build roads, irrigate, mine and convert terrain. Bridge Building unlocks
@@ -79,7 +83,7 @@ versions follow `0.9.0`. A development version number does not measure completen
 - Ordinary combat includes terrain, fortification, walls, veterans, stack losses
   and city population damage. Try the [prepared encounter](docs/SCENARIOS.md) with
   `firstdawn.exe --script tests/scenarios/combat.json`. Its opponents are stationary;
-  ordinary new games still have no AI civilizations.
+  ordinary new games now place rival settlers, but independent rival turns remain pending.
 - Entering an empty enemy city captures it, loses one citizen, resets shields and
   applies the original building-loss mask. Gold and one chosen enemy technology
   can be acquired. Try `firstdawn.exe --script tests/scenarios/capture.json`;

@@ -2586,5 +2586,63 @@
         ]
       }
     }
+  },
+  "civilization_atlases": {
+    "romans": {
+      "civ1_units": "civ1_units_romans",
+      "civ1_city": "civ1_city_romans"
+    },
+    "russians": {
+      "civ1_units": "civ1_units_russians",
+      "civ1_city": "civ1_city_russians"
+    },
+    "greeks": {
+      "civ1_units": "civ1_units_greeks",
+      "civ1_city": "civ1_city_greeks"
+    },
+    "english": {
+      "civ1_units": "civ1_units_english",
+      "civ1_city": "civ1_city_english"
+    },
+    "babylonians": {
+      "civ1_units": "civ1_units_babylonians",
+      "civ1_city": "civ1_city_babylonians"
+    },
+    "zulus": {
+      "civ1_units": "civ1_units_zulus",
+      "civ1_city": "civ1_city_zulus"
+    },
+    "french": {
+      "civ1_units": "civ1_units_french",
+      "civ1_city": "civ1_city_french"
+    },
+    "germans": {
+      "civ1_units": "civ1_units_germans",
+      "civ1_city": "civ1_city_germans"
+    },
+    "egyptians": {
+      "civ1_units": "civ1_units_egyptians",
+      "civ1_city": "civ1_city_egyptians"
+    },
+    "aztecs": {
+      "civ1_units": "civ1_units_aztecs",
+      "civ1_city": "civ1_city_aztecs"
+    },
+    "americans": {
+      "civ1_units": "civ1_units_americans",
+      "civ1_city": "civ1_city_americans"
+    },
+    "chinese": {
+      "civ1_units": "civ1_units_chinese",
+      "civ1_city": "civ1_city_chinese"
+    },
+    "indians": {
+      "civ1_units": "civ1_units_indians",
+      "civ1_city": "civ1_city_indians"
+    },
+    "mongols": {
+      "civ1_units": "civ1_units_mongols",
+      "civ1_city": "civ1_city_mongols"
+    }
   }
 }

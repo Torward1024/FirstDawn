@@ -1,5 +1,6 @@
 #include "WorldGeneration.h"
 #include <algorithm>
+#include <cstdlib>
 #include <limits>
 #include <stdexcept>
 
@@ -77,7 +78,13 @@ WorldSites evaluateWorldSites(const Rules& rules,uint32_t seed,const std::vector
     return sites;
 }
 
-GeneratedWorld prepareWorldStart(const Rules& rules,uint32_t seed,GeneratedWorld world) {
+GeneratedWorld prepareCivilizations(const Rules& rules,uint32_t seed,GeneratedWorld world,
+                                   const std::string& civilization,int count) {
+    const auto& competition=rules.competition;
+    const int humanSlot=competition.slot(civilization);
+    if (count<1 || (count>1 && (size_t(count)>competition.slots.size() || humanSlot>count)) ||
+        rules.civilization(civilization)<0) throw std::runtime_error("Invalid starting competition");
+    world.civilizations.clear();
     const auto sites=evaluateWorldSites(rules,seed,world.terrain);
     const auto& config=rules.generation.start;
     const int w=rules.width,h=rules.height;
@@ -89,28 +96,61 @@ GeneratedWorld prepareWorldStart(const Rules& rules,uint32_t seed,GeneratedWorld
         world.terrain[index(random(world.randomState,w),y)]=tundra;
     const int mx=std::min(config.marginX,(w-1)/2),my=std::min(config.marginY,(h-1)/2);
     auto land=[&](int x,int y) {return rules.terrains[size_t(world.terrain[index(x,y)])].land;};
-    // This is the native first-civilization sampler. Rival distance/occupation and
-    // geographic compensation belong to the later multi-civilization setup stage.
-    for (int64_t attempt=1;attempt<=config.searchAttempts;++attempt) {
-        const int x=random(world.randomState,w-2*mx)+mx,y=random(world.randomState,h-2*my)+my;
-        const size_t p=index(x,y);
-        const int64_t neededSites=int64_t(config.minimumSites)-attempt/config.sitesRelaxation;
-        if (land(x,y) && sites.quality[p]>=config.minimumQuality-attempt/config.qualityRelaxation &&
-            (neededSites<=0 || sites.siteCounts[sites.region[p]]>=uint64_t(neededSites)) &&
-            !pattern(seed,x,y,h,true)) {
-            world.startX=x;world.startY=y;return world;
+    auto occupied=[&](int x,int y) {
+        return std::any_of(world.civilizations.begin(),world.civilizations.end(),
+            [&](const auto& c){return c.x==x && c.y==y;});
+    };
+    auto place=[&](int slot,const std::string& id,bool human) {
+        auto accept=[&](int x,int y) {
+            world.civilizations.push_back({human ? 0 : slot,slot,x,y,id});
+            if (human) {world.startX=x;world.startY=y;}
+        };
+        const int64_t budget=human ? config.searchAttempts : int64_t(competition.rivalAttempts)+1;
+        for (int64_t attempt=1;attempt<=budget;++attempt) {
+            const int x=random(world.randomState,w-2*mx)+mx,y=random(world.randomState,h-2*my)+my;
+            // DOS consumes one final candidate before abandoning an unplaceable rival.
+            if (!human && attempt>competition.rivalAttempts) return;
+            const size_t p=index(x,y);
+            int64_t distance=30;
+            for (const auto& other:world.civilizations) {
+                int64_t dx=std::abs(int64_t(x)-other.x),dy=std::abs(int64_t(y)-other.y);
+                if (rules.wrapX) dx=std::min(dx,int64_t(w)-dx);
+                distance=std::min(distance,std::max(dx,dy)+std::min(dx,dy)/2);
+            }
+            const int64_t neededSites=int64_t(config.minimumSites)-attempt/config.sitesRelaxation;
+            if (land(x,y) && sites.quality[p]>=config.minimumQuality-attempt/config.qualityRelaxation &&
+                distance>=int64_t(competition.minimumDistance)-attempt/competition.distanceRelaxation &&
+                (neededSites<=0 || sites.siteCounts[sites.region[p]]>=uint64_t(neededSites)) &&
+                !pattern(seed,x,y,h,true) && !occupied(x,y)) {
+                if (human || attempt<competition.rivalAttempts) accept(x,y);
+                return;
+            }
+        }
+        // Only the human gets a bounded fallback on tiny/modded worlds. Failed rivals
+        // are omitted, as in DOS; never manufacture terrain or share a starting cell.
+        size_t best=world.terrain.size();
+        for (int y=1;y<h-1;++y) for (int x=0;x<w;++x) {
+            const size_t p=index(x,y);
+            if (land(x,y) && !pattern(seed,x,y,h,true) && !occupied(x,y) &&
+                (best==world.terrain.size() || sites.quality[p]>sites.quality[best])) best=p;
+        }
+        if (best==world.terrain.size()) throw std::runtime_error("Generated world has no usable starting land");
+        accept(int(best%size_t(w)),int(best/size_t(w)));
+    };
+    if (count==1) place(humanSlot,civilization,true);
+    else for (int slot=1;slot<=count;++slot) {
+        if (slot==humanSlot) place(slot,civilization,true);
+        else {
+            // Preserve native rejection draws, not just an equivalent two-way coin flip.
+            const int stride=int(competition.slots.size())+1;
+            int identity;
+            do {identity=random(world.randomState,stride*2);} while (identity%stride!=slot);
+            place(slot,competition.slots[size_t(slot-1)][size_t(identity/stride)],false);
         }
     }
-    // Modded or tiny worlds may have no acceptable cell inside the sampling box.
-    // Terminate deterministically without inventing terrain or hanging like DOS.
-    size_t best=world.terrain.size();
-    for (int y=1;y<h-1;++y) for (int x=0;x<w;++x) {
-        const size_t p=index(x,y);
-        if (land(x,y) && !pattern(seed,x,y,h,true) &&
-            (best==world.terrain.size() || sites.quality[p]>sites.quality[best])) best=p;
-    }
-    if (best==world.terrain.size()) throw std::runtime_error("Generated world has no usable starting land");
-    world.startX=int(best%size_t(w));world.startY=int(best/size_t(w));
     return world;
+}
+GeneratedWorld prepareWorldStart(const Rules& rules,uint32_t seed,GeneratedWorld world) {
+    return prepareCivilizations(rules,seed,std::move(world),rules.defaultCivilization,1);
 }
 }

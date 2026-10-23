@@ -1,11 +1,14 @@
 #include "MapArt.h"
 #include "core/civ1/Resources.h"
 #include "scrp/Vfs.h"
+#include <algorithm>
 
 namespace firstdawn {
 bool MapArt::load(scrp::Gfx& gfx, const Visuals& visuals, std::string& error) {
     civ1::ViewerConfig viewer;
     if (!civ1::loadViewerConfig(viewer, error)) return false;
+    std::map<std::string,scrp::IndexedImage> originals;
+    civilizationAtlases_.clear();civilizationCities_.clear();
     for (const auto& a : visuals.atlases) {
         const auto id = gfx.assets().find(a.id);
         if (!id.valid()) { error = "Missing atlas registry entry: " + a.id; return false; }
@@ -16,6 +19,7 @@ bool MapArt::load(scrp::Gfx& gfx, const Visuals& visuals, std::string& error) {
         if (!scrp::Vfs::read(a.palette, bytes)) { error = "Missing scene palette: " + a.palette; return false; }
         if (!civ1::decodePalette(bytes, image.image.palette, error)) return false;
         const auto originalPalette = image.image.palette;
+        originals[a.id]=image.image;
         palette_ = originalPalette;
         for (const auto& remap : a.remap) image.image.palette[remap.first] = originalPalette[remap.second];
         for (const auto& layer : visuals.allLayers()) if (layer.atlas == a.id) {
@@ -26,6 +30,21 @@ bool MapArt::load(scrp::Gfx& gfx, const Visuals& visuals, std::string& error) {
         }
         if (!gfx.assets().setIndexedImage(id, image.image, a.transparent, &error)) return false;
         atlases_[a.id] = id;
+    }
+    for (const auto& nation:visuals.civilizationAtlases) {
+        auto selected=visuals;
+        if (!selected.selectCivilization(nation.first)) {error="Invalid civilization palette";return false;}
+        civilizationCities_[nation.first]=selected.city;
+        for (const auto& binding:nation.second) {
+            const auto id=gfx.assets().find(binding.second);
+            if (!id.valid()) {error="Missing civilization atlas: "+binding.second;return false;}
+            auto image=originals.at(binding.first);
+            const auto original=image.palette;
+            const auto& config=*std::find_if(selected.atlases.begin(),selected.atlases.end(),[&](const auto& a){return a.id==binding.first;});
+            for (const auto& remap:config.remap) image.palette[remap.first]=original[remap.second];
+            if (!gfx.assets().setIndexedImage(id,image,config.transparent,&error)) return false;
+            civilizationAtlases_[nation.first][binding.first]=id;
+        }
     }
     fontAtlas_ = gfx.assets().find(visuals.fontAtlas);
     if (!fontAtlas_.valid()) { error = "Missing font registry entry"; return false; }
@@ -67,17 +86,22 @@ bool MapArt::drawText(scrp::Gfx& gfx, int x, int y, const std::string& text, SDL
                       int maxWidth, const std::string& role) const {
     return fonts_.at(role).draw(gfx, x, y, text, color, maxWidth);
 }
-bool MapArt::draw(scrp::Gfx& gfx, const SpriteLayer& l, int x, int y, int size, SDL_Color tint) const {
+bool MapArt::draw(scrp::Gfx& gfx, const SpriteLayer& l, int x, int y, int size, SDL_Color tint,const std::string& civilization) const {
     const auto& r = l.source; const auto& d = l.destination;
     const int left = d.x * size / 16, top = d.y * size / 16;
     const int right = (d.x + d.w) * size / 16, bottom = (d.y + d.h) * size / 16;
-    return gfx.drawRegionScreen(atlases_.at(l.atlas), {r.x, r.y, r.w, r.h}, {x + left, y + top, right - left, bottom - top}, tint);
+    auto id=atlases_.at(l.atlas);
+    const auto nation=civilizationAtlases_.find(civilization);
+    if (nation!=civilizationAtlases_.end()) {
+        const auto variant=nation->second.find(l.atlas);if (variant!=nation->second.end()) id=variant->second;
+    }
+    return gfx.drawRegionScreen(id, {r.x, r.y, r.w, r.h}, {x + left, y + top, right - left, bottom - top}, tint);
 }
 bool MapArt::drawUnit(scrp::Gfx& gfx, const SpriteLayer& layer, const UnitActivityVisual& visual,
-                      bool sentry, bool fortified, int x, int y, int size) const {
+                      bool sentry, bool fortified, int x, int y, int size,const std::string& civilization) const {
     const auto& c = visual.sentryTint;
     const SDL_Color tint = sentry ? SDL_Color{Uint8(c[0]),Uint8(c[1]),Uint8(c[2]),255} : SDL_Color{255,255,255,255};
-    if (!draw(gfx,layer,x,y,size,tint)) return false;
+    if (!draw(gfx,layer,x,y,size,tint,civilization)) return false;
     if (fortified) {
         const auto& color = visual.fortifyColor;
         const int thickness = std::max(1, visual.fortifyThickness * size / 16);
@@ -106,7 +130,9 @@ bool MapArt::drawImprovements(scrp::Gfx& gfx,const ImprovementVisual& visual,boo
     if (fortress && !draw(gfx,visual.fortress,x,y,size,tint)) return false;
     return true;
 }
-bool MapArt::drawCity(scrp::Gfx& gfx, const CityVisual& v, uint64_t population, bool walls, bool garrison, int x, int y, int size) const {
+bool MapArt::drawCity(scrp::Gfx& gfx, const CityVisual& visual, uint64_t population, bool walls, bool garrison, int x, int y, int size,const std::string& civilization) const {
+    const auto selected=civilizationCities_.find(civilization);
+    const auto& v=selected==civilizationCities_.end() ? visual : selected->second;
     auto fill = [&](const FlatLayer& l) {
         const auto& d = l.destination; const auto& c = palette_[l.palette];
         const int left = d.x * size / 16, top = d.y * size / 16;
@@ -114,7 +140,7 @@ bool MapArt::drawCity(scrp::Gfx& gfx, const CityVisual& v, uint64_t population, 
     };
     if (garrison) fill(v.garrisonFrame);
     for (const auto& b : v.background) fill(b);
-    if (!draw(gfx, v.icon, x, y, size)) return false;
+    if (!draw(gfx, v.icon, x, y, size,{255,255,255,255},civilization)) return false;
     auto text = std::to_string(population);
     auto width = [&]() { int w = 0; for (unsigned char c : text) w += font_.glyphs[c].advance; return w ? w - 1 : 0; };
     // The badge is sixteen pixels wide; the city panel retains the full count.
@@ -128,6 +154,6 @@ bool MapArt::drawCity(scrp::Gfx& gfx, const CityVisual& v, uint64_t population, 
             {x + cursor * size / 16, y + v.populationY * size / 16, glyphWidth, glyphHeight}, {color.r, color.g, color.b, color.a})) return false;
         cursor += glyph.advance;
     }
-    return !walls || draw(gfx, v.walls, x, y, size);
+    return !walls || draw(gfx, v.walls, x, y, size,{255,255,255,255},civilization);
 }
 }

@@ -101,7 +101,7 @@ int main() {
         Game empty(rules,limits);
         CHECK(!empty.scenario(parsed(R"({"setup":{"default_terrain":"grassland"},"commands":[]})"),error));
         auto restricted=limits;restricted.units=1;
-        Game capped(rules,restricted);capped.newGame(1);
+        Game capped(rules,restricted);capped.newGame(1,"",-1,"",std::nullopt,1);
         const auto cappedBefore=encoded(capped.snapshot());
         CHECK(!capped.scenario(read("tests/scenarios/combat.json"),error));
         CHECK(encoded(capped.snapshot())==cappedBefore);

@@ -17,11 +17,14 @@ inline bool validLeaderName(const std::string& name,const Limits& limits) {
 }
 
 struct Startup {
-    enum class Step { Closed, Main, Size, LandMass, Temperature, Climate, Age, Difficulty, Civilization, Leader };
+    enum class Step { Closed, Main, Size, LandMass, Temperature, Climate, Age, Difficulty, Competition, Civilization, Leader };
     enum class Action { None, Start, Load, Quit };
     Step step=Step::Closed;
-    size_t selected=0, civilization=0;
+    size_t selected=0, civilization=0, civilizationRow=0;
     int difficulty=0;
+    int competition=1;
+    bool competitionAvailable=false;
+    size_t competitionIndex=0;
     std::string leader;
     bool edited=false, resume=false;
     bool customize=false, sizesAvailable=false;
@@ -33,10 +36,36 @@ struct Startup {
         civilization=size_t(game.rules().civilization(game.civilization()));
         leader=game.leader();edited=false;
         world=game.worldSettings();customize=false;size=0;sizesAvailable=!game.rules().worldSizes.empty();
+        const auto& config=game.rules().competition;
+        competitionAvailable=game.rules().generation.native && !config.choices.empty();
+        competition=game.competition();competitionIndex=0;
+        auto option=std::find(config.choices.begin(),config.choices.end(),competition);
+        if (option==config.choices.end()) {competition=config.defaultCount;option=std::find(config.choices.begin(),config.choices.end(),competition);}
+        if (option!=config.choices.end()) competitionIndex=size_t(option-config.choices.begin());
+        const auto available=civilizationChoices(game.rules());
+        const auto current=std::find(available.begin(),available.end(),civilization);
+        civilizationRow=current==available.end() ? 0 : size_t(current-available.begin());
         for (size_t i=0;i<game.rules().worldSizes.size();++i) {
             const auto& preset=game.rules().worldSizes[i];
             if (preset.width==world.width && preset.height==world.height) size=i;
         }
+    }
+    std::vector<size_t> civilizationChoices(const Rules& rules) const {
+        std::vector<size_t> choices;
+        if (!competitionAvailable) {
+            for (size_t i=0;i<rules.civilizations.size();++i) choices.push_back(i);
+        } else {
+            const size_t count=competition==1 ? rules.competition.slots.size() : size_t(competition);
+            for (size_t alternate=0;alternate<2;++alternate) for (size_t slot=0;slot<count;++slot)
+                choices.push_back(size_t(rules.civilization(rules.competition.slots[slot][alternate])));
+        }
+        return choices;
+    }
+    void showCivilizations(const Rules& rules) {
+        const auto choices=civilizationChoices(rules);
+        const auto current=std::find(choices.begin(),choices.end(),civilization);
+        selected=current==choices.end() ? 0 : size_t(current-choices.begin());civilizationRow=selected;
+        step=Step::Civilization;
     }
     size_t rows(const Rules& rules) const {
         switch (step) {
@@ -44,7 +73,8 @@ struct Startup {
         case Step::Size: return rules.worldSizes.size();
         case Step::LandMass: case Step::Temperature: case Step::Climate: case Step::Age: return 3;
         case Step::Difficulty: return 5;
-        case Step::Civilization: return rules.civilizations.size();
+        case Step::Competition: return rules.competition.choices.size();
+        case Step::Civilization: return civilizationChoices(rules).size();
         default: return 0;
         }
     }
@@ -84,19 +114,26 @@ struct Startup {
         } else if (step==Step::Age) {
             world.age=int(selected);step=Step::Difficulty;selected=size_t(difficulty);
         } else if (step==Step::Difficulty) {
-            difficulty=int(selected);step=Step::Civilization;selected=civilization;
+            difficulty=int(selected);
+            if (competitionAvailable) {step=Step::Competition;selected=competitionIndex;}
+            else showCivilizations(rules);
+        } else if (step==Step::Competition) {
+            competitionIndex=selected;competition=rules.competition.choices[selected];showCivilizations(rules);
         } else if (step==Step::Civilization) {
-            if (civilization!=selected || leader.empty()) {
-                leader=rules.civilizations[selected].leader;edited=false;
+            const auto chosen=civilizationChoices(rules)[selected];
+            if (civilization!=chosen || leader.empty()) {
+                leader=rules.civilizations[chosen].leader;edited=false;
             }
-            civilization=selected;step=Step::Leader;selected=0;
+            civilization=chosen;civilizationRow=selected;step=Step::Leader;
         }
         return Action::None;
     }
     void back() {
         switch (step) {
-        case Step::Leader: step=Step::Civilization;selected=civilization;break;
-        case Step::Civilization: step=Step::Difficulty;selected=size_t(difficulty);break;
+        case Step::Leader: step=Step::Civilization;selected=civilizationRow;break;
+        case Step::Civilization: step=competitionAvailable ? Step::Competition : Step::Difficulty;
+            selected=competitionAvailable ? competitionIndex : size_t(difficulty);break;
+        case Step::Competition: step=Step::Difficulty;selected=size_t(difficulty);break;
         case Step::Difficulty: step=customize ? Step::Age : sizesAvailable ? Step::Size : Step::Main;
             selected=customize ? size_t(world.age) : sizesAvailable ? size : 0;break;
         case Step::Age: step=Step::Climate;selected=size_t(world.climate);break;

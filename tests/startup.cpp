@@ -76,8 +76,11 @@ int main() {
         CHECK(flow.choose(rules,limits)==Startup::Action::None && flow.step==Startup::Step::Size);
         flow.choose(rules,limits);CHECK(flow.step==Startup::Step::Difficulty);
         flow.move(4,rules);flow.choose(rules,limits);
-        CHECK(flow.difficulty==4 && flow.step==Startup::Step::Civilization);
-        flow.selected=size_t(rules.civilization("greeks"));flow.choose(rules,limits);
+        CHECK(flow.difficulty==4 && flow.step==Startup::Step::Competition);
+        flow.choose(rules,limits);CHECK(flow.step==Startup::Step::Civilization);
+        const auto available=flow.civilizationChoices(rules);
+        flow.selected=size_t(std::find(available.begin(),available.end(),size_t(rules.civilization("greeks")))-available.begin());
+        flow.choose(rules,limits);
         CHECK(flow.step==Startup::Step::Leader && flow.leader=="Alexander");
         flow.input(u8"\u00c9ve",capped);CHECK(flow.leader==u8"\u00c9ve");
         flow.input("x",capped);CHECK(flow.leader==u8"\u00c9ve");
@@ -86,7 +89,8 @@ int main() {
         flow.input("Ada",capped);CHECK(flow.choose(rules,capped)==Startup::Action::Start);
         flow.back();CHECK(flow.step==Startup::Step::Civilization);
         flow.choose(rules,capped);CHECK(flow.leader=="Ada");
-        flow.back();flow.back();CHECK(flow.step==Startup::Step::Difficulty && flow.selected==4);
+        flow.back();flow.back();CHECK(flow.step==Startup::Step::Competition);
+        flow.back();CHECK(flow.step==Startup::Step::Difficulty && flow.selected==4);
         flow.back();CHECK(flow.step==Startup::Step::Size);flow.back();flow.selected=1;CHECK(flow.choose(rules,limits)==Startup::Action::Load && flow.open());
         CHECK(encode(game.snapshot())==baseline);
         flow.begin(game,true);flow.selected=2;flow.choose(rules,limits);CHECK(!flow.open());

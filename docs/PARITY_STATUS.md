@@ -294,7 +294,7 @@ An effect key is not proof that a handler consumes it.
 | overlay-02 | unresearched | No reviewed spans indexed |
 | overlay-03 | unresearched | No reviewed spans indexed |
 | overlay-04 | unresearched | No reviewed spans indexed |
-| overlay-05 | partial | 0x1344..0x1378 (exclusive); 0x0000..0x012C (exclusive); 0x0A54..0x0C16 (exclusive) |
+| overlay-05 | partial | 0x1344..0x1378 (exclusive); 0x0000..0x012C (exclusive); 0x0A54..0x0C16 (exclusive); 0x012E..0x01C0 (exclusive); 0x0323..0x0397 (exclusive); 0x09E7..0x0A48 (exclusive); 0x0CB5..0x0D0C (exclusive) |
 | overlay-06 | unresearched | No reviewed spans indexed |
 | overlay-07 | unresearched | 0x0A33..0x0DCE (exclusive); 0x0DF0..0x0EC4 (exclusive); 0x0EC4..0x1142 (exclusive) |
 | overlay-08 | unresearched | No reviewed spans indexed |

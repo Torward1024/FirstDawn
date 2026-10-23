@@ -5,6 +5,7 @@
 #include <cmath>
 #include <limits>
 #include <stdexcept>
+#include <set>
 #include <unordered_set>
 
 namespace firstdawn {
@@ -162,6 +163,22 @@ bool Visuals::parse(const J& root, const Rules& rules, std::string& error) {
         for (const auto& n : coast["corners"].array) next.corners.push_back({unsigned(number(n["required"], 255)), unsigned(number(n["forbidden"], 255)), layer(n)});
         if (!coast["river_mouths"].isArray() || coast["river_mouths"].size() != 4) throw std::runtime_error("Invalid river mouth list");
         for (size_t i = 0; i < 4; ++i) next.riverMouths[i] = layer(coast["river_mouths"].at(i));
+        if (root.contains("civilization_atlases")) {
+            if (!root["civilization_atlases"].isObject()) throw std::runtime_error("Invalid civilization atlas bindings");
+            std::set<std::string> destinations;
+            for (const auto& nation:root["civilization_atlases"].object) {
+                if (rules.civilization(nation.first)<0 || !nation.second.isObject())
+                    throw std::runtime_error("Invalid civilization atlas owner");
+                for (const auto& binding:nation.second.object) {
+                    const auto base=std::find_if(next.atlases.begin(),next.atlases.end(),[&](const auto& a){return a.id==binding.first;});
+                    if (base==next.atlases.end() || binding.second.type!=J::Type::String || binding.second.str.empty() ||
+                        !destinations.insert(binding.second.str).second ||
+                        std::any_of(next.atlases.begin(),next.atlases.end(),[&](const auto& a){return a.id==binding.second.str;}))
+                        throw std::runtime_error("Invalid civilization atlas variant");
+                    next.civilizationAtlases[nation.first][binding.first]=binding.second.str;
+                }
+            }
+        }
         *this = std::move(next); error.clear(); return true;
     } catch (const std::exception& e) { error = std::string("visuals.json: ") + e.what(); return false; }
 }
