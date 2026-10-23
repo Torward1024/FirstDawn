@@ -102,7 +102,7 @@ name sets are checked against the local CIV.EXE. Research, trade rates, technolo
 production gates, buildings, city wonder bonuses, corruption, disorder, pollution
 and BC/AD dates are implemented. Catalog completeness is separate from behavioral
 parity: combat, diplomatic/caravan actions, government transitions, spaceship
-assembly and starting geographic compensation still require implementation.
+assembly still require implementation. Geographic compensation is restored in 0.16.0.
 
 ## Available: combat encounters (0.8.0)
 
@@ -159,7 +159,8 @@ eligibility rules. I/M work can continue across terrain conversion with preserve
 progress and JSON policy; loss of irrigation water cancels without spending new
 movement. Ordinary research also uses the native slot order and modulo-three offer
 cycle above Chieftain. Original screen layout and full DOS sequence comparisons
-remain open; geographic starting bonuses depend on the forthcoming world/start flow.
+remain open. Version 0.16.0 adds native geographic bonuses and preserves their
+turn-zero discovery-count semantics.
 
 ## Available: startup and saved player settings (0.12.0)
 
@@ -175,7 +176,9 @@ polar belts, site evaluation and first-player placement without a forced clearin
 Version 0.15.0 adds competition, native paired identities, rival placement and
 per-participant palettes. Five isolated native traces match identities, coordinates
 and RNG. Rivals are stationary; independent turns still require implementation.
-Next: geographic starting bonuses and the remaining native startup sequence;
+Version 0.16.0 adds geographic bonus units/advances, per-civilization knowledge and
+saved starting-grant provenance. Next: independent rival turns and the remaining
+native startup sequence;
 special-resource/hut gameplay and native navigation graphs also remain open.
 EARTH, hall of fame, creation narrative and full native layout comparisons remain open.
 

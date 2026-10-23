@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-10-23
+
+- Restore geographic starting compensation: score isolation, nearby rivers/grassland
+  and continent area, then award an extra settler and weighted bonus advances.
+- Extract native civilization personalities and advance weights into JSON alongside
+  scoring thresholds. Five isolated native traces match scores, units, grants and RNG.
+- Initialize player and rival knowledge. Turn-zero grants unlock prerequisites without
+  increasing the discovery counter used by research costs and offer filtering.
+- Save grant provenance in schema 3, preserve earlier games without retroactive awards,
+  validate malformed provenance and include bonus settlers in atomic unit-limit checks.
+- Fix terrain variants changing when adjacent cells are explored. Map and city views
+  now use physical neighbors for connections while undiscovered cells remain hidden.
+- Independent rival turns, complete startup presentation and complete Civ1 parity remain open.
+
 ## [0.15.0] - 2026-10-20
 
 - Add competition selection (3-7 civilizations), native paired slots and civilization

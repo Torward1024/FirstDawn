@@ -289,12 +289,12 @@ An effect key is not proof that a handler consumes it.
 
 | Module | Status | Inspected anchors |
 | --- | --- | --- |
-| root | partial | 0x558A..0x5B40 (exclusive); 0xC8BA..0xC987 (exclusive) |
+| root | partial | 0x558A..0x5B40 (exclusive); 0xC8BA..0xC987 (exclusive); 0xC2B9..0xC3DA (exclusive); 0xD045..0xD077 (exclusive); 0xCA63..0xCADD (exclusive) |
 | overlay-01 | unresearched | No reviewed spans indexed |
 | overlay-02 | unresearched | No reviewed spans indexed |
 | overlay-03 | unresearched | No reviewed spans indexed |
 | overlay-04 | unresearched | No reviewed spans indexed |
-| overlay-05 | partial | 0x1344..0x1378 (exclusive); 0x0000..0x012C (exclusive); 0x0A54..0x0C16 (exclusive); 0x012E..0x01C0 (exclusive); 0x0323..0x0397 (exclusive); 0x09E7..0x0A48 (exclusive); 0x0CB5..0x0D0C (exclusive) |
+| overlay-05 | partial | 0x0000..0x012C (exclusive); 0x0A54..0x0C16 (exclusive); 0x012E..0x01C0 (exclusive); 0x0323..0x0397 (exclusive); 0x09E7..0x0A48 (exclusive); 0x0CB5..0x0D0C (exclusive); 0x0FCF..0x143E (exclusive) |
 | overlay-06 | unresearched | No reviewed spans indexed |
 | overlay-07 | unresearched | 0x0A33..0x0DCE (exclusive); 0x0DF0..0x0EC4 (exclusive); 0x0EC4..0x1142 (exclusive) |
 | overlay-08 | unresearched | No reviewed spans indexed |

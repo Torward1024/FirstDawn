@@ -1,6 +1,7 @@
 #include "Play.h"
 #include "Game.h"
 #include "MapArt.h"
+#include "TerrainView.h"
 #include "MapView.h"
 #include "CityMapView.h"
 #include "CitizenRoster.h"
@@ -613,10 +614,7 @@ int play(const PlayOptions& options) {
             const auto& terrain = rules.terrains[tile->terrain];
             const SDL_Color tint = tile->visible || options.reveal ? SDL_Color{255, 255, 255, 255} : SDL_Color{Uint8(visuals.unexploredTint[0]), Uint8(visuals.unexploredTint[1]), Uint8(visuals.unexploredTint[2]), 255};
             if (nativeAtlas) {
-                std::array<std::string, 8> neighbors;
-                static const int dx[] = {0, 1, 0, -1, 1, 1, -1, -1}, dy[] = {-1, 0, 1, 0, -1, 1, 1, -1};
-                for (size_t i = 0; i < 8; ++i) if (const auto* n = game.tile(game.wrap(int64_t(wx) + dx[i]), wy + dy[i]))
-                    if (n->explored || options.reveal) neighbors[i] = rules.terrains[n->terrain].id;
+                const auto neighbors=terrainNeighbors(game,wx,wy);
                 for (const auto& layer : visuals.tileLayers(terrain.id, neighbors)) require(art.draw(gfx, layer, x, y, tileSize, tint), SDL_GetError());
             } else gfx.fillRectScreen(x, y, tileSize, tileSize, {Uint8(terrain.color[0] * tint.r / 255), Uint8(terrain.color[1] * tint.g / 255), Uint8(terrain.color[2] * tint.b / 255), 255});
             tileImprovements(wx,wy,x,y,tileSize,tint);
@@ -726,10 +724,7 @@ int play(const PlayOptions& options) {
                 if (!t->explored && !options.reveal) { gfx.fillRectScreen(x,y,16,16,{0,0,0,255});continue; }
                 const auto& terrain=rules.terrains[t->terrain];
                 if (nativeAtlas) {
-                    std::array<std::string,8> neighbors;
-                    const int ox[]={0,1,0,-1,1,1,-1,-1},oy[]={-1,0,1,0,-1,1,1,-1};
-                    for (int n=0;n<8;++n) if (const auto* adjacent=game.tile(game.wrap(int64_t(wx)+ox[n]),wy+oy[n]))
-                        if (adjacent->explored || options.reveal) neighbors[size_t(n)]=rules.terrains[adjacent->terrain].id;
+                    const auto neighbors=terrainNeighbors(game,wx,wy);
                     for (const auto& layer:visuals.tileLayers(terrain.id,neighbors)) require(art.draw(gfx,layer,x,y,16),SDL_GetError());
                     tileImprovements(wx,wy,x,y,16,{255,255,255,255});
                     if (centerTile) require(art.drawCity(gfx,visuals.city,city.population,city.walls,game.hasGarrison(city),x,y,16),SDL_GetError());

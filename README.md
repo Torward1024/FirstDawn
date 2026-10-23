@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.15.0: competition and civilization starts** is a playable development slice: settlers,
+Version **0.16.0: native geographic starting bonuses** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. Full Civ1 reproduction is still ahead.
 
@@ -33,6 +33,7 @@ versions follow `0.9.0`. A development version number does not measure completen
 - Original PIC v3/PAL decoding supports X0/X1, LZW, RLE and M0 palettes.
 - The resource gallery, verification and local BMP export remain available.
 - Map graphics combine ground, terrain variants, coast quadrants and river mouths.
+  Revealing neighboring cells does not reshape already visible terrain.
 - Settlers use the original wagon sprite and the map scene uses its original palette.
 - Cities combine their background, icon and original FONTS.CV population digits.
   A thin frame indicates a sleeping or fortified garrison; walls are an independent layer.
@@ -52,7 +53,8 @@ versions follow `0.9.0`. A development version number does not measure completen
   persist in saves. Competition defaults to seven civilizations; the menu offers
   three through seven, with native paired slots, availability and start spacing.
   Participant identities and palette bindings persist across sessions. Geographic
-  bonus units/advances and the complete native startup sequence remain pending.
+  compensation grants extra settlers and weighted starting advances; scoring and
+  weights are JSON. The complete native startup sequence remains pending.
 - Civilization totals sum all cities. F1 shows inhabitants, population points,
   workers, specialists, treasury and collected research. Specialist taxes/science
   accumulate each turn and persist in saves. F6 selects research; F2 allocates
@@ -102,14 +104,15 @@ turn-by-turn DOS parity.
 
 Terrain stages, polar belts, site scores and isolated first-civilization placement
 match local original-code traces. Starts use existing land without a forced clearing.
-Complete rival allocation, navigation graphs and city-center/worker policies still need restoration.
+Rival allocation and geographic compensation also match isolated native traces.
+Navigation graphs and city-center/worker policies still need restoration.
 Capital-capture civil wars/elimination, nuclear attacks, diplomacy/caravan actions, AI, government transitions, special resources,
 spaceship assembly/victories, global warming and audio
 remain incomplete. Sea/air movement, transport and fuel are an initial implementation;
 complete combat abilities of the unit roster remain pending. Spacecraft entries are
-disabled for production until original assembly is implemented. Starting geographic
-technology compensation still needs restoration; the default slice starts with no
-free advances.
+disabled for production until original assembly is implemented. Starting advances
+depend on geography and rival positions. They unlock prerequisites without raising
+the discovery counter; schema-3 saves retain this distinction and load older games.
 Top menus are an interface scaffold; the city panel is a compact development UI.
 The map interface uses original FONTS.CV fonts; diagnostic mode retains a separate
 fallback font. City walls can be researched, built, saved and rendered, and protect city defenders.

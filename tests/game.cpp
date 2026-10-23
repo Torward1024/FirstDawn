@@ -2,6 +2,7 @@
 #include "game/Game.h"
 #include "data/Visuals.h"
 #include "game/MapView.h"
+#include "game/TerrainView.h"
 #include "game/UnitMotion.h"
 #include "game/TurnFlow.h"
 #include "scrp/Vfs.h"
@@ -339,6 +340,41 @@ int main() {
         const auto beforeFailedTurn=encoded(boundedTurns.snapshot());
         CHECK(!dispatch(boundedTurns,{Order::EndTurn}));CHECK(error=="notice.turn_limit");
         CHECK(encoded(boundedTurns.snapshot())==beforeFailedTurn);CHECK(!flow.shouldAdvance(boundedTurns,false));
+        // Revealing adjacent terrain must not reshape an already drawn tile.
+        // This also covers the cylindrical seam and the atlas regions used by the city view.
+        auto layerKey=[](const std::vector<SpriteLayer>& layers) {
+            std::string key;
+            for (const auto& l:layers) {
+                key+=l.atlas;
+                for (int n:{l.source.x,l.source.y,l.source.w,l.source.h,
+                            l.destination.x,l.destination.y,l.destination.w,l.destination.h}) key+=":"+std::to_string(n);
+                key+=';';
+            }
+            return key;
+        };
+        for (const auto* terrain:{"ocean","river","hills","mountains","forest","desert"}) {
+            Game fog(rules,limits);fog.newGame(1);auto state=fog.snapshot();
+            auto& cells=field(state,"tiles").array;
+            const int cx=0,cy=30;
+            for (auto& cell:cells) cell.array[1].number=0;
+            cells[size_t(cy*rules.width+cx)].array[0].str=terrain;
+            cells[size_t(cy*rules.width+cx)].array[1].number=1;
+            const int dx[]={0,1,0,-1,1,1,-1,-1},dy[]={-1,0,1,0,-1,1,1,-1};
+            for (int i=0;i<8;++i)
+                cells[size_t((cy+dy[i])*rules.width+fog.wrap(cx+dx[i]))].array[0].str=
+                    std::string(terrain)=="ocean" ? "grassland" : terrain;
+            CHECK(fog.restore(state,error));
+            const auto connected=terrainNeighbors(fog,cx,cy);
+            const auto originalLayers=layerKey(visuals.tileLayers(terrain,connected));
+            CHECK(!connected[3].empty()); // West neighbor wraps across the seam despite fog.
+            for (int i=0;i<8;++i) {
+                cells[size_t((cy+dy[i])*rules.width+fog.wrap(cx+dx[i]))].array[1].number=1;
+                CHECK(fog.restore(state,error));
+                CHECK(terrainNeighbors(fog,cx,cy)==connected);
+                CHECK(layerKey(visuals.tileLayers(terrain,terrainNeighbors(fog,cx,cy)))==originalLayers);
+            }
+            CHECK(terrainNeighbors(fog,cx,0)[0].empty()); // No north neighbor beyond the pole.
+        }
         std::cout << "FirstDawn game: " << checks << " checks passed\n"; return 0;
     } catch (const std::exception& e) { std::cerr << "Game test failure: " << e.what() << '\n'; return 1; }
 }

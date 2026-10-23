@@ -16,6 +16,8 @@ int main() {
     try {
         CHECK(scrp::Vfs::mountDir("assets"));Rules rules;Limits limits;std::string error;
         CHECK(rules.load(error));CHECK(limits.load(error));
+        // Keep the identity/placement oracle independent of subsequent compensation.
+        rules.startingBonuses.enabled=false;field(field(rules.source,"starting_bonuses"),"enabled").boolean=false;
         // Isolated native identity rejection draws and placement, after the polar pass.
         // Public fixtures contain outcomes only; no original executable is required.
         const uint32_t seeds[]={1,42,12345,0,0xffffffff};
@@ -76,6 +78,7 @@ int main() {
         CHECK(limitedStart && encode(limited.snapshot())==single);
         // Migration does not fabricate rivals in an existing 0.14 world.
         auto old=limited.snapshot();erase(field(old,"rules"),"competition");
+        erase(field(old,"rules"),"starting_bonuses");
         erase(field(old,"setup"),"competition");erase(field(old,"setup"),"participants");
         CHECK(game.restore(old,error));CHECK(game.competition()==1 && game.participants().empty() && game.units().size()==1);
         CHECK(encode(game.snapshot()["tiles"])==encode(old["tiles"]));

@@ -496,6 +496,57 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             if (std::find(c.choices.begin(),c.choices.end(),c.defaultCount)==c.choices.end())
                 throw std::runtime_error("Default competition is not a menu choice");
         }
+        if (root.contains("starting_bonuses")) {
+            const auto& node=root["starting_bonuses"];auto& b=next.startingBonuses;
+            b.enabled=boolean(node,"enabled");
+            auto numbers=[&](const J& value,size_t count,int maximum) {
+                if (!value.isArray() || value.size()!=count) throw std::runtime_error("Invalid starting bonus array");
+                std::vector<int> result;
+                for (const auto& item:value.array) {
+                    if (item.type!=J::Type::Number || item.number!=std::floor(item.number) || item.number<0 || item.number>maximum)
+                        throw std::runtime_error("Invalid starting bonus value");
+                    result.push_back(item.asInt());
+                }
+                return result;
+            };
+            const auto distances=numbers(node["distances"],2,INT32_MAX);
+            std::copy(distances.begin(),distances.end(),b.distances.begin());
+            if (b.distances[0]>=b.distances[1]) throw std::runtime_error("Unordered starting distances");
+            const auto scores=numbers(node["distance_scores"],4,INT32_MAX/4);
+            std::copy(scores.begin(),scores.end(),b.distanceScores.begin());
+            b.riverMinimum=integer(node,"river_minimum",0,INT32_MAX);b.riverScore=integer(node,"river_score",0,INT32_MAX/4);
+            b.grassMinimum=integer(node,"grass_minimum",0,INT32_MAX);b.grassScore=integer(node,"grass_score",0,INT32_MAX/4);
+            b.areaDivisor=integer(node,"area_divisor",1,INT32_MAX);
+            if (!node["area_scores"].isArray() || node["area_scores"].size()==0) throw std::runtime_error("Missing starting area scores");
+            b.areaScores=numbers(node["area_scores"],node["area_scores"].size(),INT32_MAX/4);
+            b.settlerThreshold=integer(node,"settler_threshold",0,INT32_MAX-1);
+            b.settlerCompensation=integer(node,"settler_compensation",1,b.settlerThreshold+1);
+            b.randomMultiplier=integer(node,"random_multiplier",1,INT32_MAX);
+            if (node["personalities"].type!=J::Type::Object || node["advance_weights"].type!=J::Type::Object)
+                throw std::runtime_error("Missing starting advance weights");
+            for (const auto& entry:node["personalities"].object) {
+                if (next.civilization(entry.first)<0) throw std::runtime_error("Unknown starting personality");
+                b.personalities.emplace(entry.first,integer(node["personalities"],entry.first.c_str(),INT32_MIN,INT32_MAX));
+            }
+            for (const auto& entry:node["advance_weights"].object) {
+                if (next.technology(entry.first)<0 || !entry.second.isArray() || entry.second.size()!=2)
+                    throw std::runtime_error("Invalid starting advance weight");
+                std::array<int,2> weight{};
+                for (size_t i=0;i<2;++i) {
+                    const auto& v=entry.second.at(i);
+                    if (v.type!=J::Type::Number || v.number!=std::floor(v.number) || v.number<INT32_MIN || v.number>INT32_MAX)
+                        throw std::runtime_error("Invalid starting advance weight");
+                    weight[i]=v.asInt();
+                }
+                for (const auto& personality:b.personalities) {
+                    const int64_t value=int64_t(weight[0])+int64_t(weight[1])*personality.second;
+                    if (value<0 || value>INT32_MAX/b.randomMultiplier) throw std::runtime_error("Starting advance random range overflow");
+                }
+                b.advanceWeights.emplace(entry.first,weight);
+            }
+            if (b.personalities.size()!=next.civilizations.size() || b.advanceWeights.size()!=next.technologies.size())
+                throw std::runtime_error("Incomplete starting advance weights");
+        }
         if (generator.contains("algorithm")) {
             const auto algorithm=string(generator,"algorithm");
             if (algorithm!="development" && algorithm!="civ1") throw std::runtime_error("Unknown world generator");

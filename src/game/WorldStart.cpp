@@ -85,7 +85,7 @@ GeneratedWorld prepareCivilizations(const Rules& rules,uint32_t seed,GeneratedWo
     if (count<1 || (count>1 && (size_t(count)>competition.slots.size() || humanSlot>count)) ||
         rules.civilization(civilization)<0) throw std::runtime_error("Invalid starting competition");
     world.civilizations.clear();
-    const auto sites=evaluateWorldSites(rules,seed,world.terrain);
+    auto sites=evaluateWorldSites(rules,seed,world.terrain);
     const auto& config=rules.generation.start;
     const int w=rules.width,h=rules.height;
     const auto index=[&](int x,int y){return size_t(y)*size_t(w)+size_t(x);};
@@ -148,6 +148,9 @@ GeneratedWorld prepareCivilizations(const Rules& rules,uint32_t seed,GeneratedWo
             place(slot,competition.slots[size_t(slot-1)][size_t(identity/stride)],false);
         }
     }
+    world.regions=std::move(sites.region);
+    world.regionSizes.assign(sites.siteCounts.size(),0);
+    for (size_t region:world.regions) ++world.regionSizes[region];
     return world;
 }
 GeneratedWorld prepareWorldStart(const Rules& rules,uint32_t seed,GeneratedWorld world) {

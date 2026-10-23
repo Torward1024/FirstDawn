@@ -47,6 +47,16 @@ struct TechnologyRule {
     bool repeatable = false;
     std::vector<std::string> removesBuildings;
 };
+struct StartingBonusRules {
+    bool enabled=false;
+    std::array<int,2> distances{};
+    std::array<int,4> distanceScores{};
+    int riverMinimum=2, riverScore=2, grassMinimum=3, grassScore=1;
+    int areaDivisor=50, settlerThreshold=3, settlerCompensation=3, randomMultiplier=4;
+    std::vector<int> areaScores;
+    std::map<std::string,int> personalities;
+    std::map<std::string,std::array<int,2>> advanceWeights;
+};
 struct ResearchRules {
     uint64_t minimumCost = 12, perAdvanceCost = 6;
     uint64_t bonusTechnologies = 0;
@@ -190,6 +200,7 @@ struct Rules {
     CaptureRules capture;
     WorldGenerationRules generation;
     CompetitionRules competition;
+    StartingBonusRules startingBonuses;
     std::vector<WorldSize> worldSizes;
     int terrain(const std::string& id) const;
     int unit(const std::string& id) const;

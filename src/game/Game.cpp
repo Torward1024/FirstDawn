@@ -501,8 +501,7 @@ bool Game::canResearch(const std::string& id) const {
 }
 std::vector<size_t> Game::offeredResearch() const {
     const auto& policy=rules_.research;
-    uint64_t count=policy.initialCount;
-    for (const auto& t:rules_.technologies) if (!t.repeatable && knows(t.id)) count=add(count,1);
+    const uint64_t count=researchAdvanceCount();
     std::vector<size_t> result;
     for (size_t slot=0;slot<policy.offerOrder.size();++slot) {
         const int index=policy.offerOrder[slot];
@@ -523,10 +522,16 @@ std::vector<size_t> Game::researchChoices() const {
     std::reverse(result.begin(),result.end());
     return result;
 }
-uint64_t Game::researchCost() const {
+uint64_t Game::researchAdvanceCount(int owner) const {
     uint64_t count=rules_.research.initialCount;
-    for (const auto& t:rules_.technologies) if (knows(t.id) && !t.repeatable) count=add(count,1);
-    count=add(count,futureTechnologies_);
+    const auto foreign=foreignKnowledge_.find(owner),initial=startingKnowledge_.find(owner);
+    const auto* known=owner==0 ? &known_ : foreign==foreignKnowledge_.end() ? nullptr : &foreign->second;
+    if (known) for (const auto& t:rules_.technologies)
+        if (!t.repeatable && known->count(t.id) && (initial==startingKnowledge_.end() || !initial->second.count(t.id))) count=add(count,1);
+    return owner==0 ? add(count,futureTechnologies_) : count;
+}
+uint64_t Game::researchCost() const {
+    const uint64_t count=researchAdvanceCount();
     const uint64_t base=add(add(rules_.research.perAdvanceCost,uint64_t(difficulty_)*2),uint64_t(researchCatchup_));
     const uint64_t early=count<uint64_t(rules_.research.earlyFloor) ? uint64_t(rules_.research.earlyFloor)-count : 0;
     return multiply(add(multiply(count,std::max(base,early)),1),year_<0 ? 1 : 2);
@@ -688,7 +693,10 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
     // Generate before replacing the current session, including potentially failing allocations.
     std::optional<GeneratedWorld> generated;
     if (configured.generation.native) generated=prepareCivilizations(configured,seed,generateWorld(configured,seed,settings),civ,count);
-    if (generated && !Limits::allows(limits_.units,generated->civilizations.size()))
+    const auto bonuses=generated ? evaluateStartingBonuses(configured,*generated) : StartingBonuses{};
+    uint64_t startingUnits=generated ? generated->civilizations.size() : 1;
+    for (const auto& package:bonuses.packages) startingUnits=add(startingUnits,uint64_t(package.settlers-1));
+    if (!Limits::allows(limits_.units,startingUnits))
         throw std::runtime_error("Starting civilizations exceed limits.json");
     rules_=std::move(configured);worldSettings_=settings;
     seed_ = seed; turn_ = money_ = research_ = 0; nextId_ = 1; units_.clear(); cities_.clear(); noticeArguments_.clear(); turnEvents_.clear();
@@ -699,10 +707,24 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
     government_=rules_.defaultGovernment;pendingGovernment_.clear();anarchyTurns_=futureTechnologies_=freeAdvances_=0;
     capital_=0;spaceship_={};launched_=arrived_=false;arrivalTurn_=0;
     foreignTreasuries_.clear();conquestOwner_=-1;
-    builtWonders_.clear();foreignKnowledge_.clear();embassies_.clear();peace_.clear();
-    randomCounter_=generated ? generated->randomState : seed;year_=rules_.startingYear;researchCatchup_=0;
+    builtWonders_.clear();foreignKnowledge_.clear();startingKnowledge_.clear();embassies_.clear();peace_.clear();
+    randomCounter_=generated ? (rules_.startingBonuses.enabled ? bonuses.randomState : generated->randomState) : seed;
+    year_=rules_.startingYear;researchCatchup_=0;
     const auto& starting=rules_.civilizations[size_t(rules_.civilization(civ))].starting;
     known_.insert(starting.begin(),starting.end());
+    for (const auto& player:participants_) if (player.owner) {
+        auto& known=foreignKnowledge_[player.owner];
+        known.insert(rules_.research.starting.begin(),rules_.research.starting.end());
+        const auto& initial=rules_.civilizations[size_t(rules_.civilization(player.civilization))].starting;
+        known.insert(initial.begin(),initial.end());
+    }
+    for (const auto& package:bonuses.packages) {
+        auto& known=package.owner ? foreignKnowledge_[package.owner] : known_;
+        known.insert(package.technologies.begin(),package.technologies.end());
+        // Native turn-zero grants set knowledge without incrementing discovery count.
+        for (const auto& id:package.technologies) if (!rules_.technologies[size_t(rules_.technology(id))].repeatable)
+            startingKnowledge_[package.owner].insert(id);
+    }
     scrp::Rng bonusRng(seed);
     for (uint64_t n=0;n<rules_.research.bonusTechnologies;++n) {
         std::vector<std::string> choices;for (const auto& t:rules_.technologies) if (canResearch(t.id)) choices.push_back(t.id);
@@ -746,6 +768,12 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
     for (const auto& player:participants_) if (player.owner) {
         Unit unit{nextId_++,type,player.x,player.y,rules_.units[type].movement};
         unit.owner=player.owner;units_.push_back(unit);
+    }
+    for (const auto& package:bonuses.packages) for (int n=1;n<package.settlers;++n) {
+        const auto player=std::find_if(generated->civilizations.begin(),generated->civilizations.end(),
+            [&](const auto& p){return p.owner==package.owner;});
+        Unit unit{nextId_++,type,player->x,player->y,rules_.units[type].movement};
+        unit.owner=package.owner;units_.push_back(unit);
     }
     updateVision();
 }
@@ -792,9 +820,8 @@ bool Game::apply(const Command& command, std::string& message) {
             if (!next.year_) {next.year_=1;next.research_=multiply(next.research_,2);}
             if (next.year_==21) next.year_=20;
             if (!(next.turn_%50)) {
-                uint64_t maxCount=rules_.research.initialCount+next.futureTechnologies_;
-                for (const auto& t:rules_.technologies) if (!t.repeatable && next.knows(t.id)) maxCount=add(maxCount,1);
-                for (const auto& nation:next.foreignKnowledge_) maxCount=std::max(maxCount,uint64_t(nation.second.size())+rules_.research.initialCount);
+                uint64_t maxCount=next.researchAdvanceCount();
+                for (const auto& nation:next.foreignKnowledge_) maxCount=std::max(maxCount,next.researchAdvanceCount(nation.first));
                 next.researchCatchup_=next.year_>=0 && maxCount>next.turn_/9 ? int(std::min<uint64_t>(6,maxCount-next.turn_/9)) : 0;
             }
         }
@@ -950,7 +977,7 @@ std::string Game::suggestedCityName() const {
     return names.front() + " " + std::to_string(cities_.size() + 1);
 }
 scrp::JsonValue Game::snapshot() const {
-    auto root = object(); put(root, "schema_version", num(2)); put(root, "rules", rules_.source);
+    auto root = object(); put(root, "schema_version", num(3)); put(root, "rules", rules_.source);
     put(root, "turn", scrp::Json::uint64Value(turn_)); put(root, "money", scrp::Json::uint64Value(money_));
     put(root,"research",scrp::Json::uint64Value(research_));
     put(root,"civilization",text(civilization_));
@@ -973,6 +1000,13 @@ scrp::JsonValue Game::snapshot() const {
     auto ship=array();for (const auto n:spaceship_) ship.array.push_back(scrp::Json::uint64Value(n));put(root,"spaceship",std::move(ship));
     auto wonders=array();for (const auto& id:builtWonders_) wonders.array.push_back(text(id));put(root,"built_wonders",std::move(wonders));
     auto foreign=array();for (const auto& p:foreignKnowledge_) {auto nation=object(),known=array();put(nation,"owner",num(p.first));for (const auto& id:p.second) known.array.push_back(text(id));put(nation,"known",std::move(known));foreign.array.push_back(std::move(nation));}put(root,"foreign_knowledge",std::move(foreign));
+    auto starting=array();
+    for (const auto& p:startingKnowledge_) {
+        auto nation=object(),known=array();put(nation,"owner",num(p.first));
+        for (const auto& id:p.second) known.array.push_back(text(id));
+        put(nation,"known",std::move(known));starting.array.push_back(std::move(nation));
+    }
+    put(root,"starting_knowledge",std::move(starting));
     auto treasuries=array();
     for (const auto& p:foreignTreasuries_) {auto nation=object();put(nation,"owner",num(p.first));put(nation,"money",scrp::Json::uint64Value(p.second));treasuries.array.push_back(std::move(nation));}
     put(root,"foreign_treasuries",std::move(treasuries));put(root,"conquest_owner",num(conquestOwner_));
@@ -1020,11 +1054,13 @@ scrp::JsonValue Game::snapshot() const {
 bool Game::restore(const scrp::JsonValue& root, std::string& error) {
     try {
         Game next(rules_, limits_);
-        const int saveVersion=integer(root,"schema_version",1,2);
-        if (saveVersion==2 && !root.contains("setup")) throw std::runtime_error("Missing saved setup");
+        const int saveVersion=integer(root,"schema_version",1,3);
+        if (saveVersion>=2 && !root.contains("setup")) throw std::runtime_error("Missing saved setup");
         auto savedRules=root["rules"];
         if (!savedRules.contains("competition") && rules_.source.contains("competition"))
             savedRules.object.emplace_back("competition",rules_.source["competition"]);
+        if (!savedRules.contains("starting_bonuses") && rules_.source.contains("starting_bonuses"))
+            savedRules.object.emplace_back("starting_bonuses",rules_.source["starting_bonuses"]);
         // Finalization changes new worlds only; older saved tiles and RNG remain authoritative.
         if (!savedRules["generator"]["civ1"].contains("finalization")) {
             auto previous=rules_.source["generator"];
@@ -1160,6 +1196,22 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 if (!nation["known"].isArray() || next.foreignKnowledge_.count(owner)) throw std::runtime_error("Invalid saved foreign civilization");
                 auto& known=next.foreignKnowledge_[owner];
                 for (const auto& id:nation["known"].array) if (id.type!=J::Type::String || rules_.technology(id.str)<0 || !known.insert(id.str).second) throw std::runtime_error("Invalid saved foreign technology");
+            }
+        }
+        if (saveVersion>=3 || root.contains("starting_knowledge")) {
+            if (!root["starting_knowledge"].isArray()) throw std::runtime_error("Invalid saved starting knowledge");
+            for (const auto& nation:root["starting_knowledge"].array) {
+                const int owner=integer(nation,"owner",0,int(rules_.civilizations.size())-1);
+                if (!nation["known"].isArray() || next.startingKnowledge_.count(owner)) throw std::runtime_error("Invalid starting knowledge owner");
+                auto& initial=next.startingKnowledge_[owner];
+                const auto foreign=next.foreignKnowledge_.find(owner);
+                const auto* known=owner==0 ? &next.known_ : foreign==next.foreignKnowledge_.end() ? nullptr : &foreign->second;
+                for (const auto& id:nation["known"].array) {
+                    const int tech=rules_.technology(id.asString());
+                    if (id.type!=J::Type::String || tech<0 || !known || !known->count(id.str) ||
+                        rules_.technologies[size_t(tech)].repeatable || !initial.insert(id.str).second)
+                        throw std::runtime_error("Invalid starting technology");
+                }
             }
         }
         if (root.contains("foreign_treasuries")) {

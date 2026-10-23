@@ -19,10 +19,10 @@ int main() {
         CHECK(scrp::Vfs::mountDir("assets"));
         Rules rules;Limits limits;std::string error;
         CHECK(rules.load(error));CHECK(limits.load(error));
-        Game game(rules,limits);game.newGame(73);
+        Game game(rules,limits);game.newGame(73,"",-1,"",std::nullopt,1);
         CHECK(game.difficulty()==rules.research.difficulty && game.leader()=="Caesar");
         const auto baseline=encode(game.snapshot()),rulesBefore=encode(rules.source);
-        Game emperor(rules,limits);emperor.newGame(73,"russians",4,"Alexey");
+        Game emperor(rules,limits);emperor.newGame(73,"russians",4,"Alexey",std::nullopt,1);
         CHECK(emperor.civilization()=="russians" && emperor.leader()=="Alexey" && emperor.difficulty()==4);
         CHECK(emperor.researchCost()>game.researchCost());
         CHECK(emperor.researchChoices().size()==5 && game.researchChoices().size()==7);
@@ -53,7 +53,7 @@ int main() {
             if (i==7) field(setup,"leader").str=std::string(1,char(0xff));
             if (i==8) field(setup,"difficulty").type=J::Type::String;
             if (i==9) broken.object.erase(std::remove_if(broken.object.begin(),broken.object.end(),[](const auto& p){return p.first=="setup";}),broken.object.end());
-            if (i==10) field(broken,"schema_version").number=3;
+            if (i==10) field(broken,"schema_version").number=4;
             CHECK(!game.restore(broken,error));CHECK(encode(game.snapshot())==before);
         }
         for (int level:{-2,5}) {
@@ -61,7 +61,7 @@ int main() {
             CHECK(failed);CHECK(encode(game.snapshot())==before);
         }
         auto old=emperor.snapshot();
-        CHECK(old["schema_version"].asInt()==2);
+        CHECK(old["schema_version"].asInt()==3);
         field(old,"schema_version").number=1;
         old.object.erase(std::remove_if(old.object.begin(),old.object.end(),[](const auto& p){return p.first=="setup";}),old.object.end());
         CHECK(restored.restore(old,error));CHECK(restored.difficulty()==rules.research.difficulty && restored.leader()=="Stalin");
@@ -71,7 +71,7 @@ int main() {
         auto tooLong=named.snapshot();field(field(tooLong,"setup"),"leader").str="12345";
         CHECK(!named.restore(tooLong,error) && named.leader()==u8"\u00c9ve");
         // Navigation is a draft. Back/cancel/load requests never change game state.
-        game.newGame(73);Startup flow;flow.begin(game,false);
+        game.newGame(73,"",-1,"",std::nullopt,1);Startup flow;flow.begin(game,false);
         flow.back();CHECK(flow.step==Startup::Step::Main);
         CHECK(flow.choose(rules,limits)==Startup::Action::None && flow.step==Startup::Step::Size);
         flow.choose(rules,limits);CHECK(flow.step==Startup::Step::Difficulty);

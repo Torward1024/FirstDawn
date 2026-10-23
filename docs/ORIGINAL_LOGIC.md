@@ -23,9 +23,9 @@ terrain cells and the final RNG state. CI checks the resulting synthetic-input
 hashes/states and all 81 customization combinations without original assets.
 This validates these terrain stages, not a complete native new-game sequence.
 Version 0.14.0 adds the finalization and isolated start stages described below.
-Special-resource/hut gameplay, river-bank orientation, navigation graphs,
-and geographic bonus advances remain pending. Multi-civilization allocation is
-described in the 0.15.0 section below.
+Special-resource/hut gameplay, river-bank orientation and navigation graphs
+remain pending. Geographic bonuses and multi-civilization allocation are
+described in the 0.15.0 and 0.16.0 sections below.
 
 `generator.civ1` stores the stage parameters and default land mass, temperature,
 climate and age. `generator.sizes` supplies selectable width/height presets:
@@ -121,7 +121,7 @@ Saves record requested competition, identities, slots and initial coordinates.
 Older matching saves retain their original solo state without creating rivals.
 Each identity has JSON-bound unit/city atlas variants using the existing SCRP
 indexed-image API. Rival settlers are stationary; independent economies/turns,
-geographic bonus settlers/advances and complete native screen fidelity remain open.
+and complete native screen fidelity remain open. Version 0.16.0 adds the compensation below.
 
 ## Startup settings and presentation (0.12.0)
 
@@ -165,13 +165,49 @@ targets remain visible in FirstDawn; full DOS chooser/phase comparison is open.
 Capture uses its own eligibility; its current reverse JSON-catalog display order
 has not been established as the native slot order.
 
-Starting bonus advances are real. Overlay 05 at 0x1344..0x1378 repeatedly calls the
-grant routine according to the difference between a maximum starting-condition
-score and the player's score. The surrounding geographic/site scoring and complete
-initialization sequence still need reconstruction. Current JSON starting lists and
-the optional fixed bonus count are mod policies, not this native compensation.
-Restore the native algorithm together with world generation and rival placement;
-do not assign guessed fixed technologies to civilizations.
+## Geographic starting compensation (0.16.0)
+
+Overlay 05 0x0FCF..0x143D scores each active civilization using its original
+pre-polar continent. The nearest rival on that continent contributes 0/1/2 points
+at distances below 10, below 20, or at least 20; isolation contributes four.
+Two or more river cells in the surrounding 3x3 add two points. Otherwise three
+or more grassland cells add one. Continent area divided by 50 selects bonuses
+0, 0, 1, 1, 2, with larger bands retaining two. Ocean regions are counted separately
+in DOS; their similarly numbered regions must not inflate a continent's area.
+
+Each participant receives compensation relative to the highest score. A deficit
+greater than three first grants an extra starting unit (a settler in the default
+rules) and consumes three points; each remaining point grants an advance.
+Root 0xC2B9..0xC3D9 checks prerequisites in native slot order and draws a value for
+every eligible advance. Its range is `4 * (base_weight + personality * adjustment)`; strictly greater
+values replace the winner. The weights
+at DS:0x0B0A and personality at DS:0x1516 in each civilization record feed the
+valuation routine 0xD045..0xD076. All weights and scoring parameters are JSON.
+
+Root 0xCA63..0xCADA sets knowledge but skips discovery-count increments and normal
+discovery side effects on turn zero. FirstDawn records these initial grants
+separately, so they unlock prerequisites without raising the first research cost
+or shifting the offer cycle. Later discoveries increment the count normally.
+Schema-3 saves retain this distinction; matching older saves load without adding
+units or knowledge. Modded fixed starting lists/bonus counts retain their separate
+policy; geographic compensation is enabled only for native generated starts.
+
+Five isolated executions of the native scoring/grant routines match scores,
+settler counts, advance sequences and final RNG states for every participant.
+Public fixtures contain numerical outcomes only. They include deficits exactly
+three and above three, different personalities, prerequisite chains and later
+human slots. Synthetic tests cover score boundaries, wrapping, river precedence,
+invalid JSON, unit-limit atomicity, discovery counts and save replay/migration.
+Full DOS startup call order, starting economy defaults and narrative remain open.
+
+## Terrain connections and exploration
+
+The map and city views select connected terrain variants from the actual eight
+neighbors, including neighbors still hidden by fog. Exploration controls whether
+a tile is drawn, not its coast, river, hill, mountain, forest or desert mask.
+Progressively revealing adjacent cells therefore leaves an existing tile's atlas
+regions unchanged. Independent regression fixtures cover all six types and the
+horizontal seam; undiscovered cells remain hidden.
 
 ## First-city commands
 
@@ -399,8 +435,8 @@ city names per civilization also come from these tables.
 Research uses the discovered count, difficulty, early minimum factor, AD multiplier
 and periodic catch-up factor traced in the executable. Overflow is discarded after
 discovery. Knowledge unlocks products, obsolete units leave the production list,
-and Gunpowder/Combustion remove existing barracks. The default starting advances,
-geographic compensation and original research-choice filtering remain incomplete.
+and Gunpowder/Combustion remove existing barracks. Geographic starting grants and the research offer cycle are restored above; full
+native research-screen and initialization-sequence comparisons remain open.
 
 Trade loses distance/government/courthouse corruption, then rounds luxury and tax
 allocations before assigning the remainder to science. Specialists are added before

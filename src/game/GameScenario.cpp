@@ -123,6 +123,12 @@ void applySetup(Game& game,const J& setup,std::string& error) {
     }
     for (const auto* key:{"foreign_knowledge","foreign_treasuries"}) if (setup.contains(key)) field(saved,key)=setup[key];
     if (setup.contains("known_technologies")) field(field(saved,"knowledge"),"known")=setup["known_technologies"];
+    if (setup.contains("known_technologies") || setup.contains("foreign_knowledge")) {
+        auto& initial=field(saved,"starting_knowledge").array;
+        initial.erase(std::remove_if(initial.begin(),initial.end(),[&](const auto& nation) {
+            return nation["owner"].asInt()==0 ? setup.contains("known_technologies") : setup.contains("foreign_knowledge");
+        }),initial.end());
+    }
     auto nextId=counter(saved,"next_id");
     for (const auto* key:{"units","cities"}) for (const auto& entity:saved[key].array) {
         const auto id=counter(entity,"id");

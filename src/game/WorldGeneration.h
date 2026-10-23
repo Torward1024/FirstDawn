@@ -9,10 +9,19 @@ struct StartingCivilization {
     std::string civilization;
 };
 struct GeneratedWorld {
-    std::vector<int> terrain;
+    std::vector<int> terrain{};
     uint32_t randomState=0;
     int startX=-1, startY=-1;
-    std::vector<StartingCivilization> civilizations;
+    std::vector<StartingCivilization> civilizations{};
+    std::vector<size_t> regions{}, regionSizes{}; // Pre-polar geography used by compensation.
+};
+struct StartingPackage {
+    int owner=0, score=0, settlers=1;
+    std::vector<std::string> technologies;
+};
+struct StartingBonuses {
+    uint32_t randomState=0;
+    std::vector<StartingPackage> packages;
 };
 struct WorldSites {
     std::vector<int> quality;
@@ -25,4 +34,5 @@ WorldSites evaluateWorldSites(const Rules& rules, uint32_t seed, const std::vect
 GeneratedWorld prepareWorldStart(const Rules& rules, uint32_t seed, GeneratedWorld world);
 GeneratedWorld prepareCivilizations(const Rules& rules,uint32_t seed,GeneratedWorld world,
                                    const std::string& civilization,int count);
+StartingBonuses evaluateStartingBonuses(const Rules& rules,const GeneratedWorld& world);
 }

@@ -90,6 +90,7 @@ public:
     bool hasWonder(const std::string& id,int owner = 0) const;
     int unitMovement(const Unit& unit) const;
     uint64_t researchCost() const;
+    uint64_t researchAdvanceCount(int owner=0) const;
     bool knows(const std::string& id) const;
     bool canResearch(const std::string& id) const;
     std::vector<size_t> researchChoices() const;
@@ -144,6 +145,7 @@ private:
     uint64_t arrivalTurn_ = 0;
     std::set<std::string> builtWonders_;
     std::map<int,std::set<std::string>> foreignKnowledge_;
+    std::map<int,std::set<std::string>> startingKnowledge_;
     std::map<int,uint64_t> foreignTreasuries_;
     int conquestOwner_ = -1;
     std::set<int> embassies_, peace_;

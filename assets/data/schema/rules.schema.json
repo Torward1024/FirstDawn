@@ -4586,6 +4586,106 @@
         "slots"
       ],
       "additionalProperties": false
+    },
+    "starting_bonuses": {
+      "type": "object",
+      "required": [
+        "enabled",
+        "distances",
+        "distance_scores",
+        "river_minimum",
+        "river_score",
+        "grass_minimum",
+        "grass_score",
+        "area_divisor",
+        "area_scores",
+        "settler_threshold",
+        "settler_compensation",
+        "random_multiplier",
+        "personalities",
+        "advance_weights"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "river_minimum": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "river_score": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "grass_minimum": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "grass_score": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "area_divisor": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "settler_threshold": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "settler_compensation": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "random_multiplier": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "distances": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "distance_scores": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "area_scores": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minItems": 1
+        },
+        "personalities": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "advance_weights": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        }
+      },
+      "additionalProperties": false
     }
   },
   "required": [

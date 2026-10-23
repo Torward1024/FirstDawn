@@ -161,7 +161,7 @@ public:
         desert(r.terrain("desert")),swamp(r.terrain("swamp")),jungle(r.terrain("jungle")),river(r.terrain("river")) {}
     GeneratedWorld run() {
         land();temperature();climate();erosion();rivers();
-        return {std::move(map),state,-1,-1,{}};
+        return {std::move(map),state,-1,-1,{},{},{}};
     }
 };
 }
