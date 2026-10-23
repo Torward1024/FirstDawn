@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.17.0: rival opening settlements** is a playable development slice: settlers,
+Version **0.17.1: civilization economy isolation** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. Full Civ1 reproduction is still ahead.
 
@@ -88,6 +88,10 @@ versions follow `0.9.0`. A development version number does not measure completen
   ordinary new games now move rival settlers toward local settlement sites and found
   their first cities. Rival city growth, production, research and further expansion
   remain pending; the current queues and economy are development scaffolding.
+- City output and production eligibility use their owner's government, trade rates
+  and knowledge. Rival workers no longer depend on human exploration. Foreign
+  policies can be saved and configured in JSON scenarios; automatic policy choices
+  and rival city advancement remain pending.
 - Entering an empty enemy city captures it, loses one citizen, resets shields and
   applies the original building-loss mask. Gold and one chosen enemy technology
   can be acquired. Try `firstdawn.exe --script tests/scenarios/capture.json`;

@@ -66,7 +66,7 @@ public:
     uint64_t research() const { return research_; }
     const std::string& researchTarget() const { return researchTarget_; }
     const std::set<std::string>& knownTechnologies() const { return known_; }
-    const std::array<int,3>& tradeRates() const { return tradeRates_; }
+    const std::array<int,3>& tradeRates(int owner=0) const;
     const std::string& civilization() const { return civilization_; }
     const std::string& leader() const { return leader_; }
     int difficulty() const { return difficulty_; }
@@ -77,21 +77,21 @@ public:
         return nullptr;
     }
     const WorldSettings& worldSettings() const { return worldSettings_; }
-    const std::string& government() const { return government_; }
+    const std::string& government(int owner=0) const;
     uint64_t futureTechnologies() const { return futureTechnologies_; }
     uint64_t freeAdvances() const { return freeAdvances_; }
     uint64_t anarchyTurns() const { return anarchyTurns_; }
     EntityId capital() const { return capital_; }
     const std::array<uint64_t,6>& spaceship() const { return spaceship_; }
     bool launched() const { return launched_; }
-    bool canGovern(const std::string& id) const;
-    int technologyEffect(const std::string& key) const;
+    bool canGovern(const std::string& id,int owner=0) const;
+    int technologyEffect(const std::string& key,int owner=0) const;
     int cityEffect(const City& city,const std::string& key) const;
     bool hasWonder(const std::string& id,int owner = 0) const;
     int unitMovement(const Unit& unit) const;
     uint64_t researchCost() const;
     uint64_t researchAdvanceCount(int owner=0) const;
-    bool knows(const std::string& id) const;
+    bool knows(const std::string& id,int owner=0) const;
     bool canResearch(const std::string& id) const;
     std::vector<size_t> researchChoices() const;
     bool conquestChoice() const { return conquestOwner_ >= 0; }
@@ -147,6 +147,9 @@ private:
     std::map<int,std::set<std::string>> foreignKnowledge_;
     std::map<int,std::set<std::string>> startingKnowledge_;
     std::map<int,uint64_t> foreignTreasuries_;
+    struct EconomyState { std::string government; std::array<int,3> rates; };
+    // Missing entries use JSON starting policies, never the human's current state.
+    std::map<int,EconomyState> foreignEconomies_;
     int conquestOwner_ = -1;
     std::set<int> embassies_, peace_;
     uint64_t randomCounter_ = 0;

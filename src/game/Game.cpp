@@ -24,6 +24,18 @@ int integer(const J& value, const char* key, int lo, int hi) {
         throw std::runtime_error(std::string("Invalid save field: ") + key);
     return v.asInt();
 }
+std::array<int,3> savedTradeRates(const J& rates) {
+    if (!rates.isArray() || rates.size()!=3) throw std::runtime_error("Invalid saved trade rates");
+    std::array<int,3> result{};
+    for (size_t i=0;i<result.size();++i) {
+        const auto& rate=rates.at(i);
+        if (rate.type!=J::Type::Number || !std::isfinite(rate.number) || std::floor(rate.number)!=rate.number || rate.number<0 || rate.number>10)
+            throw std::runtime_error("Invalid saved trade rate");
+        result[i]=rate.asInt();
+    }
+    if (result[0]+result[1]+result[2]!=10) throw std::runtime_error("Saved trade rates do not sum to ten");
+    return result;
+}
 std::string signature(const J& value) {
     std::string result, error;
     if (!scrp::Json::stringify(value, result, &error)) throw std::runtime_error(error);
@@ -159,7 +171,7 @@ std::vector<std::pair<int,int>> rankedCityTiles(const Game& game,const City& cit
         const int x=game.wrap(int64_t(city.x)+offset.first);const int64_t y=int64_t(city.y)+offset.second;
         if (y<0 || y>=rules.height) continue;
         const auto* tile=game.tile(x,int(y));
-        if (!tile || !tile->explored || game.cityAt(x,int(y))) continue;
+        if (!tile || (!city.owner && !tile->explored) || game.cityAt(x,int(y))) continue;
         const size_t index=size_t(y)*rules.width+x;
         if (claimed.count(index) || !seen.insert(index).second) continue;
         const auto values=game.tileYield(x,int(y),false,city.id);long double score=0;
@@ -209,6 +221,7 @@ std::array<uint64_t,3> Game::tileYield(int x,int y,bool center,EntityId workedCi
     const auto* cell=tile(x,y);if (!cell) return out;
     const auto& terrain=rules_.terrains[size_t(cell->terrain)];
     const auto city=std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.id==workedCity;});
+    const auto& gov=rules_.governments[size_t(rules_.government(government(city==cities_.end() ? 0 : city->owner)))].effects;
     for (size_t i=0;i<3;++i) {
         out[i]=terrain.yield[i];
         if (i==1 && terrain.shieldPattern[2] && !((uint64_t(wrap(x))*terrain.shieldPattern[0]+uint64_t(y)*terrain.shieldPattern[1])&uint64_t(terrain.shieldPattern[2]))) out[i]=0;
@@ -216,11 +229,10 @@ std::array<uint64_t,3> Game::tileYield(int x,int y,bool center,EntityId workedCi
         if (i==1 && cell->mine) out[i]=add(out[i],terrain.work[2].bonus);
         if (i==2 && cell->road) out[i]=add(out[i],terrain.work[0].bonus);
         if (center) out[i]=std::max(out[i],rules_.economy.centerMinimum[i]);
-        const auto& government=rules_.governments[size_t(rules_.government(government_))];
         if (i==2 && out[i] && city!=cities_.end()) out[i]=add(out[i],uint64_t(cityEffect(*city,"trade_bonus")));
         if (cell->railroad) out[i]=add(out[i],fraction(out[i],uint64_t(effect(rules_.policies,"railroad_yield_percent")),100));
-        if (effect(government.effects,"despotism_penalty") && out[i]>=rules_.economy.despotismThreshold) --out[i];
-        if (i==2 && out[i]) out[i]=add(out[i],uint64_t(effect(government.effects,"trade_tile_bonus")));
+        if (effect(gov,"despotism_penalty") && out[i]>=rules_.economy.despotismThreshold) --out[i];
+        if (i==2 && out[i]) out[i]=add(out[i],uint64_t(effect(gov,"trade_tile_bonus")));
         if (cell->pollution) {
             const auto divisor=rules_.improvements.pollutionYieldDivisor;
             out[i]=out[i]/divisor+(out[i]%divisor ? 1 : 0);
@@ -265,7 +277,7 @@ std::vector<CityOutput> Game::cityOutputs(bool economy) const {
         out.specialists[0]=c.population-out.worked.size()-c.specialistRoles.size();
         for (const auto& entry:c.specialistRoles) ++out.specialists[size_t(entry.second)];
         if (!economy) { result.push_back(std::move(out));continue; }
-        const auto& gov=rules_.governments[size_t(rules_.government(government_))].effects;
+        const auto& gov=rules_.governments[size_t(rules_.government(government(c.owner)))].effects;
         int distance=32;
         for (const auto& palace:cities_) if (palace.owner==c.owner && cityEffect(palace,"capital")) {
             int dx=std::abs(palace.x-c.x),dy=std::abs(palace.y-c.y);
@@ -279,8 +291,9 @@ std::vector<CityOutput> Game::cityOutputs(bool economy) const {
         out.corruption=std::min(out.trade,out.corruption);
         const auto cleanTrade=out.trade-out.corruption;
         auto rounded=[&](int rate){return add(fraction(cleanTrade,uint64_t(rate),10),((cleanTrade%10)*uint64_t(rate)%10)>=5 ? 1 : 0);};
-        out.luxuries=std::min(cleanTrade,rounded(tradeRates_[0]));
-        out.taxes=std::min(cleanTrade-out.luxuries,rounded(tradeRates_[1]));
+        const auto& rates=tradeRates(c.owner);
+        out.luxuries=std::min(cleanTrade,rounded(rates[0]));
+        out.taxes=std::min(cleanTrade-out.luxuries,rounded(rates[1]));
         out.science=cleanTrade-out.luxuries-out.taxes;
         uint64_t* specialistOutputs[]={&out.luxuries,&out.taxes,&out.science};
         for (size_t role=0;role<3;++role) for (size_t i=0;i<3;++i)
@@ -304,7 +317,7 @@ std::vector<CityOutput> Game::cityOutputs(bool economy) const {
         const int power=std::min(industry,cityEffect(c,"power_bonus_percent"));
         out.shields=add(out.shields,add(fraction(baseShields,uint64_t(industry),100),fraction(baseShields,uint64_t(power),100)));
         const int pollutionDivisor=std::max(1,cityEffect(c,"pollution_divisor"));
-        const uint64_t pollution=add(out.shields/uint64_t(pollutionDivisor),cityEffect(c,"no_population_pollution") ? 0 : fraction(c.population,uint64_t(technologyEffect("population_pollution")),4));
+        const uint64_t pollution=add(out.shields/uint64_t(pollutionDivisor),cityEffect(c,"no_population_pollution") ? 0 : fraction(c.population,uint64_t(technologyEffect("population_pollution",c.owner)),4));
         const uint64_t threshold=uint64_t(effect(rules_.policies,"pollution_shield_threshold"));
         out.pollutionChance=pollution>threshold ? int(std::min<uint64_t>(INT32_MAX/2,pollution-threshold)) : 0;
         out.consumption=multiply(c.population,rules_.economy.foodPerCitizen);
@@ -336,7 +349,7 @@ std::vector<CityOutput> Game::cityOutputs(bool economy) const {
         uint64_t relieved=uint64_t(cityEffect(c,"content"));
         if (c.buildings.count("temple")) {
             const int multiplier=std::max(1,cityEffect(c,"temple_multiplier"));
-            relieved=add(relieved,uint64_t(technologyEffect("temple_bonus"))*multiplier+uint64_t(multiplier-1));
+            relieved=add(relieved,uint64_t(technologyEffect("temple_bonus",c.owner))*multiplier+uint64_t(multiplier-1));
         }
         if (c.buildings.count("cathedral")) relieved=add(relieved,uint64_t(cityEffect(c,"cathedral_bonus")));
         out.unhappy=out.unhappy>relieved ? out.unhappy-relieved : 0;normalize();
@@ -364,7 +377,7 @@ std::vector<CityOutput> Game::cityOutputs(bool economy) const {
 }
 bool Game::workable(const City& c,int x,int y) const {
     const auto* target=tile(x,y);
-    if (!target || !target->explored || cityAt(x,y)) return false;
+    if (!target || (!c.owner && !target->explored) || cityAt(x,y)) return false;
     for (const auto& p:rules_.economy.radius) if (wrap(int64_t(c.x)+p.first)==x && int64_t(c.y)+p.second==y) return true;
     return false;
 }
@@ -437,9 +450,8 @@ bool Game::canRetargetWork(const Unit& u) const {
         workRule(u.work,tile(u.x,u.y)->terrain).turns!=0;
 }
 bool Game::canContinueRoad(const Unit& u) const {
-    const auto foreign=foreignKnowledge_.find(u.owner);
     const auto hasTechnology=[&](const std::string& id) {
-        return id.empty() || (!u.owner ? knows(id) : foreign!=foreignKnowledge_.end() && foreign->second.count(id)!=0);
+        return id.empty() || knows(id,u.owner);
     };
     return rules_.improvements.roadAutoRailroad && !tile(u.x,u.y)->railroad &&
         hasTechnology(workTechnology(Work::Road,u.workTerrain)) &&
@@ -469,7 +481,7 @@ void Game::workStep(Unit& u,bool recordEvent) {
     if (!spec.turns) { cancelWork(u);return; }
     if (kind==Work::Irrigation && spec.result<0 && !irrigationWater(u.x,u.y)) { cancelWork(u);return; }
     u.moves=0;
-    const uint64_t speed=kind==Work::Pollution ? 1 : uint64_t(std::max(1,technologyEffect("worker_multiplier")));
+    const uint64_t speed=kind==Work::Pollution ? 1 : uint64_t(std::max(1,technologyEffect("worker_multiplier",u.owner)));
     u.workRemaining-=std::min(u.workRemaining,multiply(rules_.units[size_t(u.type)].workPerTurn,speed));
     if (u.workRemaining) return;
     if (kind==Work::Pollution) cell.pollution=false;
@@ -492,7 +504,11 @@ void Game::advanceWork() {
         }
     }
 }
-bool Game::knows(const std::string& id) const { return known_.count(id)!=0; }
+bool Game::knows(const std::string& id,int owner) const {
+    if (!owner) return known_.count(id)!=0;
+    const auto found=foreignKnowledge_.find(owner);
+    return found!=foreignKnowledge_.end() && found->second.count(id)!=0;
+}
 bool Game::canResearch(const std::string& id) const {
     const int index=rules_.technology(id);
     if (index<0 || (knows(id) && !rules_.technologies[size_t(index)].repeatable)) return false;
@@ -539,9 +555,9 @@ uint64_t Game::researchCost() const {
 bool Game::canProduce(EntityId city,const std::string& id) const {
     const auto c=std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.id==city;});
     const auto* p=rules_.product(id);
-    if (c==cities_.end() || !p || c->owner!=0 || c->buildings.count(id)) return false;
-    if (!p->obsolete.empty() && (rules_.unit(id)>=0 ? knows(p->obsolete) : worldKnows(p->obsolete))) return false;
-    if (!std::all_of(p->required.begin(),p->required.end(),[&](const std::string& t){return knows(t);})) return false;
+    if (c==cities_.end() || !p || c->buildings.count(id)) return false;
+    if (!p->obsolete.empty() && (rules_.unit(id)>=0 ? knows(p->obsolete,c->owner) : worldKnows(p->obsolete))) return false;
+    if (!std::all_of(p->required.begin(),p->required.end(),[&](const std::string& t){return knows(t,c->owner);})) return false;
     auto coast=[&]() {for (int dy=-1;dy<=1;++dy) for (int dx=-1;dx<=1;++dx) {const auto* t=tile(c->x+dx,c->y+dy);if (t && !rules_.terrains[size_t(t->terrain)].land) return true;}return false;};
     const int u=rules_.unit(id),b=rules_.building(id);
     if (u>=0) {
@@ -562,7 +578,7 @@ bool Game::canProduce(EntityId city,const std::string& id) const {
             if (!water) return false;
         }
         if (spec.category=="spaceship") {
-            if (launched_) return false;
+            if (c->owner || launched_) return false; // Rival spacecraft state is not implemented yet.
             const uint64_t count=id=="ss_structural" ? spaceship_[0] : id=="ss_component" ? add(spaceship_[1],spaceship_[2]) : add(add(spaceship_[3],spaceship_[4]),spaceship_[5]);
             const auto limit=effect(rules_.policies,id=="ss_structural" ? "ship_structural_limit" : id=="ss_component" ? "ship_component_limit" : "ship_module_limit");
             if (limit && count>=uint64_t(limit)) return false;
@@ -577,12 +593,13 @@ std::vector<std::string> Game::productionChoices(EntityId city) const {
     return result;
 }
 void Game::advanceResearch() {
+    const auto humanCity=std::find_if(cities_.begin(),cities_.end(),[](const City& c){return c.owner==0;});
     if (!researchTarget_.empty() && research_>=researchCost()) discover(researchTarget_);
     bool progress=true;
     while (progress) {
         progress=false;
-        for (const auto& t:rules_.technologies) if (!t.repeatable && canResearch(t.id) && !cities_.empty()) {
-            const int needed=cityEffect(cities_.front(),"shared_advances");if (!needed) continue;
+        for (const auto& t:rules_.technologies) if (!t.repeatable && canResearch(t.id) && humanCity!=cities_.end()) {
+            const int needed=cityEffect(*humanCity,"shared_advances");if (!needed) continue;
             int count=0;for (const auto& p:foreignKnowledge_) if (p.second.count(t.id)) ++count;
             if (count>=needed) {discover(t.id);progress=true;}
         }
@@ -706,7 +723,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
         generated->civilizations : std::vector<StartingCivilization>{};
     government_=rules_.defaultGovernment;pendingGovernment_.clear();anarchyTurns_=futureTechnologies_=freeAdvances_=0;
     capital_=0;spaceship_={};launched_=arrived_=false;arrivalTurn_=0;
-    foreignTreasuries_.clear();conquestOwner_=-1;
+    foreignTreasuries_.clear();foreignEconomies_.clear();conquestOwner_=-1;
     builtWonders_.clear();foreignKnowledge_.clear();startingKnowledge_.clear();embassies_.clear();peace_.clear();
     randomCounter_=generated ? (rules_.startingBonuses.enabled ? bonuses.randomState : generated->randomState) : seed;
     year_=rules_.startingYear;researchCatchup_=0;
@@ -855,7 +872,7 @@ bool Game::apply(const Command& command, std::string& message) {
     }
     if (command.order == Order::Production) {
         auto city = std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.id==command.city;});
-        if (city==cities_.end() || !canProduce(command.city,command.name)) return fail("notice.invalid_production");
+        if (city==cities_.end() || city->owner!=0 || !canProduce(command.city,command.name)) return fail("notice.invalid_production");
         city->inheritedProduction=false;city->production=command.name; noticeArguments_={{"city",city->name}};
         message="notice.production_changed"; return true;
     }
@@ -1018,6 +1035,13 @@ scrp::JsonValue Game::snapshot() const {
     auto treasuries=array();
     for (const auto& p:foreignTreasuries_) {auto nation=object();put(nation,"owner",num(p.first));put(nation,"money",scrp::Json::uint64Value(p.second));treasuries.array.push_back(std::move(nation));}
     put(root,"foreign_treasuries",std::move(treasuries));put(root,"conquest_owner",num(conquestOwner_));
+    auto economies=array();
+    for (const auto& p:foreignEconomies_) {
+        auto nation=object(),rates=array();put(nation,"owner",num(p.first));put(nation,"government",text(p.second.government));
+        for (const auto rate:p.second.rates) rates.array.push_back(num(rate));
+        put(nation,"trade_rates",std::move(rates));economies.array.push_back(std::move(nation));
+    }
+    put(root,"foreign_economies",std::move(economies));
     auto knowledge=object(),known=array(),rates=array();
     for (const auto& id:known_) known.array.push_back(text(id));
     for (const auto rate:tradeRates_) rates.array.push_back(num(rate));
@@ -1112,15 +1136,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             // Acquired advances need not include their research prerequisites.
             next.researchTarget_=knowledge["target"].str;
             if (!next.researchTarget_.empty() && !next.canResearch(next.researchTarget_)) throw std::runtime_error("Invalid saved research target");
-            const auto& rates=root["trade_rates"];
-            if (!rates.isArray() || rates.size()!=3) throw std::runtime_error("Invalid saved trade rates");
-            for (size_t i=0;i<3;++i) {
-                const auto& rate=rates.at(i);
-                if (rate.type!=J::Type::Number || !std::isfinite(rate.number) || std::floor(rate.number)!=rate.number || rate.number<0 || rate.number>10)
-                    throw std::runtime_error("Invalid saved trade rate");
-                next.tradeRates_[i]=rate.asInt();
-            }
-            if (next.tradeRates_[0]+next.tradeRates_[1]+next.tradeRates_[2]!=10) throw std::runtime_error("Saved trade rates do not sum to ten");
+            next.tradeRates_=savedTradeRates(root["trade_rates"]);
         } else if (root.contains("knowledge") || root.contains("trade_rates")) throw std::runtime_error("Technology state in a legacy save");
         next.leader_=rules_.civilizations[size_t(rules_.civilization(next.civilization_))].leader;
         if (root.contains("setup")) {
@@ -1231,6 +1247,21 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 uint64_t money=0;
                 if (!scrp::Json::readUInt64(nation["money"],money) || !Limits::allows(limits_.money,money) ||
                     !next.foreignTreasuries_.emplace(owner,money).second) throw std::runtime_error("Invalid saved foreign treasury");
+            }
+        }
+        if (root.contains("foreign_economies")) {
+            if (!root["foreign_economies"].isArray()) throw std::runtime_error("Invalid saved foreign economies");
+            for (const auto& nation:root["foreign_economies"].array) {
+                std::set<std::string> fields;
+                if (!nation.isObject()) throw std::runtime_error("Invalid saved foreign economy");
+                for (const auto& p:nation.object) if (!fields.insert(p.first).second ||
+                    (p.first!="owner" && p.first!="government" && p.first!="trade_rates"))
+                    throw std::runtime_error("Unknown or duplicate foreign economy field");
+                const int owner=integer(nation,"owner",1,int(rules_.civilizations.size())-1);
+                const auto& government=nation["government"];
+                if (government.type!=J::Type::String || rules_.government(government.str)<0 ||
+                    !next.foreignEconomies_.emplace(owner,EconomyState{government.str,savedTradeRates(nation["trade_rates"])}).second)
+                    throw std::runtime_error("Invalid saved foreign economy");
             }
         }
         if (root.contains("conquest_owner")) {

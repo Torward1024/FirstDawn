@@ -221,3 +221,12 @@ files remain supplied by the user throughout this work.
 Extend the configurable larger worlds with expanded rules and new content through JSON and mods.
 Create an original open source asset set. Keep generic facilities in SCRP and
 Civ-specific behaviour in FirstDawn.
+
+## Available: civilization economy isolation (0.17.1)
+
+City output and production eligibility use the owning civilization's government,
+trade rates and technologies. Foreign policies persist in saves and JSON scenarios;
+human exploration no longer controls foreign workers. Human-wide wonder checks
+work when a rival founded first. Synthetic tests cover independence and save/replay
+compatibility. Native rival city phases, production decisions, difficulty modifiers
+and policy selection remain the next work; this does not enable rival growth.

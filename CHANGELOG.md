@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-10-23
+
+- Isolate city yields, trade allocation, support and technology effects by owner.
+  Human policy changes and exploration no longer alter foreign city calculations.
+- Add optional saved/scenario `foreign_economies` with independent governments and
+  trade rates. Earlier saves use JSON starting defaults for missing foreign policies.
+  Reject malformed policies transactionally and preserve manual workers under human fog.
+- Query production availability using the city's knowledge while retaining human
+  command ownership checks. Rival spacecraft availability remains unsupported.
+- Fix Pyramids and Great Library lookups when a foreign city precedes the human's
+  first city. Preserve worldwide wonder obsolescence.
+- Cover isolation, support, pollution, availability, wonders, malformed state and
+  save/replay compatibility with synthetic tests. Rival city advancement and native
+  production decisions remain pending; the SCRP pin is unchanged.
+
 ## [0.17.0] - 2026-10-23
 
 - Add opening settlement actions for generated rivals without a city. Settlers

@@ -11,9 +11,19 @@ uint64_t plus(uint64_t a,uint64_t b) {
     return a+b;
 }
 }
-int Game::technologyEffect(const std::string& key) const {
+const std::string& Game::government(int owner) const {
+    if (!owner) return government_;
+    const auto found=foreignEconomies_.find(owner);
+    return found==foreignEconomies_.end() ? rules_.defaultGovernment : found->second.government;
+}
+const std::array<int,3>& Game::tradeRates(int owner) const {
+    if (!owner) return tradeRates_;
+    const auto found=foreignEconomies_.find(owner);
+    return found==foreignEconomies_.end() ? rules_.economy.tradeRates : found->second.rates;
+}
+int Game::technologyEffect(const std::string& key,int owner) const {
     int result=0;
-    for (const auto& t:rules_.technologies) if (knows(t.id)) result+=effect(t.effects,key);
+    for (const auto& t:rules_.technologies) if (knows(t.id,owner)) result+=effect(t.effects,key);
     return result;
 }
 bool Game::worldKnows(const std::string& id) const {
@@ -52,11 +62,11 @@ int Game::cityEffect(const City& c,const std::string& key) const {
 bool Game::hasWonder(const std::string& id,int owner) const {
     return std::any_of(cities_.begin(),cities_.end(),[&](const City& c){return (owner<0 || c.owner==owner) && c.buildings.count(id);});
 }
-bool Game::canGovern(const std::string& id) const {
+bool Game::canGovern(const std::string& id,int owner) const {
     const int g=rules_.government(id);if (g<0) return false;
-    if (!cities_.empty() && cityEffect(cities_.front(),"all_governments")) return true;
+    for (const auto& city:cities_) if (city.owner==owner && cityEffect(city,"all_governments")) return true;
     const auto& prerequisites=rules_.governments[size_t(g)].required;
-    return std::all_of(prerequisites.begin(),prerequisites.end(),[&](const std::string& t){return knows(t);});
+    return std::all_of(prerequisites.begin(),prerequisites.end(),[&](const std::string& t){return knows(t,owner);});
 }
 int Game::unitMovement(const Unit& u) const {
     const auto& rule=rules_.units[size_t(u.type)];int bonus=0;

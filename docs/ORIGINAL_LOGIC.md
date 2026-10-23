@@ -3,6 +3,27 @@
 These notes separate reference-backed behaviour from prototype assumptions. The
 local DOS executable version/localization has not yet been identified conclusively.
 
+## Civilization economy isolation (0.17.1)
+
+City queries now resolve government, trade rates, technology prerequisites and
+technology effects from the city's owner. Foreign manual/automatic workers use
+physical tiles in their city radius independently of human exploration. This fixes
+ownership leaks in the existing economy formulas; it does not validate those
+formulas, worker ranking or foreign difficulty adjustments against native turns.
+
+The optional `foreign_economies` save/scenario array stores each foreign owner's
+government and trade rates. Omitted entries use JSON starting defaults, including
+in earlier saves. Native AI rate/government decisions and initial treasury/rate
+adjustments remain pending. Human commands retain ownership checks even though
+production availability can now be queried for a foreign city. Rival spacecraft
+availability remains disabled until independent spacecraft state exists.
+
+Pyramids and Great Library human-wide effects resolve a human city even when a
+rival founded first. World-wide wonder obsolescence remains shared intentionally.
+Synthetic tests exercise those ownership boundaries and save/replay compatibility.
+Rival growth, production completion, research and native production selection are
+still pending; this release does not advance those foreign city phases.
+
 ## Terrain generation and larger worlds (0.13.0)
 
 The terrain stages are reconstructed from the supported local CIV.EXE (SHA-256

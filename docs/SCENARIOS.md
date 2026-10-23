@@ -69,6 +69,7 @@ Unknown setup fields and duplicate tile overrides are errors.
 | `known_technologies` | Replace player knowledge with unique technology IDs. The current research target is preserved and must remain valid. |
 | `foreign_treasuries` | Replace foreign balances: `[{"owner": 1, "money": 101}]`. |
 | `foreign_knowledge` | Replace foreign knowledge: `[{"owner": 1, "known": ["writing"]}]`. |
+| `foreign_economies` | Replace foreign policies: `[{"owner": 1, "government": "republic", "trade_rates": [0, 4, 6]}]`. |
 | `random_state` | Explicitly set the saved 32-bit random state. Omission preserves it. |
 
 Each tile override requires integer `x` and `y`. Optional fields are `terrain` and
@@ -93,8 +94,18 @@ must identify entities in the resulting state.
 
 Foreign state requires unique valid non-player owners. Knowledge lists contain
 unique technology IDs; acquired advances may omit their prerequisites. Missing
-foreign balances/knowledge mean no spoils of that kind. No foreign economy or AI
-is simulated. During a capture choice, `research` selects the acquired advance
+foreign balances/knowledge mean no spoils of that kind. Foreign economy entries
+require a known government ID and three integer trade rates (luxury, tax, science)
+from 0 through 10, summing to 10. Missing entries use `default_government` and
+`cities.economy.trade_rates` from the active ruleset. Government prerequisites do
+not restrict scenario state, matching the human save loader. Unknown fields,
+duplicate owners and invalid policies reject the entire scenario.
+
+Foreign city queries use their owner's policies and knowledge. Worker allocation
+within their radius does not depend on human exploration; it still uses the
+prototype worker ranking. Foreign cities do not yet grow or complete production.
+Generated rivals have the bounded opening settlement behavior described in the
+README; general AI decisions remain pending. During a capture choice, `research` selects the acquired advance
 and all other commands are rejected until the choice is resolved.
 
 IDs are unique across units and cities. The next entity ID is advanced as needed.
