@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.16.0: native geographic starting bonuses** is a playable development slice: settlers,
+Version **0.17.0: rival opening settlements** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. Full Civ1 reproduction is still ahead.
 
@@ -85,7 +85,9 @@ versions follow `0.9.0`. A development version number does not measure completen
 - Ordinary combat includes terrain, fortification, walls, veterans, stack losses
   and city population damage. Try the [prepared encounter](docs/SCENARIOS.md) with
   `firstdawn.exe --script tests/scenarios/combat.json`. Its opponents are stationary;
-  ordinary new games now place rival settlers, but independent rival turns remain pending.
+  ordinary new games now move rival settlers toward local settlement sites and found
+  their first cities. Rival city growth, production, research and further expansion
+  remain pending; the current queues and economy are development scaffolding.
 - Entering an empty enemy city captures it, loses one citizen, resets shields and
   applies the original building-loss mask. Gold and one chosen enemy technology
   can be acquired. Try `firstdawn.exe --script tests/scenarios/capture.json`;

@@ -118,7 +118,7 @@ public:
                  int competition = -1);
     bool apply(const Command& command, std::string& message);
     const std::vector<std::pair<std::string, std::string>>& noticeArguments() const { return noticeArguments_; }
-    std::string suggestedCityName() const;
+    std::string suggestedCityName(int owner=0) const;
     scrp::JsonValue snapshot() const;
     bool restore(const scrp::JsonValue& value, std::string& error);
     bool save(const scrp::SaveStore& store, const std::string& name, std::string& error) const;
@@ -161,6 +161,8 @@ private:
     std::vector<TurnEvent> turnEvents_;
     std::vector<CityOutput> cityOutputs(bool economy = true) const;
     void advanceCities();
+    void advanceRivalOpenings();
+    bool foundCity(EntityId unit,const std::string& name,std::string& message);
     void advanceResearch();
     void advanceWork();
     void advanceUnits();
@@ -170,7 +172,7 @@ private:
     void completeBuilding(City& city,const BuildingRule& building);
     void advanceEnvironment();
     bool specialOrder(const Command& command,std::string& message);
-    bool moveUnit(const Command& command,std::string& message);
+    bool moveUnit(const Command& command,std::string& message,bool automated=false);
     bool attackUnit(EntityId attacker,int x,int y,std::string& message);
     bool occupyCity(EntityId unit,EntityId city,int cost,std::string& message);
     void destroyCity(EntityId city);

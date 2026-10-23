@@ -79,6 +79,7 @@ int main() {
         // Migration does not fabricate rivals in an existing 0.14 world.
         auto old=limited.snapshot();erase(field(old,"rules"),"competition");
         erase(field(old,"rules"),"starting_bonuses");
+        erase(field(old,"rules"),"rival_opening");
         erase(field(old,"setup"),"competition");erase(field(old,"setup"),"participants");
         CHECK(game.restore(old,error));CHECK(game.competition()==1 && game.participants().empty() && game.units().size()==1);
         CHECK(encode(game.snapshot()["tiles"])==encode(old["tiles"]));

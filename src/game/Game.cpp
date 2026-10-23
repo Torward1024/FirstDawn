@@ -809,7 +809,8 @@ bool Game::apply(const Command& command, std::string& message) {
         // Publish a whole turn only after all city/counter updates succeed.
         Game next = *this; next.turnEvents_.clear();
         try {
-            next.advanceCities();++next.turn_;
+            next.advanceCities();
+            next.advanceRivalOpenings();++next.turn_;
             next.advanceUnits();
             next.advanceWork();
             next.advanceEnvironment();
@@ -950,26 +951,33 @@ bool Game::apply(const Command& command, std::string& message) {
     }
     if (command.order==Order::Move) return moveUnit(command,message);
     if (command.order==Order::Unload) return specialOrder(command,message);
-    if (command.order == Order::FoundCity) {
-        if (!rules_.units[it->type].foundCity) return fail("notice.cannot_found");
-        if (cityAt(it->x, it->y)) return fail("notice.city_exists");
-        if (!rules_.terrains[tile(it->x, it->y)->terrain].land) return fail("notice.land_city");
-        const auto name = command.name.empty() ? suggestedCityName() : command.name;
-        if (!scrp::Utf8::valid(name) || !Limits::allows(limits_.cityNameBytes, name.size()) || std::any_of(name.begin(), name.end(), [](unsigned char c) { return c < 32 || c == 127; }))
-            return fail("notice.invalid_name");
-        if (!Limits::allows(limits_.cities, uint64_t(cities_.size()) + 1) || !Limits::allows(limits_.population, 1)) return fail("notice.city_limit");
-        if (nextId_ == std::numeric_limits<EntityId>::max()) return fail("notice.id_overflow");
-        City city; city.id=nextId_++; city.x=it->x; city.y=it->y; city.name=name; city.production=rules_.economy.defaultProduction;
-        if (!capital_) {city.buildings.insert("palace");capital_=city.id;}
-        cities_.push_back(std::move(city));
-        improveCityTile(it->x,it->y);
-        for (auto& u:units_) if (u.activity==Activity::Working && u.x==it->x && u.y==it->y) cancelWork(u);
-        units_.erase(it); updateVision();normalizeWorkers(); noticeArguments_ = {{"city", name}}; message = "notice.city_founded"; return true;
-    }
+    if (command.order == Order::FoundCity) return foundCity(it->id,command.name,message);
     return fail("notice.unsupported_order");
 }
-std::string Game::suggestedCityName() const {
-    const int civ=rules_.civilization(civilization_);
+bool Game::foundCity(EntityId id,const std::string& requestedName,std::string& message) {
+    auto fail=[&](const char* reason){message=reason;return false;};
+    auto it=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==id;});
+    if (it==units_.end()) return fail("notice.no_unit");
+    if (!rules_.units[it->type].foundCity) return fail("notice.cannot_found");
+    if (cityAt(it->x, it->y)) return fail("notice.city_exists");
+    if (!rules_.terrains[tile(it->x, it->y)->terrain].land) return fail("notice.land_city");
+    const auto name = requestedName.empty() ? suggestedCityName(it->owner) : requestedName;
+    if (!scrp::Utf8::valid(name) || !Limits::allows(limits_.cityNameBytes, name.size()) || std::any_of(name.begin(), name.end(), [](unsigned char c) { return c < 32 || c == 127; }))
+        return fail("notice.invalid_name");
+    if (!Limits::allows(limits_.cities, uint64_t(cities_.size()) + 1) || !Limits::allows(limits_.population, 1)) return fail("notice.city_limit");
+    if (nextId_ == std::numeric_limits<EntityId>::max()) return fail("notice.id_overflow");
+    City city; city.owner=it->owner; city.id=nextId_++; city.x=it->x; city.y=it->y; city.name=name; city.production=rules_.economy.defaultProduction;
+    if (std::none_of(cities_.begin(),cities_.end(),[&](const City& c){return c.owner==it->owner;})) {
+        city.buildings.insert("palace");if (!it->owner) capital_=city.id;
+    }
+    cities_.push_back(std::move(city));
+    improveCityTile(it->x,it->y);
+    for (auto& u:units_) if (u.activity==Activity::Working && u.x==it->x && u.y==it->y) cancelWork(u);
+    units_.erase(it); updateVision();normalizeWorkers(); noticeArguments_ = {{"city", name}}; message = "notice.city_founded"; return true;
+}
+std::string Game::suggestedCityName(int owner) const {
+    const auto* player=participant(owner);
+    const int civ=rules_.civilization(player ? player->civilization : owner==0 ? civilization_ : std::string{});
     const auto& names=civ<0 ? rules_.cityNames : rules_.civilizations[size_t(civ)].cityNames;
     for (const auto& name : names) {
         if (std::none_of(cities_.begin(), cities_.end(), [&](const City& c) { return c.name == name; })) return name;
@@ -1061,6 +1069,8 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             savedRules.object.emplace_back("competition",rules_.source["competition"]);
         if (!savedRules.contains("starting_bonuses") && rules_.source.contains("starting_bonuses"))
             savedRules.object.emplace_back("starting_bonuses",rules_.source["starting_bonuses"]);
+        if (!savedRules.contains("rival_opening") && rules_.source.contains("rival_opening"))
+            savedRules.object.emplace_back("rival_opening",rules_.source["rival_opening"]);
         // Finalization changes new worlds only; older saved tiles and RNG remain authoritative.
         if (!savedRules["generator"]["civ1"].contains("finalization")) {
             auto previous=rules_.source["generator"];

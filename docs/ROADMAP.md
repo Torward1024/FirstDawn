@@ -175,7 +175,8 @@ Terrain stages and configurable map sizes arrived in 0.13.0. Version 0.14.0 adds
 polar belts, site evaluation and first-player placement without a forced clearing.
 Version 0.15.0 adds competition, native paired identities, rival placement and
 per-participant palettes. Five isolated native traces match identities, coordinates
-and RNG. Rivals are stationary; independent turns still require implementation.
+and RNG. Version 0.17.0 adds opening settlements; complete independent turns
+still require implementation.
 Version 0.16.0 adds geographic bonus units/advances, per-civilization knowledge and
 saved starting-grant provenance. Next: independent rival turns and the remaining
 native startup sequence;
@@ -188,6 +189,18 @@ Identify the DOS build/localization, capture representative original screens and
 turn sequences, and compare native terrain variants, palettes and city states.
 Document confirmed behaviour separately from hypotheses. Add original UI font
 layouts and original world/save import from MAP/SVE when their structures are known.
+
+## Available: rival opening settlements (0.17.0)
+
+Generated rivals move toward local settlement maxima and found their first cities.
+The local decision branch, direction order and city influence have native evidence;
+JSON exposes their parameters. Saves preserve progress and hidden actions preserve
+player fog. Cities get civilization-specific names and separate palaces.
+
+Next: per-civilization economy/production state and the native initial production
+selector, then research, continued expansion and strategic movement. Exact native
+turn interleaving, original screens/animations and the remaining startup sequence
+are still required. Current rival cities do not grow or produce units.
 
 ## City and civilization simulation
 

@@ -162,6 +162,11 @@ struct CompetitionRules {
         return 0;
     }
 };
+struct RivalOpeningRules {
+    bool enabled=false;
+    int minimumQuality=8, distanceThreshold=15, nearbyQuality=8;
+    std::vector<std::pair<int,int>> directions, excludedOffsets, nearbyOffsets;
+};
 struct WorldGenerationRules {
     bool native=false;
     WorldSettings defaults;
@@ -198,6 +203,7 @@ struct Rules {
     ImprovementRules improvements;
     CombatRules combat;
     CaptureRules capture;
+    RivalOpeningRules rivalOpening;
     WorldGenerationRules generation;
     CompetitionRules competition;
     StartingBonusRules startingBonuses;

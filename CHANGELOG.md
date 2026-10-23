@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-10-23
+
+- Add opening settlement actions for generated rivals without a city. Settlers
+  compare local site qualities, move toward a strictly better neighbor and found
+  their first city with their civilization's name and a palace.
+- Put settlement thresholds, direction order and city-influence offsets in JSON.
+  Native branch comparisons cover quality/distance boundaries, ties, blocked sites
+  and local paths on five native maps. Full AI turns are not yet reproduced.
+- Share founding validation between human and rival actions, preserve human command
+  ownership and visibility, and keep turn publication atomic across rival actions.
+- Preserve opening progress through saves and migrate earlier matching rules without
+  regenerating terrain or adding participants. Keep the pinned SCRP runtime unchanged.
+- Rival economy, production selection, research, later expansion, exploration,
+  combat decisions, exact interleaving of owners and their animations remain pending.
+
 ## [0.16.0] - 2026-10-23
 
 - Restore geographic starting compensation: score isolation, nearby rivers/grassland

@@ -73,12 +73,14 @@ int main() {
         CHECK(rejected && encode(limited.snapshot())==before);
         // A 0.15 save remains unchanged: compensation is never retroactively awarded.
         auto oldRules=rules;oldRules.startingBonuses.enabled=false;erase(oldRules.source,"starting_bonuses");
+        erase(oldRules.source,"rival_opening");oldRules.rivalOpening.enabled=false;
         Game old(oldRules,limits);old.newGame(42,"french",0,"",settings[1],3);
         auto oldSave=old.snapshot();field(oldSave,"schema_version").number=2;erase(oldSave,"starting_knowledge");
         CHECK(game.restore(oldSave,error));
         CHECK(game.units().size()==3 && game.knownTechnologies().empty());
         CHECK(game.snapshot()["random_state"].number==oldSave["random_state"].number);
         auto migrated=game.snapshot();erase(field(migrated,"rules"),"starting_bonuses");
+        erase(field(migrated,"rules"),"rival_opening");
         erase(migrated,"starting_knowledge");field(migrated,"schema_version").number=2;CHECK(encode(migrated)==encode(oldSave));
         // A subsequent discovery counts normally, while malformed provenance rejects atomically.
         game.newGame(1);auto saved=game.snapshot();const auto unchanged=encode(saved);

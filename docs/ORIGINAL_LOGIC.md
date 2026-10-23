@@ -120,8 +120,9 @@ procedure comparisons, not a replay of every initialization call in DOS.
 Saves record requested competition, identities, slots and initial coordinates.
 Older matching saves retain their original solo state without creating rivals.
 Each identity has JSON-bound unit/city atlas variants using the existing SCRP
-indexed-image API. Rival settlers are stationary; independent economies/turns,
-and complete native screen fidelity remain open. Version 0.16.0 adds the compensation below.
+indexed-image API. Version 0.16.0 adds the compensation below; 0.17.0 adds
+opening settlement actions. Independent economies and complete native turns/screens
+remain open.
 
 ## Startup settings and presentation (0.12.0)
 
@@ -542,3 +543,44 @@ unaudited. The compact city/research panels are development UI.
 When a movement wonder is lost or expires, remaining moves are capped to the new
 allowance so the state remains reloadable. Acquiring its bonus does not refill
 movement mid-turn; exact native mid-turn bonus accounting still needs comparison.
+
+## Rival opening settlements (0.17.0)
+
+The owned executable's root-image range `0x1716B..0x172B3` selects a local
+settlement action. A zero current quality bypasses this branch. It scans the
+neighbors in N, NE, E, SE, S, SW, W, NW order, retaining the first strictly greater
+quality. A settler can settle or move to that neighbor when the best quality is
+at least 8, quality plus nearest-city distance is at least 15, and the current
+cell is outside a foreign zone of control. A local maximum returns the build
+order. The native turn-zero EARTH override is outside this implementation.
+
+City founding overlay 20 `0x0386..0x0457` replaces the center and city-radius
+qualities with the native owner slot and caps eligible cells in the surrounding
+ring at 8. The 45 ordered offsets come from DS `0x1882`/`0x18E4`. JSON
+`rival_opening` exposes thresholds, direction order, exclusion and ring offsets.
+The underlying site-quality evaluation is shared with the verified world-start
+stage. All of this is Civilization logic and stays in FirstDawn.
+
+Generated rivals without a city now run this opening branch at the existing
+end-turn boundary in native slot order. Only active, untransported founders
+participate. Strict quality improvements bound movement even on zero-cost roads.
+The implementation uses the existing game movement policy, blocks occupied
+foreign cells, respects city/population/name/entity limits and consumes a settler
+only on successful founding. Founding shares validation with the human command;
+first cities receive their owner's palace without changing the human capital.
+Hidden actions do not reveal terrain or leave foreign names in player notices.
+Bonus settlers remain when the first city consumes another settler.
+
+Private Unicorn comparisons execute the owned branch with external map/zone
+services adapted. Synthetic boundary/tie cases and local paths over five native
+quality maps agree. Public CI fixtures contain only inputs and numeric outcomes.
+Saved units/cities already preserve opening progress; older matching rules gain
+this optional policy without recreating the world or participants.
+
+This is a bounded opening slice. Once a rival owns a city its remaining units
+wait. Rival cities retain the existing default production queue and do not yet
+collect food/shields, grow, produce, research or choose governments. The complete
+native production selector, strategic target fallback, rebuilding after losses,
+per-owner movement/economy phases, cached influence changes, diplomacy, EARTH
+and action animations require further extraction and integration. These isolated
+branch checks do not establish complete original AI or turn-order parity.

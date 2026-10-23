@@ -2,10 +2,10 @@
 #include <algorithm>
 
 namespace firstdawn {
-bool Game::moveUnit(const Command& command,std::string& message) {
+bool Game::moveUnit(const Command& command,std::string& message,bool automated) {
     auto it=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==command.unit;});
     auto fail=[&](const char* key){message=key;return false;};
-    if (it==units_.end() || it->owner!=0) return fail("notice.no_unit");
+    if (it==units_.end() || (it->owner!=0 && !automated)) return fail("notice.no_unit");
     if (command.dx<-1 || command.dx>1 || command.dy<-1 || command.dy>1 || (!command.dx && !command.dy)) return fail("notice.invalid_direction");
     const int x=wrap(int64_t(it->x)+command.dx),y=it->y+command.dy;
     const auto* target=tile(x,y);if (!target) return fail("notice.world_edge");

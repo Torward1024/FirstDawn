@@ -695,6 +695,38 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             }
             next.capture.buildingSurvivalGroups.push_back(std::move(ids));
         }
+        if (root.contains("rival_opening")) {
+            const auto& opening=root["rival_opening"];auto& config=next.rivalOpening;
+            config.enabled=boolean(opening,"enabled");
+            config.minimumQuality=integer(opening,"minimum_quality",1,32767);
+            config.distanceThreshold=integer(opening,"distance_threshold",0,32767);
+            config.nearbyQuality=integer(opening,"nearby_quality",1,32767);
+            auto offsets=[&](const char* name,int bound,bool central) {
+                std::vector<std::pair<int,int>> result;
+                if (!opening[name].isArray() || !opening[name].size()) throw std::runtime_error("Invalid settlement offsets");
+                for (const auto& pair:opening[name].array) {
+                    if (!pair.isArray() || pair.size()!=2) throw std::runtime_error("Invalid settlement offset");
+                    int xy[2]{};
+                    for (size_t i=0;i<2;++i) {
+                        const auto& n=pair.at(i);
+                        if (n.type!=J::Type::Number || !std::isfinite(n.number) || std::floor(n.number)!=n.number ||
+                            n.number < -bound || n.number > bound) throw std::runtime_error("Invalid settlement coordinate");
+                        xy[i]=n.asInt();
+                    }
+                    const auto d=std::make_pair(xy[0],xy[1]);
+                    if ((!central && d.first==0 && d.second==0) || std::find(result.begin(),result.end(),d)!=result.end())
+                        throw std::runtime_error("Duplicate or central settlement offset");
+                    result.push_back(d);
+                }
+                return result;
+            };
+            config.directions=offsets("directions",1,false);
+            config.excludedOffsets=offsets("excluded_offsets",64,true);
+            config.nearbyOffsets=offsets("nearby_offsets",64,false);
+            for (const auto& d:config.nearbyOffsets)
+                if (std::find(config.excludedOffsets.begin(),config.excludedOffsets.end(),d)!=config.excludedOffsets.end())
+                    throw std::runtime_error("Overlapping settlement influence offsets");
+        }
         *this = std::move(next); error.clear(); return true;
     } catch (const std::exception& e) { error = std::string("rules.json: ") + e.what(); return false; }
 }
