@@ -107,7 +107,7 @@ int main() {
 
         // Pre-opening saves gain the new rules without regenerating their map.
         Game old(rules,limits);old.newGame(1);auto save=old.snapshot();
-        auto& source=field(save,"rules");source.object.erase(std::remove_if(source.object.begin(),source.object.end(),[](const auto& p){return p.first=="rival_opening" || p.first=="city_growth" || p.first=="rival_production";}),source.object.end());
+        auto& source=field(save,"rules");source.object.erase(std::remove_if(source.object.begin(),source.object.end(),[](const auto& p){return p.first=="rival_opening" || p.first=="city_growth" || p.first=="rival_production" || p.first=="rival_selection";}),source.object.end());
         Game migrated(rules,limits);CHECK(migrated.restore(save,error));
         CHECK(encode(migrated.snapshot()["tiles"])==encode(save["tiles"]));
         CHECK(migrated.apply({Order::EndTurn},error));CHECK(!migrated.cities().empty());

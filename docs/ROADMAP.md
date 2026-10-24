@@ -21,11 +21,12 @@ single source of truth is [parity.json](parity.json). CI checks every current
 command, catalog entry and effect key against that inventory. Unknown native
 regions remain explicit research tasks.
 
-The next delivery is startup through the first research decision: original menus,
-real world configuration/generation, rival placement, starting-condition bonuses,
-difficulty, civilization and leader name. Then independent rival turns, the full
-city screen, remaining orders, diplomacy/trade, global systems and endings follow
-in dependency order. Native screens, graphics and input ship with each block.
+Current work is independent rival turns. The next blocks are native continent
+strategy and remaining production candidates/completions, rival finances/research,
+then further expansion and strategic unit orders. Startup still has open native
+flow and presentation comparisons. The full city screen, remaining orders,
+diplomacy/trade, global systems and endings follow in dependency order. Native
+screens, graphics and input ship with each block.
 
 The milestone notes below are historical increments, not current full-system
 completion claims. All original gameplay, interfaces, graphics and sound remain
@@ -249,3 +250,16 @@ fuel and barracks veterans. Synthetic cases cover all 24 ordinary types, owner
 isolation, limits and replay; 724 isolated owned-code cases establish native branch
 expectations. Current queues repeat provisionally. Next: native queue selection,
 special-unit/building completion, independent finances/research and strategic orders.
+
+## Available: rival production choices (0.20.0)
+
+Rivals choose land/economic orders after founding or completion using native
+scoring branches and JSON preferences. Garrison urgency, units and other queues
+on the continent, output and civilization personalities influence the choice.
+Ordinary buildings and settlers complete, with native size-one/last-city rules.
+Workers and later cities remain valid when a city loses population or disappears.
+
+The current posture is explicitly fixed in JSON and uses no-war scoring. Native
+strategy updates, special/naval/air scoring, wonders and other special completions
+remain open. Unresolved candidate sets keep their queue; new settlers do not yet
+carry out further expansion. Rival finances/research are the next economy phase.

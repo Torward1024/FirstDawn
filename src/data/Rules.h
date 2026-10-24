@@ -175,6 +175,25 @@ struct RivalProductionRules {
     bool enabled=false;
     std::array<int,5> costPercent{};
 };
+struct BuildingPreference {
+    std::string formula="constant";
+    int base=99, divisor=1, multiplier=1, strategic=0;
+    int disorder=99;
+};
+struct RivalSelectionRules {
+    bool enabled=false;
+    int strategy=0, ceiling=999, unitWeight=16, costUnit=10, costBias=2;
+    int movementUnit=3, movementBias=1, queuedWeight=2, defenderPopulation=4;
+    int settlerWeight=6, granarySettlerWeight=4, personalityBase=3;
+    int economicWeight=10, otherWeight=20, barracksDivisor=4;
+    int armyThreshold=120, armyMultiplier=4, peacefulMultiplier=2;
+    int wallsCapitalBonus=4, aqueductThreshold=10;
+    int granaryShieldThreshold=3, granaryHighScore=4, granaryLowScore=8, lastCitizenDifficulty=1;
+    std::string emergencyUnit;
+    std::vector<std::string> earlyGovernments;
+    std::map<std::string,int> roles, personalities;
+    std::map<std::string,BuildingPreference> buildings;
+};
 struct WorldGenerationRules {
     bool native=false;
     WorldSettings defaults;
@@ -214,6 +233,7 @@ struct Rules {
     RivalOpeningRules rivalOpening;
     CityGrowthRules cityGrowth;
     RivalProductionRules rivalProduction;
+    RivalSelectionRules rivalSelection;
     WorldGenerationRules generation;
     CompetitionRules competition;
     StartingBonusRules startingBonuses;

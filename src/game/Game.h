@@ -41,6 +41,7 @@ struct City {
 };
 struct CityOutput {
     uint64_t food = 0, shields = 0, trade = 0, consumption = 0, foodBox = 0;
+    uint64_t grossShields = 0;
     std::array<uint64_t,3> specialists{};
     uint64_t luxuries = 0, taxes = 0, science = 0;
     uint64_t corruption = 0, unhappy = 0, happy = 0, support = 0;
@@ -165,7 +166,8 @@ private:
     std::vector<TurnEvent> turnEvents_;
     std::vector<CityOutput> cityOutputs(bool economy = true) const;
     void advanceCities();
-    void advanceRivalProduction(City& city);
+    bool advanceRivalProduction(City& city); // True when a completed founder abandons the city.
+    void chooseRivalProduction(City& city);
     void createProducedUnit(const City& city,int type);
     uint64_t cityFoodBox(const City& city) const;
     void resolveCityFood();

@@ -757,6 +757,61 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
                 if (std::find(config.excludedOffsets.begin(),config.excludedOffsets.end(),d)!=config.excludedOffsets.end())
                     throw std::runtime_error("Overlapping settlement influence offsets");
         }
+        if (root.contains("rival_selection")) {
+            const auto& node=root["rival_selection"];auto& p=next.rivalSelection;
+            if (!node.isObject()) throw std::runtime_error("Invalid rival selection rules");
+            p.enabled=boolean(node,"enabled");p.emergencyUnit=string(node,"emergency_unit");
+            if (next.unit(p.emergencyUnit)<0) throw std::runtime_error("Unknown emergency unit");
+            if (!node["early_governments"].isArray()) throw std::runtime_error("Invalid early governments");
+            for (const auto& id:node["early_governments"].array) {
+                if (id.type!=J::Type::String) throw std::runtime_error("Invalid early government");
+                p.earlyGovernments.push_back(id.str);
+            }
+            if (p.earlyGovernments.empty()) throw std::runtime_error("Missing early governments");
+            for (const auto& id:p.earlyGovernments) if (next.government(id)<0) throw std::runtime_error("Unknown early government");
+            const auto& weights=node["weights"];
+            const std::vector<std::pair<const char*,int*>> fields={
+                {"strategy",&p.strategy},{"ceiling",&p.ceiling},{"unit_weight",&p.unitWeight},
+                {"cost_unit",&p.costUnit},{"cost_bias",&p.costBias},{"movement_unit",&p.movementUnit},
+                {"movement_bias",&p.movementBias},{"queued_weight",&p.queuedWeight},
+                {"defender_population",&p.defenderPopulation},{"settler_weight",&p.settlerWeight},
+                {"granary_settler_weight",&p.granarySettlerWeight},{"personality_base",&p.personalityBase},
+                {"economic_weight",&p.economicWeight},{"other_weight",&p.otherWeight},
+                {"barracks_divisor",&p.barracksDivisor},{"army_threshold",&p.armyThreshold},
+                {"army_multiplier",&p.armyMultiplier},{"peaceful_multiplier",&p.peacefulMultiplier},
+                {"walls_capital_bonus",&p.wallsCapitalBonus},{"aqueduct_threshold",&p.aqueductThreshold},
+                {"granary_shield_threshold",&p.granaryShieldThreshold},{"granary_high_score",&p.granaryHighScore},
+                {"granary_low_score",&p.granaryLowScore},{"last_citizen_difficulty",&p.lastCitizenDifficulty}};
+            if (!weights.isObject() || weights.size()!=fields.size()) throw std::runtime_error("Invalid selection weights");
+            for (const auto& f:fields) *f.second=integer(weights,f.first,
+                std::string(f.first)=="army_threshold" ? -1 : std::string(f.first)=="strategy" ? 0 : 1,10000);
+            if (p.strategy>5 || p.personalityBase<2 || p.settlerWeight<2 || p.granarySettlerWeight<2)
+                throw std::runtime_error("Invalid selection personality or strategy weights");
+            if (!node["roles"].isObject() || !node["personalities"].isObject() || !node["buildings"].isObject())
+                throw std::runtime_error("Missing selection catalogs");
+            for (const auto& pair:node["roles"].object) {
+                if (next.unit(pair.first)<0 || p.roles.count(pair.first)) throw std::runtime_error("Unknown or duplicate selection unit");
+                p.roles.emplace(pair.first,integer(node["roles"],pair.first.c_str(),0,6));
+            }
+            for (const auto& pair:node["personalities"].object) {
+                if (next.civilization(pair.first)<0 || p.personalities.count(pair.first)) throw std::runtime_error("Unknown or duplicate selection personality");
+                p.personalities.emplace(pair.first,integer(node["personalities"],pair.first.c_str(),-1,1));
+            }
+            if (p.roles.size()!=next.units.size() || p.personalities.size()!=next.civilizations.size())
+                throw std::runtime_error("Incomplete selection catalogs");
+            for (const auto& pair:node["buildings"].object) {
+                if (next.building(pair.first)<0 || p.buildings.count(pair.first)) throw std::runtime_error("Unknown or duplicate selection building");
+                const auto& item=pair.second;BuildingPreference b;b.formula=string(item,"formula");
+                const std::unordered_set<std::string> formulas={"constant","shields","trade","corruption","population","granary","aqueduct"};
+                if (!formulas.count(b.formula)) throw std::runtime_error("Unknown building preference formula");
+                b.base=integer(item,"base",-10000,10000);b.divisor=integer(item,"divisor",1,10000);
+                b.multiplier=integer(item,"multiplier",0,10000);b.strategic=integer(item,"strategic",0,1);
+                b.disorder=integer(item,"disorder",-10000,10000);
+                if (item.size()!=6) throw std::runtime_error("Unknown building preference field");
+                p.buildings.emplace(pair.first,b);
+            }
+            if (node.size()!=7) throw std::runtime_error("Unknown rival selection field");
+        }
         *this = std::move(next); error.clear(); return true;
     } catch (const std::exception& e) { error = std::string("rules.json: ") + e.what(); return false; }
 }

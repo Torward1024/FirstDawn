@@ -82,6 +82,7 @@ int main() {
         erase(field(old,"rules"),"rival_opening");
         erase(field(old,"rules"),"city_growth");
         erase(field(old,"rules"),"rival_production");
+        erase(field(old,"rules"),"rival_selection");
         erase(field(old,"setup"),"competition");erase(field(old,"setup"),"participants");
         CHECK(game.restore(old,error));CHECK(game.competition()==1 && game.participants().empty() && game.units().size()==1);
         CHECK(encode(game.snapshot()["tiles"])==encode(old["tiles"]));

@@ -31,6 +31,7 @@ struct WorldSites {
 // Terrain stages and subsequent first-player setup are independently verifiable.
 GeneratedWorld generateWorld(const Rules& rules, uint32_t seed, const WorldSettings& settings);
 WorldSites evaluateWorldSites(const Rules& rules, uint32_t seed, const std::vector<int>& terrain);
+std::vector<size_t> worldRegions(const Rules& rules,const std::vector<int>& terrain);
 GeneratedWorld prepareWorldStart(const Rules& rules, uint32_t seed, GeneratedWorld world);
 GeneratedWorld prepareCivilizations(const Rules& rules,uint32_t seed,GeneratedWorld world,
                                    const std::string& civilization,int count);

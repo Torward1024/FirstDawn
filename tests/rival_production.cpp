@@ -44,6 +44,7 @@ int main() {
     try {
         CHECK(scrp::Vfs::mountDir("assets"));Rules rules;Limits limits;std::string error;
         CHECK(rules.load(error));CHECK(limits.load(error));useDevelopmentWorld(rules);
+        rules.rivalSelection.enabled=false;field(field(rules.source,"rival_selection"),"enabled").boolean=false;
         // Independent numeric expectations from owned completion branches: native
         // costs, threshold boundaries, owner parameters, barracks and overflow.
         for (int type=1;type<=24;++type) for (int owner:{0,1+type%2}) {
@@ -91,7 +92,7 @@ int main() {
         CHECK(game.units()[0].id!=game.units()[1].id);
 
         // Unresearched/obsolete/inland and special queues are not silently replaced.
-        for (const auto* id:{"settlers","diplomat","caravan","temple"}) {
+        for (const auto* id:{"settlers","diplomat","caravan","pyramids"}) {
             fixture(game,rules,1,id,1000);const auto income=game.cityOutput(10).shields;turn(game);
             CHECK(game.units().empty() && game.cities()[0].shields==1000+income && game.cities()[0].production==id);
         }
@@ -132,6 +133,7 @@ int main() {
             Rules mod;CHECK(!mod.parse(source,error));
         }
         fixture(game,rules,1,"militia",5);save=game.snapshot();erase(field(save,"rules"),"rival_production");
+        erase(field(save,"rules"),"rival_selection");
         restore(loaded,save);CHECK(loaded.cities()[0].shields==5 && loaded.units().empty());
 
         // Failure after a production mutation rolls back unit ID, stores and RNG.

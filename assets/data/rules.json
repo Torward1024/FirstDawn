@@ -4789,5 +4789,231 @@
   "rival_production": {
     "enabled": true,
     "cost_percent": [160, 140, 120, 100, 80]
+  },
+  "rival_selection": {
+    "enabled": true,
+    "emergency_unit": "militia",
+    "early_governments": [
+      "anarchy",
+      "despotism"
+    ],
+    "weights": {
+      "strategy": 0,
+      "ceiling": 999,
+      "unit_weight": 16,
+      "cost_unit": 10,
+      "cost_bias": 2,
+      "movement_unit": 3,
+      "movement_bias": 1,
+      "queued_weight": 2,
+      "defender_population": 4,
+      "settler_weight": 6,
+      "granary_settler_weight": 4,
+      "personality_base": 3,
+      "economic_weight": 10,
+      "other_weight": 20,
+      "barracks_divisor": 4,
+      "army_threshold": 120,
+      "army_multiplier": 4,
+      "peaceful_multiplier": 2,
+      "walls_capital_bonus": 4,
+      "aqueduct_threshold": 10,
+      "granary_shield_threshold": 3,
+      "granary_high_score": 4,
+      "granary_low_score": 8,
+      "last_citizen_difficulty": 1
+    },
+    "roles": {
+      "settlers": 0,
+      "militia": 2,
+      "phalanx": 2,
+      "legion": 1,
+      "musketeers": 2,
+      "riflemen": 2,
+      "cavalry": 1,
+      "knights": 1,
+      "catapult": 1,
+      "cannon": 1,
+      "chariot": 1,
+      "armor": 1,
+      "mechanized_infantry": 2,
+      "artillery": 1,
+      "fighter": 4,
+      "bomber": 1,
+      "trireme": 5,
+      "sail": 5,
+      "frigate": 5,
+      "ironclad": 3,
+      "cruiser": 3,
+      "battleship": 3,
+      "submarine": 3,
+      "carrier": 3,
+      "transport": 5,
+      "nuclear": 1,
+      "diplomat": 6,
+      "caravan": 6
+    },
+    "personalities": {
+      "romans": 0,
+      "russians": 1,
+      "greeks": 1,
+      "english": 1,
+      "babylonians": 1,
+      "zulus": 1,
+      "french": -1,
+      "germans": 0,
+      "egyptians": -1,
+      "aztecs": 0,
+      "americans": 1,
+      "chinese": 1,
+      "indians": 1,
+      "mongols": 0
+    },
+    "buildings": {
+      "barracks": {
+        "formula": "constant",
+        "base": 5,
+        "divisor": 1,
+        "multiplier": 1,
+        "strategic": 1,
+        "disorder": 99
+      },
+      "granary": {
+        "formula": "granary",
+        "base": 99,
+        "divisor": 1,
+        "multiplier": 1,
+        "strategic": 0,
+        "disorder": 99
+      },
+      "temple": {
+        "formula": "constant",
+        "base": 99,
+        "divisor": 1,
+        "multiplier": 1,
+        "strategic": 0,
+        "disorder": -4
+      },
+      "marketplace": {
+        "formula": "trade",
+        "base": 10,
+        "divisor": 2,
+        "multiplier": 1,
+        "strategic": 0,
+        "disorder": -3
+      },
+      "library": {
+        "formula": "trade",
+        "base": 10,
+        "divisor": 3,
+        "multiplier": 1,
+        "strategic": 0,
+        "disorder": 99
+      },
+      "courthouse": {
+        "formula": "corruption",
+        "base": 12,
+        "divisor": 1,
+        "multiplier": 2,
+        "strategic": 0,
+        "disorder": 99
+      },
+      "city_walls": {
+        "formula": "population",
+        "base": 10,
+        "divisor": 2,
+        "multiplier": 1,
+        "strategic": 1,
+        "disorder": 99
+      },
+      "aqueduct": {
+        "formula": "aqueduct",
+        "base": 14,
+        "divisor": 1,
+        "multiplier": 1,
+        "strategic": 0,
+        "disorder": 99
+      },
+      "bank": {
+        "formula": "trade",
+        "base": 10,
+        "divisor": 3,
+        "multiplier": 1,
+        "strategic": 0,
+        "disorder": 99
+      },
+      "cathedral": {
+        "formula": "constant",
+        "base": 99,
+        "divisor": 1,
+        "multiplier": 1,
+        "strategic": 0,
+        "disorder": -2
+      },
+      "university": {
+        "formula": "trade",
+        "base": 10,
+        "divisor": 4,
+        "multiplier": 1,
+        "strategic": 0,
+        "disorder": 99
+      },
+      "colosseum": {
+        "formula": "constant",
+        "base": 99,
+        "divisor": 1,
+        "multiplier": 1,
+        "strategic": 0,
+        "disorder": -1
+      },
+      "factory": {
+        "formula": "shields",
+        "base": 13,
+        "divisor": 2,
+        "multiplier": 1,
+        "strategic": 0,
+        "disorder": 99
+      },
+      "manufacturing_plant": {
+        "formula": "shields",
+        "base": 12,
+        "divisor": 8,
+        "multiplier": 2,
+        "strategic": 0,
+        "disorder": 99
+      },
+      "recycling_center": {
+        "formula": "shields",
+        "base": 12,
+        "divisor": 8,
+        "multiplier": 2,
+        "strategic": 0,
+        "disorder": 99
+      },
+      "power_plant": {
+        "formula": "shields",
+        "base": 12,
+        "divisor": 5,
+        "multiplier": 2,
+        "strategic": 0,
+        "disorder": 99
+      },
+      "hydro_plant": {
+        "formula": "shields",
+        "base": 13,
+        "divisor": 2,
+        "multiplier": 1,
+        "strategic": 0,
+        "disorder": 99
+      },
+      "nuclear_plant": {
+        "formula": "shields",
+        "base": 12,
+        "divisor": 8,
+        "multiplier": 2,
+        "strategic": 0,
+        "disorder": 99
+      }
+    }
   }
 }

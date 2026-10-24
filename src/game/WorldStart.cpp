@@ -18,7 +18,7 @@ bool pattern(uint32_t seed,int x,int y,int height,bool hut) {
 }
 bool shieldPattern(int x,int y) {return ((uint64_t(x)*7+uint64_t(y)*11)&2)!=0;}
 void validateMap(const Rules& rules,const std::vector<int>& terrain) {
-    if (!rules.generation.native || rules.width<8 || rules.height<8 ||
+    if (rules.width<8 || rules.height<8 ||
         size_t(rules.width)>std::numeric_limits<size_t>::max()/size_t(rules.height) ||
         terrain.size()!=size_t(rules.width)*size_t(rules.height))
         throw std::runtime_error("Invalid world for starting-site evaluation");
@@ -27,22 +27,21 @@ void validateMap(const Rules& rules,const std::vector<int>& terrain) {
 }
 }
 
-WorldSites evaluateWorldSites(const Rules& rules,uint32_t seed,const std::vector<int>& terrain) {
+std::vector<size_t> worldRegions(const Rules& rules,const std::vector<int>& terrain) {
     validateMap(rules,terrain);
-    const auto& config=rules.generation.start;
-    const int w=rules.width,h=rules.height,grassland=rules.terrain("grassland"),river=rules.terrain("river");
-    const auto index=[&](int x,int y){return size_t(y)*size_t(w)+size_t(x);};
+    const int w=rules.width,h=rules.height;
+    const auto index=[&](int x,int y){return size_t(y)*w+x;};
     const auto unassigned=std::numeric_limits<size_t>::max();
-    WorldSites sites;
-    sites.quality.assign(terrain.size(),0);sites.region.assign(terrain.size(),unassigned);
+    std::vector<size_t> regions(terrain.size(),unassigned);
+    size_t count=0;
     std::vector<size_t> pending;
     // Eight-connected regions before the polar pass, as in overlay 07. Keep every
     // component instead of DOS's four-bit ranking and shared "remaining regions" bucket.
     for (size_t origin=0;origin<terrain.size();++origin) {
-        if (sites.region[origin]!=unassigned) continue;
-        const size_t region=sites.siteCounts.size();
+        if (regions[origin]!=unassigned) continue;
+        const size_t region=count;
         const bool land=rules.terrains[size_t(terrain[origin])].land;
-        sites.siteCounts.push_back(0);sites.region[origin]=region;
+        ++count;regions[origin]=region;
         pending.clear();pending.push_back(origin);
         for (size_t head=0;head<pending.size();++head) {
             const int x=int(pending[head]%size_t(w)),y=int(pending[head]/size_t(w));
@@ -51,11 +50,21 @@ WorldSites evaluateWorldSites(const Rules& rules,uint32_t seed,const std::vector
                 // The native region pass does not connect across the world seam.
                 if (nx<0 || nx>=w || ny<0 || ny>=h) continue;
                 const size_t p=index(nx,ny);
-                if (sites.region[p]!=unassigned || rules.terrains[size_t(terrain[p])].land!=land) continue;
-                sites.region[p]=region;pending.push_back(p);
+                if (regions[p]!=unassigned || rules.terrains[size_t(terrain[p])].land!=land) continue;
+                regions[p]=region;pending.push_back(p);
             }
         }
     }
+    return regions;
+}
+
+WorldSites evaluateWorldSites(const Rules& rules,uint32_t seed,const std::vector<int>& terrain) {
+    validateMap(rules,terrain);
+    const auto& config=rules.generation.start;
+    const int w=rules.width,h=rules.height,grassland=rules.terrain("grassland"),river=rules.terrain("river");
+    const auto index=[&](int x,int y){return size_t(y)*size_t(w)+size_t(x);};
+    WorldSites sites;sites.quality.assign(terrain.size(),0);sites.region=worldRegions(rules,terrain);
+    sites.siteCounts.assign(*std::max_element(sites.region.begin(),sites.region.end())+1,0);
     const int border=std::min({config.scoreBorder,w/2,h/2});
     for (int y=border;y<h-border;++y) for (int x=border;x<w-border;++x) {
         const size_t p=index(x,y);const int center=terrain[p];

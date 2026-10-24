@@ -112,15 +112,15 @@ void Game::completeBuilding(City& c,const BuildingRule& b) {
     {
         if (effect(b.effects,"capital")) {
             for (auto& other:cities_) if (other.owner==c.owner) other.buildings.erase(b.id);
-            capital_=c.id;
+            if (!c.owner) capital_=c.id;
         }
         if (!b.exclusiveGroup.empty()) for (const auto& other:rules_.buildings)
             if (other.id!=b.id && other.exclusiveGroup==b.exclusiveGroup) c.buildings.erase(other.id);
         c.buildings.insert(b.id);c.walls=c.walls || b.walls;
         if (b.category=="wonder") builtWonders_.insert(b.id);
-        freeAdvances_=plus(freeAdvances_,uint64_t(effect(b.effects,"free_advances")));
+        if (!c.owner) freeAdvances_=plus(freeAdvances_,uint64_t(effect(b.effects,"free_advances")));
     }
-    turnEvents_.push_back({"notice.building_built",{{"city",c.name},{"item",b.id}}});
+    if (!c.owner) turnEvents_.push_back({"notice.building_built",{{"city",c.name},{"item",b.id}}});
 }
 void Game::advanceUnits() {
     std::vector<EntityId> lost;

@@ -328,6 +328,7 @@ std::vector<CityOutput> Game::cityOutputs(bool economy) const {
             out.consumption=add(out.consumption,multiply(spec.foodSupport,uint64_t(effect(gov,"settler_food"))));
         }
         const uint64_t free=effect(gov,"free_support_population") ? c.population : uint64_t(effect(gov,"free_support"));
+        out.grossShields=out.shields;
         out.support=supported>free ? supported-free : 0;
         out.shields=out.support<out.shields ? out.shields-out.support : 0;
         const uint64_t content=uint64_t(effect(rules_.policies,"initial_content"));
@@ -661,20 +662,40 @@ void Game::createProducedUnit(const City& c,int type) {
     u.veteran=cityEffect(c,"veterans")!=0;u.fuel=spec.fuel;u.moves=unitMovement(u);
     units_.push_back(u);++nextId_;
 }
-void Game::advanceRivalProduction(City& c) {
-    if (!rules_.rivalProduction.enabled) return;
+bool Game::advanceRivalProduction(City& c) {
+    if (!rules_.rivalProduction.enabled) return false;
+    if (!canProduce(c.id,c.production)) chooseRivalProduction(c);
+    const int building=rules_.building(c.production);
+    if (building>=0 && rules_.buildings[size_t(building)].category=="building" && canProduce(c.id,c.production)) {
+        const auto& spec=rules_.buildings[size_t(building)];
+        if (effect(spec.effects,"free_advances")) return false;
+        const auto cost=std::max<uint64_t>(1,fraction(spec.cost,
+            uint64_t(rules_.rivalProduction.costPercent[size_t(difficulty_)]),100));
+        if (c.shields>=cost) {completeBuilding(c,spec);c.shields=0;chooseRivalProduction(c);}
+        return false;
+    }
     const int type=rules_.unit(c.production);
-    if (type<0 || !canProduce(c.id,c.production)) return;
+    if (type<0 || !canProduce(c.id,c.production)) return false;
     const auto& spec=rules_.units[size_t(type)];
-    // Special-unit completion and the native queue selector are separate phases.
-    // Until reconstructed, keep those queues and their shields untouched.
-    if (spec.ability!="none" || spec.foundCity || spec.populationCost) return;
+    const bool founder=rules_.rivalSelection.enabled && spec.foundCity && spec.ability=="settler";
+    if (!founder && (spec.ability!="none" || spec.foundCity || spec.populationCost)) return false;
     const auto cost=std::max<uint64_t>(1,fraction(spec.cost,
         uint64_t(rules_.rivalProduction.costPercent[size_t(difficulty_)]),100));
-    if (c.shields<cost || !Limits::allows(limits_.units,uint64_t(units_.size())+1)) return;
+    if (c.shields<cost || !Limits::allows(limits_.units,uint64_t(units_.size())+1)) return false;
+    bool abandon=false,spareLastCitizen=false;
+    if (founder && c.population<=spec.populationCost) {
+        // Native size-one settlers wait on Chieftain. At higher difficulty the
+        // last city keeps its citizen; another city can be converted to a settler.
+        if (c.population!=1 || spec.populationCost!=1 || difficulty_<rules_.rivalSelection.lastCitizenDifficulty) return false;
+        spareLastCitizen=std::count_if(cities_.begin(),cities_.end(),[&](const City& other){return other.owner==c.owner;})==1;
+        abandon=!spareLastCitizen;
+    }
     createProducedUnit(c,type);
     c.shields-=cost;c.inheritedProduction=false;
-    // Retain the current queue provisionally; do not substitute a guessed AI choice.
+    if (abandon) {units_.back().home=0;units_.back().veteran=false;return true;}
+    if (founder && !spareLastCitizen) {c.population-=spec.populationCost;normalizeWorkers();}
+    chooseRivalProduction(c);
+    return false;
 }
 void Game::advanceCities() {
     if (rules_.cityGrowth.enabled) resolveCityFood();
@@ -694,8 +715,8 @@ void Game::advanceCities() {
             event("notice.building_sold",c,b.id);
         }
     }};
-    for (size_t i=0;i<cities_.size();++i) {
-        auto& c = cities_[i]; const auto& out = outputs[i];
+    for (size_t outputIndex=0,i=0;outputIndex<outputs.size();++outputIndex) {
+        auto& c = cities_[i++]; const auto& out = outputs[outputIndex];
         if (c.owner!=0 && !rules_.cityGrowth.enabled) continue;
         if (!c.owner && !effect(rules_.governments[size_t(rules_.government(government_))].effects,"no_economy")) {
             money_=add(money_,out.taxes);
@@ -728,8 +749,8 @@ void Game::advanceCities() {
         if (c.owner) {
             c.disorderTurns=out.disorder ? add(c.disorderTurns,1) : 0;
             if (!out.disorder) c.shields=add(c.shields,out.shields);
-            advanceRivalProduction(c);
-            // Native queue selection and financial/research phases remain pending.
+            if (advanceRivalProduction(c)) {const auto id=c.id;destroyCity(id);--i;}
+            // Full strategic choices and financial/research phases remain pending.
             continue;
         }
         if (out.disorder) {
@@ -1074,6 +1095,7 @@ bool Game::foundCity(EntityId id,const std::string& requestedName,std::string& m
     cities_.push_back(std::move(city));
     improveCityTile(it->x,it->y);
     for (auto& u:units_) if (u.activity==Activity::Working && u.x==it->x && u.y==it->y) cancelWork(u);
+    chooseRivalProduction(cities_.back()); // Native selection still sees the founding settler.
     units_.erase(it); updateVision();normalizeWorkers(); noticeArguments_ = {{"city", name}}; message = "notice.city_founded"; return true;
 }
 std::string Game::suggestedCityName(int owner) const {
@@ -1184,6 +1206,8 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             savedRules.object.emplace_back("city_growth",rules_.source["city_growth"]);
         if (!savedRules.contains("rival_production") && rules_.source.contains("rival_production"))
             savedRules.object.emplace_back("rival_production",rules_.source["rival_production"]);
+        if (!savedRules.contains("rival_selection") && rules_.source.contains("rival_selection"))
+            savedRules.object.emplace_back("rival_selection",rules_.source["rival_selection"]);
         // Finalization changes new worlds only; older saved tiles and RNG remain authoritative.
         if (!savedRules["generator"]["civ1"].contains("finalization")) {
             auto previous=rules_.source["generator"];

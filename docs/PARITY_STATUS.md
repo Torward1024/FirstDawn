@@ -5,7 +5,7 @@ Ranks are implementation order, not optional scope. All entries are required for
 Statuses describe complete behavior/presentation, not catalog presence. Broad partial
 items can contain tested subrules. No completion percentage is inferred from this inventory.
 
-Requirements: missing: 54, partial: 63, unresearched: 4, verified: 0.
+Requirements: missing: 53, partial: 64, unresearched: 4, verified: 0.
 See [the extraction strategy](PARITY.md) for evidence and release gates.
 
 ## 1. Startup through the first research decision
@@ -44,7 +44,7 @@ Dependencies: startup.
 | --- | --- | --- | --- |
 | `civilization-state` | rule | partial | Give every civilization independent economy, research, government, diplomacy, cities, units and saved state. |
 | `turn-dispatch` | rule | partial | Restore complete city, unit, civilization and world phase order with interleaved choices and deterministic random draws. |
-| `ai-economy` | rule | missing | Restore AI workers, city production, expansion, rates, research and government decisions by difficulty/personality. |
+| `ai-economy` | rule | partial | Restore AI workers, city production, expansion, rates, research and government decisions by difficulty/personality. |
 | `ai-movement` | rule | partial | Restore AI exploration, settlement, routes, transport, threats, target selection and war operations. |
 | `ai-diplomacy` | rule | missing | Restore AI contact, attitudes, demands and agreements with persistent consequences. |
 | `barbarians` | rule | missing | Restore barbarian creation, leaders, movement, combat, ransom and city behavior. |

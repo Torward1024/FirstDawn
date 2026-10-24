@@ -60,9 +60,10 @@ produce veteran militia. It leaves the human settler available for inspection:
 .\firstdawn.exe --simulate tests/scenarios/rival_production.json
 ```
 
-Rival ordinary unit queues currently repeat; the native production selector and
-special-unit/building completion are still pending. Foreign production consumes
-its own stores without human money, research or notifications.
+Rivals reselect supported land/economic queues after completion. Settlers and
+ordinary buildings also complete; other special completion paths remain pending.
+Foreign production consumes its own stores without human money, research or
+notifications. See ORIGINAL_LOGIC.md for candidate and strategy limitations.
 
 Setup starts from the current game snapshot. It does not embed a ruleset or change
 map dimensions. The normal save validator checks entity IDs, terrain, cargo,
@@ -118,8 +119,10 @@ duplicate owners and invalid policies reject the entire scenario.
 
 Foreign city queries use their owner's policies and knowledge. Worker allocation
 within their radius does not depend on human exploration; it still uses the
-prototype worker ranking. Foreign cities collect food/shields and resolve growth
-and starvation, but do not complete production or advance financial/research phases.
+prototype worker ranking. Foreign cities collect food/shields, resolve growth and
+starvation, and complete ordinary units, settlers and ordinary buildings. They use
+the bounded land/economic production selector documented in ORIGINAL_LOGIC.md;
+unsupported candidate sets retain the queue. Financial/research phases are pending.
 Generated rivals have the bounded opening settlement behavior described in the
 README; general AI decisions remain pending. During a capture choice, `research` selects the acquired advance
 and all other commands are rejected until the choice is resolved.

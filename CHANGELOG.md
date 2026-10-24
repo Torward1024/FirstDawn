@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-10-24
+
+- Add bounded rival land/economic production choices after founding and completion:
+  garrison urgency, same-continent units/queues, output and civilization personality.
+  Expose roles, preferences, weights and the provisional economic posture in JSON.
+- Complete rival ordinary buildings and settlers, including native size-one and
+  last-city rules by difficulty. Buildings discard surplus; units retain it.
+  Keep human capital, balances, notifications and exploration independent.
+- Preserve unresolved special/naval/air candidate sets until their scoring branches
+  are restored. Automatic strategy, further expansion and rival finances/research
+  remain pending; this is not a complete computer opponent.
+- Compare 258 synthetic selector decisions with the owned executable branch. Check
+  20 founder and 315 ordinary-building completion cases locally; add independent CI
+  fixtures, consecutive-city removal, worker repair and save/replay regressions.
+
 ## [0.19.0] - 2026-10-24
 
 - Complete rival queues for ordinary land, naval and air units with owner-specific

@@ -1,9 +1,43 @@
 #include "Game.h"
 #include "Settlement.h"
+#include "ProductionChoice.h"
 #include <algorithm>
 #include <stdexcept>
 
 namespace firstdawn {
+void Game::chooseRivalProduction(City& c) {
+    const auto& p=rules_.rivalSelection;
+    if (!c.owner || !p.enabled) return;
+    auto numeric=[](uint64_t value) {
+        if (value>uint64_t(INT64_MAX)) throw std::runtime_error("Production context exceeds score range");
+        return int64_t(value);
+    };
+    ProductionContext context;const auto out=cityOutput(c.id);
+    context.population=numeric(c.population);context.food=numeric(out.food)-numeric(out.consumption);
+    context.shields=numeric(out.grossShields);context.trade=numeric(out.trade);context.corruption=numeric(out.corruption);
+    context.barracks=c.buildings.count("barracks");context.granary=c.buildings.count("granary");
+    context.palace=c.buildings.count("palace");context.disorder=out.disorder;
+    context.advancedGovernment=std::find(p.earlyGovernments.begin(),p.earlyGovernments.end(),government(c.owner))==p.earlyGovernments.end();
+    const auto* player=participant(c.owner);
+    if (player) context.personality=p.personalities.at(player->civilization);
+    std::vector<int> terrain;terrain.reserve(tiles_.size());
+    for (const auto& tile:tiles_) terrain.push_back(tile.terrain);
+    const auto regions=worldRegions(rules_,terrain);
+    const auto region=regions[size_t(c.y)*rules_.width+c.x];
+    auto sameRegion=[&](int x,int y){return regions[size_t(y)*rules_.width+x]==region;};
+    for (const auto& u:units_) if (u.owner==c.owner) {
+        ++context.army;const auto& id=rules_.units[size_t(u.type)].id;++context.totalUnits[id];
+        if (sameRegion(u.x,u.y)) ++context.units[id];
+        if (u.x==c.x && u.y==c.y) {
+            context.occupied=true;if (p.roles.at(id)==2) ++context.defenders;
+        }
+    }
+    for (const auto& other:cities_) if (other.owner==c.owner && other.id!=c.id &&
+        sameRegion(other.x,other.y) && rules_.unit(other.production)>=0) ++context.queues[other.production];
+    const auto choice=selectEconomicProduction(rules_,context,productionChoices(c.id));
+    if (choice) {c.production=*choice;c.inheritedProduction=false;}
+}
+
 int openingSettlementDecision(const RivalOpeningRules& rules,const std::vector<int>& qualities,
                               int64_t nearestCityDistance,bool blocked) {
     if (qualities.size()!=rules.directions.size()+1) throw std::invalid_argument("Invalid settlement neighborhood");

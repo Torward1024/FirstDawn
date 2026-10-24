@@ -3,6 +3,64 @@
 These notes separate reference-backed behaviour from prototype assumptions. The
 local DOS executable version/localization has not yet been identified conclusively.
 
+## Rival economic production choices (0.20.0)
+
+The owned root selector begins at `0xB16C`. Isolated execution from `0xB69A`
+supplies the candidate list after availability/UI work, along with synthetic
+city/unit records. Adapters provide continent lookup, tile occupancy and defender
+count. It verifies score selection, not the complete caller or candidate builder.
+258 independent public input/output fixtures match this branch without shipping
+executable bytes or original assets. Roles come from DS `0x1148` in each 34-byte
+unit record; economic personalities come from DS `0x1516` in 58-byte civilization
+records (skipping the barbarian record).
+
+`0xB856..0xB874` selects militia for an empty army under an early government.
+`0xB895..0xB8FA` sets garrison urgency from occupancy, population and defender count.
+`0xBCD8` filters settlers using net food and existing/queued founders. Land scores
+at `0xBD8F..0xBEDF` combine continent counts and queues, role, cost, movement,
+attack/defense and personality. `0xBF14` penalizes large armies; `0xBF26` applies
+the peaceful multiplier. Strict comparison preserves the first equal minimum.
+Ordinary building formulas use shields, trade, corruption, population and food;
+`0xBC20` applies strategy/personality/barracks factors with signed truncation.
+
+JSON `rival_selection` enables these branches and supplies roles, personalities,
+building formulas and weights. `army_threshold: -1` disables the score penalty;
+it is not a unit cap. This increment deliberately configures `strategy: 0` and
+the native no-war multiplier. The original per-continent planner, its strategy-5
+flag and diplomacy state are not integrated. Unsupported special/naval/air unit
+candidates or spacecraft leave the current queue unchanged rather than silently
+removing a potential winner. Low-priority wonder scores can still select a wonder,
+whose completion remains pending. Ordinary availability uses the existing partial
+owner-aware checks; it has not been compared end-to-end with this native caller.
+
+Selection runs while a founding settler is still present, matching overlay 20's
+call order. Completed units/buildings trigger reselection. Regions reuse the
+eight-connected, non-wrapping game labeling without native four-bit packing, but
+are recalculated from the physical map rather than stored in the native region
+table. Yield/worker policies remain provisional. Score arithmetic is checked
+64-bit arithmetic; overflow rolls back the turn instead of emulating DOS overflow.
+Older matching saves adopt the optional block; omitting/disabling it preserves
+the previous queue behavior. No reusable SCRP API changed.
+
+Rival settlers now complete when selection is enabled. `0xE5C6..0xE5F4` leaves a
+size-one founder pending on Chieftain. `0xE6F3..0xE73F` removes one citizen after
+allocation; at size one, higher difficulties preserve the last city or abandon
+another city. DS `0x6AE6 + owner * 2` supplies that city count. Native reallocation
+after abandonment leaves a unit without a home or barracks veteran flag. The
+equivalent persistent unit survives FirstDawn's city cleanup; manual workers are
+repaired after population loss. Twenty isolated founder cases cover these branches.
+Further expansion orders for the resulting settlers remain pending.
+
+Ordinary buildings use the same rival difficulty factor (`0xEBB5..0xEC79`), set
+their owner's building bit (`0xECD2..0xED01`) and discard surplus shields
+(`0xEE36..0xEE44`). 315 isolated cases cover all 21 ordinary types, five
+difficulties and below/exact/above-cost stores. Rival completion cannot replace
+the human capital or publish human notices/free advances. Modded ordinary
+buildings granting free advances stay pending until rival research is supported.
+These building completions require `rival_production`, independent of selection.
+Wonders, diplomats, caravans, nuclear units, spacecraft, finances/research,
+automatic strategy and exact native city/owner phase interleaving remain open.
+
 ## Rival military production (0.19.0)
 
 Owned root `0xE5A6..0xE60E` compares and subtracts the unit's catalog cost times
@@ -31,9 +89,9 @@ Earlier matching saves adopt the block without resetting their current stores.
 Private isolated execution checked 724 cases in the owned branch: 24 unit types,
 five difficulties, human/rival ownership, threshold boundaries, surplus, barracks
 and disorder. Public tests use synthetic states and numeric expectations only.
-The native call at `0xEAFA` reselects the queue; that selector is still pending.
-Current queues repeat provisionally. Settlers, diplomats, caravans, nuclear units,
-buildings, wonders and spacecraft do not complete for rivals yet. Neither this
+The native call at `0xEAFA` reselects the queue; 0.20.0 adds the bounded selector,
+settlers and ordinary buildings described above. Diplomats, caravans, nuclear
+units, wonders and spacecraft still do not complete for rivals. Neither this
 increment nor the existing movement initialization restores strategic unit orders,
 full rival unit phases or exact native owner/city interleaving.
 

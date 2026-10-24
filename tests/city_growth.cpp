@@ -129,6 +129,7 @@ int main() {
         }
         auto old=g.snapshot();erase(field(old,"rules"),"city_growth");erase(field(old,"cities").array[0],"food_deficit");
         erase(field(old,"rules"),"rival_production");
+        erase(field(old,"rules"),"rival_selection");
         CHECK(g.restore(old,error));CHECK(!g.cities()[0].foodDeficit && g.cities()[0].food==5);
         auto huge=g.snapshot();field(field(huge,"cities").array[0],"food")=scrp::Json::uint64Value(0);
         field(field(huge,"cities").array[0],"food_deficit")=scrp::Json::uint64Value(UINT64_MAX);
