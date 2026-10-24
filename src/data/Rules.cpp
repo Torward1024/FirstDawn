@@ -812,6 +812,29 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             }
             if (node.size()!=7) throw std::runtime_error("Unknown rival selection field");
         }
+        if (root.contains("rival_strategy")) {
+            const auto& node=root["rival_strategy"];auto& p=next.rivalStrategy;
+            if (!node.isObject() || node.size()!=4) throw std::runtime_error("Invalid rival strategy rules");
+            p.enabled=boolean(node,"enabled");p.technology=string(node,"technology");
+            if (next.technology(p.technology)<0) throw std::runtime_error("Unknown strategy technology");
+            const auto& weights=node["weights"];
+            const std::vector<std::pair<const char*,int*>> fields={
+                {"defense_ratio",&p.defenseRatio},{"human_threat_ratio",&p.humanThreatRatio},
+                {"force_area_weight",&p.forceAreaWeight},{"city_site_weight",&p.citySiteWeight},
+                {"site_reserve",&p.siteReserve},{"naval_minimum_defense",&p.navalMinimumDefense},
+                {"warship_weight",&p.warshipWeight},{"strategic_warship_weight",&p.strategicWarshipWeight},
+                {"transport_weight",&p.transportWeight},{"transport_divisor",&p.transportDivisor}};
+            if (!weights.isObject() || weights.size()!=fields.size()) throw std::runtime_error("Invalid strategy weights");
+            for (const auto& f:fields) *f.second=integer(weights,f.first,1,10000);
+            const auto& excluded=node["excluded_units"];
+            if (!excluded.isArray()) throw std::runtime_error("Invalid strategy exclusions");
+            for (const auto& id:excluded.array) {
+                if (id.type!=J::Type::String || next.unit(id.str)<0 ||
+                    std::find(p.excludedUnits.begin(),p.excludedUnits.end(),id.str)!=p.excludedUnits.end())
+                    throw std::runtime_error("Unknown or duplicate strategy exclusion");
+                p.excludedUnits.push_back(id.str);
+            }
+        }
         *this = std::move(next); error.clear(); return true;
     } catch (const std::exception& e) { error = std::string("rules.json: ") + e.what(); return false; }
 }

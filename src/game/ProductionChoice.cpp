@@ -18,6 +18,27 @@ int64_t count(const std::map<std::string,int64_t>& values,const std::string& id)
     const auto it=values.find(id);return it==values.end() ? 0 : it->second;
 }
 }
+int continentStrategy(const RivalStrategyRules& p,const ContinentContext& c) {
+    bool attack=c.barbarianCities>0,defend=false;int presence=0;
+    int64_t defenses=0,cities=0;
+    for (const auto& other:c.players) {
+        if (other.defense>0 && (c.own.attack/p.defenseRatio<other.attack || other.cities>0) && other.hostile) {
+            if (other.defense>=c.own.attack && other.attack>=c.own.defense && c.own.cities>0) defend=true;
+            else attack=true;
+        }
+        if (other.defense>0 && other.human && other.peace &&
+            plus(c.own.attack/p.humanThreatRatio,c.own.defense)<other.attack) defend=true;
+        defenses=plus(defenses,other.defense);cities=plus(cities,other.cities);
+        if (other.defense>0) presence|=other.peace ? 1 : 2;
+    }
+    const bool crowded=times(plus(c.own.defense,defenses),p.forceAreaWeight)>c.area ||
+        plus(times(plus(c.own.cities,cities),p.citySiteWeight),p.siteReserve)>c.sites;
+    int strategy=crowded && c.technology ? 5 : 0;
+    if (attack) strategy=1;
+    if (defend) strategy=2;
+    if (!c.own.defense && !c.own.cities && presence!=1) strategy=1;
+    return strategy;
+}
 std::optional<std::string> selectEconomicProduction(const Rules& rules,const ProductionContext& c,
                                                   const std::vector<std::string>& available) {
     const auto& p=rules.rivalSelection;
@@ -30,32 +51,44 @@ std::optional<std::string> selectEconomicProduction(const Rules& rules,const Pro
         const int type=rules.unit(id);
         if (type>=0) {
             const auto& u=rules.units[size_t(type)];const auto role=p.roles.find(id);
-            if (role==p.roles.end() || role->second>2 || u.domain!=Domain::Land) return {};
+            if (role==p.roles.end() || role->second==6 || u.domain==Domain::Air ||
+                (u.domain==Domain::Sea && !rules.rivalStrategy.enabled)) return {};
         } else {
             const int b=rules.building(id);
             if (b<0 || rules.buildings[size_t(b)].category=="spaceship") return {};
         }
     }
-    const bool strategic=p.strategy==1 || p.strategy==2;
+    const int strategy=c.strategy<0 ? p.strategy : c.strategy;
+    const auto& naval=rules.rivalStrategy;
+    const bool strategic=strategy==1 || strategy==2;
     const int urgency=!c.occupied ? 2 : c.population/p.defenderPopulation+int(strategic)>c.defenders ? 1 : 0;
     int64_t best=p.ceiling;std::optional<std::string> result;
     for (const auto& id:available) {
         int64_t score=0;const int type=rules.unit(id);
         if (type>=0) {
             const auto& u=rules.units[size_t(type)];const int role=p.roles.at(id);
+            if (naval.enabled && std::find(naval.excludedUnits.begin(),naval.excludedUnits.end(),id)!=naval.excludedUnits.end()) continue;
             if (id==p.emergencyUnit && c.advancedGovernment) continue;
             const int64_t queued=plus(1,count(c.queues,id));
             if (role==0 && c.food<=(c.advancedGovernment ? 2 : 1) &&
                 (count(c.totalUnits,id)>0 || queued>1)) continue;
-            score=plus(times(queued,p.queuedWeight),count(c.units,id));
+            if (u.domain==Domain::Sea) {
+                if (c.continentDefense<naval.navalMinimumDefense) continue;
+                score=times(plus(times(count(c.totalQueues,id),p.queuedWeight),count(c.totalUnits,id)),c.continentDefense)/plus(c.army,1);
+            } else score=plus(times(queued,p.queuedWeight),count(c.units,id));
             if (urgency) {if (role!=2) continue;score=2/urgency;}
-            if (role!=0 && role!=2) {score=times(score,2);if (p.strategy!=role) score=times(score,2);}
+            if (role!=0 && role!=2) {score=times(score,2);if (strategy!=role) score=times(score,2);}
+            if (role==5) {
+                if (strategy!=5) continue;
+                score=times(score,naval.transportWeight)/naval.transportDivisor;
+            }
             const int factor=role==0 ? (c.granary ? p.granarySettlerWeight : p.settlerWeight)-c.personality : p.unitWeight;
             if (u.cost>uint64_t(INT64_MAX)) throw std::runtime_error("Production price exceeds score range");
             score=times(times(score,factor),plus(int64_t(u.cost)/p.costUnit,p.costBias));
             const auto denominator=times(int64_t(u.attack)+u.defense,int64_t(u.movement)/p.movementUnit+p.movementBias);
             if (!denominator) continue;
             score/=denominator;
+            if (role==3) score=times(score,strategic ? naval.strategicWarshipWeight : naval.warshipWeight);
             if (p.armyThreshold>=0 && c.army>p.armyThreshold) score=times(score,p.armyMultiplier);
             // The integrated slice has no diplomacy phase yet. This is the
             // native no-war branch, not a replacement for future war strategy.

@@ -4788,7 +4788,13 @@
   },
   "rival_production": {
     "enabled": true,
-    "cost_percent": [160, 140, 120, 100, 80]
+    "cost_percent": [
+      160,
+      140,
+      120,
+      100,
+      80
+    ]
   },
   "rival_selection": {
     "enabled": true,
@@ -5015,5 +5021,24 @@
         "disorder": 99
       }
     }
+  },
+  "rival_strategy": {
+    "enabled": true,
+    "technology": "bronze_working",
+    "weights": {
+      "defense_ratio": 4,
+      "human_threat_ratio": 2,
+      "force_area_weight": 2,
+      "city_site_weight": 6,
+      "site_reserve": 2,
+      "naval_minimum_defense": 8,
+      "warship_weight": 2,
+      "strategic_warship_weight": 4,
+      "transport_weight": 3,
+      "transport_divisor": 2
+    },
+    "excluded_units": [
+      "carrier"
+    ]
   }
 }

@@ -21,8 +21,8 @@ single source of truth is [parity.json](parity.json). CI checks every current
 command, catalog entry and effect key against that inventory. Unknown native
 regions remain explicit research tasks.
 
-Current work is independent rival turns. The next blocks are native continent
-strategy and remaining production candidates/completions, rival finances/research,
+Current work is independent rival turns. The next blocks are remaining special/air
+production choices and completions, scheduled strategy updates, rival finances/research,
 then further expansion and strategic unit orders. Startup still has open native
 flow and presentation comparisons. The full city screen, remaining orders,
 diplomacy/trade, global systems and endings follow in dependency order. Native
@@ -263,3 +263,15 @@ The current posture is explicitly fixed in JSON and uses no-war scoring. Native
 strategy updates, special/naval/air scoring, wonders and other special completions
 remain open. Unresolved candidate sets keep their queue; new settlers do not yet
 carry out further expansion. Rival finances/research are the next economy phase.
+
+## Available: continent strategy and naval choices (0.21.0)
+
+Queue selection now calculates a continent posture from native force/city/capacity
+and technology branches. Ship scoring uses continent defense, global unit/queue
+counts and transport/warship roles. JSON contains the weights and exclusions.
+An independent two-turn scenario chooses and completes a trireme. Owned isolated
+execution covers 288 strategy inputs and 216 naval decisions.
+
+Live relationships remain unknown until diplomacy is implemented. Full per-owner
+strategy timing, automatic reselection, native cached geography, special/air
+scoring and fleet orders remain open. This adds ship production, not naval warfare.

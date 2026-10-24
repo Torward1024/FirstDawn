@@ -3,6 +3,49 @@
 These notes separate reference-backed behaviour from prototype assumptions. The
 local DOS executable version/localization has not yet been identified conclusively.
 
+## Continent strategy and naval choices (0.21.0)
+
+Owned root `0x162DE..0x165A5` assigns continent postures from force/city totals,
+relations, area, settlement capacity and technology. Local isolated execution of
+288 synthetic inputs verifies posture codes 0, 1, 2 and 5, including war, treaty,
+barbarian-city and threshold branches. The technology gate at `0x16492` is native
+advance 7, **Bronze Working**; individual ship prerequisites remain separate.
+The branch's aggregate roster includes the evaluating civilization. Public fixtures
+contain only synthetic numeric inputs and results, with no original code or assets.
+
+`0x15E93..0x15EEE` counts unit attack and defense on non-ocean tiles. DS `0x6C2C`
+holds defense, despite an external reference naming it attack. FirstDawn collects
+actual units/cities for every owner on the current eight-connected land component;
+ships in the ocean do not defend that land component. It derives area and raw
+settlement-site counts from current physical terrain and the existing site rules.
+Native stored geography, packed virtual garrisons and phase-cached statistics are
+not reproduced by this collection pass.
+
+When selecting a rival queue, `rival_strategy.enabled` replaces the fixed posture
+with this calculation. JSON supplies the technology gate and ratio/capacity weights.
+The live game has no diplomacy state yet, so relationships remain unknown: no war
+or treaty is inferred from human fog or nearby units. The isolated war/treaty
+branches are verified but are not yet reached through an integrated diplomacy
+phase. Scheduled per-owner strategy updates, automatic reselection on a changed
+posture and the selector's separate strategy-5 flag remain pending. If custom rules
+lack native site metadata, `rival_selection.weights.strategy` remains the fallback.
+
+Naval scoring at `0xBDB0..0xBE02` requires at least eight points of continent
+defense, then scales global active/queued units by that defense and the army size.
+`0xBE4E..0xBE73` permits transport-role ships only under posture 5 and multiplies
+their intermediate score by 3/2. `0xBEE3..0xBEFD` applies a warship factor of 2
+or 4 for strategic postures. Carrier type 23 is skipped at `0xBC88`; this excludes
+it from automatic choice, not from human production. All these parameters and
+the excluded-unit list are JSON. 216 synthetic decisions match owned execution.
+Ordinary ship completion reuses the existing owner/home/veteran/cost path.
+
+Old matching saves adopt the new optional block. Disabling/omitting it retains
+the earlier fixed-posture selector and defers naval candidate sets. Air, diplomat,
+caravan and spacecraft candidate sets still retain the current queue; remaining
+special completions, fleet orders and full opponent play are pending. No SCRP
+interface or engine pin changed. `tests/scenarios/naval_production.json` exercises
+selection and completion of a trireme after a militia in two turns.
+
 ## Rival economic production choices (0.20.0)
 
 The owned root selector begins at `0xB16C`. Isolated execution from `0xB69A`
@@ -25,7 +68,7 @@ Ordinary building formulas use shields, trade, corruption, population and food;
 
 JSON `rival_selection` enables these branches and supplies roles, personalities,
 building formulas and weights. `army_threshold: -1` disables the score penalty;
-it is not a unit cap. This increment deliberately configures `strategy: 0` and
+it is not a unit cap. This historical increment configured `strategy: 0` and
 the native no-war multiplier. The original per-continent planner, its strategy-5
 flag and diplomacy state are not integrated. Unsupported special/naval/air unit
 candidates or spacecraft leave the current queue unchanged rather than silently

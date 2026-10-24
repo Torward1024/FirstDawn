@@ -1,0 +1,20 @@
+{
+  "setup": {
+    "default_terrain": "ocean",
+    "explored": true,
+    "known_technologies": [],
+    "foreign_knowledge": [{"owner": 1, "known": ["bronze_working", "map_making"]}],
+    "tiles": [{"x": 16, "y": 25, "terrain": "river"}, {"x": 18, "y": 25, "terrain": "river"}],
+    "units": [
+      {"id": 1, "type": "settlers", "x": 16, "y": 25},
+      {"id": 100, "type": "phalanx", "owner": 1, "x": 18, "y": 25},
+      {"id": 101, "type": "phalanx", "owner": 1, "x": 18, "y": 25},
+      {"id": 102, "type": "phalanx", "owner": 1, "x": 18, "y": 25},
+      {"id": 103, "type": "phalanx", "owner": 1, "x": 18, "y": 25}
+    ],
+    "cities": [{"id": 10, "name": "Port", "owner": 1, "x": 18, "y": 25,
+      "population": 1, "production": "militia", "shields": 100}]
+  },
+  "commands": [{"order": "end_turn"}, {"order": "end_turn"}],
+  "expect": {"turn": 2, "units": 7, "cities": 1}
+}

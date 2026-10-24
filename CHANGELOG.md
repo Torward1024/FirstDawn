@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-10-24
+
+- Evaluate continent strategy during rival production selection using native force,
+  city, settlement-capacity and technology branches. Keep diplomacy relationships
+  unknown until their state and phases are restored; full strategy timing is pending.
+- Score naval candidates from continent defense, global units/queues and posture.
+  Restore transport gating, warship weights and the native carrier exclusion.
+  Coastal cities can select and complete ships; strategic naval movement is pending.
+- Add optional JSON `rival_strategy` weights/exclusions, checked wide counters and
+  matching-save migration. Air and special candidate sets remain explicitly deferred.
+- Verify 288 native strategy and 216 naval decision fixtures, ship completion/replay,
+  owner/geography isolation, modded thresholds and disabled-policy compatibility.
+  Add an independent two-turn naval production scenario.
+
 ## [0.20.0] - 2026-10-24
 
 - Add bounded rival land/economic production choices after founding and completion:

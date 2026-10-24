@@ -21,7 +21,8 @@ int main() {
     try {
         CHECK(scrp::Vfs::mountDir("assets"));Rules rules;Limits limits;std::string error;
         CHECK(rules.load(error));CHECK(limits.load(error));useDevelopmentWorld(rules);
-        std::ifstream input("tests/fixtures/production_choices.json");CHECK(bool(input));
+        for (const auto* path:{"tests/fixtures/production_choices.json","tests/fixtures/naval_choices.json"}) {
+        std::ifstream input(path);CHECK(bool(input));
         const auto fixtures=parsed(std::string(std::istreambuf_iterator<char>(input),{}));
         for (const auto& row:fixtures.array) {
             auto spec=rules;ProductionContext c;
@@ -31,6 +32,8 @@ int main() {
             c.disorder=row["disorder"].boolean;c.advancedGovernment=number("government",1)>1;
             const int buildings=number("buildings",1);c.palace=buildings&1;c.barracks=buildings&2;c.granary=buildings&4;
             spec.rivalSelection.strategy=number("strategy",0);
+            c.continentDefense=number("continent_defense",0);
+            for (const auto& id:row["total_queues"].array) ++c.totalQueues[id.asString()];
             for (const auto& pair:row["units"].array) {
                 const auto id=pair.at(0).asString();++c.army;++c.units[id];++c.totalUnits[id];
                 if (pair.at(1).boolean) {c.occupied=true;if (spec.rivalSelection.roles.at(id)==2) ++c.defenders;}
@@ -38,6 +41,22 @@ int main() {
             std::vector<std::string> candidates;for (const auto& id:row["candidates"].array) candidates.push_back(id.asString());
             const auto result=selectEconomicProduction(spec,c,candidates);
             if (!result || *result!=row["expect"].asString()) throw std::runtime_error("Owned decision mismatch: "+encoded(row)+" got "+result.value_or("none"));
+            ++checks;
+        }
+        }
+        std::ifstream strategyInput("tests/fixtures/continent_strategies.json");CHECK(bool(strategyInput));
+        for (const auto& row:parsed(std::string(std::istreambuf_iterator<char>(strategyInput),{})).array) {
+            ContinentContext state;state.area=row["area"].asInt();state.sites=row["sites"].asInt();
+            state.barbarianCities=row["barbarians"].asInt();state.technology=row["bronze"].boolean;
+            for (const auto& player:row["players"].array) {
+                ContinentForce force;force.attack=player["attack"].asInt();force.defense=player["defense"].asInt();
+                force.cities=player["cities"].asInt();const int relation=player["relation"].asInt();
+                force.human=state.players.empty();force.peace=relation&2;force.hostile=(relation&3)==1 || (relation&256);
+                state.players.push_back(force);
+            }
+            state.own=state.players[1];
+            if (continentStrategy(rules.rivalStrategy,state)!=row["expect"].asInt())
+                throw std::runtime_error("Owned strategy mismatch: "+encoded(row));
             ++checks;
         }
         ProductionContext c;c.army=1;c.occupied=true;c.defenders=1;c.units["militia"]=1;c.totalUnits=c.units;c.food=2;
@@ -74,7 +93,7 @@ int main() {
             CHECK(g.turnEvents().empty());if (std::string(building)=="city_walls") CHECK(g.cities()[0].walls);
         }
         auto old=g.snapshot();auto& oldRules=field(old,"rules");
-        oldRules.object.erase(std::remove_if(oldRules.object.begin(),oldRules.object.end(),[](const auto& p){return p.first=="rival_selection";}),oldRules.object.end());
+        oldRules.object.erase(std::remove_if(oldRules.object.begin(),oldRules.object.end(),[](const auto& p){return p.first=="rival_selection" || p.first=="rival_strategy";}),oldRules.object.end());
         CHECK(replay.restore(old,error));CHECK(encoded(replay.snapshot())==encoded(g.snapshot()));
 
         // Owned size-one founder branches: Chieftain waits; higher difficulties
@@ -145,6 +164,52 @@ int main() {
         c.units["militia"]=INT64_MAX;bool failed=false;
         try {selectEconomicProduction(rules,c,{"militia"});} catch (const std::runtime_error&) {failed=true;}
         CHECK(failed);
+        // Strategy arithmetic remains safe for expanded rules instead of inheriting
+        // native signed-word overflow or four-bit continent limits.
+        ContinentContext huge;huge.own.defense=INT64_MAX;huge.players.push_back(huge.own);failed=false;
+        try {continentStrategy(rules.rivalStrategy,huge);} catch (const std::runtime_error&) {failed=true;}
+        CHECK(failed);
+
+        // A small coastal empire switches to ships once its continent is defended.
+        // Sea units away from land and other owners cannot inflate its defense.
+        auto coastal=parsed(R"({"setup":{"default_terrain":"ocean","explored":false,"known_technologies":[],
+            "foreign_knowledge":[{"owner":1,"known":["bronze_working","map_making"]}],
+            "tiles":[{"x":10,"y":10,"terrain":"river"}],
+            "units":[{"id":100,"type":"phalanx","x":10,"y":10,"owner":1},
+                {"id":101,"type":"phalanx","x":10,"y":10,"owner":1},
+                {"id":102,"type":"phalanx","x":10,"y":10,"owner":1},
+                {"id":103,"type":"phalanx","x":10,"y":10,"owner":1}],
+            "cities":[{"id":10,"x":10,"y":10,"owner":1,"name":"Port","production":"militia","shields":100}]},"commands":[]})");
+        g.newGame(1,"romans",3);
+        if (!g.scenario(coastal,error)) throw std::runtime_error(error);++checks;turn(g);
+        CHECK(g.cities()[0].production=="trireme");
+        CHECK(g.money()==0 && g.research()==0 && g.turnEvents().empty() && !g.tile(10,10)->explored);
+        CHECK(replay.restore(g.snapshot(),error));turn(g);turn(replay);
+        CHECK(encoded(g.snapshot())==encoded(replay.snapshot()));
+        CHECK(std::any_of(g.units().begin(),g.units().end(),[&](const Unit& u){return u.owner==1 && u.type==rules.unit("trireme") && u.home==10;}));
+        auto legacy=g.snapshot();auto& legacyRules=field(legacy,"rules");
+        legacyRules.object.erase(std::remove_if(legacyRules.object.begin(),legacyRules.object.end(),[](const auto& p){return p.first=="rival_strategy";}),legacyRules.object.end());
+        CHECK(replay.restore(legacy,error));CHECK(encoded(replay.snapshot())==encoded(g.snapshot()));
+        auto isolated=coastal;
+        field(field(isolated,"setup"),"tiles").array.push_back(parsed(R"({"x":10,"y":11,"terrain":"river"})"));
+        field(field(isolated,"setup"),"units")=parsed(R"([
+            {"id":100,"type":"phalanx","x":10,"y":10,"owner":1},
+            {"id":101,"type":"battleship","x":11,"y":10,"owner":1},
+            {"id":102,"type":"mechanized_infantry","x":10,"y":11,"owner":2}])");
+        CHECK(g.scenario(isolated,error));turn(g);CHECK(g.cities()[0].production!="trireme");
+        Rules nativeSettings;CHECK(nativeSettings.load(error));
+        auto configured=nativeSettings.source;field(field(field(configured,"rival_strategy"),"weights"),"naval_minimum_defense").number=1;
+        Rules low;CHECK(low.parse(configured,error));useDevelopmentWorld(low);
+        Game relaxed(low,limits);relaxed.newGame(1,"romans",3);
+        CHECK(relaxed.scenario(isolated,error));turn(relaxed);CHECK(relaxed.cities()[0].production=="trireme");
+        configured=nativeSettings.source;field(field(configured,"rival_strategy"),"enabled").boolean=false;
+        CHECK(low.parse(configured,error));useDevelopmentWorld(low);
+        Game fixed(low,limits);fixed.newGame(1,"romans",3);
+        CHECK(fixed.scenario(coastal,error));turn(fixed);CHECK(fixed.cities()[0].production=="militia");
+        for (const auto* value:{"0","-1","1.5","10001"}) {
+            auto invalid=rules.source;field(field(field(invalid,"rival_strategy"),"weights"),"transport_divisor")=parsed(value);
+            Rules bad;CHECK(!bad.parse(invalid,error));
+        }
         std::cout<<"Production choice: "<<checks<<" checks passed\n";return 0;
     } catch (const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}
 }

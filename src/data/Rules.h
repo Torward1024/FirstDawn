@@ -194,6 +194,13 @@ struct RivalSelectionRules {
     std::map<std::string,int> roles, personalities;
     std::map<std::string,BuildingPreference> buildings;
 };
+struct RivalStrategyRules {
+    bool enabled=false;
+    std::string technology;
+    int defenseRatio=4, humanThreatRatio=2, forceAreaWeight=2, citySiteWeight=6, siteReserve=2;
+    int navalMinimumDefense=8, warshipWeight=2, strategicWarshipWeight=4, transportWeight=3, transportDivisor=2;
+    std::vector<std::string> excludedUnits;
+};
 struct WorldGenerationRules {
     bool native=false;
     WorldSettings defaults;
@@ -234,6 +241,7 @@ struct Rules {
     CityGrowthRules cityGrowth;
     RivalProductionRules rivalProduction;
     RivalSelectionRules rivalSelection;
+    RivalStrategyRules rivalStrategy;
     WorldGenerationRules generation;
     CompetitionRules competition;
     StartingBonusRules startingBonuses;

@@ -5094,6 +5094,101 @@
         "buildings"
       ],
       "additionalProperties": false
+    },
+    "rival_strategy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "technology",
+        "weights",
+        "excluded_units"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "technology": {
+          "type": "string",
+          "minLength": 1
+        },
+        "weights": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "defense_ratio",
+            "human_threat_ratio",
+            "force_area_weight",
+            "city_site_weight",
+            "site_reserve",
+            "naval_minimum_defense",
+            "warship_weight",
+            "strategic_warship_weight",
+            "transport_weight",
+            "transport_divisor"
+          ],
+          "properties": {
+            "defense_ratio": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "human_threat_ratio": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "force_area_weight": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "city_site_weight": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "site_reserve": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "naval_minimum_defense": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "warship_weight": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "strategic_warship_weight": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "transport_weight": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "transport_divisor": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            }
+          }
+        },
+        "excluded_units": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
     }
   },
   "required": [

@@ -22,9 +22,31 @@ void Game::chooseRivalProduction(City& c) {
     if (player) context.personality=p.personalities.at(player->civilization);
     std::vector<int> terrain;terrain.reserve(tiles_.size());
     for (const auto& tile:tiles_) terrain.push_back(tile.terrain);
-    const auto regions=worldRegions(rules_,terrain);
+    const bool plan=rules_.rivalStrategy.enabled && rules_.generation.start.terrainScores.size()==rules_.terrains.size();
+    WorldSites sites;
+    if (plan) sites=evaluateWorldSites(rules_,seed_,terrain);
+    else sites.region=worldRegions(rules_,terrain);
+    const auto& regions=sites.region;
     const auto region=regions[size_t(c.y)*rules_.width+c.x];
     auto sameRegion=[&](int x,int y){return regions[size_t(y)*rules_.width+x]==region;};
+    std::map<int,ContinentForce> forces;
+    for (const auto& u:units_) if (sameRegion(u.x,u.y) && rules_.terrains[size_t(tile(u.x,u.y)->terrain)].land) {
+        auto& force=forces[u.owner];const auto& unit=rules_.units[size_t(u.type)];
+        force.attack=numeric(uint64_t(force.attack)+uint64_t(unit.attack));
+        force.defense=numeric(uint64_t(force.defense)+uint64_t(unit.defense));
+    }
+    for (const auto& city:cities_) if (sameRegion(city.x,city.y)) ++forces[city.owner].cities;
+    context.continentDefense=forces[c.owner].defense;
+    if (plan) {
+        ContinentContext assessment;assessment.own=forces[c.owner];
+        assessment.area=numeric(std::count(regions.begin(),regions.end(),region));
+        assessment.sites=numeric(sites.siteCounts[region]);
+        assessment.technology=knows(rules_.rivalStrategy.technology,c.owner);
+        // Diplomacy is not integrated yet: relationships are unknown, not inferred
+        // from human visibility or from sharing a continent.
+        for (auto& player:forces) {player.second.human=player.first==0;assessment.players.push_back(player.second);}
+        context.strategy=continentStrategy(rules_.rivalStrategy,assessment);
+    }
     for (const auto& u:units_) if (u.owner==c.owner) {
         ++context.army;const auto& id=rules_.units[size_t(u.type)].id;++context.totalUnits[id];
         if (sameRegion(u.x,u.y)) ++context.units[id];
@@ -32,8 +54,10 @@ void Game::chooseRivalProduction(City& c) {
             context.occupied=true;if (p.roles.at(id)==2) ++context.defenders;
         }
     }
-    for (const auto& other:cities_) if (other.owner==c.owner && other.id!=c.id &&
-        sameRegion(other.x,other.y) && rules_.unit(other.production)>=0) ++context.queues[other.production];
+    for (const auto& other:cities_) if (other.owner==c.owner && rules_.unit(other.production)>=0) {
+        ++context.totalQueues[other.production];
+        if (other.id!=c.id && sameRegion(other.x,other.y)) ++context.queues[other.production];
+    }
     const auto choice=selectEconomicProduction(rules_,context,productionChoices(c.id));
     if (choice) {c.production=*choice;c.inheritedProduction=false;}
 }

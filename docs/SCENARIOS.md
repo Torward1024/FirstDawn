@@ -65,6 +65,16 @@ ordinary buildings also complete; other special completion paths remain pending.
 Foreign production consumes its own stores without human money, research or
 notifications. See ORIGINAL_LOGIC.md for candidate and strategy limitations.
 
+`naval_production.json` places a defended coastal city with Bronze Working and
+Map Making. It finishes militia, selects a trireme and completes it on the second
+turn. The scenario uses synthetic terrain/state and needs no original assets for
+headless validation:
+
+```powershell
+.\firstdawn.exe --simulate tests/scenarios/naval_production.json
+.\firstdawn.exe --script tests/scenarios/naval_production.json
+```
+
 Setup starts from the current game snapshot. It does not embed a ruleset or change
 map dimensions. The normal save validator checks entity IDs, terrain, cargo,
 buildings, production availability and configured limits before accepting it.
@@ -121,7 +131,7 @@ Foreign city queries use their owner's policies and knowledge. Worker allocation
 within their radius does not depend on human exploration; it still uses the
 prototype worker ranking. Foreign cities collect food/shields, resolve growth and
 starvation, and complete ordinary units, settlers and ordinary buildings. They use
-the bounded land/economic production selector documented in ORIGINAL_LOGIC.md;
+the bounded land/naval/economic production selector documented in ORIGINAL_LOGIC.md;
 unsupported candidate sets retain the queue. Financial/research phases are pending.
 Generated rivals have the bounded opening settlement behavior described in the
 README; general AI decisions remain pending. During a capture choice, `research` selects the acquired advance
