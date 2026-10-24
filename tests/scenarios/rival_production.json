@@ -1,0 +1,16 @@
+{
+  "setup": {
+    "default_terrain": "river",
+    "explored": true,
+    "known_technologies": [],
+    "foreign_knowledge": [],
+    "units": [{"id": 1, "type": "settlers", "x": 16, "y": 25}],
+    "cities": [{
+      "id": 10, "name": "Rival Camp", "owner": 1, "x": 18, "y": 25,
+      "population": 1, "production": "militia", "shields": 16,
+      "buildings": ["palace", "barracks"]
+    }]
+  },
+  "commands": [{"order": "end_turn"}],
+  "expect": {"turn": 1, "units": 2, "cities": 1}
+}

@@ -138,6 +138,21 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
                 next.cityGrowth.rivalFoodBoxPercent[i]=f.asInt();
             }
         }
+        if (root.contains("rival_production")) {
+            const auto& production=root["rival_production"];
+            if (!production.isObject()) throw std::runtime_error("Invalid rival production rules");
+            for (const auto& field:production.object) if (field.first!="enabled" && field.first!="cost_percent")
+                throw std::runtime_error("Unknown rival production rule");
+            next.rivalProduction.enabled=boolean(production,"enabled");
+            const auto& factors=production["cost_percent"];
+            if (!factors.isArray() || factors.size()!=5) throw std::runtime_error("Invalid rival production factors");
+            for (size_t i=0;i<5;++i) {
+                const auto& f=factors.at(i);
+                if (f.type!=J::Type::Number || !std::isfinite(f.number) || std::floor(f.number)!=f.number || f.number<1 || f.number>10000)
+                    throw std::runtime_error("Invalid rival production factor");
+                next.rivalProduction.costPercent[i]=f.asInt();
+            }
+        }
         const auto& combat=root["combat"];
         if (!combat.isObject()) throw std::runtime_error("Missing combat rules");
         next.combat.movementCost=integer(combat,"movement_cost_thirds",1,INT32_MAX);

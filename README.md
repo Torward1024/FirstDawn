@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.18.0: city growth and rival stores** is a playable development slice: settlers,
+Version **0.19.0: rival military production** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. Full Civ1 reproduction is still ahead.
 
@@ -87,8 +87,9 @@ versions follow `0.9.0`. A development version number does not measure completen
   `firstdawn.exe --script tests/scenarios/combat.json`. Its opponents are stationary;
   ordinary new games now move rival settlers toward local settlement sites and found
   their first cities. Rival cities gather food/shields, grow and face starvation.
-  Their production completion/choices, financial/research phases and further expansion
-  remain pending; the current queues and parts of the economy are development scaffolding.
+  They now complete ordinary military unit queues using JSON difficulty costs and
+  retain surplus shields. Queues currently repeat: native production decisions,
+  special units/buildings, financial/research phases and further expansion remain pending.
 - City output and production eligibility use their owner's government, trade rates
   and knowledge. Rival workers no longer depend on human exploration. Foreign
   policies can be saved and configured in JSON scenarios; automatic policy choices

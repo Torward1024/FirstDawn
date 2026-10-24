@@ -52,6 +52,18 @@ the sequence automatically:
 
 ## Setup
 
+`rival_production.json` advances a nearby foreign city with enough shields to
+produce veteran militia. It leaves the human settler available for inspection:
+
+```powershell
+.\firstdawn.exe --script tests/scenarios/rival_production.json
+.\firstdawn.exe --simulate tests/scenarios/rival_production.json
+```
+
+Rival ordinary unit queues currently repeat; the native production selector and
+special-unit/building completion are still pending. Foreign production consumes
+its own stores without human money, research or notifications.
+
 Setup starts from the current game snapshot. It does not embed a ruleset or change
 map dimensions. The normal save validator checks entity IDs, terrain, cargo,
 buildings, production availability and configured limits before accepting it.

@@ -171,6 +171,10 @@ struct CityGrowthRules {
     bool enabled=false;
     std::array<int,5> rivalFoodBoxPercent{};
 };
+struct RivalProductionRules {
+    bool enabled=false;
+    std::array<int,5> costPercent{};
+};
 struct WorldGenerationRules {
     bool native=false;
     WorldSettings defaults;
@@ -209,6 +213,7 @@ struct Rules {
     CaptureRules capture;
     RivalOpeningRules rivalOpening;
     CityGrowthRules cityGrowth;
+    RivalProductionRules rivalProduction;
     WorldGenerationRules generation;
     CompetitionRules competition;
     StartingBonusRules startingBonuses;

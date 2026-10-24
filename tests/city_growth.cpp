@@ -102,7 +102,14 @@ int main() {
             CHECK(c.owner && !world.tile(c.x,c.y)->explored);grew|=c.population>1;produced|=c.shields>0;
         }
         CHECK(grew && produced);CHECK(world.money()==0 && world.research()==0 && world.turnEvents().empty());
-        CHECK(std::all_of(world.units().begin(),world.units().end(),[&](const Unit& u){return native.units[size_t(u.type)].foundCity;}));
+        bool military=false;
+        for (const auto& u:world.units()) if (!native.units[size_t(u.type)].foundCity) {
+            military=true;CHECK(u.owner && u.home);
+            CHECK(std::any_of(world.cities().begin(),world.cities().end(),[&](const City& c) {
+                return c.id==u.home && c.owner==u.owner && c.x==u.x && c.y==u.y;
+            }));
+        }
+        CHECK(military);
         Game replay(native,limits);CHECK(replay.restore(world.snapshot(),error));
         CHECK(world.apply({Order::EndTurn},error));CHECK(replay.apply({Order::EndTurn},error));
         CHECK(encoded(world.snapshot())==encoded(replay.snapshot()));
@@ -121,6 +128,7 @@ int main() {
             CHECK(!g.restore(bad,error));CHECK(encoded(g.snapshot())==stable);
         }
         auto old=g.snapshot();erase(field(old,"rules"),"city_growth");erase(field(old,"cities").array[0],"food_deficit");
+        erase(field(old,"rules"),"rival_production");
         CHECK(g.restore(old,error));CHECK(!g.cities()[0].foodDeficit && g.cities()[0].food==5);
         auto huge=g.snapshot();field(field(huge,"cities").array[0],"food")=scrp::Json::uint64Value(0);
         field(field(huge,"cities").array[0],"food_deficit")=scrp::Json::uint64Value(UINT64_MAX);

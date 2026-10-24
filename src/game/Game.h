@@ -165,6 +165,8 @@ private:
     std::vector<TurnEvent> turnEvents_;
     std::vector<CityOutput> cityOutputs(bool economy = true) const;
     void advanceCities();
+    void advanceRivalProduction(City& city);
+    void createProducedUnit(const City& city,int type);
     uint64_t cityFoodBox(const City& city) const;
     void resolveCityFood();
     void advanceRivalOpenings();

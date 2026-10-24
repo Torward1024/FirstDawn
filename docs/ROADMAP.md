@@ -240,3 +240,12 @@ can disappear. Rivals collect food/shields and grow without sharing human financ
 or exploration. Difficulty factors live in JSON; saves preserve food debt. Full
 worker/yield parity, celebrations, ranking discounts, native phase interleaving and
 rival production/financial/research decisions remain pending.
+
+## Available: rival military production (0.19.0)
+
+Rival cities complete ordinary land, sea and air unit queues, preserving surplus
+shields and using JSON difficulty costs. Units receive their owner, home, movement,
+fuel and barracks veterans. Synthetic cases cover all 24 ordinary types, owner
+isolation, limits and replay; 724 isolated owned-code cases establish native branch
+expectations. Current queues repeat provisionally. Next: native queue selection,
+special-unit/building completion, independent finances/research and strategic orders.

@@ -654,6 +654,28 @@ void Game::resolveCityFood() {
         if (next!=available.end()) c.workers.push_back(*next);
     }
 }
+void Game::createProducedUnit(const City& c,int type) {
+    if (nextId_==UINT64_MAX) throw std::runtime_error("Entity id overflow during city production");
+    const auto& spec=rules_.units.at(size_t(type));
+    Unit u;u.id=nextId_;u.type=type;u.x=c.x;u.y=c.y;u.home=c.id;u.owner=c.owner;
+    u.veteran=cityEffect(c,"veterans")!=0;u.fuel=spec.fuel;u.moves=unitMovement(u);
+    units_.push_back(u);++nextId_;
+}
+void Game::advanceRivalProduction(City& c) {
+    if (!rules_.rivalProduction.enabled) return;
+    const int type=rules_.unit(c.production);
+    if (type<0 || !canProduce(c.id,c.production)) return;
+    const auto& spec=rules_.units[size_t(type)];
+    // Special-unit completion and the native queue selector are separate phases.
+    // Until reconstructed, keep those queues and their shields untouched.
+    if (spec.ability!="none" || spec.foundCity || spec.populationCost) return;
+    const auto cost=std::max<uint64_t>(1,fraction(spec.cost,
+        uint64_t(rules_.rivalProduction.costPercent[size_t(difficulty_)]),100));
+    if (c.shields<cost || !Limits::allows(limits_.units,uint64_t(units_.size())+1)) return;
+    createProducedUnit(c,type);
+    c.shields-=cost;c.inheritedProduction=false;
+    // Retain the current queue provisionally; do not substitute a guessed AI choice.
+}
 void Game::advanceCities() {
     if (rules_.cityGrowth.enabled) resolveCityFood();
     const auto outputs = cityOutputs();
@@ -706,7 +728,8 @@ void Game::advanceCities() {
         if (c.owner) {
             c.disorderTurns=out.disorder ? add(c.disorderTurns,1) : 0;
             if (!out.disorder) c.shields=add(c.shields,out.shields);
-            // Production choices/completion and financial/research phases are pending.
+            advanceRivalProduction(c);
+            // Native queue selection and financial/research phases remain pending.
             continue;
         }
         if (out.disorder) {
@@ -733,10 +756,8 @@ void Game::advanceCities() {
             if (c.population <= unitRule.populationCost) { c.shields=unitRule.cost; event("notice.production_population",c); }
             else if (!Limits::allows(limits_.units,uint64_t(units_.size())+1)) { c.shields=unitRule.cost; event("notice.production_unit_limit",c); }
             else {
-                if (nextId_==UINT64_MAX) throw std::runtime_error("Entity id overflow during city production");
                 const int type=rules_.unit(c.production);
-                units_.push_back({nextId_++,type,c.x,c.y,rules_.units[size_t(type)].movement,Activity::Active,c.id});
-                units_.back().veteran=cityEffect(c,"veterans")!=0;units_.back().fuel=unitRule.fuel;
+                createProducedUnit(c,type);
                 c.population-=unitRule.populationCost;c.shields=0;event("notice.unit_built",c,c.production);
             }
         }
@@ -1161,6 +1182,8 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             savedRules.object.emplace_back("rival_opening",rules_.source["rival_opening"]);
         if (!savedRules.contains("city_growth") && rules_.source.contains("city_growth"))
             savedRules.object.emplace_back("city_growth",rules_.source["city_growth"]);
+        if (!savedRules.contains("rival_production") && rules_.source.contains("rival_production"))
+            savedRules.object.emplace_back("rival_production",rules_.source["rival_production"]);
         // Finalization changes new worlds only; older saved tiles and RNG remain authoritative.
         if (!savedRules["generator"]["civ1"].contains("finalization")) {
             auto previous=rules_.source["generator"];

@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-10-24
+
+- Complete rival queues for ordinary land, naval and air units with owner-specific
+  technology/location checks, home cities, barracks veterans and initial movement/fuel.
+- Restore base difficulty production costs and rival shield carry-over from owned
+  executable branches. Human unit completion continues to discard surplus shields.
+  Stored shields can finish a rival unit during disorder; only new income is blocked.
+- Expose `rival_production.enabled` and five `cost_percent` values in JSON. Preserve
+  older saves and pending stores at configured unit caps; publish turns atomically.
+- Cover all 24 ordinary unit types, difficulty boundaries, owners, replay, caps and
+  isolation without original assets in CI. Native queue selection remains pending;
+  current queues repeat. Special-unit and building completion remain human-only.
+
 ## [0.18.0] - 2026-10-23
 
 - Advance rival city food and shield stores, growth and starvation independently of

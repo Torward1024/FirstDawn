@@ -3,6 +3,40 @@
 These notes separate reference-backed behaviour from prototype assumptions. The
 local DOS executable version/localization has not yet been identified conclusively.
 
+## Rival military production (0.19.0)
+
+Owned root `0xE5A6..0xE60E` compares and subtracts the unit's catalog cost times
+the city cost factor. The base factor is 10 for the human and 16/14/12/10/8 for
+rivals across the five difficulties. JSON `rival_production.cost_percent` expresses
+those rival prices relative to human shield prices as 160/140/120/100/80.
+The later ranking discount described below is still not integrated.
+
+`0xE636..0xE65E` passes owner, unit type and city coordinates to allocation;
+`0xE6C0..0xE6F3` applies the barracks veteran flag. The allocation routine at
+`0x92C7` assigns the same-owner city at those coordinates as home. Ordinary rival
+units reach `0xEAFA` with the unspent shields; human completion reaches `0xEB08`
+and clears them. The prior `0xE55E..0xE594` branch suppresses shield income during
+disorder but still permits completion from sufficient stored shields.
+
+FirstDawn completes at most one ordinary unit per rival city phase, with its owner,
+home, movement, fuel and veterans. All 24 ordinary land/naval/air types are covered.
+It uses the owner's technology and location eligibility and leaves human balances,
+notices and exploration untouched. `limits.json` replaces the fixed native roster:
+at a configured cap the pending store is retained without allocating an ID.
+Modded percentage prices round down with a minimum of one shield. The optional
+`rival_production.enabled` block requires the existing `city_growth.enabled` rival
+city phase; omitted/disabled production leaves those cities accumulating shields.
+Earlier matching saves adopt the block without resetting their current stores.
+
+Private isolated execution checked 724 cases in the owned branch: 24 unit types,
+five difficulties, human/rival ownership, threshold boundaries, surplus, barracks
+and disorder. Public tests use synthetic states and numeric expectations only.
+The native call at `0xEAFA` reselects the queue; that selector is still pending.
+Current queues repeat provisionally. Settlers, diplomats, caravans, nuclear units,
+buildings, wonders and spacecraft do not complete for rivals yet. Neither this
+increment nor the existing movement initialization restores strategic unit orders,
+full rival unit phases or exact native owner/city interleaving.
+
 ## City food phases and rival stores (0.18.0)
 
 Owned root 0xD453..0xD494 selects the native city cost factor: 10 for the human,
@@ -41,8 +75,8 @@ ranking and general yield formulas remain provisional. A native additional cost
 discount after BC years when the human ranking value is seven was verified in the
 isolated factor branch but is not integrated: the corresponding ranking state is
 not implemented. Celebration growth, exact per-owner/city interleaving, native
-starvation dialogs, rival queue decisions/completion, finances and research remain
-pending. The new rival phase accumulates stores; it does not build units or buildings.
+starvation dialogs, rival queue decisions, finances and research remain pending.
+Ordinary rival unit completion was added in 0.19.0 as described above.
 
 ## Civilization economy isolation (0.17.1)
 
@@ -640,8 +674,8 @@ Saved units/cities already preserve opening progress; older matching rules gain
 this optional policy without recreating the world or participants.
 
 This is a bounded opening slice. Once a rival owns a city its remaining units
-wait. Rival cities retain the existing default production queue and do not yet
-collect food/shields, grow, produce, research or choose governments. The complete
+wait. Rival cities now collect food/shields, grow and complete ordinary military
+queues, but do not yet research or choose governments. The complete
 native production selector, strategic target fallback, rebuilding after losses,
 per-owner movement/economy phases, cached influence changes, diplomacy, EARTH
 and action animations require further extraction and integration. These isolated

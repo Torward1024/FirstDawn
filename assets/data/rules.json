@@ -4785,5 +4785,9 @@
       100,
       80
     ]
+  },
+  "rival_production": {
+    "enabled": true,
+    "cost_percent": [160, 140, 120, 100, 80]
   }
 }

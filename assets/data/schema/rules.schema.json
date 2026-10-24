@@ -4798,6 +4798,18 @@
       ],
       "additionalProperties": false
     },
+    "rival_production": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "cost_percent"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "cost_percent": {
+          "type": "array", "minItems": 5, "maxItems": 5,
+          "items": {"type": "integer", "minimum": 1, "maximum": 10000}
+        }
+      }
+    },
     "city_growth": {
       "type": "object",
       "additionalProperties": false,
