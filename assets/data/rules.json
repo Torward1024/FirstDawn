@@ -5144,5 +5144,8 @@
         "future_tech"
       ]
     ]
+  },
+  "rival_finances": {
+    "enabled": true
   }
 }

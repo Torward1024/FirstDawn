@@ -85,6 +85,17 @@ scored, and the fighter limit prevents selecting a second fighter:
 .\firstdawn.exe --script tests/scenarios/air_production.json
 ```
 
+`budget.json` uses luxury/tax/science rates of 20/40/40 and two independent city
+owners. The human treasury grows from 20 to 22 after two turns; a foreign city
+also collects taxes and pays its library. Inspect the F2 budget directly:
+
+```powershell
+.\firstdawn.exe --simulate tests/scenarios/budget.json
+.\firstdawn.exe --script tests/scenarios/budget.json --budget
+```
+
+`expect.money` checks the human treasury, including exact wide unsigned values.
+
 Setup starts from the current game snapshot. It does not embed a ruleset or change
 map dimensions. The normal save validator checks entity IDs, terrain, cargo,
 buildings, production availability and configured limits before accepting it.
@@ -143,7 +154,8 @@ prototype worker ranking. Foreign cities collect food/shields, resolve growth an
 starvation, and complete ordinary units, settlers and ordinary buildings. They use
 the bounded land/naval/air/economic production selector documented in ORIGINAL_LOGIC.md.
 Civilian alternatives participate in scoring, but a civilian winner or unsupported
-candidate set retains the queue. Financial/research phases are pending.
+candidate set retains the queue. Each owner collects taxes and pays upkeep when
+foreign finances are enabled. Automatic rival rates/research remain pending.
 Generated rivals have the bounded opening settlement behavior described in the
 README; general AI decisions remain pending. During a capture choice, `research` selects the acquired advance
 and all other commands are rejected until the choice is resolved.

@@ -179,9 +179,9 @@ bool Game::scenario(const scrp::JsonValue& script,std::string& error) {
             if (accepted!=expected) throw std::runtime_error("Unexpected scenario result: "+error);
         }
         if (script.contains("expect")) {
-            fields(script["expect"],{"turn","units","cities"});
-            for (const auto* name:{"turn","units","cities"}) if (script["expect"].contains(name)) {
-                const uint64_t actual=std::string(name)=="turn" ? next.turn_ : std::string(name)=="units" ? next.units_.size() : next.cities_.size();
+            fields(script["expect"],{"turn","units","cities","money"});
+            for (const auto* name:{"turn","units","cities","money"}) if (script["expect"].contains(name)) {
+                const uint64_t actual=std::string(name)=="turn" ? next.turn_ : std::string(name)=="units" ? next.units_.size() : std::string(name)=="money" ? next.money_ : next.cities_.size();
                 if (counter(script["expect"],name)!=actual) throw std::runtime_error(std::string("Scenario mismatch: ")+name);
             }
         }

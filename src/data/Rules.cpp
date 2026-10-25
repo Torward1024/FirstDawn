@@ -874,6 +874,11 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             }
             if (seen.size()!=next.technologies.size()) throw std::runtime_error("Incomplete knowledge groups");
         }
+        if (root.contains("rival_finances")) {
+            const auto& node=root["rival_finances"];
+            if (!node.isObject() || node.size()!=1) throw std::runtime_error("Invalid rival finance rules");
+            next.rivalFinances=boolean(node,"enabled");
+        }
         *this = std::move(next); error.clear(); return true;
     } catch (const std::exception& e) { error = std::string("rules.json: ") + e.what(); return false; }
 }

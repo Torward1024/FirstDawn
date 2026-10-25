@@ -21,15 +21,18 @@ single source of truth is [parity.json](parity.json). CI checks every current
 command, catalog entry and effect key against that inventory. Unknown native
 regions remain explicit research tasks.
 
-Current work is independent rival turns. The next block is the monetary economy:
-verify income, upkeep, insolvency and treasury updates for every civilization,
-then restore production purchases and their budget/city interface. Human taxes
-and upkeep currently form a partial implementation; rivals lack a financial phase.
+Current work is independent rival turns and monetary economy. Owner taxes, upkeep,
+insolvency and treasury updates now run, with an F2 budget preview. Next are native
+production purchases, initial treasury policy and the remaining budget/city interface.
 Research, special-unit completion/missions, nuclear selection, scheduled strategy
 updates, further expansion and strategic orders follow. Startup still has open native
 flow and presentation comparisons. The full city screen, remaining orders,
 diplomacy/trade, global systems and endings follow in dependency order. Native
 screens, graphics and input ship with each block.
+
+The existing JSON caps default to unlimited money, cities and units. Add an
+advanced-settings interface with unlimited, custom and verified original-limit
+presets; preserve the choice in saved games. Do not reintroduce DOS counter widths.
 
 The milestone notes below are historical increments, not current full-system
 completion claims. All original gameplay, interfaces, graphics and sound remain
@@ -291,3 +294,12 @@ a three-turn scenario selects and completes a fighter followed by a bomber.
 A winning civilian choice retains the current queue until its native completion
 and mission phases are restored. Trade-route creation, diplomacy, nuclear selection,
 spacecraft, full candidate/caller parity and strategic air orders remain open.
+
+## Available: owner treasuries and draft budgets (0.23.0)
+
+Each city credits its owner's taxes, pays upkeep and resolves insolvency, including
+anarchy and owner-specific barracks technology. Completion affects that city's
+current tax/upkeep pass. Native comparisons cover 462 rate allocations and 648
+income/upkeep cases. F2 previews draft rates and current yields without changing
+the game until Apply/Enter. Wide-money and extended-roster saves are covered.
+Purchases, automated policies and full original financial presentation remain open.

@@ -251,6 +251,7 @@ struct Rules {
     RivalSelectionRules rivalSelection;
     RivalStrategyRules rivalStrategy;
     ExtendedSelectionRules extendedSelection;
+    bool rivalFinances=false;
     WorldGenerationRules generation;
     CompetitionRules competition;
     StartingBonusRules startingBonuses;

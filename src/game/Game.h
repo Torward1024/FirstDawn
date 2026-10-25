@@ -1,5 +1,6 @@
 #pragma once
 #include "WorldGeneration.h"
+#include "Finance.h"
 #include "data/Rules.h"
 #include "data/Limits.h"
 #include "scrp/SaveStore.h"
@@ -64,7 +65,8 @@ public:
     const Rules& rules() const { return rules_; }
     uint64_t turn() const { return turn_; }
     int64_t year() const { return year_; }
-    uint64_t money() const { return money_; }
+    uint64_t money(int owner=0) const;
+    BudgetSummary budget(int owner=0,const std::array<int,3>* rates=nullptr) const;
     uint64_t research() const { return research_; }
     const std::string& researchTarget() const { return researchTarget_; }
     const std::set<std::string>& knownTechnologies() const { return known_; }
@@ -166,6 +168,7 @@ private:
     std::vector<TurnEvent> turnEvents_;
     std::vector<CityOutput> cityOutputs(bool economy = true) const;
     void advanceCities();
+    void payCityFinances(City& city);
     bool advanceRivalProduction(City& city); // True when a completed founder abandons the city.
     void chooseRivalProduction(City& city);
     void createProducedUnit(const City& city,int type);

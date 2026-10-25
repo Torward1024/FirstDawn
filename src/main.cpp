@@ -47,6 +47,7 @@ int run(int argc, char** argv) {
                       << "  --diagnostic      Use placeholder graphics for independent testing\n"
                       << "  --reveal-map      Development map preview\n"
                       << "  --tile-catalog    Inspect original terrain layers and map sprites\n"
+                      << "  --budget          Open the trade rates and budget preview\n"
                       << "  --capture FILE.bmp Capture a local rendered frame\n"
                       << "  --save-dir DIR    Relative save directory (default from JSON)\n"
                       << "  --resources DIR   Original DOS game files (read-only)\n"
@@ -68,6 +69,7 @@ int run(int argc, char** argv) {
         else if (arg == "--diagnostic") play.diagnostic = true;
         else if (arg == "--reveal-map") play.reveal = true;
         else if (arg == "--tile-catalog") play.catalog = true;
+        else if (arg == "--budget") play.budget = true;
         else if (arg == "--smoke-test") smoke = true;
         else if (arg == "--resources" || arg == "--assets" || arg == "--mod" || arg == "--image" || arg == "--export" ||
                  arg == "--script" || arg == "--simulate" || arg == "--capture" || arg == "--seed" || arg == "--save-dir" || arg == "--language" || arg=="--civilization" ||

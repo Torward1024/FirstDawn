@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.22.0: aircraft production choices** is a playable development slice: settlers,
+Version **0.23.0: treasuries and trade budgets** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. Full Civ1 reproduction is still ahead.
 
@@ -62,6 +62,12 @@ versions follow `0.9.0`. A development version number does not measure completen
   lower competition counts restrict the available color slots as in the original.
   The research chooser shows eligible advances only, hiding locked and already
   known nonrepeatable technologies, with the native offer cycle above Chieftain.
+- F2 previews tax income, building upkeep, balance and city science/luxury output
+  while editing rates in ten-percent steps, totaling 100%. Enter or Apply commits;
+  Escape cancels. Every owner collects taxes and pays upkeep from its own treasury.
+  Anarchy skips income/upkeep; insolvent buildings are sold in catalog order.
+  `limits.json` defaults money, cities and units to `null` (no gameplay cap).
+  An advanced-settings interface for these limits is still planned.
 - Settlers build roads, irrigate, mine and convert terrain. Bridge Building unlocks
   river roads, RailRoad unlocks railroads and Construction unlocks fortresses.
   Improvements affect travel, yields and defense; construction progress is saved.
@@ -97,7 +103,7 @@ versions follow `0.9.0`. A development version number does not measure completen
   participate in scoring; a winning civilian choice retains the current queue until
   its completion and mission phases are restored. Nuclear/spacecraft candidate sets
   also retain their queue. Scheduled strategy updates, fleet/air missions, special completions,
-  financial/research phases and further expansion remain pending.
+  research decisions, automatic budget policies and further expansion remain pending.
 - City output and production eligibility use their owner's government, trade rates
   and knowledge. Rival workers no longer depend on human exploration. Foreign
   policies can be saved and configured in JSON scenarios; automatic policy choices

@@ -5331,6 +5331,18 @@
           }
         }
       }
+    },
+    "rival_finances": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      }
     }
   },
   "required": [

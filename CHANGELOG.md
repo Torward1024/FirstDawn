@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-10-25
+
+- Credit taxes and charge building upkeep to each city's owner. Resolve insolvency
+  in catalog order, preserve independent treasuries and skip income/upkeep during
+  anarchy. Tax income now sees newly completed buildings; repair workers before
+  recalculating income after settler production reduces population.
+- Verify luxury/tax/science rounding against 462 owned-code inputs and income/upkeep
+  against 648 cases. Rates remain independent, saved and constrained to 100%.
+- Expand F2 with a draft budget, treasury, city yields, upkeep and balance, plus a
+  mouse Apply button. Add `--budget` and an independent budget scenario/render.
+- Add optional JSON `rival_finances.enabled` and matching-save migration. Apply
+  configured money caps to every owner with atomic rollback. Default money, city
+  and unit caps remain disabled; test wide treasuries and 257-city/1,100-unit saves.
+- Rush purchases, automatic rival rate/research decisions and original budget-screen
+  presentation remain pending; the new screen is a development interface.
+
 ## [0.22.0] - 2026-10-25
 
 - Restore rival fighter/bomber scoring, including continent defense, global queues,

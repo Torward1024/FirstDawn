@@ -1,0 +1,24 @@
+{
+  "setup": {
+    "default_terrain": "river",
+    "explored": true,
+    "units": [],
+    "money": 20,
+    "known_technologies": ["currency"],
+    "foreign_knowledge": [{"owner": 1, "known": ["writing"]}],
+    "foreign_economies": [{"owner": 1, "government": "despotism", "trade_rates": [0, 10, 0]}],
+    "cities": [
+      {"id": 10, "name": "Treasury", "x": 16, "y": 25, "population": 3,
+        "production": "settlers", "buildings": ["palace", "marketplace", "temple"]},
+      {"id": 20, "name": "Rival", "x": 40, "y": 25, "owner": 1, "population": 2,
+        "production": "settlers", "buildings": ["palace", "library"]}
+    ]
+  },
+  "commands": [
+    {"order": "research", "technology": "alphabet"},
+    {"order": "trade_rates", "luxury": 2, "tax": 4},
+    {"order": "end_turn"},
+    {"order": "end_turn"}
+  ],
+  "expect": {"turn": 2, "cities": 2, "units": 0, "money": 22}
+}

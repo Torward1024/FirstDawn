@@ -9,7 +9,7 @@ struct PlayOptions {
     int difficulty = -1;
     int competition = -1;
     uint32_t seed = 1;
-    bool smoke = false, diagnostic = false, reveal = false, simulate = false, catalog = false;
+    bool smoke = false, diagnostic = false, reveal = false, simulate = false, catalog = false, budget = false;
 };
 int play(const PlayOptions& options);
 }

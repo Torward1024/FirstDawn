@@ -45,6 +45,8 @@ int main() {
         CHECK(scrp::Vfs::mountDir("assets"));Rules rules;Limits limits;std::string error;
         CHECK(rules.load(error));CHECK(limits.load(error));useDevelopmentWorld(rules);
         rules.rivalSelection.enabled=false;field(field(rules.source,"rival_selection"),"enabled").boolean=false;
+        // Isolate completion from the separately tested foreign financial phase.
+        rules.rivalFinances=false;field(field(rules.source,"rival_finances"),"enabled").boolean=false;
         // Independent numeric expectations from owned completion branches: native
         // costs, threshold boundaries, owner parameters, barracks and overflow.
         for (int type=1;type<=24;++type) for (int owner:{0,1+type%2}) {
@@ -136,6 +138,7 @@ int main() {
         erase(field(save,"rules"),"rival_selection");
         erase(field(save,"rules"),"rival_strategy");
         erase(field(save,"rules"),"rival_extended_selection");
+        erase(field(save,"rules"),"rival_finances");
         restore(loaded,save);CHECK(loaded.cities()[0].shields==5 && loaded.units().empty());
 
         // Failure after a production mutation rolls back unit ID, stores and RNG.

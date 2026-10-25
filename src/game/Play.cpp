@@ -169,7 +169,7 @@ int play(const PlayOptions& options) {
     bool naming = false, nameEdited = false, cityOpen = false, running = true, memorialOpen = false, unitPickerOpen = false, populationOpen = false;
     bool researchOpen=false,ratesOpen=false;size_t technologyIndex=0;std::vector<size_t> technologyChoices;int rateIndex=0;
     Startup startup;
-    if ((!options.smoke && !options.catalog && options.script.empty() && options.civilization.empty()) || !options.setupScreen.empty())
+    if ((!options.smoke && !options.catalog && !options.budget && options.script.empty() && options.civilization.empty()) || !options.setupScreen.empty())
         startup.begin(game,false);
     if (!options.setupScreen.empty()) {
         const std::map<std::string,Startup::Step> steps{{"main",Startup::Step::Main},{"difficulty",Startup::Step::Difficulty},
@@ -192,6 +192,11 @@ int play(const PlayOptions& options) {
     std::string setupMessage;
     auto refreshArt=[&]() { require(visuals.load(rules,error),error);require(visuals.selectCivilization(game.civilization()),"Missing selected civilization visuals");if (nativeAtlas) require(art.load(gfx,visuals,error),error); };
     std::array<int,3> draftRates=game.tradeRates();
+    std::optional<BudgetSummary> draftBudget;
+    auto refreshBudget=[&]() {
+        try {draftBudget=game.budget(0,&draftRates);}
+        catch (const std::exception&) {draftBudget.reset();}
+    };
     auto openResearch=[&]() {
         researchOpen=true;technologyIndex=0;technologyChoices=game.researchChoices();
         for (size_t i=0;i<technologyChoices.size();++i)
@@ -358,6 +363,7 @@ int play(const PlayOptions& options) {
         const int value=draftRates[size_t(rateIndex)]+delta;
         if (value>=0 && value<=10-draftRates[size_t(1-rateIndex)]) {
             draftRates[size_t(rateIndex)]=value;draftRates[2]=10-draftRates[0]-draftRates[1];
+            refreshBudget();
         }
     };
     const int pickerX=8,pickerY=top+16;int pickerWidth=width-16,pickerHeight=height-top-bottom-32;
@@ -805,13 +811,24 @@ int play(const PlayOptions& options) {
         if (ratesOpen) {
             gfx.fillRectScreen(cityX,cityY,cityWidth,cityHeight,{49,48,40,255});gfx.drawRectScreen(cityX,cityY,cityWidth,cityHeight,{239,232,182,255});
             label(gfx,cityX+8,cityY+8,locale.text("rates.title"));
+            label(gfx,cityX+8,cityY+24,locale.text("rates.treasury",{{"amount",std::to_string(game.money())}}),{239,232,182,255},(cityWidth-16)/4,"small");
             for (int i=0;i<3;++i) {
-                const int y=cityY+40+i*24;
-                if (i==rateIndex) gfx.fillRectScreen(cityX+4,y-4,cityWidth-8,20,{77,76,60,255});
+                const int y=cityY+40+i*18;
+                if (i==rateIndex) gfx.fillRectScreen(cityX+4,y-4,cityWidth-8,16,{77,76,60,255});
                 label(gfx,cityX+8,y,locale.text(i==0 ? "rates.luxury" : i==1 ? "rates.tax" : "rates.science",{{"percent",std::to_string(draftRates[size_t(i)]*10)}}),{239,232,182,255},(cityWidth-80)/4,"small");
                 if (i<2) { label(gfx,cityX+cityWidth-48,y,"-",{255,255,255,255});label(gfx,cityX+cityWidth-24,y,"+",{255,255,255,255}); }
             }
-            label(gfx,cityX+8,cityY+cityHeight-26,locale.text("rates.hint"),{239,232,182,255},(cityWidth-16)/4,"small");
+            auto budgetLine=[&](int row,const std::string& text) {label(gfx,cityX+8,cityY+96+row*12,text,{170,220,140,255},(cityWidth-16)/4,"small");};
+            if (draftBudget) {
+                const auto& b=*draftBudget;const bool surplus=b.taxes>=b.upkeep;
+                budgetLine(0,locale.text("rates.income",{{"taxes",std::to_string(b.taxes)},{"upkeep",std::to_string(b.upkeep)}}));
+                budgetLine(1,locale.text("rates.balance",{{"amount",std::string(surplus ? "+" : "-")+std::to_string(surplus ? b.taxes-b.upkeep : b.upkeep-b.taxes)}}));
+                budgetLine(2,locale.text("rates.outputs",{{"science",std::to_string(b.science)},{"luxury",std::to_string(b.luxuries)}}));
+                budgetLine(3,locale.text("rates.estimate"));
+            } else budgetLine(0,locale.text("notice.economy_overflow"));
+            label(gfx,cityX+8,cityY+cityHeight-12,locale.text("rates.hint"),{239,232,182,255},(cityWidth-76)/4,"small");
+            gfx.drawRectScreen(cityX+cityWidth-60,cityY+cityHeight-18,52,14,{239,232,182,255});
+            label(gfx,cityX+cityWidth-56,cityY+cityHeight-14,locale.text("rates.apply"),{239,232,182,255},11,"small");
         }
         if (options.catalog) {
             gfx.fillRectScreen(0, 0, width, height, {0, 0, 0, 255});
@@ -858,6 +875,7 @@ int play(const PlayOptions& options) {
         if (!options.capture.empty()) require(gfx.captureBmp(options.capture, &error), error);
         gfx.endFrame();
     };
+    if (options.budget && !startup.open()) {researchOpen=false;ratesOpen=true;refreshBudget();}
     draw();
     if (options.smoke) { std::cout << "Game render smoke test passed\n"; return 0; }
     while (running) {
@@ -939,7 +957,10 @@ int play(const PlayOptions& options) {
                 else if (key==SDLK_LEFT || key==SDLK_RIGHT) adjustRate(key==SDLK_LEFT ? -1 : 1);
             } else if (event.type==SDL_MOUSEBUTTONDOWN && event.button.button==SDL_BUTTON_LEFT) {
                 const int x=event.button.x,y=event.button.y;
-                for (int i=0;i<2;++i) if (y>=cityY+36+i*24 && y<cityY+56+i*24) {
+                if (x>=cityX+cityWidth-60 && x<cityX+cityWidth-8 && y>=cityY+cityHeight-18 && y<cityY+cityHeight-4) {
+                    order({Order::TradeRates,0,draftRates[0],draftRates[1]});ratesOpen=false;
+                }
+                for (int i=0;i<2;++i) if (y>=cityY+36+i*18 && y<cityY+52+i*18) {
                     rateIndex=i;
                     if (x>=cityX+cityWidth-56 && x<cityX+cityWidth-32) adjustRate(-1);
                     else if (x>=cityX+cityWidth-32 && x<cityX+cityWidth-8) adjustRate(1);
@@ -1049,7 +1070,7 @@ int play(const PlayOptions& options) {
                 else if (action == Action::CleanPollution) order({event.key.keysym.mod & KMOD_SHIFT ? Order::Pillage : Order::CleanPollution});
                 else if (action == Action::Population) populationOpen=true;
                 else if (action == Action::Science) openResearch();
-                else if (action == Action::Rates) { draftRates=game.tradeRates();rateIndex=0;ratesOpen=true; }
+                else if (action == Action::Rates) { draftRates=game.tradeRates();refreshBudget();rateIndex=0;ratesOpen=true; }
                 else if (action == Action::Next) choose(true);
                 else if (action == Action::Center) center();
                 else if (action == Action::Save) {

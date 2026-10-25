@@ -3,6 +3,54 @@
 These notes separate reference-backed behaviour from prototype assumptions. The
 local DOS executable version/localization has not yet been identified conclusively.
 
+## Treasuries and trade budgets (0.23.0)
+
+Owned root `0xF973..0xF9F8` allocates trade after corruption: round luxury and
+tax shares by adding five before division by ten, cap taxes to the remainder,
+then assign science what remains. All 66 valid rate combinations are compared
+at seven trade/corruption pairs (462 cases). The implementation uses quotient
+and remainder arithmetic to retain these rules without overflowing wide counters.
+Specialists and building bonuses continue after allocation. F2 edits luxury/tax
+in tenths, with science as the remainder; saved foreign policies use the same
+calculation and remain independent of the human rates.
+
+`0x12F07..0x12F24` credits the active owner's city taxes unless its government
+is anarchy. `0x135F9..0x13770` then visits ordinary buildings in native catalog
+order, excluding the palace flag. Anarchy also skips upkeep. Barracks add one
+maintenance for each of Gunpowder and Combustion known by their owner. Unlike a
+different executable used for navigation, this owned branch has no difficulty
+surcharge. If a charge makes the treasury negative, it clears the shortfall,
+removes that building, adds its shield cost and continues charging later buildings.
+648 synthetic cases compare income, surviving buildings and final treasury across
+owners, governments, funds, taxes and barracks technologies. Local adapters skip
+presentation calls and provide only the native shift/technology/clamp services;
+public fixtures contain numeric state and content IDs, not original assets/code.
+
+FirstDawn now applies these branches to each owner, with an optional
+`rival_finances.enabled` block enabling cash flow in the existing rival city phase
+(`city_growth.enabled`). Income is recalculated
+after completion so new buildings affect that city's taxes and upkeep immediately;
+abandoned cities do not collect taxes. Human settler completion repairs worker
+allocations before this recalculation. Other owner balances and human notifications
+remain independent. Matching older saves adopt the block; disabled/omitted foreign
+finances retain the prior behavior. Exceeding any configured treasury cap or the
+counter range rolls back the entire turn, including RNG and every owner's state.
+
+F2 provides a read-only draft budget until Apply/Enter. It displays current-city
+taxes, upkeep, balance, science and luxury yields; growth, production and forced
+sales can change actual next-turn cash flow. This is a development panel, not the
+complete original budget interface. `--budget` opens it directly. The independent
+`tests/scenarios/budget.json` checks two turns and a final treasury of 22.
+
+Money/city/unit caps remain JSON options, defaulting to `null`; DOS narrow counters
+and ceilings are not imposed. Owned root `0x2507..0x251A` explicitly clamps the
+active owner's treasury to 30,000; that legacy ceiling is not copied into gameplay.
+Tests preserve exact balances above `2^53` and saves
+with 257 cities and 1,100 units. A user-facing advanced-settings selector for
+unlimited/custom/verified original limits remains planned. Rush purchases, complete
+initial treasury policy, automatic rival rates/research and exact full owner-phase
+timing are still pending. No SCRP change was needed for these Civ-specific rules.
+
 ## Aircraft and civilian production scores (0.22.0)
 
 Owned root `0xBD44..0xBD8F` admits fighters when globally active plus queued

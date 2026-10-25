@@ -289,12 +289,8 @@ std::vector<CityOutput> Game::cityOutputs(bool economy) const {
         if (denominator) out.corruption=fraction(out.trade,uint64_t(distance)*effect(gov,"corruption_numerator"),uint64_t(denominator));
         if (const int divisor=cityEffect(c,"corruption_divisor")) out.corruption/=uint64_t(divisor);
         out.corruption=std::min(out.trade,out.corruption);
-        const auto cleanTrade=out.trade-out.corruption;
-        auto rounded=[&](int rate){return add(fraction(cleanTrade,uint64_t(rate),10),((cleanTrade%10)*uint64_t(rate)%10)>=5 ? 1 : 0);};
-        const auto& rates=tradeRates(c.owner);
-        out.luxuries=std::min(cleanTrade,rounded(rates[0]));
-        out.taxes=std::min(cleanTrade-out.luxuries,rounded(rates[1]));
-        out.science=cleanTrade-out.luxuries-out.taxes;
+        const auto allocation=allocateTrade(out.trade,out.corruption,tradeRates(c.owner));
+        out.luxuries=allocation[0];out.taxes=allocation[1];out.science=allocation[2];
         uint64_t* specialistOutputs[]={&out.luxuries,&out.taxes,&out.science};
         for (size_t role=0;role<3;++role) for (size_t i=0;i<3;++i)
             *specialistOutputs[i]=add(*specialistOutputs[i],multiply(out.specialists[role],rules_.economy.specialists[role].yield[i]));
@@ -704,22 +700,10 @@ void Game::advanceCities() {
     auto event = [&](const char* key,const City& city,const std::string& item = {}) {
         turnEvents_.push_back({key,{{"city",city.name},{"population",std::to_string(city.population)},{"item",item}}});
     };
-    // A newly completed building is maintained in its completion turn.
-    auto payMaintenance=[&](City& c) { for (const auto& b:rules_.buildings) if (c.buildings.count(b.id)) {
-        if (effect(b.effects,"maintenance_exempt")) continue;
-        const auto upkeep=add(b.upkeep,b.id=="barracks" ? uint64_t(technologyEffect("barracks_maintenance")) : 0);
-        if (money_>=upkeep) money_-=upkeep;
-        else {
-            money_=b.cost;c.buildings.erase(b.id);
-            if (b.walls) c.walls=std::any_of(c.buildings.begin(),c.buildings.end(),[&](const std::string& id){return rules_.buildings[size_t(rules_.building(id))].walls;});
-            event("notice.building_sold",c,b.id);
-        }
-    }};
     for (size_t outputIndex=0,i=0;outputIndex<outputs.size();++outputIndex) {
         auto& c = cities_[i++]; const auto& out = outputs[outputIndex];
         if (c.owner!=0 && !rules_.cityGrowth.enabled) continue;
         if (!c.owner && !effect(rules_.governments[size_t(rules_.government(government_))].effects,"no_economy")) {
-            money_=add(money_,out.taxes);
             auto science=add(out.science,fraction(out.science,uint64_t(cityEffect(c,"research_bonus_percent")),100));
             if (!difficulty_ && !researchTarget_.empty())
                 for (const auto& p:foreignKnowledge_) if (p.second.count(researchTarget_)) {science=add(science,out.science);break;}
@@ -750,12 +734,13 @@ void Game::advanceCities() {
             c.disorderTurns=out.disorder ? add(c.disorderTurns,1) : 0;
             if (!out.disorder) c.shields=add(c.shields,out.shields);
             if (advanceRivalProduction(c)) {const auto id=c.id;destroyCity(id);--i;}
-            // Full strategic choices and financial/research phases remain pending.
+            else payCityFinances(c);
+            // Full strategic choices and rival research phases remain pending.
             continue;
         }
         if (out.disorder) {
             if (!c.disorderTurns) event("notice.city_disorder",c);
-            c.disorderTurns=add(c.disorderTurns,1);payMaintenance(c);continue;
+            c.disorderTurns=add(c.disorderTurns,1);payCityFinances(c);continue;
         }
         c.disorderTurns=0;
         c.inheritedProduction=false;
@@ -782,7 +767,9 @@ void Game::advanceCities() {
                 c.population-=unitRule.populationCost;c.shields=0;event("notice.unit_built",c,c.production);
             }
         }
-        payMaintenance(c);
+        // Native income and upkeep see buildings completed in this city phase.
+        if (c.population<oldPopulation) normalizeWorkers();
+        payCityFinances(c);
         if (c.manualWorkers && c.population>oldPopulation) grown.push_back(c.id);
     }
     normalizeWorkers();
@@ -950,6 +937,8 @@ bool Game::apply(const Command& command, std::string& message) {
         }
         catch (const std::exception&) { return fail("notice.economy_overflow"); }
         if (!Limits::allows(limits_.money,next.money_)) return fail("notice.money_limit");
+        for (const auto& treasury:next.foreignTreasuries_)
+            if (!Limits::allows(limits_.money,treasury.second)) return fail("notice.money_limit");
         if (!Limits::allows(limits_.research,next.research_)) return fail("notice.research_limit");
         try { next.advanceResearch(); } catch (const std::exception&) { return fail("notice.economy_overflow"); }
         next.updateVision(); *this = std::move(next); message = "notice.new_turn"; return true;
@@ -1212,6 +1201,8 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             savedRules.object.emplace_back("rival_strategy",rules_.source["rival_strategy"]);
         if (!savedRules.contains("rival_extended_selection") && rules_.source.contains("rival_extended_selection"))
             savedRules.object.emplace_back("rival_extended_selection",rules_.source["rival_extended_selection"]);
+        if (!savedRules.contains("rival_finances") && rules_.source.contains("rival_finances"))
+            savedRules.object.emplace_back("rival_finances",rules_.source["rival_finances"]);
         // Finalization changes new worlds only; older saved tiles and RNG remain authoritative.
         if (!savedRules["generator"]["civ1"].contains("finalization")) {
             auto previous=rules_.source["generator"];
