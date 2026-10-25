@@ -1210,6 +1210,8 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             savedRules.object.emplace_back("rival_selection",rules_.source["rival_selection"]);
         if (!savedRules.contains("rival_strategy") && rules_.source.contains("rival_strategy"))
             savedRules.object.emplace_back("rival_strategy",rules_.source["rival_strategy"]);
+        if (!savedRules.contains("rival_extended_selection") && rules_.source.contains("rival_extended_selection"))
+            savedRules.object.emplace_back("rival_extended_selection",rules_.source["rival_extended_selection"]);
         // Finalization changes new worlds only; older saved tiles and RNG remain authoritative.
         if (!savedRules["generator"]["civ1"].contains("finalization")) {
             auto previous=rules_.source["generator"];

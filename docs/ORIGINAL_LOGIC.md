@@ -3,6 +3,51 @@
 These notes separate reference-backed behaviour from prototype assumptions. The
 local DOS executable version/localization has not yet been identified conclusively.
 
+## Aircraft and civilian production scores (0.22.0)
+
+Owned root `0xBD44..0xBD8F` admits fighters when globally active plus queued
+fighters are below half the human bomber count and treaty bit 2 is absent.
+The non-land weight at `0xBDB0..0xBE02` applies to aircraft as well as ships:
+continent defense must reach eight, then global active/queued counts scale by
+defense and army size. `0xBF01..0xBF14` doubles the aircraft score after the
+cost/strength/movement ratio, before later military weights.
+
+Caravans at `0xBAA5..0xBAF2` use economic scoring. With fewer than three routes,
+their base is `max(3, 10 - trade / 2 + 2 * routes)`; otherwise it is 99.
+Diplomats at `0xBB18..0xBBB9` also default to 99. With a human player, no treaty
+bit 2 and no globally queued diplomat, the branch draws one of five knowledge
+words **before** checking its geographic opportunity flag. If the sampled word
+contains human knowledge missing from the rival and that flag is set, the base
+is `clamp(own discoveries - human discoveries + 10, 5, 10)`.
+Both civilian scores receive the building branch's posture, personality and
+barracks adjustments. Strict comparison preserves the first candidate on ties.
+
+The opportunity flag is written at `0x16540..0x16568`: some continent must have
+positive owned defense and more than one human city. The game derives this from
+current physical land components, not human exploration. Native cached statistics
+and exact update timing remain pending. Five explicit JSON knowledge groups follow
+native technology order (16 entries per full word); all technologies must belong
+to exactly one group. Group count, unit bindings and numerical weights are moddable
+through optional `rival_extended_selection`. Matching older saves adopt the block;
+omitting/disabling it restores the preceding selection behavior.
+
+280 synthetic supplied-candidate decisions match isolated owned execution: 160
+aircraft, 72 caravan and 48 diplomat inputs. Comparisons include random-call counts
+and arguments, with treaty, queue, route, knowledge and threshold boundaries.
+The test adapter supplies the native RNG and clamp services; fixtures contain no
+original instructions or resources. Integrated tests cover aircraft owner/home,
+fuel/veterans, save/replay, rollback after a consumed random draw and disabled rules.
+`tests/scenarios/air_production.json` selects/completes a fighter and bomber in
+three turns without original assets.
+
+Diplomat/caravan winners currently preserve the queue: their native completion
+and mission branches are still pending. They are compared rather than filtered
+out, so they can prevent a military choice. Nuclear/spacecraft candidates still
+defer selection. Runtime diplomacy and trade-route creation are not integrated;
+the treaty/route branches are verified with synthetic inputs. Full availability,
+caller/phase parity, special completions and air missions remain open. SCRP is
+unchanged; these rules and adapters belong to FirstDawn.
+
 ## Continent strategy and naval choices (0.21.0)
 
 Owned root `0x162DE..0x165A5` assigns continent postures from force/city totals,

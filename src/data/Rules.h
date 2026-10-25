@@ -201,6 +201,14 @@ struct RivalStrategyRules {
     int navalMinimumDefense=8, warshipWeight=2, strategicWarshipWeight=4, transportWeight=3, transportDivisor=2;
     std::vector<std::string> excludedUnits;
 };
+struct ExtendedSelectionRules {
+    bool enabled=false;
+    std::string fighter,bomber,diplomat,caravan;
+    int minimumDefense=8,airWeight=2,fighterRatio=2,defaultScore=99;
+    int tradeDivisor=2,routeLimit=3,routePenalty=2,caravanBase=10,caravanMinimum=3;
+    int diplomatOffset=10,diplomatMinimum=5,diplomatMaximum=10,diplomatMinimumCities=2;
+    std::vector<std::vector<std::string>> knowledgeGroups;
+};
 struct WorldGenerationRules {
     bool native=false;
     WorldSettings defaults;
@@ -242,6 +250,7 @@ struct Rules {
     RivalProductionRules rivalProduction;
     RivalSelectionRules rivalSelection;
     RivalStrategyRules rivalStrategy;
+    ExtendedSelectionRules extendedSelection;
     WorldGenerationRules generation;
     CompetitionRules competition;
     StartingBonusRules startingBonuses;

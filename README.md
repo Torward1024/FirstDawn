@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.21.0: continent strategy and naval production** is a playable development slice: settlers,
+Version **0.22.0: aircraft production choices** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. Full Civ1 reproduction is still ahead.
 
@@ -88,13 +88,15 @@ versions follow `0.9.0`. A development version number does not measure completen
   ordinary new games now move rival settlers toward local settlement sites and found
   their first cities. Rival cities gather food/shields, grow and face starvation.
   They complete ordinary military units, settlers and ordinary buildings using JSON
-  difficulty costs. A bounded native land/naval/economic selector chooses new orders
+  difficulty costs. A bounded native land/naval/air/economic selector chooses new orders
   after founding and completion, using garrisons, output and personality weights.
   Continental strength, cities and settlement capacity now determine its posture
   when choosing a queue; weights and thresholds are JSON. Diplomacy is not yet
   integrated, so current relationships are unknown and scoring uses the no-war branch.
-  Candidate sets requiring special or air scoring retain their existing queue.
-  Scheduled strategy updates, naval orders, wonders/other special completions,
+  Fighter choices account for the human bomber count. Diplomat/caravan alternatives
+  participate in scoring; a winning civilian choice retains the current queue until
+  its completion and mission phases are restored. Nuclear/spacecraft candidate sets
+  also retain their queue. Scheduled strategy updates, fleet/air missions, special completions,
   financial/research phases and further expansion remain pending.
 - City output and production eligibility use their owner's government, trade rates
   and knowledge. Rival workers no longer depend on human exploration. Foreign

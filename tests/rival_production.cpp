@@ -135,6 +135,7 @@ int main() {
         fixture(game,rules,1,"militia",5);save=game.snapshot();erase(field(save,"rules"),"rival_production");
         erase(field(save,"rules"),"rival_selection");
         erase(field(save,"rules"),"rival_strategy");
+        erase(field(save,"rules"),"rival_extended_selection");
         restore(loaded,save);CHECK(loaded.cities()[0].shields==5 && loaded.units().empty());
 
         // Failure after a production mutation rolls back unit ID, stores and RNG.

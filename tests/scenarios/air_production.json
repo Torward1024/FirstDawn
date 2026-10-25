@@ -1,0 +1,22 @@
+{
+  "setup": {
+    "default_terrain": "river",
+    "explored": true,
+    "random_state": 123,
+    "known_technologies": [],
+    "foreign_knowledge": [{"owner": 1, "known": ["flight", "advanced_flight", "writing", "trade"]}],
+    "units": [
+      {"id": 1, "type": "bomber", "x": 16, "y": 25},
+      {"id": 2, "type": "bomber", "x": 16, "y": 25},
+      {"id": 100, "type": "riflemen", "owner": 1, "x": 18, "y": 25},
+      {"id": 101, "type": "riflemen", "owner": 1, "x": 18, "y": 25}
+    ],
+    "cities": [
+      {"id": 10, "name": "Airfield", "owner": 1, "x": 18, "y": 25,
+        "population": 2, "production": "militia", "shields": 400, "buildings": ["barracks"]},
+      {"id": 20, "name": "Home", "x": 16, "y": 25, "population": 1, "production": "militia"}
+    ]
+  },
+  "commands": [{"order": "end_turn"}, {"order": "end_turn"}, {"order": "end_turn"}],
+  "expect": {"turn": 3, "units": 7, "cities": 2}
+}

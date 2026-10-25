@@ -21,9 +21,12 @@ single source of truth is [parity.json](parity.json). CI checks every current
 command, catalog entry and effect key against that inventory. Unknown native
 regions remain explicit research tasks.
 
-Current work is independent rival turns. The next blocks are remaining special/air
-production choices and completions, scheduled strategy updates, rival finances/research,
-then further expansion and strategic unit orders. Startup still has open native
+Current work is independent rival turns. The next block is the monetary economy:
+verify income, upkeep, insolvency and treasury updates for every civilization,
+then restore production purchases and their budget/city interface. Human taxes
+and upkeep currently form a partial implementation; rivals lack a financial phase.
+Research, special-unit completion/missions, nuclear selection, scheduled strategy
+updates, further expansion and strategic orders follow. Startup still has open native
 flow and presentation comparisons. The full city screen, remaining orders,
 diplomacy/trade, global systems and endings follow in dependency order. Native
 screens, graphics and input ship with each block.
@@ -275,3 +278,16 @@ execution covers 288 strategy inputs and 216 naval decisions.
 Live relationships remain unknown until diplomacy is implemented. Full per-owner
 strategy timing, automatic reselection, native cached geography, special/air
 scoring and fleet orders remain open. This adds ship production, not naval warfare.
+
+## Available: aircraft and civilian score comparisons (0.22.0)
+
+Rival choices now include fighters and bombers. The fighter threshold depends on
+human bombers and globally active/queued fighters. Native diplomat/caravan scores
+participate in comparisons, including diplomat random draws before the geographic
+opportunity check. JSON contains weights, unit bindings and knowledge groups.
+280 supplied-candidate decisions and random-call arguments match owned execution;
+a three-turn scenario selects and completes a fighter followed by a bomber.
+
+A winning civilian choice retains the current queue until its native completion
+and mission phases are restored. Trade-route creation, diplomacy, nuclear selection,
+spacecraft, full candidate/caller parity and strategic air orders remain open.

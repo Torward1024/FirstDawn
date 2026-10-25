@@ -5040,5 +5040,109 @@
     "excluded_units": [
       "carrier"
     ]
+  },
+  "rival_extended_selection": {
+    "enabled": true,
+    "units": {
+      "fighter": "fighter",
+      "bomber": "bomber",
+      "diplomat": "diplomat",
+      "caravan": "caravan"
+    },
+    "weights": {
+      "minimum_defense": 8,
+      "air_weight": 2,
+      "fighter_ratio": 2,
+      "default_score": 99,
+      "trade_divisor": 2,
+      "route_limit": 3,
+      "route_penalty": 2,
+      "caravan_base": 10,
+      "caravan_minimum": 3,
+      "diplomat_offset": 10,
+      "diplomat_minimum": 5,
+      "diplomat_maximum": 10,
+      "diplomat_minimum_cities": 2
+    },
+    "knowledge_groups": [
+      [
+        "advanced_flight",
+        "alphabet",
+        "astronomy",
+        "atomic_theory",
+        "automobile",
+        "banking",
+        "bridge_building",
+        "bronze_working",
+        "ceremonial_burial",
+        "chemistry",
+        "chivalry",
+        "code_of_laws",
+        "combustion",
+        "communism",
+        "computers",
+        "conscription"
+      ],
+      [
+        "construction",
+        "currency",
+        "democracy",
+        "electricity",
+        "electronics",
+        "engineering",
+        "explosives",
+        "feudalism",
+        "flight",
+        "fusion_power",
+        "genetic_engineering",
+        "gunpowder",
+        "horseback_riding",
+        "industrialization",
+        "invention",
+        "iron_working"
+      ],
+      [
+        "labor_union",
+        "literacy",
+        "magnetism",
+        "map_making",
+        "masonry",
+        "mass_production",
+        "mathematics",
+        "medicine",
+        "metallurgy",
+        "monarchy",
+        "mysticism",
+        "navigation",
+        "nuclear_fission",
+        "nuclear_power",
+        "philosophy",
+        "physics"
+      ],
+      [
+        "plastics",
+        "pottery",
+        "rail_road",
+        "recycling",
+        "refining",
+        "religion",
+        "robotics",
+        "rocketry",
+        "space_flight",
+        "steam_engine",
+        "steel",
+        "super_conductor",
+        "the_corporation",
+        "theory_of_gravity",
+        "the_republic",
+        "the_wheel"
+      ],
+      [
+        "trade",
+        "university",
+        "writing",
+        "future_tech"
+      ]
+    ]
   }
 }

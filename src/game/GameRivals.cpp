@@ -30,12 +30,19 @@ void Game::chooseRivalProduction(City& c) {
     const auto region=regions[size_t(c.y)*rules_.width+c.x];
     auto sameRegion=[&](int x,int y){return regions[size_t(y)*rules_.width+x]==region;};
     std::map<int,ContinentForce> forces;
-    for (const auto& u:units_) if (sameRegion(u.x,u.y) && rules_.terrains[size_t(tile(u.x,u.y)->terrain)].land) {
-        auto& force=forces[u.owner];const auto& unit=rules_.units[size_t(u.type)];
+    std::set<size_t> defendedRegions;std::map<size_t,size_t> humanCities;
+    for (const auto& u:units_) if (rules_.terrains[size_t(tile(u.x,u.y)->terrain)].land) {
+        const auto& unit=rules_.units[size_t(u.type)];
+        if (u.owner==c.owner && unit.defense>0) defendedRegions.insert(regions[size_t(u.y)*rules_.width+u.x]);
+        if (!sameRegion(u.x,u.y)) continue;
+        auto& force=forces[u.owner];
         force.attack=numeric(uint64_t(force.attack)+uint64_t(unit.attack));
         force.defense=numeric(uint64_t(force.defense)+uint64_t(unit.defense));
     }
-    for (const auto& city:cities_) if (sameRegion(city.x,city.y)) ++forces[city.owner].cities;
+    for (const auto& city:cities_) {
+        if (sameRegion(city.x,city.y)) ++forces[city.owner].cities;
+        if (!city.owner) ++humanCities[regions[size_t(city.y)*rules_.width+city.x]];
+    }
     context.continentDefense=forces[c.owner].defense;
     if (plan) {
         ContinentContext assessment;assessment.own=forces[c.owner];
@@ -58,7 +65,20 @@ void Game::chooseRivalProduction(City& c) {
         ++context.totalQueues[other.production];
         if (other.id!=c.id && sameRegion(other.x,other.y)) ++context.queues[other.production];
     }
-    const auto choice=selectEconomicProduction(rules_,context,productionChoices(c.id));
+    const auto& extended=rules_.extendedSelection;
+    if (extended.enabled) {
+        context.peaceWithHuman=peace_.count(c.owner)!=0;
+        context.tradeRoutes=numeric(c.tradeRoutes.size());
+        context.ownAdvances=numeric(researchAdvanceCount(c.owner));context.humanAdvances=numeric(researchAdvanceCount());
+        for (const auto& entry:humanCities) if (entry.second>=size_t(extended.diplomatMinimumCities) && defendedRegions.count(entry.first)) context.diplomatOpportunity=true;
+        for (const auto& u:units_) if (!u.owner && rules_.units[size_t(u.type)].id==extended.bomber) ++context.humanBombers;
+        for (const auto& group:extended.knowledgeGroups) context.missingKnowledgeGroups.push_back(
+            std::any_of(group.begin(),group.end(),[&](const std::string& id){return knows(id) && !knows(id,c.owner);}));
+    }
+    const auto choice=selectEconomicProduction(rules_,context,productionChoices(c.id),[&](int max){return random(max);});
+    // Their native completion/mission phases are pending. A known civilian winner
+    // defers reselection; it must not be silently removed to favor a military unit.
+    if (choice && extended.enabled && (*choice==extended.diplomat || *choice==extended.caravan)) return;
     if (choice) {c.production=*choice;c.inheritedProduction=false;}
 }
 

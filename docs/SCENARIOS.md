@@ -75,6 +75,16 @@ headless validation:
 .\firstdawn.exe --script tests/scenarios/naval_production.json
 ```
 
+`air_production.json` gives a defended rival city Flight, Advanced Flight, Writing
+and Trade, alongside two human bombers. Over three turns it completes militia,
+then selects/completes a fighter and a bomber. Diplomat/caravan alternatives are
+scored, and the fighter limit prevents selecting a second fighter:
+
+```powershell
+.\firstdawn.exe --simulate tests/scenarios/air_production.json
+.\firstdawn.exe --script tests/scenarios/air_production.json
+```
+
 Setup starts from the current game snapshot. It does not embed a ruleset or change
 map dimensions. The normal save validator checks entity IDs, terrain, cargo,
 buildings, production availability and configured limits before accepting it.
@@ -131,8 +141,9 @@ Foreign city queries use their owner's policies and knowledge. Worker allocation
 within their radius does not depend on human exploration; it still uses the
 prototype worker ranking. Foreign cities collect food/shields, resolve growth and
 starvation, and complete ordinary units, settlers and ordinary buildings. They use
-the bounded land/naval/economic production selector documented in ORIGINAL_LOGIC.md;
-unsupported candidate sets retain the queue. Financial/research phases are pending.
+the bounded land/naval/air/economic production selector documented in ORIGINAL_LOGIC.md.
+Civilian alternatives participate in scoring, but a civilian winner or unsupported
+candidate set retains the queue. Financial/research phases are pending.
 Generated rivals have the bounded opening settlement behavior described in the
 README; general AI decisions remain pending. During a capture choice, `research` selects the acquired advance
 and all other commands are rejected until the choice is resolved.

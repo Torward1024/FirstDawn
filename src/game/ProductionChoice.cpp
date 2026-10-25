@@ -40,8 +40,12 @@ int continentStrategy(const RivalStrategyRules& p,const ContinentContext& c) {
     return strategy;
 }
 std::optional<std::string> selectEconomicProduction(const Rules& rules,const ProductionContext& c,
-                                                  const std::vector<std::string>& available) {
+                                                  const std::vector<std::string>& available,
+                                                  const std::function<int(int)>& random) {
     const auto& p=rules.rivalSelection;
+    const auto& extended=rules.extendedSelection;
+    auto civilian=[&](const std::string& id){return extended.enabled && (id==extended.diplomat || id==extended.caravan);};
+    auto aircraft=[&](const std::string& id){return extended.enabled && (id==extended.fighter || id==extended.bomber);};
     if (!p.enabled || available.empty()) return {};
     // This native early return precedes ordinary availability/score comparisons.
     if (!c.army && !c.advancedGovernment) return p.emergencyUnit;
@@ -51,7 +55,7 @@ std::optional<std::string> selectEconomicProduction(const Rules& rules,const Pro
         const int type=rules.unit(id);
         if (type>=0) {
             const auto& u=rules.units[size_t(type)];const auto role=p.roles.find(id);
-            if (role==p.roles.end() || role->second==6 || u.domain==Domain::Air ||
+            if (role==p.roles.end() || (role->second==6 && !civilian(id)) || (u.domain==Domain::Air && !aircraft(id)) ||
                 (u.domain==Domain::Sea && !rules.rivalStrategy.enabled)) return {};
         } else {
             const int b=rules.building(id);
@@ -65,15 +69,17 @@ std::optional<std::string> selectEconomicProduction(const Rules& rules,const Pro
     int64_t best=p.ceiling;std::optional<std::string> result;
     for (const auto& id:available) {
         int64_t score=0;const int type=rules.unit(id);
-        if (type>=0) {
+        if (type>=0 && !civilian(id)) {
             const auto& u=rules.units[size_t(type)];const int role=p.roles.at(id);
             if (naval.enabled && std::find(naval.excludedUnits.begin(),naval.excludedUnits.end(),id)!=naval.excludedUnits.end()) continue;
             if (id==p.emergencyUnit && c.advancedGovernment) continue;
             const int64_t queued=plus(1,count(c.queues,id));
             if (role==0 && c.food<=(c.advancedGovernment ? 2 : 1) &&
                 (count(c.totalUnits,id)>0 || queued>1)) continue;
-            if (u.domain==Domain::Sea) {
-                if (c.continentDefense<naval.navalMinimumDefense) continue;
+            if (id==extended.fighter && extended.enabled && (c.peaceWithHuman ||
+                plus(count(c.totalUnits,id),count(c.totalQueues,id))>=c.humanBombers/extended.fighterRatio)) continue;
+            if (u.domain!=Domain::Land) {
+                if (c.continentDefense<(u.domain==Domain::Air ? extended.minimumDefense : naval.navalMinimumDefense)) continue;
                 score=times(plus(times(count(c.totalQueues,id),p.queuedWeight),count(c.totalUnits,id)),c.continentDefense)/plus(c.army,1);
             } else score=plus(times(queued,p.queuedWeight),count(c.units,id));
             if (urgency) {if (role!=2) continue;score=2/urgency;}
@@ -89,6 +95,7 @@ std::optional<std::string> selectEconomicProduction(const Rules& rules,const Pro
             if (!denominator) continue;
             score/=denominator;
             if (role==3) score=times(score,strategic ? naval.strategicWarshipWeight : naval.warshipWeight);
+            if (u.domain==Domain::Air) score=times(score,extended.airWeight);
             if (p.armyThreshold>=0 && c.army>p.armyThreshold) score=times(score,p.armyMultiplier);
             // The integrated slice has no diplomacy phase yet. This is the
             // native no-war branch, not a replacement for future war strategy.
@@ -98,6 +105,18 @@ std::optional<std::string> selectEconomicProduction(const Rules& rules,const Pro
             const auto it=p.buildings.find(id);if (it!=p.buildings.end()) preference=it->second;
             const auto& b=preference;score=b.base;
             int64_t value=0;
+            if (civilian(id)) {
+                score=extended.defaultScore;
+                if (id==extended.caravan && c.tradeRoutes<extended.routeLimit)
+                    score=std::max<int64_t>(extended.caravanMinimum,plus(plus(extended.caravanBase,-c.trade/extended.tradeDivisor),times(c.tradeRoutes,extended.routePenalty)));
+                if (id==extended.diplomat && c.humanPresent && !c.peaceWithHuman && !count(c.totalQueues,id)) {
+                    if (!random || c.missingKnowledgeGroups.size()!=extended.knowledgeGroups.size()) return {};
+                    const int roll=random(int(extended.knowledgeGroups.size()));
+                    if (roll<0 || size_t(roll)>=c.missingKnowledgeGroups.size()) throw std::runtime_error("Invalid production random result");
+                    if (c.diplomatOpportunity && c.missingKnowledgeGroups[size_t(roll)])
+                        score=std::clamp(plus(c.ownAdvances-c.humanAdvances,extended.diplomatOffset),int64_t(extended.diplomatMinimum),int64_t(extended.diplomatMaximum));
+                }
+            } else {
             if (b.formula=="shields") value=c.shields;
             else if (b.formula=="trade") value=c.trade;
             else if (b.formula=="corruption") value=c.corruption;
@@ -109,6 +128,7 @@ std::optional<std::string> selectEconomicProduction(const Rules& rules,const Pro
             } else score=plus(score,-times(value/b.divisor,b.multiplier));
             if (b.formula=="population" && c.palace) score=plus(score,-p.wallsCapitalBonus);
             if (c.disorder && b.disorder!=99) score=b.disorder;
+            }
             score=times(score,b.strategic==int(strategic) ? p.economicWeight : p.otherWeight);
             score=times(score,p.personalityBase)/(p.personalityBase+c.personality);
             if (c.barracks) score=plus(score,score/p.barracksDivisor);

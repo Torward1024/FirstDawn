@@ -7,6 +7,7 @@
 #include <limits>
 #include <functional>
 #include <algorithm>
+#include <set>
 
 namespace firstdawn {
 namespace {
@@ -834,6 +835,44 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
                     throw std::runtime_error("Unknown or duplicate strategy exclusion");
                 p.excludedUnits.push_back(id.str);
             }
+        }
+        if (root.contains("rival_extended_selection")) {
+            const auto& node=root["rival_extended_selection"];auto& p=next.extendedSelection;
+            if (!node.isObject() || node.size()!=4) throw std::runtime_error("Invalid extended production rules");
+            p.enabled=boolean(node,"enabled");const auto& units=node["units"];
+            if (!units.isObject() || units.size()!=4) throw std::runtime_error("Invalid extended production units");
+            p.fighter=string(units,"fighter");p.bomber=string(units,"bomber");
+            p.diplomat=string(units,"diplomat");p.caravan=string(units,"caravan");
+            std::set<std::string> ids{p.fighter,p.bomber,p.diplomat,p.caravan};
+            if (ids.size()!=4) throw std::runtime_error("Duplicate extended production unit");
+            for (const auto& id:ids) if (next.unit(id)<0) throw std::runtime_error("Unknown extended production unit");
+            for (const auto& id:{p.fighter,p.bomber}) if (next.units[size_t(next.unit(id))].domain!=Domain::Air ||
+                next.units[size_t(next.unit(id))].ability!="none") throw std::runtime_error("Invalid aircraft choice");
+            if (next.units[size_t(next.unit(p.diplomat))].ability!="diplomat" ||
+                next.units[size_t(next.unit(p.caravan))].ability!="caravan") throw std::runtime_error("Invalid civilian choice");
+            const auto& weights=node["weights"];
+            const std::vector<std::pair<const char*,int*>> fields={
+                {"minimum_defense",&p.minimumDefense},{"air_weight",&p.airWeight},{"fighter_ratio",&p.fighterRatio},
+                {"default_score",&p.defaultScore},{"trade_divisor",&p.tradeDivisor},{"route_limit",&p.routeLimit},
+                {"route_penalty",&p.routePenalty},{"caravan_base",&p.caravanBase},{"caravan_minimum",&p.caravanMinimum},
+                {"diplomat_offset",&p.diplomatOffset},{"diplomat_minimum",&p.diplomatMinimum},{"diplomat_maximum",&p.diplomatMaximum},
+                {"diplomat_minimum_cities",&p.diplomatMinimumCities}};
+            if (!weights.isObject() || weights.size()!=fields.size()) throw std::runtime_error("Invalid extended production weights");
+            for (const auto& f:fields) *f.second=integer(weights,f.first,1,10000);
+            if (p.diplomatMinimum>p.diplomatMaximum) throw std::runtime_error("Invalid diplomat score range");
+            const auto& groups=node["knowledge_groups"];std::set<std::string> seen;
+            if (!groups.isArray() || !groups.size() || groups.size()>size_t(INT32_MAX)) throw std::runtime_error("Invalid knowledge groups");
+            for (const auto& group:groups.array) {
+                if (!group.isArray() || !group.size()) throw std::runtime_error("Empty knowledge group");
+                std::vector<std::string> values;
+                for (const auto& id:group.array) {
+                    if (id.type!=J::Type::String || next.technology(id.str)<0 || !seen.insert(id.str).second)
+                        throw std::runtime_error("Unknown or duplicate grouped technology");
+                    values.push_back(id.str);
+                }
+                p.knowledgeGroups.push_back(std::move(values));
+            }
+            if (seen.size()!=next.technologies.size()) throw std::runtime_error("Incomplete knowledge groups");
         }
         *this = std::move(next); error.clear(); return true;
     } catch (const std::exception& e) { error = std::string("rules.json: ") + e.what(); return false; }

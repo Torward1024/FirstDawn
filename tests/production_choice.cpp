@@ -21,7 +21,7 @@ int main() {
     try {
         CHECK(scrp::Vfs::mountDir("assets"));Rules rules;Limits limits;std::string error;
         CHECK(rules.load(error));CHECK(limits.load(error));useDevelopmentWorld(rules);
-        for (const auto* path:{"tests/fixtures/production_choices.json","tests/fixtures/naval_choices.json"}) {
+        for (const auto* path:{"tests/fixtures/production_choices.json","tests/fixtures/naval_choices.json","tests/fixtures/extended_choices.json"}) {
         std::ifstream input(path);CHECK(bool(input));
         const auto fixtures=parsed(std::string(std::istreambuf_iterator<char>(input),{}));
         for (const auto& row:fixtures.array) {
@@ -33,14 +33,22 @@ int main() {
             const int buildings=number("buildings",1);c.palace=buildings&1;c.barracks=buildings&2;c.granary=buildings&4;
             spec.rivalSelection.strategy=number("strategy",0);
             c.continentDefense=number("continent_defense",0);
+            c.humanBombers=number("human_bombers",0);c.peaceWithHuman=row["peace"].boolean;
+            c.tradeRoutes=number("routes",0);c.diplomatOpportunity=row["opportunity"].boolean;
+            c.ownAdvances=number("own_advances",0);c.humanAdvances=number("human_advances",0);
+            c.missingKnowledgeGroups.resize(spec.extendedSelection.knowledgeGroups.size());
+            for (const auto& group:row["missing_groups"].array) c.missingKnowledgeGroups.at(size_t(group.asInt()))=true;
             for (const auto& id:row["total_queues"].array) ++c.totalQueues[id.asString()];
             for (const auto& pair:row["units"].array) {
                 const auto id=pair.at(0).asString();++c.army;++c.units[id];++c.totalUnits[id];
                 if (pair.at(1).boolean) {c.occupied=true;if (spec.rivalSelection.roles.at(id)==2) ++c.defenders;}
             }
             std::vector<std::string> candidates;for (const auto& id:row["candidates"].array) candidates.push_back(id.asString());
-            const auto result=selectEconomicProduction(spec,c,candidates);
+            std::vector<int> draws;
+            const auto result=selectEconomicProduction(spec,c,candidates,[&](int max){draws.push_back(max);return number("roll",0);});
             if (!result || *result!=row["expect"].asString()) throw std::runtime_error("Owned decision mismatch: "+encoded(row)+" got "+result.value_or("none"));
+            CHECK(draws.size()==row["draws"].array.size());
+            for (size_t n=0;n<draws.size();++n) CHECK(draws[n]==row["draws"].at(n).asInt());
             ++checks;
         }
         }
@@ -93,7 +101,7 @@ int main() {
             CHECK(g.turnEvents().empty());if (std::string(building)=="city_walls") CHECK(g.cities()[0].walls);
         }
         auto old=g.snapshot();auto& oldRules=field(old,"rules");
-        oldRules.object.erase(std::remove_if(oldRules.object.begin(),oldRules.object.end(),[](const auto& p){return p.first=="rival_selection" || p.first=="rival_strategy";}),oldRules.object.end());
+        oldRules.object.erase(std::remove_if(oldRules.object.begin(),oldRules.object.end(),[](const auto& p){return p.first=="rival_selection" || p.first=="rival_strategy" || p.first=="rival_extended_selection";}),oldRules.object.end());
         CHECK(replay.restore(old,error));CHECK(encoded(replay.snapshot())==encoded(g.snapshot()));
 
         // Owned size-one founder branches: Chieftain waits; higher difficulties
@@ -181,14 +189,15 @@ int main() {
                 {"id":103,"type":"phalanx","x":10,"y":10,"owner":1}],
             "cities":[{"id":10,"x":10,"y":10,"owner":1,"name":"Port","production":"militia","shields":100}]},"commands":[]})");
         g.newGame(1,"romans",3);
-        if (!g.scenario(coastal,error)) throw std::runtime_error(error);++checks;turn(g);
+        if (!g.scenario(coastal,error)) throw std::runtime_error(error);
+        ++checks;turn(g);
         CHECK(g.cities()[0].production=="trireme");
         CHECK(g.money()==0 && g.research()==0 && g.turnEvents().empty() && !g.tile(10,10)->explored);
         CHECK(replay.restore(g.snapshot(),error));turn(g);turn(replay);
         CHECK(encoded(g.snapshot())==encoded(replay.snapshot()));
         CHECK(std::any_of(g.units().begin(),g.units().end(),[&](const Unit& u){return u.owner==1 && u.type==rules.unit("trireme") && u.home==10;}));
         auto legacy=g.snapshot();auto& legacyRules=field(legacy,"rules");
-        legacyRules.object.erase(std::remove_if(legacyRules.object.begin(),legacyRules.object.end(),[](const auto& p){return p.first=="rival_strategy";}),legacyRules.object.end());
+        legacyRules.object.erase(std::remove_if(legacyRules.object.begin(),legacyRules.object.end(),[](const auto& p){return p.first=="rival_strategy" || p.first=="rival_extended_selection";}),legacyRules.object.end());
         CHECK(replay.restore(legacy,error));CHECK(encoded(replay.snapshot())==encoded(g.snapshot()));
         auto isolated=coastal;
         field(field(isolated,"setup"),"tiles").array.push_back(parsed(R"({"x":10,"y":11,"terrain":"river"})"));
@@ -210,6 +219,55 @@ int main() {
             auto invalid=rules.source;field(field(field(invalid,"rival_strategy"),"weights"),"transport_divisor")=parsed(value);
             Rules bad;CHECK(!bad.parse(invalid,error));
         }
+        std::ifstream airInput("tests/scenarios/air_production.json");CHECK(bool(airInput));
+        auto air=parsed(std::string(std::istreambuf_iterator<char>(airInput),{}));
+        field(air,"commands")=parsed("[]");air.object.erase(std::remove_if(air.object.begin(),air.object.end(),[](const auto& p){return p.first=="expect";}),air.object.end());
+        g.newGame(1,"romans",3);CHECK(g.scenario(air,error));
+        // One diplomatic sample and one existing human-city pollution roll.
+        uint32_t rng=123;turn(g);for (int n=0;n<2;++n) rng=rng*214013u+2531011u;
+        if (g.cities()[0].production!="fighter" || uint32_t(g.snapshot()["random_state"].number)!=rng)
+            throw std::runtime_error("Air integration: "+g.cities()[0].production+", RNG "+std::to_string(uint32_t(g.snapshot()["random_state"].number))+" expected "+std::to_string(rng));
+        ++checks;
+        CHECK(replay.restore(g.snapshot(),error));turn(g);turn(replay);for (int n=0;n<2;++n) rng=rng*214013u+2531011u;
+        CHECK(encoded(g.snapshot())==encoded(replay.snapshot()));
+        CHECK(g.cities()[0].production=="bomber" && uint32_t(g.snapshot()["random_state"].number)==rng);
+        turn(g);CHECK(g.turnEvents().empty());
+        for (const auto* id:{"fighter","bomber"}) CHECK(std::any_of(g.units().begin(),g.units().end(),[&](const Unit& u){
+            return u.owner==1 && u.type==rules.unit(id) && u.home==10 && u.veteran && u.fuel==rules.units[size_t(u.type)].fuel;
+        }));
+        auto previous=g.snapshot();auto& previousRules=field(previous,"rules");
+        previousRules.object.erase(std::remove_if(previousRules.object.begin(),previousRules.object.end(),[](const auto& p){return p.first=="rival_extended_selection";}),previousRules.object.end());
+        CHECK(replay.restore(previous,error));CHECK(encoded(replay.snapshot())==encoded(g.snapshot()));
+
+        // An error after drawing for the first city must also roll its RNG back.
+        CHECK(g.scenario(air,error));auto atomic=g.snapshot();auto extra=field(atomic,"cities").array[0];
+        field(extra,"id")=scrp::Json::uint64Value(30);field(extra,"x").number=30;
+        field(extra,"shields")=scrp::Json::uint64Value(UINT64_MAX);field(atomic,"cities").array.push_back(extra);
+        CHECK(g.restore(atomic,error));const auto stable=encoded(g.snapshot());
+        CHECK(!g.apply({Order::EndTurn},error));CHECK(encoded(g.snapshot())==stable);
+
+        configured=nativeSettings.source;field(field(configured,"rival_extended_selection"),"enabled").boolean=false;
+        CHECK(low.parse(configured,error));useDevelopmentWorld(low);Game deferred(low,limits);deferred.newGame(1,"romans",3);
+        CHECK(deferred.scenario(air,error));turn(deferred);
+        CHECK(deferred.cities()[0].production=="militia" && uint32_t(deferred.snapshot()["random_state"].number)==123u*214013u+2531011u);
+        configured=nativeSettings.source;
+        for (const auto* key:{"caravan_base","caravan_minimum"}) field(field(field(configured,"rival_extended_selection"),"weights"),key).number=1;
+        CHECK(low.parse(configured,error));useDevelopmentWorld(low);Game civilian(low,limits);civilian.newGame(1,"romans",3);
+        auto peaceful=air;field(field(peaceful,"setup"),"foreign_knowledge")=parsed(R"([{"owner":1,"known":["trade"]}])");
+        CHECK(civilian.scenario(peaceful,error));turn(civilian);CHECK(civilian.cities()[0].production=="militia");
+        CHECK(uint32_t(civilian.snapshot()["random_state"].number)==123u*214013u+2531011u);
+        for (const auto* value:{"0","-1","1.5"}) {
+            auto invalid=nativeSettings.source;field(field(field(invalid,"rival_extended_selection"),"weights"),"fighter_ratio")=parsed(value);
+            Rules bad;CHECK(!bad.parse(invalid,error));
+        }
+        ProductionContext sample;sample.army=1;sample.missingKnowledgeGroups.resize(rules.extendedSelection.knowledgeGroups.size());
+        int sampled=0;
+        CHECK(!selectEconomicProduction(rules,sample,{"diplomat","nuclear"},[&](int){++sampled;return 0;}));
+        CHECK(sampled==0);failed=false;
+        try {selectEconomicProduction(rules,sample,{"diplomat"},[](int max){return max;});} catch (const std::runtime_error&) {failed=true;}
+        CHECK(failed);
+        auto duplicate=nativeSettings.source;auto& groups=field(field(duplicate,"rival_extended_selection"),"knowledge_groups");
+        groups.array[1].array[0]=groups.array[0].array[0];Rules invalid;CHECK(!invalid.parse(duplicate,error));
         std::cout<<"Production choice: "<<checks<<" checks passed\n";return 0;
     } catch (const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}
 }

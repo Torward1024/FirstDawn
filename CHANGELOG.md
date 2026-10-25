@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-10-25
+
+- Restore rival fighter/bomber scoring, including continent defense, global queues,
+  air weights and the human bomber threshold. Rivals can select and complete aircraft.
+- Compare diplomat/caravan alternatives with military and building choices using
+  native score branches and diplomat RNG order. A civilian winner keeps the current
+  queue while native civilian completion/missions remain pending; nuclear and
+  spacecraft candidate sets are still deferred.
+- Expose extended selection weights, unit bindings and knowledge groups in JSON.
+  Matching older saves adopt the optional block; disabled rules retain earlier behavior.
+- Verify 280 isolated native decisions and their random-call arguments. Cover
+  aircraft completion, save/replay, transactional rollback, invalid configuration
+  and disabled-policy behavior; add an independent three-turn aircraft scenario.
+
 ## [0.21.0] - 2026-10-24
 
 - Evaluate continent strategy during rival production selection using native force,
