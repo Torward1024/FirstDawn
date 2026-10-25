@@ -101,7 +101,7 @@ int main() {
         for (const auto& c:world.cities()) {
             CHECK(c.owner && !world.tile(c.x,c.y)->explored);grew|=c.population>1;produced|=c.shields>0;
         }
-        CHECK(grew && produced);CHECK(world.money()==0 && world.research()==0 && world.turnEvents().empty());
+        CHECK(grew && produced);CHECK(world.money()==50 && world.research()==0 && world.turnEvents().empty());
         bool military=false;
         for (const auto& u:world.units()) if (!native.units[size_t(u.type)].foundCity) {
             military=true;CHECK(u.owner && u.home);
@@ -134,6 +134,7 @@ int main() {
         erase(field(old,"rules"),"rival_extended_selection");
         erase(field(old,"rules"),"rival_finances");
         erase(field(old,"rules"),"production_purchase");
+        erase(field(old,"rules"),"finance_policy");
         CHECK(g.restore(old,error));CHECK(!g.cities()[0].foodDeficit && g.cities()[0].food==5);
         auto huge=g.snapshot();field(field(huge,"cities").array[0],"food")=scrp::Json::uint64Value(0);
         field(field(huge,"cities").array[0],"food_deficit")=scrp::Json::uint64Value(UINT64_MAX);

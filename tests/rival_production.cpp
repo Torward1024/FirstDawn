@@ -140,6 +140,7 @@ int main() {
         erase(field(save,"rules"),"rival_extended_selection");
         erase(field(save,"rules"),"rival_finances");
         erase(field(save,"rules"),"production_purchase");
+        erase(field(save,"rules"),"finance_policy");
         restore(loaded,save);CHECK(loaded.cities()[0].shields==5 && loaded.units().empty());
 
         // Failure after a production mutation rolls back unit ID, stores and RNG.

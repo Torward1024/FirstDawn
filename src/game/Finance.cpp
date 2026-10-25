@@ -82,6 +82,54 @@ uint64_t Game::money(int owner) const {
     const auto found=foreignTreasuries_.find(owner);
     return found==foreignTreasuries_.end() ? 0 : found->second;
 }
+StartingFinances startingFinances(const Rules& rules,int difficulty,bool human,const std::string& civilization) {
+    if (difficulty<0 || difficulty>=5) throw std::runtime_error("Invalid starting finance difficulty");
+    StartingFinances result{0,rules.economy.tradeRates};const auto& p=rules.financePolicy;
+    if (!p.initialEnabled) return result;
+    result.money=human ? p.humanMoney[size_t(difficulty)] : p.rivalMoney;
+    if (human) result.rates=p.humanRates;
+    if (!human) {
+        const int science=p.initialScience+p.scienceBias.at(civilization);
+        result.rates={p.initialLuxury,10-p.initialLuxury-science,science};
+    }
+    return result;
+}
+std::array<int,3> rivalBudgetRates(const FinancePolicy& p,const std::array<int,3>& rates,
+    uint64_t turn,uint64_t money,int bias,bool disorder,bool balancedLargeCity,bool stopResearch) {
+    allocateTrade(0,0,rates);
+    if (!p.rivalRatesEnabled) return rates;
+    int luxury=rates[0];
+    if (disorder && luxury<p.luxuryMaximum) ++luxury;
+    if (turn%uint64_t(p.calmPeriod)==0 && !disorder && !balancedLargeCity && rates[0]>p.calmLuxuryFloor) --luxury;
+    luxury=std::clamp(luxury,0,p.luxuryMaximum);
+    int science=bias+(10-luxury)/p.scienceDivisor;
+    // Compare without overflowing turn+reserve, and without the DOS word wrap.
+    if (money>turn && money-turn>p.treasuryReserve) science+=p.wealthScienceBonus;
+    science=stopResearch ? 0 : std::clamp(science,0,10-luxury);
+    return {luxury,10-luxury-science,science};
+}
+void Game::advanceRivalBudgets() {
+    if (!rules_.financePolicy.rivalRatesEnabled) return;
+    const auto& p=rules_.financePolicy;
+    std::set<int> owners;
+    for (const auto& u:units_) if (u.owner) owners.insert(u.owner);
+    for (const auto& c:cities_) if (c.owner) owners.insert(c.owner);
+    if (owners.empty()) return;
+    std::map<int,std::pair<bool,bool>> signals;
+    const auto outputs=cityOutputs();
+    for (size_t i=0;i<cities_.size();++i) if (cities_[i].owner) {
+        auto& flags=signals[cities_[i].owner];const auto& out=outputs[i];
+        flags.first=flags.first || out.disorder;
+        flags.second=flags.second || (cities_[i].population>uint64_t(p.balancedCitySize) && out.happy==out.unhappy);
+    }
+    for (const int owner:owners) {
+        const auto* player=participant(owner);
+        const int bias=player ? p.scienceBias.at(player->civilization) : 0;
+        const auto flags=signals[owner];
+        const auto rates=rivalBudgetRates(p,tradeRates(owner),turn_,money(owner),bias,flags.first,flags.second,knows(p.stopTechnology,owner));
+        foreignEconomies_[owner]={government(owner),rates};
+    }
+}
 BudgetSummary Game::budget(int owner,const std::array<int,3>* rates) const {
     if (rates) {
         allocateTrade(0,0,*rates);

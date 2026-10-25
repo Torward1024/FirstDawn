@@ -22,9 +22,10 @@ command, catalog entry and effect key against that inventory. Unknown native
 regions remain explicit research tasks.
 
 Current work is independent rival turns and monetary economy. Owner taxes, upkeep,
-insolvency and treasury updates now run, with an F2 budget preview. Next are
-initial treasury policy, automatic rival budgets/research and the remaining city
-interface. Production purchases now have native price/payment comparisons and a
+insolvency and treasury updates now run, with an F2 budget preview. Native initial
+money/rates and automatic rival budget decisions are implemented. Next are rival
+research accumulation/selection and the remaining city interface. Production
+purchases now have native price/payment comparisons and a
 working confirmation; manual sales and original screen presentation remain open.
 Research, special-unit completion/missions, nuclear selection, scheduled strategy
 updates, further expansion and strategic orders follow. Startup still has open native

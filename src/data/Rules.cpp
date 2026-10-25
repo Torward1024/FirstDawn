@@ -889,6 +889,35 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
                 {"wonder_multiplier",&p.wonder},{"spaceship_multiplier",&p.spaceship},{"empty_multiplier",&p.empty}})
                 *f.second=integer(node,f.first,1,10000);
         }
+        if (root.contains("finance_policy")) {
+            const auto& node=root["finance_policy"];const auto& initial=node["initial"];const auto& rival=node["rival_rates"];
+            if (!node.isObject() || node.size()!=3 || !initial.isObject() || initial.size()!=6 || !rival.isObject() || rival.size()!=9)
+                throw std::runtime_error("Invalid finance policy");
+            auto& p=next.financePolicy;
+            p.initialEnabled=boolean(initial,"enabled");p.rivalRatesEnabled=boolean(rival,"enabled");
+            const auto& money=initial["human_money_by_difficulty"];
+            if (!money.isArray() || money.size()!=5) throw std::runtime_error("Invalid starting money by difficulty");
+            for (size_t i=0;i<5;++i) if (!scrp::Json::readUInt64(money.at(i),p.humanMoney[i])) throw std::runtime_error("Invalid starting money");
+            p.rivalMoney=counter(initial,"rival_money");
+            arrayInts(initial,"human_rates",p.humanRates.data(),3,10);
+            if (p.humanRates[0]+p.humanRates[1]+p.humanRates[2]!=10) throw std::runtime_error("Invalid starting trade rates");
+            p.initialLuxury=integer(initial,"rival_luxury",0,10);p.initialScience=integer(initial,"rival_science_base",0,10);
+            p.luxuryMaximum=integer(rival,"luxury_maximum",0,10);p.calmLuxuryFloor=integer(rival,"calm_luxury_floor",0,p.luxuryMaximum);
+            p.calmPeriod=integer(rival,"calm_period",1,10000);p.balancedCitySize=integer(rival,"balanced_city_size",0,INT32_MAX);
+            p.scienceDivisor=integer(rival,"science_divisor",1,10000);p.treasuryReserve=counter(rival,"treasury_reserve");
+            p.wealthScienceBonus=integer(rival,"wealth_science_bonus",0,10);
+            p.stopTechnology=string(rival,"stop_technology");
+            if (next.technology(p.stopTechnology)<0) throw std::runtime_error("Unknown finance stop technology");
+            const auto& biases=node["science_bias"];
+            if (!biases.isObject()) throw std::runtime_error("Missing finance science biases");
+            for (const auto& entry:biases.object) {
+                const int bias=integer(biases,entry.first.c_str(),-10,10);
+                if (next.civilization(entry.first)<0 || !p.scienceBias.emplace(entry.first,bias).second ||
+                    p.initialScience+bias<0 || p.initialScience+bias>10-p.initialLuxury)
+                    throw std::runtime_error("Invalid starting science bias");
+            }
+            if (p.scienceBias.size()!=next.civilizations.size()) throw std::runtime_error("Incomplete finance science biases");
+        }
         *this = std::move(next); error.clear(); return true;
     } catch (const std::exception& e) { error = std::string("rules.json: ") + e.what(); return false; }
 }

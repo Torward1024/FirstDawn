@@ -227,6 +227,16 @@ struct PurchaseRules {
     bool enabled=false, blockUnitsInDisorder=true;
     int unitLinear=2, unitDivisor=20, building=2, wonder=4, spaceship=4, empty=2;
 };
+struct FinancePolicy {
+    bool initialEnabled=false, rivalRatesEnabled=false;
+    std::array<uint64_t,5> humanMoney{};
+    std::array<int,3> humanRates{0,5,5};
+    uint64_t rivalMoney=0, treasuryReserve=100;
+    int initialLuxury=1, initialScience=3, luxuryMaximum=4, calmLuxuryFloor=2;
+    int calmPeriod=4, balancedCitySize=5, scienceDivisor=2, wealthScienceBonus=1;
+    std::string stopTechnology;
+    std::map<std::string,int> scienceBias;
+};
 struct Rules {
     scrp::JsonValue source;
     std::string id;
@@ -257,6 +267,7 @@ struct Rules {
     ExtendedSelectionRules extendedSelection;
     bool rivalFinances=false;
     PurchaseRules purchase;
+    FinancePolicy financePolicy;
     WorldGenerationRules generation;
     CompetitionRules competition;
     StartingBonusRules startingBonuses;

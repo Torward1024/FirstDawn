@@ -23,4 +23,8 @@ CityFinances settleCityFinances(const Rules& rules,uint64_t treasury,uint64_t ta
 struct BudgetSummary {
     uint64_t treasury=0,taxes=0,upkeep=0,luxuries=0,science=0;
 };
+struct StartingFinances {uint64_t money=0;std::array<int,3> rates{};};
+StartingFinances startingFinances(const Rules& rules,int difficulty,bool human,const std::string& civilization);
+std::array<int,3> rivalBudgetRates(const FinancePolicy& policy,const std::array<int,3>& rates,
+    uint64_t turn,uint64_t money,int scienceBias,bool disorder,bool balancedLargeCity,bool stopResearch);
 }

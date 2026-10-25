@@ -102,7 +102,7 @@ int main() {
             CHECK(g.turnEvents().empty());if (std::string(building)=="city_walls") CHECK(g.cities()[0].walls);
         }
         auto old=g.snapshot();auto& oldRules=field(old,"rules");
-        oldRules.object.erase(std::remove_if(oldRules.object.begin(),oldRules.object.end(),[](const auto& p){return p.first=="rival_selection" || p.first=="rival_strategy" || p.first=="rival_extended_selection" || p.first=="rival_finances" || p.first=="production_purchase";}),oldRules.object.end());
+        oldRules.object.erase(std::remove_if(oldRules.object.begin(),oldRules.object.end(),[](const auto& p){return p.first=="rival_selection" || p.first=="rival_strategy" || p.first=="rival_extended_selection" || p.first=="rival_finances" || p.first=="production_purchase" || p.first=="finance_policy";}),oldRules.object.end());
         CHECK(replay.restore(old,error));CHECK(encoded(replay.snapshot())==encoded(g.snapshot()));
 
         // Owned size-one founder branches: Chieftain waits; higher difficulties
@@ -198,7 +198,7 @@ int main() {
         CHECK(encoded(g.snapshot())==encoded(replay.snapshot()));
         CHECK(std::any_of(g.units().begin(),g.units().end(),[&](const Unit& u){return u.owner==1 && u.type==rules.unit("trireme") && u.home==10;}));
         auto legacy=g.snapshot();auto& legacyRules=field(legacy,"rules");
-        legacyRules.object.erase(std::remove_if(legacyRules.object.begin(),legacyRules.object.end(),[](const auto& p){return p.first=="rival_strategy" || p.first=="rival_extended_selection" || p.first=="rival_finances" || p.first=="production_purchase";}),legacyRules.object.end());
+        legacyRules.object.erase(std::remove_if(legacyRules.object.begin(),legacyRules.object.end(),[](const auto& p){return p.first=="rival_strategy" || p.first=="rival_extended_selection" || p.first=="rival_finances" || p.first=="production_purchase" || p.first=="finance_policy";}),legacyRules.object.end());
         CHECK(replay.restore(legacy,error));CHECK(encoded(replay.snapshot())==encoded(g.snapshot()));
         auto isolated=coastal;
         field(field(isolated,"setup"),"tiles").array.push_back(parsed(R"({"x":10,"y":11,"terrain":"river"})"));
@@ -237,7 +237,7 @@ int main() {
             return u.owner==1 && u.type==rules.unit(id) && u.home==10 && u.veteran && u.fuel==rules.units[size_t(u.type)].fuel;
         }));
         auto previous=g.snapshot();auto& previousRules=field(previous,"rules");
-        previousRules.object.erase(std::remove_if(previousRules.object.begin(),previousRules.object.end(),[](const auto& p){return p.first=="rival_extended_selection" || p.first=="rival_finances" || p.first=="production_purchase";}),previousRules.object.end());
+        previousRules.object.erase(std::remove_if(previousRules.object.begin(),previousRules.object.end(),[](const auto& p){return p.first=="rival_extended_selection" || p.first=="rival_finances" || p.first=="production_purchase" || p.first=="finance_policy";}),previousRules.object.end());
         CHECK(replay.restore(previous,error));CHECK(encoded(replay.snapshot())==encoded(g.snapshot()));
 
         // An error after drawing for the first city must also roll its RNG back.

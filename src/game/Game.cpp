@@ -808,15 +808,24 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
     for (const auto& package:bonuses.packages) startingUnits=add(startingUnits,uint64_t(package.settlers-1));
     if (!Limits::allows(limits_.units,startingUnits))
         throw std::runtime_error("Starting civilizations exceed limits.json");
+    const auto initialFinance=startingFinances(configured,level,true,civ);
+    if (!Limits::allows(limits_.money,initialFinance.money) ||
+        (generated && generated->civilizations.size()>1 && configured.financePolicy.initialEnabled && !Limits::allows(limits_.money,configured.financePolicy.rivalMoney)))
+        throw std::runtime_error("Starting treasury exceeds limits.json");
     rules_=std::move(configured);worldSettings_=settings;
-    seed_ = seed; turn_ = money_ = research_ = 0; nextId_ = 1; units_.clear(); cities_.clear(); noticeArguments_.clear(); turnEvents_.clear();
-    known_={rules_.research.starting.begin(),rules_.research.starting.end()};researchTarget_.clear();tradeRates_=rules_.economy.tradeRates;
+    seed_ = seed; turn_ = research_ = 0;money_=initialFinance.money;nextId_ = 1; units_.clear(); cities_.clear(); noticeArguments_.clear(); turnEvents_.clear();
+    known_={rules_.research.starting.begin(),rules_.research.starting.end()};researchTarget_.clear();tradeRates_=initialFinance.rates;
     civilization_=civ;difficulty_=level;leader_=name;
     competition_=count;participants_=generated && !rules_.competition.slots.empty() ?
         generated->civilizations : std::vector<StartingCivilization>{};
     government_=rules_.defaultGovernment;pendingGovernment_.clear();anarchyTurns_=futureTechnologies_=freeAdvances_=0;
     capital_=0;spaceship_={};launched_=arrived_=false;arrivalTurn_=0;
     foreignTreasuries_.clear();foreignEconomies_.clear();conquestOwner_=-1;
+    if (rules_.financePolicy.initialEnabled) for (const auto& player:participants_) if (player.owner) {
+        const auto finance=startingFinances(rules_,level,false,player.civilization);
+        foreignTreasuries_[player.owner]=finance.money;
+        foreignEconomies_[player.owner]={rules_.defaultGovernment,finance.rates};
+    }
     builtWonders_.clear();foreignKnowledge_.clear();startingKnowledge_.clear();embassies_.clear();peace_.clear();
     randomCounter_=generated ? (rules_.startingBonuses.enabled ? bonuses.randomState : generated->randomState) : seed;
     year_=rules_.startingYear;researchCatchup_=0;
@@ -920,6 +929,7 @@ bool Game::apply(const Command& command, std::string& message) {
         Game next = *this; next.turnEvents_.clear();
         try {
             next.advanceCities();
+            next.advanceRivalBudgets();
             next.advanceRivalOpenings();++next.turn_;
             next.advanceUnits();
             next.advanceWork();
@@ -1214,6 +1224,8 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             savedRules.object.emplace_back("rival_finances",rules_.source["rival_finances"]);
         if (!savedRules.contains("production_purchase") && rules_.source.contains("production_purchase"))
             savedRules.object.emplace_back("production_purchase",rules_.source["production_purchase"]);
+        if (!savedRules.contains("finance_policy") && rules_.source.contains("finance_policy"))
+            savedRules.object.emplace_back("finance_policy",rules_.source["finance_policy"]);
         // Finalization changes new worlds only; older saved tiles and RNG remain authoritative.
         if (!savedRules["generator"]["civ1"].contains("finalization")) {
             auto previous=rules_.source["generator"];

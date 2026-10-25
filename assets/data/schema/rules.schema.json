@@ -5395,6 +5395,161 @@
           "maximum": 10000
         }
       }
+    },
+    "finance_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "initial",
+        "rival_rates",
+        "science_bias"
+      ],
+      "properties": {
+        "initial": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "human_money_by_difficulty",
+            "rival_money",
+            "rival_luxury",
+            "rival_science_base",
+            "human_rates"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "human_money_by_difficulty": {
+              "type": "array",
+              "minItems": 5,
+              "maxItems": 5,
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]*)$"
+                  }
+                ]
+              }
+            },
+            "rival_money": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]*)$"
+                }
+              ]
+            },
+            "rival_luxury": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "rival_science_base": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "human_rates": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10
+              }
+            }
+          }
+        },
+        "rival_rates": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "luxury_maximum",
+            "calm_luxury_floor",
+            "calm_period",
+            "balanced_city_size",
+            "science_divisor",
+            "treasury_reserve",
+            "wealth_science_bonus",
+            "stop_technology"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "luxury_maximum": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "calm_luxury_floor": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "calm_period": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "balanced_city_size": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647
+            },
+            "science_divisor": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "treasury_reserve": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]*)$"
+                }
+              ]
+            },
+            "wealth_science_bonus": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "stop_technology": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "science_bias": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": -10,
+            "maximum": 10
+          }
+        }
+      }
     }
   },
   "required": [

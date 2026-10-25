@@ -5157,5 +5157,52 @@
     "wonder_multiplier": 4,
     "spaceship_multiplier": 4,
     "empty_multiplier": 2
+  },
+  "finance_policy": {
+    "initial": {
+      "enabled": true,
+      "human_money_by_difficulty": [
+        50,
+        0,
+        0,
+        0,
+        0
+      ],
+      "rival_money": 0,
+      "rival_luxury": 1,
+      "rival_science_base": 3,
+      "human_rates": [
+        0,
+        5,
+        5
+      ]
+    },
+    "rival_rates": {
+      "enabled": true,
+      "luxury_maximum": 4,
+      "calm_luxury_floor": 2,
+      "calm_period": 4,
+      "balanced_city_size": 5,
+      "science_divisor": 2,
+      "treasury_reserve": 100,
+      "wealth_science_bonus": 1,
+      "stop_technology": "robotics"
+    },
+    "science_bias": {
+      "romans": 0,
+      "babylonians": 1,
+      "germans": 1,
+      "egyptians": 1,
+      "americans": 1,
+      "greeks": 1,
+      "indians": -1,
+      "russians": 0,
+      "zulus": -1,
+      "french": 0,
+      "aztecs": 1,
+      "chinese": 1,
+      "english": 1,
+      "mongols": 0
+    }
   }
 }

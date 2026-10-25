@@ -169,6 +169,7 @@ private:
     std::vector<TurnEvent> turnEvents_;
     std::vector<CityOutput> cityOutputs(bool economy = true) const;
     void advanceCities();
+    void advanceRivalBudgets();
     void payCityFinances(City& city);
     bool advanceRivalProduction(City& city); // True when a completed founder abandons the city.
     void chooseRivalProduction(City& city);

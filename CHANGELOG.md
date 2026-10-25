@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-10-25
+
+- Restore starting treasuries: 50 gold on Chieftain, zero otherwise, and independent
+  rival balances. Human starting rates are 50% tax / 50% science; rival starting
+  rates use civilization science biases from the owned executable.
+- Adjust rival luxury/tax/science rates after city finances: unrest increases
+  luxuries, periodic calm can reduce them, rich treasuries increase science, and
+  Robotics stops rival science allocation. The human's selected rates stay intact.
+- Expose optional starting/budget policies, personality biases, thresholds and
+  stop technology in JSON. Preserve saved balances/rates during migration, validate
+  starting money caps before replacing a session, and avoid DOS counter wrapping.
+- Compare 70 native startup cases and 1,514 isolated budget decisions; test native
+  starts, income-before-rate timing, independent owners, saved continuation, wide
+  balances, limits and disabled/modded policies. Rival research progress/selection,
+  exact owner-phase interleaving and original city screens remain pending.
+
 ## [0.24.0] - 2026-10-25
 
 - Add city production purchases, price/treasury confirmation, keyboard and mouse

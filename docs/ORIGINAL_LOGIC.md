@@ -282,8 +282,8 @@ formulas, worker ranking or foreign difficulty adjustments against native turns.
 
 The optional `foreign_economies` save/scenario array stores each foreign owner's
 government and trade rates. Omitted entries use JSON starting defaults, including
-in earlier saves. Native AI rate/government decisions and initial treasury/rate
-adjustments remain pending. Human commands retain ownership checks even though
+in earlier saves. Version 0.25.0 adds native initial treasury/rate policy and
+automatic rival budget decisions (described below); government decisions remain pending. Human commands retain ownership checks even though
 production availability can now be queried for a foreign city. Rival spacecraft
 availability remains disabled until independent spacecraft state exists.
 
@@ -912,3 +912,52 @@ units, buildings and wonder quotes, independent treasuries, save/reload, purchas
 restrictions and capped completion. Complete special-product side effects, native
 city-loop timing, production switching/overflow and original dialog presentation
 still require broader comparisons. The new confirmation uses development styling.
+
+## Initial finances and rival budgets (0.25.0)
+
+Owned overlay 05 `0x07DC..0x0809` clears a civilization's money and initializes
+temporary rates. `0x0C89..0x0CB5` gives rivals 10% luxury, science of
+`(3 + science_bias)*10%`, and the remaining tax. The bias is the signed word
+at DS `0x1516 + 58*leader`; it is mapped by native leader names to JSON civilization
+IDs. The human override at `0x05DB..0x05F9` selects 50% tax / 50% science and grants
+50 gold only at difficulty zero. Other difficulties retain zero. Overlay 05
+`0x0223` initializes the policy flags to `0x0F`, enabling bit 4's budget branch.
+
+The owner city loop at root `0xAD58` collects two signals: any city in disorder,
+and any city above size 5 whose final happy-minus-unhappy count is exactly zero.
+Root `0xAE04..0xAEDA` skips the human and applies these rival decisions:
+
+- Increase luxury by one tenth for disorder while below four tenths.
+- Every fourth turn, with neither signal, reduce luxury by one tenth if above two.
+- Clamp luxury to zero through four tenths. Science is the civilization bias plus
+  `floor((10-luxury)/2)`; add one if treasury is strictly greater than `turn+100`.
+- Owning Robotics (native technology 63) sets science to zero. Tax is the remainder.
+
+The call at root `0x24FF` processes city finances before adjusting rates. FirstDawn
+collects current city happiness and the post-finance treasury, changes rates for
+the following city phase, and leaves the human's choice unchanged. Living rivals
+without cities still adjust rates; historical owner records without units/cities
+do not. Scenario owners without a civilization identity use neutral bias zero.
+Full native happiness/worker and per-owner phase interleaving remain unverified.
+The existing all-city phase is retained; it is not a complete native turn scheduler.
+
+Optional `finance_policy` contains `initial`, `rival_rates` and `science_bias`.
+Both policies default disabled when the block is omitted, and are enabled in stock
+rules. Human defaults use `initial.human_rates`; legacy defaults remain under
+`cities.economy.trade_rates`. All amounts, thresholds and civilization biases are
+JSON values. Modified rate parameters clamp science to the remaining budget.
+Unsigned wide treasury/turn comparisons avoid the DOS signed-word wrap and do not
+overflow `turn+reserve`. Money caps are checked before replacing a new session.
+
+Matching older saves adopt the policy block while preserving saved treasuries,
+human rates and any stored foreign rates. No starting grant is applied on load.
+Subsequent rival city phases may legitimately adjust their current rates.
+
+`tests/fixtures/budget_policy.json` contains synthetic numeric results from 70
+startup combinations and 1,514 isolated budget decisions. Adapters supply the
+native clamp and technology-query services; executable bytes stay local. Tests
+also cover real generated starts at every difficulty, independent owners, an
+income crossing the treasury threshold, a civilization without cities, save/replay,
+wide counts, rejected initial caps and whole-turn rollback. Fixed development
+fixtures disable these policies explicitly to retain their controlled economy.
+Rival research progress, target choice and discovery are the next separate phase.

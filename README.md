@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.24.0: production purchases** is a playable development slice: settlers,
+Version **0.25.0: starting finances and rival budgets** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. Full Civ1 reproduction is still ahead.
 
@@ -68,6 +68,12 @@ versions follow `0.9.0`. A development version number does not measure completen
   Anarchy skips income/upkeep; insolvent buildings are sold in catalog order.
   `limits.json` defaults money, cities and units to `null` (no gameplay cap).
   An advanced-settings interface for these limits is still planned.
+- New games start with 50 gold on Chieftain and zero on higher difficulties;
+  the human begins at 50% tax / 50% science. Rivals start with civilization-specific
+  rates, then adjust luxury/tax/science after their city economy phase using unrest,
+  treasury and personality. Starting money, rates and decision parameters are JSON.
+  Existing saves retain their money and current rates. Rival research accumulation
+  and target selection are still pending; these changes implement budget decisions.
 - Buy production with B or the city button. The confirmation shows price and
   treasury; Enter/Y or Buy pays, Escape/N or Cancel leaves the order unchanged.
   Purchased shields persist and complete in the next production phase. Unit,

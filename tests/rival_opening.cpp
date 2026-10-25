@@ -94,6 +94,7 @@ int main() {
         auto researchCap=limits;researchCap.research=1;
         Game atomic(rules,researchCap);atomic.newGame(1);
         CHECK(atomic.apply({Order::FoundCity,1,0,0,"Rome"},error));
+        CHECK(atomic.apply({Order::TradeRates,0,0,0},error)); // Ensure a science yield regardless of the starting rate split.
         auto beforeTurn=atomic.snapshot();field(beforeTurn,"research")=scrp::Json::uint64Value(1);
         CHECK(atomic.restore(beforeTurn,error));const auto beforeFailure=encode(atomic.snapshot());
         CHECK(!atomic.apply({Order::EndTurn},error));CHECK(error=="notice.research_limit");
@@ -107,7 +108,7 @@ int main() {
 
         // Pre-opening saves gain the new rules without regenerating their map.
         Game old(rules,limits);old.newGame(1);auto save=old.snapshot();
-        auto& source=field(save,"rules");source.object.erase(std::remove_if(source.object.begin(),source.object.end(),[](const auto& p){return p.first=="rival_opening" || p.first=="city_growth" || p.first=="rival_production" || p.first=="rival_selection" || p.first=="rival_strategy" || p.first=="rival_extended_selection" || p.first=="rival_finances" || p.first=="production_purchase";}),source.object.end());
+        auto& source=field(save,"rules");source.object.erase(std::remove_if(source.object.begin(),source.object.end(),[](const auto& p){return p.first=="rival_opening" || p.first=="city_growth" || p.first=="rival_production" || p.first=="rival_selection" || p.first=="rival_strategy" || p.first=="rival_extended_selection" || p.first=="rival_finances" || p.first=="production_purchase" || p.first=="finance_policy";}),source.object.end());
         Game migrated(rules,limits);CHECK(migrated.restore(save,error));
         CHECK(encode(migrated.snapshot()["tiles"])==encode(save["tiles"]));
         CHECK(migrated.apply({Order::EndTurn},error));CHECK(!migrated.cities().empty());
