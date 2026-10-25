@@ -960,4 +960,68 @@ also cover real generated starts at every difficulty, independent owners, an
 income crossing the treasury threshold, a civilization without cities, save/replay,
 wide counts, rejected initial caps and whole-turn rollback. Fixed development
 fixtures disable these policies explicitly to retain their controlled economy.
-Rival research progress, target choice and discovery are the next separate phase.
+Rival research was added as the following separate phase in 0.26.0 below.
+
+
+## Rival research (0.26.0)
+
+The owned executable's root `0x131A4..0x13384` processes science per city.
+It adds DS `7066` to the owner's stock at `6D6E + 2*owner`; anarchy contributes
+zero, and active SETI adds half the city's science, rounded down. The comparison
+is strict: stock divided by the era multiplier must exceed the discovered count
+times `(14 - difficulty + catchup)`. Equivalently, the minimum stock is
+`(count * (14 - difficulty + catchup) + 1) * (BC ? 1 : 2)`.
+The human-only early floor and Chieftain catch-up yield do not apply to rivals.
+Stock is cleared before the grant attempt, including excess and failed attempts.
+
+Root `0xC2B9..0xC3DA` chooses an advance at that moment, without a committed target.
+It traverses native slots, rejects known/ineligible advances, and uses valuation
+`base + coefficient * personality` from `0xD045..0xD077`. Each candidate consumes
+a native scaled random draw with range four times its valuation. Strictly greater
+scores replace the winner, so ties retain the earlier slot. At nonzero turns on
+Chieftain, if the human lacks the winner, a further `random(2)` must return zero.
+Failure grants nothing; the caller has already discarded the research stock.
+Native Future Tech (slot 71) has inaccessible prerequisite bytes `127,127`, so
+rivals never select it. The human research menu has a separate repeatable path.
+
+FirstDawn keeps the factors, weights, personality mapping, suppression settings
+and exclusions in optional `rival_research`. Leader names map the owned table's
+identities to civilization IDs. Unknown scenario identities use neutral bias zero.
+The leader record starts at DS `0x14E2 + 58*identity`; identity zero is reserved,
+Romans use one, and the alternate civilizations use nine through fifteen. This
+corrects 0.25.0's off-by-one name-to-personality mapping in `finance_policy` too.
+The corrected mapping agrees with the existing geographic starting-bonus table.
+`legacy_science_bias` records the identified old mapping solely for save migration.
+Matching old snapshots adopt the corrected table without changing stored rates
+or treasuries; modified policies are not silently replaced.
+The policy does not depend on initial-finance or geographic-bonus enable flags.
+Removing the stock Future Tech exclusion enables repeated grants for modded rules.
+
+The city phase calculates its allocation after production, attempts research,
+then settles upkeep against the updated knowledge and buildings. A later city may
+make another discovery. Starting grants remain excluded from the discovered count.
+The AD transition doubles saved research for every owner. Exact unsigned counters
+replace signed-word wrapping; configured research caps and overflow reject the
+whole turn without changing science, money, knowledge or the random stream.
+
+Discoveries now belong to their owner: product eligibility and technology effects
+use that knowledge, Gunpowder/Combustion clear that owner's barracks, and wonder
+obsolescence sees world knowledge. Root `0xCE0E..0xCEA2` clears native barracks;
+`0xCF62..0xCFDD` transfers a shared advance to the active Great Library owner
+without checking its research prerequisites. The corresponding game path handles
+human and rival recipients. Only human discoveries create human discovery notices.
+
+`tests/fixtures/rival_research.json` records 1200 executions of the science branch
+and 700 executions of the selector. Synthetic inputs cover all difficulties and
+civilization personalities, BC/AD, cost boundaries, anarchy, SETI, partial/all
+knowledge and Chieftain suppression. The native selector's grant and government
+services are intercepted; its eligibility, valuation, random calls and winner are
+executed. These fixtures contain numeric states/catalog IDs, not executable bytes.
+Game tests cover effect ownership, shared discovery, multiple city discoveries,
+starting grants, wide counters, optional repeatable grants, saved continuation,
+legacy migration, malformed state, caps and atomic rejection.
+
+This is not the complete native research/discovery flow. The native post-grant
+government decision (`15DA:38D4`), presentation, first-discovery rewards and full
+per-owner phase interleaving still need verification/implementation. Human research
+keeps its existing end-turn phase. No new original discovery screen is claimed.

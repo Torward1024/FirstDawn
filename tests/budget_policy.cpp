@@ -110,8 +110,15 @@ int main() {
         CHECK(!custom.financePolicy.initialEnabled && !custom.financePolicy.rivalRatesEnabled);
         Game legacy(custom,limits);legacy.newGame(1,"romans",0);CHECK(legacy.money()==0 && legacy.tradeRates()==custom.economy.tradeRates);
         CHECK(legacy.scenario(scenario,error));const auto oldRates=legacy.tradeRates(1);turn(legacy);CHECK(legacy.tradeRates(1)==oldRates);
-        auto old=initial;erase(field(old,"rules"),"finance_policy");CHECK(replay.restore(old,error));
+        auto old=initial;erase(field(old,"rules"),"finance_policy");erase(field(old,"rules"),"rival_research");CHECK(replay.restore(old,error));
         CHECK(encoded(replay.snapshot())==encoded(initial)); // Do not reset saved money or policies to starting values.
+        // Version 0.25 mapped names from slot one to personalities from slot zero.
+        auto shifted=initial;auto& oldPolicy=field(field(shifted,"rules"),"finance_policy");
+        field(oldPolicy,"science_bias")=oldPolicy["legacy_science_bias"];erase(oldPolicy,"legacy_science_bias");
+        erase(field(shifted,"rules"),"rival_research");erase(shifted,"foreign_research");
+        CHECK(replay.restore(shifted,error));CHECK(encoded(replay.snapshot())==encoded(initial));
+        auto& customPolicy=field(field(shifted,"rules"),"finance_policy");field(field(customPolicy,"science_bias"),"romans").number=7;
+        CHECK(!replay.restore(shifted,error));CHECK(encoded(replay.snapshot())==encoded(initial));
         std::cout<<"Budget policy: "<<checks<<" checks passed\n";return 0;
     } catch (const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}
 }

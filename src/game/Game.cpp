@@ -1,6 +1,7 @@
 #include "Game.h"
 #include "WorldGeneration.h"
 #include "Startup.h"
+#include "Research.h"
 #include "scrp/Rng.h"
 #include "scrp/Utf8.h"
 #include <algorithm>
@@ -541,9 +542,11 @@ uint64_t Game::researchAdvanceCount(int owner) const {
     const auto* known=owner==0 ? &known_ : foreign==foreignKnowledge_.end() ? nullptr : &foreign->second;
     if (known) for (const auto& t:rules_.technologies)
         if (!t.repeatable && known->count(t.id) && (initial==startingKnowledge_.end() || !initial->second.count(t.id))) count=add(count,1);
-    return owner==0 ? add(count,futureTechnologies_) : count;
+    const auto progress=foreignResearch_.find(owner);
+    return add(count,owner==0 ? futureTechnologies_ : progress==foreignResearch_.end() ? 0 : progress->second.future);
 }
-uint64_t Game::researchCost() const {
+uint64_t Game::researchCost(int owner) const {
+    if (owner) return rivalResearchCost(rules_.rivalResearch,researchAdvanceCount(owner),difficulty_,researchCatchup_,year_);
     const uint64_t count=researchAdvanceCount();
     const uint64_t base=add(add(rules_.research.perAdvanceCost,uint64_t(difficulty_)*2),uint64_t(researchCatchup_));
     const uint64_t early=count<uint64_t(rules_.research.earlyFloor) ? uint64_t(rules_.research.earlyFloor)-count : 0;
@@ -735,7 +738,7 @@ void Game::advanceCities() {
             if (!out.disorder) c.shields=add(c.shields,out.shields);
             if (advanceRivalProduction(c)) {const auto id=c.id;destroyCity(id);--i;}
             else payCityFinances(c);
-            // Full strategic choices and rival research phases remain pending.
+            // Full strategic choices and native owner-phase interleaving remain pending.
             continue;
         }
         if (out.disorder) {
@@ -820,7 +823,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
         generated->civilizations : std::vector<StartingCivilization>{};
     government_=rules_.defaultGovernment;pendingGovernment_.clear();anarchyTurns_=futureTechnologies_=freeAdvances_=0;
     capital_=0;spaceship_={};launched_=arrived_=false;arrivalTurn_=0;
-    foreignTreasuries_.clear();foreignEconomies_.clear();conquestOwner_=-1;
+    foreignTreasuries_.clear();foreignEconomies_.clear();foreignResearch_.clear();conquestOwner_=-1;
     if (rules_.financePolicy.initialEnabled) for (const auto& player:participants_) if (player.owner) {
         const auto finance=startingFinances(rules_,level,false,player.civilization);
         foreignTreasuries_[player.owner]=finance.money;
@@ -938,7 +941,10 @@ bool Game::apply(const Command& command, std::string& message) {
             if (next.launched_ && next.year_>=1750 && next.year_<1850) step=1;
             if (next.year_>INT64_MAX-step) throw std::runtime_error("Calendar overflow");
             next.year_+=step;
-            if (!next.year_) {next.year_=1;next.research_=multiply(next.research_,2);}
+            if (!next.year_) {
+                next.year_=1;next.research_=multiply(next.research_,2);
+                for (auto& nation:next.foreignResearch_) nation.second.progress=multiply(nation.second.progress,2);
+            }
             if (next.year_==21) next.year_=20;
             if (!(next.turn_%50)) {
                 uint64_t maxCount=next.researchAdvanceCount();
@@ -946,11 +952,14 @@ bool Game::apply(const Command& command, std::string& message) {
                 next.researchCatchup_=next.year_>=0 && maxCount>next.turn_/9 ? int(std::min<uint64_t>(6,maxCount-next.turn_/9)) : 0;
             }
         }
+        catch (const ResearchLimitError&) { return fail("notice.research_limit"); }
         catch (const std::exception&) { return fail("notice.economy_overflow"); }
         if (!Limits::allows(limits_.money,next.money_)) return fail("notice.money_limit");
         for (const auto& treasury:next.foreignTreasuries_)
             if (!Limits::allows(limits_.money,treasury.second)) return fail("notice.money_limit");
         if (!Limits::allows(limits_.research,next.research_)) return fail("notice.research_limit");
+        for (const auto& nation:next.foreignResearch_)
+            if (!Limits::allows(limits_.research,nation.second.progress)) return fail("notice.research_limit");
         try { next.advanceResearch(); } catch (const std::exception&) { return fail("notice.economy_overflow"); }
         next.updateVision(); *this = std::move(next); message = "notice.new_turn"; return true;
     }
@@ -1156,6 +1165,13 @@ scrp::JsonValue Game::snapshot() const {
         put(nation,"trade_rates",std::move(rates));economies.array.push_back(std::move(nation));
     }
     put(root,"foreign_economies",std::move(economies));
+    auto research=array();
+    for (const auto& p:foreignResearch_) {
+        auto nation=object();put(nation,"owner",num(p.first));
+        put(nation,"progress",scrp::Json::uint64Value(p.second.progress));
+        put(nation,"future_technologies",scrp::Json::uint64Value(p.second.future));research.array.push_back(std::move(nation));
+    }
+    put(root,"foreign_research",std::move(research));
     auto knowledge=object(),known=array(),rates=array();
     for (const auto& id:known_) known.array.push_back(text(id));
     for (const auto rate:tradeRates_) rates.array.push_back(num(rate));
@@ -1226,6 +1242,17 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             savedRules.object.emplace_back("production_purchase",rules_.source["production_purchase"]);
         if (!savedRules.contains("finance_policy") && rules_.source.contains("finance_policy"))
             savedRules.object.emplace_back("finance_policy",rules_.source["finance_policy"]);
+        for (auto& field:savedRules.object) if (field.first=="finance_policy") {
+            const auto& policy=rules_.source["finance_policy"];
+            if (policy.contains("legacy_science_bias") && !field.second.contains("legacy_science_bias")) {
+                // Repair only the identified old table; never replace custom policy values.
+                if (signature(field.second["science_bias"])==signature(policy["legacy_science_bias"]))
+                    for (auto& option:field.second.object) if (option.first=="science_bias") option.second=policy["science_bias"];
+                field.second.object.emplace_back("legacy_science_bias",policy["legacy_science_bias"]);
+            }
+        }
+        if (!savedRules.contains("rival_research") && rules_.source.contains("rival_research"))
+            savedRules.object.emplace_back("rival_research",rules_.source["rival_research"]);
         // Finalization changes new worlds only; older saved tiles and RNG remain authoritative.
         if (!savedRules["generator"]["civ1"].contains("finalization")) {
             auto previous=rules_.source["generator"];
@@ -1393,6 +1420,24 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 if (government.type!=J::Type::String || rules_.government(government.str)<0 ||
                     !next.foreignEconomies_.emplace(owner,EconomyState{government.str,savedTradeRates(nation["trade_rates"])}).second)
                     throw std::runtime_error("Invalid saved foreign economy");
+            }
+        }
+        if (root.contains("foreign_research")) {
+            if (!root["foreign_research"].isArray()) throw std::runtime_error("Invalid saved foreign research");
+            for (const auto& nation:root["foreign_research"].array) {
+                std::set<std::string> fields;
+                if (!nation.isObject()) throw std::runtime_error("Invalid saved foreign research entry");
+                for (const auto& p:nation.object) if (!fields.insert(p.first).second ||
+                    (p.first!="owner" && p.first!="progress" && p.first!="future_technologies"))
+                    throw std::runtime_error("Unknown or duplicate foreign research field");
+                const int owner=integer(nation,"owner",1,int(rules_.civilizations.size())-1);
+                ResearchState state;
+                if (!scrp::Json::readUInt64(nation["progress"],state.progress) ||
+                    !scrp::Json::readUInt64(nation["future_technologies"],state.future) ||
+                    !Limits::allows(limits_.research,state.progress) || !next.foreignResearch_.emplace(owner,state).second)
+                    throw std::runtime_error("Invalid saved foreign research counters");
+                // Include the future count in checked arithmetic before accepting a save.
+                next.researchAdvanceCount(owner);
             }
         }
         if (root.contains("conquest_owner")) {

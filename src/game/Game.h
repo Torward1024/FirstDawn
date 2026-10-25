@@ -68,7 +68,7 @@ public:
     uint64_t money(int owner=0) const;
     BudgetSummary budget(int owner=0,const std::array<int,3>* rates=nullptr) const;
     PurchaseQuote purchaseQuote(EntityId city) const;
-    uint64_t research() const { return research_; }
+    uint64_t research(int owner=0) const;
     const std::string& researchTarget() const { return researchTarget_; }
     const std::set<std::string>& knownTechnologies() const { return known_; }
     const std::array<int,3>& tradeRates(int owner=0) const;
@@ -94,7 +94,7 @@ public:
     int cityEffect(const City& city,const std::string& key) const;
     bool hasWonder(const std::string& id,int owner = 0) const;
     int unitMovement(const Unit& unit) const;
-    uint64_t researchCost() const;
+    uint64_t researchCost(int owner=0) const;
     uint64_t researchAdvanceCount(int owner=0) const;
     bool knows(const std::string& id,int owner=0) const;
     bool canResearch(const std::string& id) const;
@@ -152,6 +152,8 @@ private:
     std::map<int,std::set<std::string>> foreignKnowledge_;
     std::map<int,std::set<std::string>> startingKnowledge_;
     std::map<int,uint64_t> foreignTreasuries_;
+    struct ResearchState { uint64_t progress=0, future=0; };
+    std::map<int,ResearchState> foreignResearch_;
     struct EconomyState { std::string government; std::array<int,3> rates; };
     // Missing entries use JSON starting policies, never the human's current state.
     std::map<int,EconomyState> foreignEconomies_;
@@ -171,6 +173,7 @@ private:
     void advanceCities();
     void advanceRivalBudgets();
     void payCityFinances(City& city);
+    void collectRivalResearch(const City& city,uint64_t science);
     bool advanceRivalProduction(City& city); // True when a completed founder abandons the city.
     void chooseRivalProduction(City& city);
     void createProducedUnit(const City& city,int type);
@@ -182,7 +185,7 @@ private:
     void advanceWork();
     void advanceUnits();
     void clampMovement();
-    void discover(const std::string& id);
+    void discover(const std::string& id,int owner=0);
     void refreshProduction();
     void completeBuilding(City& city,const BuildingRule& building);
     void advanceEnvironment();

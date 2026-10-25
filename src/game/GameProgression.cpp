@@ -87,18 +87,29 @@ int Game::random(int max) {
     randomCounter_=uint32_t(uint32_t(randomCounter_)*214013u+2531011u);
     return int(((randomCounter_>>16)&32767u)*uint64_t(max)/32768u);
 }
-void Game::discover(const std::string& id) {
+void Game::discover(const std::string& id,int owner) {
     const std::string discovered=id;
     const int t=rules_.technology(discovered);if (t<0) throw std::runtime_error("Unknown discovered technology");
     const auto& rule=rules_.technologies[size_t(t)];
-    if (rule.repeatable) futureTechnologies_=plus(futureTechnologies_,1);
-    known_.insert(discovered);
-    for (auto& c:cities_) if (c.owner==0) for (const auto& building:rule.removesBuildings) {
-        if (c.buildings.erase(building)) turnEvents_.push_back({"notice.building_obsolete",{{"city",c.name},{"item",building}}});
+    if (!rule.repeatable && knows(discovered,owner)) return;
+    if (rule.repeatable) {
+        auto& count=owner ? foreignResearch_[owner].future : futureTechnologies_;
+        count=plus(count,1);
     }
-    if (researchTarget_==discovered) {researchTarget_.clear();research_=0;}
+    (owner ? foreignKnowledge_[owner] : known_).insert(discovered);
+    for (auto& c:cities_) if (c.owner==owner) for (const auto& building:rule.removesBuildings) {
+        if (c.buildings.erase(building) && !owner) turnEvents_.push_back({"notice.building_obsolete",{{"city",c.name},{"item",building}}});
+    }
+    if (!owner && researchTarget_==discovered) {researchTarget_.clear();research_=0;}
     clampMovement();
-    turnEvents_.push_back({"notice.technology_discovered",{{"technology",discovered}}});
+    if (!owner) turnEvents_.push_back({"notice.technology_discovered",{{"technology",discovered}}});
+    // The Great Library receives a shared discovery immediately, regardless of prerequisites.
+    if (!rule.repeatable) for (const auto& city:cities_) if (!knows(discovered,city.owner)) {
+        const int needed=cityEffect(city,"shared_advances");if (!needed) continue;
+        int count=knows(discovered) ? 1 : 0;
+        for (const auto& nation:foreignKnowledge_) count+=nation.second.count(discovered)!=0;
+        if (count>=needed) discover(discovered,city.owner);
+    }
 }
 void Game::refreshProduction() {
     for (auto& c:cities_) if (c.owner==0 && !c.inheritedProduction && !canProduce(c.id,c.production)) {

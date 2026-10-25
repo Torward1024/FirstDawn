@@ -5548,8 +5548,90 @@
             "minimum": -10,
             "maximum": 10
           }
+        },
+        "legacy_science_bias": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": -10,
+            "maximum": 10
+          }
         }
       }
+    },
+    "rival_research": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "cost_factors": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          }
+        },
+        "random_multiplier": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "suppression_difficulty": {
+          "type": "integer",
+          "minimum": -1,
+          "maximum": 4
+        },
+        "suppression_range": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "personalities": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647
+          }
+        },
+        "advance_weights": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 2147483647
+            }
+          }
+        },
+        "excluded_technologies": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "enabled",
+        "cost_factors",
+        "random_multiplier",
+        "suppression_difficulty",
+        "suppression_range",
+        "personalities",
+        "advance_weights",
+        "excluded_technologies"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [

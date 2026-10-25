@@ -152,9 +152,12 @@ BudgetSummary Game::budget(int owner,const std::array<int,3>* rates) const {
     return result;
 }
 void Game::payCityFinances(City& city) {
+    const auto output=cityOutput(city.id);
+    // Keep this city's allocation; discoveries affect upkeep and later cities.
+    collectRivalResearch(city,output.science);
     if (city.owner && !rules_.rivalFinances) return;
     const bool anarchy=effect(rules_.governments[size_t(rules_.government(government(city.owner)))].effects,"no_economy")!=0;
-    const auto result=settleCityFinances(rules_,money(city.owner),anarchy ? 0 : cityOutput(city.id).taxes,
+    const auto result=settleCityFinances(rules_,money(city.owner),anarchy ? 0 : output.taxes,
         city.buildings,anarchy,technologyEffect("barracks_maintenance",city.owner));
     if (city.owner) foreignTreasuries_[city.owner]=result.treasury;
     else money_=result.treasury;

@@ -891,7 +891,8 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
         }
         if (root.contains("finance_policy")) {
             const auto& node=root["finance_policy"];const auto& initial=node["initial"];const auto& rival=node["rival_rates"];
-            if (!node.isObject() || node.size()!=3 || !initial.isObject() || initial.size()!=6 || !rival.isObject() || rival.size()!=9)
+            if (!node.isObject() || node.size()!=(node.contains("legacy_science_bias") ? 4u : 3u) ||
+                !initial.isObject() || initial.size()!=6 || !rival.isObject() || rival.size()!=9)
                 throw std::runtime_error("Invalid finance policy");
             auto& p=next.financePolicy;
             p.initialEnabled=boolean(initial,"enabled");p.rivalRatesEnabled=boolean(rival,"enabled");
@@ -917,6 +918,61 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
                     throw std::runtime_error("Invalid starting science bias");
             }
             if (p.scienceBias.size()!=next.civilizations.size()) throw std::runtime_error("Incomplete finance science biases");
+            if (node.contains("legacy_science_bias")) {
+                const auto& legacy=node["legacy_science_bias"];std::set<std::string> seen;
+                if (!legacy.isObject()) throw std::runtime_error("Invalid legacy finance biases");
+                for (const auto& entry:legacy.object) {
+                    if (next.civilization(entry.first)<0 || !seen.insert(entry.first).second)
+                        throw std::runtime_error("Invalid legacy finance civilization");
+                    integer(legacy,entry.first.c_str(),INT32_MIN,INT32_MAX);
+                }
+                if (seen.size()!=next.civilizations.size()) throw std::runtime_error("Incomplete legacy finance biases");
+            }
+        }
+        if (root.contains("rival_research")) {
+            const auto& node=root["rival_research"];auto& p=next.rivalResearch;
+            if (!node.isObject() || node.size()!=8) throw std::runtime_error("Invalid rival research policy");
+            p.enabled=boolean(node,"enabled");
+            if (!node["cost_factors"].isArray() || node["cost_factors"].size()!=5)
+                throw std::runtime_error("Invalid rival research factors");
+            for (size_t i=0;i<5;++i) {
+                const auto& value=node["cost_factors"].at(i);
+                if (value.type!=J::Type::Number || !std::isfinite(value.number) ||
+                    value.number!=std::floor(value.number) || value.number<1 || value.number>INT32_MAX)
+                    throw std::runtime_error("Invalid rival research factor");
+                p.costFactors[i]=value.asInt();
+            }
+            p.randomMultiplier=integer(node,"random_multiplier",1,INT32_MAX);
+            p.suppressionDifficulty=integer(node,"suppression_difficulty",-1,4);
+            p.suppressionRange=integer(node,"suppression_range",1,INT32_MAX);
+            p.excluded=techList(node["excluded_technologies"]);checkTechs(p.excluded);
+            if (!node["personalities"].isObject() || !node["advance_weights"].isObject())
+                throw std::runtime_error("Missing rival research weights");
+            for (const auto& entry:node["personalities"].object)
+                if (next.civilization(entry.first)<0 || !p.personalities.emplace(entry.first,
+                    integer(node["personalities"],entry.first.c_str(),INT32_MIN,INT32_MAX)).second)
+                    throw std::runtime_error("Invalid rival research personality");
+            for (const auto& entry:node["advance_weights"].object) {
+                if (next.technology(entry.first)<0 || !entry.second.isArray() || entry.second.size()!=2)
+                    throw std::runtime_error("Invalid rival research weight");
+                std::array<int,2> weights{};
+                for (size_t i=0;i<2;++i) {
+                    const auto& value=entry.second.at(i);
+                    if (value.type!=J::Type::Number || !std::isfinite(value.number) ||
+                        value.number!=std::floor(value.number) || value.number<INT32_MIN || value.number>INT32_MAX)
+                        throw std::runtime_error("Invalid rival research weight");
+                    weights[i]=value.asInt();
+                }
+                // Unknown scenario identities use the neutral personality too.
+                auto check=[&](int personality) {
+                    const int64_t value=int64_t(weights[0])+int64_t(weights[1])*personality;
+                    if (value<0 || value>INT32_MAX/p.randomMultiplier) throw std::runtime_error("Rival research random range overflow");
+                };
+                check(0);for (const auto& personality:p.personalities) check(personality.second);
+                if (!p.advanceWeights.emplace(entry.first,weights).second) throw std::runtime_error("Duplicate rival research weight");
+            }
+            if (p.personalities.size()!=next.civilizations.size() || p.advanceWeights.size()!=next.technologies.size())
+                throw std::runtime_error("Incomplete rival research weights");
         }
         *this = std::move(next); error.clear(); return true;
     } catch (const std::exception& e) { error = std::string("rules.json: ") + e.what(); return false; }

@@ -67,6 +67,14 @@ struct ResearchRules {
     uint64_t offerPeriod = 3, protectedChoices = 2;
     int offerMinimumDifficulty = 1;
 };
+struct RivalResearchRules {
+    bool enabled=false;
+    std::array<int,5> costFactors{{14,13,12,11,10}};
+    int randomMultiplier=4, suppressionDifficulty=0, suppressionRange=2;
+    std::map<std::string,int> personalities;
+    std::map<std::string,std::array<int,2>> advanceWeights;
+    std::vector<std::string> excluded;
+};
 struct CivilizationRule {
     std::string id, name, leader;
     std::vector<std::string> cityNames, starting;
@@ -254,6 +262,7 @@ struct Rules {
     std::vector<std::pair<int64_t,int>> calendar;
     std::string defaultCivilization;
     ResearchRules research;
+    RivalResearchRules rivalResearch;
     std::vector<std::string> cityNames;
     CityEconomy economy;
     ImprovementRules improvements;

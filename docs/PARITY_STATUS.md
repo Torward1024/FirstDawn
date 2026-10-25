@@ -25,7 +25,7 @@ Dependencies: none.
 | `civilization-selection` | rule | partial | All fourteen civilizations support native availability, shared slots/colors, rival selection and leader names. |
 | `difficulty` | rule | partial | Apply all difficulty-dependent human/AI rules; trace defaults and every native difficulty branch. |
 | `research-offers` | rule | partial | Compare implemented native slot order, two protected choices and modulo-three cycle in original games, including bonus/free advances. |
-| `research-progression` | rule | partial | Verify costs, rounding, acquisition paths, target persistence, future advances and discovery flow across difficulties. |
+| `research-progression` | rule | partial | Rival science/costs, completion-time weighted selection, Chieftain suppression and owner effects are implemented. Compare full owner scheduling, government reactions, first-discovery rewards and original discovery presentation. |
 | `screen-main` | screen | partial | Restore original main menu, new/load/quit and all original entry branches. |
 | `screen-world-config` | screen | partial | Restore original world-choice and map parameter sequence; controls must change the generated world. |
 | `screen-difficulty` | screen | partial | Restore native difficulty selection with keyboard/mouse and persistent effects. |
@@ -290,7 +290,7 @@ An effect key is not proof that a handler consumes it.
 
 | Module | Status | Inspected anchors |
 | --- | --- | --- |
-| root | partial | 0x558A..0x5B40 (exclusive); 0xC8BA..0xC987 (exclusive); 0xC2B9..0xC3DA (exclusive); 0xD045..0xD077 (exclusive); 0xCA63..0xCADD (exclusive); 0xE55E..0xEBB2 (exclusive) |
+| root | partial | 0x558A..0x5B40 (exclusive); 0xC8BA..0xC987 (exclusive); 0xC2B9..0xC3DA (exclusive); 0xD045..0xD077 (exclusive); 0xCA63..0xCADD (exclusive); 0xE55E..0xEBB2 (exclusive); 0x131A4..0x13384 (exclusive); 0xCE0E..0xCFDD (exclusive) |
 | overlay-01 | unresearched | No reviewed spans indexed |
 | overlay-02 | unresearched | No reviewed spans indexed |
 | overlay-03 | unresearched | No reviewed spans indexed |

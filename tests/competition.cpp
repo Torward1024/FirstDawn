@@ -87,7 +87,7 @@ int main() {
         erase(field(old,"rules"),"rival_extended_selection");
         erase(field(old,"rules"),"rival_finances");
         erase(field(old,"rules"),"production_purchase");
-        erase(field(old,"rules"),"finance_policy");
+        erase(field(old,"rules"),"finance_policy");erase(field(old,"rules"),"rival_research");
         erase(field(old,"setup"),"competition");erase(field(old,"setup"),"participants");
         CHECK(game.restore(old,error));CHECK(game.competition()==1 && game.participants().empty() && game.units().size()==1);
         CHECK(encode(game.snapshot()["tiles"])==encode(old["tiles"]));

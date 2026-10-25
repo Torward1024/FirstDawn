@@ -251,6 +251,23 @@ The implemented route is main menu, difficulty, civilization, leader name and st
 World customization and geographic compensation are still pending.
 
 `technologies` define `requires`, repeatability, effect keys and removed buildings.
+Optional `rival_research` enables independent rival science. `cost_factors` lists
+the five difficulty multipliers; `random_multiplier`, `personalities` and
+`advance_weights` control selection at discovery. The selector shares the native
+slot order from `research.offer_selection.order`, without the human offer filter.
+`suppression_difficulty` selects the difficulty with delayed discoveries (`-1`
+disables that gate); `suppression_range` draws a value and only zero succeeds
+when the human lacks the selected advance. Turn zero skips this gate.
+`excluded_technologies` contains `future_tech` in stock rules, matching the owned
+executable's inaccessible rival prerequisites. An empty list permits repeatable
+research after its normal JSON prerequisites are met. Absent policy means disabled.
+`finance_policy.legacy_science_bias` identifies the shifted 0.25.0 personality
+table for migration only; runtime policies use the corrected `science_bias`.
+Existing stored rates and balances survive the correction.
+Saved `foreign_research` entries hold owner, progress and future_technologies as
+exact unsigned counters. Missing entries default to zero. Matching older rule
+snapshots adopt this block; existing human and foreign knowledge remains intact.
+
 `research` supplies difficulty/cost factors and explicit starting advances. These
 starting lists and `bonus_technologies` are mod policies; original geographic
 compensation is not yet implemented. Civilization records select names, leaders

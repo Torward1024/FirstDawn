@@ -134,7 +134,7 @@ int main() {
         erase(field(old,"rules"),"rival_extended_selection");
         erase(field(old,"rules"),"rival_finances");
         erase(field(old,"rules"),"production_purchase");
-        erase(field(old,"rules"),"finance_policy");
+        erase(field(old,"rules"),"finance_policy");erase(field(old,"rules"),"rival_research");
         CHECK(g.restore(old,error));CHECK(!g.cities()[0].foodDeficit && g.cities()[0].food==5);
         auto huge=g.snapshot();field(field(huge,"cities").array[0],"food")=scrp::Json::uint64Value(0);
         field(field(huge,"cities").array[0],"food_deficit")=scrp::Json::uint64Value(UINT64_MAX);

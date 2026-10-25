@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-10-25
+
+- Correct the previous budget policy's shifted civilization personality mapping;
+  preserve existing balances/rates when migrating the identified old rule table.
+- Add independent rival science, per-city discovery attempts, native difficulty/era
+  costs, weighted selection and Chieftain suppression, controlled through JSON.
+- Save rival progress and optional repeatable advance counts; migrate matching
+  older saves without resetting knowledge, treasury or human research.
+- Apply discoveries to the correct owner's production access and obsolete
+  barracks; propagate shared discoveries through the Great Library.
+- Match 1200 owned-code science cases and 700 weighted selection cases. Cover
+  save continuation, caps/overflow, multiple discoveries, anarchy, SETI and the
+  AD transition with independent game fixtures. Full Civ1 parity remains pending.
+
 ## [0.25.0] - 2026-10-25
 
 - Restore starting treasuries: 50 gold on Chieftain, zero otherwise, and independent

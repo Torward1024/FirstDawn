@@ -5189,6 +5189,22 @@
       "stop_technology": "robotics"
     },
     "science_bias": {
+      "romans": 1,
+      "babylonians": 1,
+      "germans": 1,
+      "egyptians": 1,
+      "americans": 1,
+      "greeks": -1,
+      "indians": 0,
+      "russians": -1,
+      "zulus": 0,
+      "french": 1,
+      "aztecs": 1,
+      "chinese": 1,
+      "english": 0,
+      "mongols": -1
+    },
+    "legacy_science_bias": {
       "romans": 0,
       "babylonians": 1,
       "germans": 1,
@@ -5203,6 +5219,312 @@
       "chinese": 1,
       "english": 1,
       "mongols": 0
+    }
+  },
+  "rival_research": {
+    "enabled": true,
+    "excluded_technologies": [
+      "future_tech"
+    ],
+    "cost_factors": [
+      14,
+      13,
+      12,
+      11,
+      10
+    ],
+    "random_multiplier": 4,
+    "suppression_difficulty": 0,
+    "suppression_range": 2,
+    "personalities": {
+      "romans": 1,
+      "babylonians": 1,
+      "germans": 1,
+      "egyptians": 1,
+      "americans": 1,
+      "greeks": -1,
+      "indians": 0,
+      "russians": -1,
+      "zulus": 0,
+      "french": 1,
+      "aztecs": 1,
+      "chinese": 1,
+      "english": 0,
+      "mongols": -1
+    },
+    "advance_weights": {
+      "alphabet": [
+        5,
+        0
+      ],
+      "code_of_laws": [
+        4,
+        1
+      ],
+      "currency": [
+        4,
+        1
+      ],
+      "atomic_theory": [
+        4,
+        0
+      ],
+      "democracy": [
+        3,
+        2
+      ],
+      "monarchy": [
+        6,
+        1
+      ],
+      "astronomy": [
+        4,
+        0
+      ],
+      "map_making": [
+        6,
+        -1
+      ],
+      "navigation": [
+        6,
+        -1
+      ],
+      "mathematics": [
+        6,
+        -1
+      ],
+      "medicine": [
+        4,
+        0
+      ],
+      "physics": [
+        3,
+        0
+      ],
+      "engineering": [
+        4,
+        0
+      ],
+      "university": [
+        3,
+        1
+      ],
+      "magnetism": [
+        3,
+        -2
+      ],
+      "electronics": [
+        3,
+        0
+      ],
+      "masonry": [
+        3,
+        1
+      ],
+      "bronze_working": [
+        6,
+        -1
+      ],
+      "iron_working": [
+        5,
+        -2
+      ],
+      "bridge_building": [
+        3,
+        0
+      ],
+      "invention": [
+        4,
+        0
+      ],
+      "computers": [
+        3,
+        0
+      ],
+      "writing": [
+        3,
+        1
+      ],
+      "steam_engine": [
+        4,
+        -1
+      ],
+      "trade": [
+        4,
+        1
+      ],
+      "ceremonial_burial": [
+        5,
+        0
+      ],
+      "mysticism": [
+        4,
+        0
+      ],
+      "nuclear_fission": [
+        8,
+        -2
+      ],
+      "philosophy": [
+        3,
+        1
+      ],
+      "religion": [
+        3,
+        2
+      ],
+      "literacy": [
+        3,
+        2
+      ],
+      "horseback_riding": [
+        4,
+        -1
+      ],
+      "feudalism": [
+        5,
+        -1
+      ],
+      "the_wheel": [
+        4,
+        -2
+      ],
+      "gunpowder": [
+        8,
+        -2
+      ],
+      "industrialization": [
+        5,
+        -1
+      ],
+      "chemistry": [
+        5,
+        -1
+      ],
+      "combustion": [
+        6,
+        -1
+      ],
+      "flight": [
+        4,
+        -1
+      ],
+      "advanced_flight": [
+        5,
+        -1
+      ],
+      "space_flight": [
+        4,
+        1
+      ],
+      "mass_production": [
+        6,
+        0
+      ],
+      "pottery": [
+        6,
+        1
+      ],
+      "communism": [
+        2,
+        0
+      ],
+      "the_republic": [
+        5,
+        1
+      ],
+      "construction": [
+        4,
+        0
+      ],
+      "rocketry": [
+        6,
+        -2
+      ],
+      "the_corporation": [
+        4,
+        0
+      ],
+      "metallurgy": [
+        6,
+        -2
+      ],
+      "rail_road": [
+        4,
+        0
+      ],
+      "nuclear_power": [
+        3,
+        0
+      ],
+      "theory_of_gravity": [
+        3,
+        1
+      ],
+      "steel": [
+        4,
+        -1
+      ],
+      "banking": [
+        4,
+        1
+      ],
+      "electricity": [
+        3,
+        1
+      ],
+      "refining": [
+        4,
+        0
+      ],
+      "explosives": [
+        5,
+        -1
+      ],
+      "super_conductor": [
+        2,
+        1
+      ],
+      "automobile": [
+        8,
+        -1
+      ],
+      "genetic_engineering": [
+        2,
+        2
+      ],
+      "plastics": [
+        4,
+        1
+      ],
+      "recycling": [
+        2,
+        1
+      ],
+      "chivalry": [
+        5,
+        -2
+      ],
+      "robotics": [
+        5,
+        -1
+      ],
+      "conscription": [
+        6,
+        -1
+      ],
+      "labor_union": [
+        4,
+        -1
+      ],
+      "fusion_power": [
+        3,
+        0
+      ],
+      "future_tech": [
+        0,
+        0
+      ]
     }
   }
 }

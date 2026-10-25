@@ -114,6 +114,7 @@ Unknown setup fields and duplicate tile overrides are errors.
 | `foreign_treasuries` | Replace foreign balances: `[{"owner": 1, "money": 101}]`. |
 | `foreign_knowledge` | Replace foreign knowledge: `[{"owner": 1, "known": ["writing"]}]`. |
 | `foreign_economies` | Replace foreign policies: `[{"owner": 1, "government": "republic", "trade_rates": [0, 4, 6]}]`. |
+| `foreign_research` | Replace rival counters: `[{"owner": 1, "progress": 9, "future_technologies": 0}]`. No committed target is stored. |
 | `random_state` | Explicitly set the saved 32-bit random state. Omission preserves it. |
 
 Each tile override requires integer `x` and `y`. Optional fields are `terrain` and
@@ -155,7 +156,8 @@ starvation, and complete ordinary units, settlers and ordinary buildings. They u
 the bounded land/naval/air/economic production selector documented in ORIGINAL_LOGIC.md.
 Civilian alternatives participate in scoring, but a civilian winner or unsupported
 candidate set retains the queue. Each owner collects taxes and pays upkeep when
-foreign finances are enabled. Automatic rival rates/research remain pending.
+foreign finances are enabled. Stock rules also enable automatic rival budgets and
+per-city research; disable their optional policy blocks for fixed economy fixtures.
 Generated rivals have the bounded opening settlement behavior described in the
 README; general AI decisions remain pending. During a capture choice, `research` selects the acquired advance
 and all other commands are rejected until the choice is resolved.

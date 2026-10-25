@@ -306,3 +306,13 @@ current tax/upkeep pass. Native comparisons cover 462 rate allocations and 648
 income/upkeep cases. F2 previews draft rates and current yields without changing
 the game until Apply/Enter. Wide-money and extended-roster saves are covered.
 Purchases, automated policies and full original financial presentation remain open.
+
+
+## Available: rival research (0.26.0)
+
+Rivals accumulate independent science, attempt discoveries per city, select native
+weighted advances and apply owner knowledge/effects. Optional JSON policies, exact
+saved counters and synthetic native fixtures cover this bounded phase. Government
+reactions, first-discovery rewards and the complete native owner scheduler remain
+open. Next: manual building sales and original city interfaces, followed by the
+remaining civilian missions and strategic rival decisions in the parity ledger.
