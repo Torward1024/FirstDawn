@@ -56,7 +56,7 @@ struct PopulationSummary {
     std::array<uint64_t,3> specialists{};
     std::optional<uint64_t> inhabitants = 0;
 };
-enum class Order { Move, FoundCity, Skip, EndTurn, Production, Sentry, Fortify, Activate, Road, Irrigate, Mine, WorkTile, AutoWorkers, CycleSpecialist, CleanPollution, Research, TradeRates, Government, SellBuilding, Railroad, Fortress, Pillage, Trade, HelpWonder, Embark, Unload, Embassy, Investigate, Sabotage, StealTechnology, Bribe, Incite, Peace, ShipPart, Launch };
+enum class Order { Move, FoundCity, Skip, EndTurn, Production, BuyProduction, Sentry, Fortify, Activate, Road, Irrigate, Mine, WorkTile, AutoWorkers, CycleSpecialist, CleanPollution, Research, TradeRates, Government, SellBuilding, Railroad, Fortress, Pillage, Trade, HelpWonder, Embark, Unload, Embassy, Investigate, Sabotage, StealTechnology, Bribe, Incite, Peace, ShipPart, Launch };
 struct Command { Order order; EntityId unit = 0; int dx = 0, dy = 0; std::string name{}; EntityId city = 0; uint64_t citizen = 0; };
 
 class Game {
@@ -67,6 +67,7 @@ public:
     int64_t year() const { return year_; }
     uint64_t money(int owner=0) const;
     BudgetSummary budget(int owner=0,const std::array<int,3>* rates=nullptr) const;
+    PurchaseQuote purchaseQuote(EntityId city) const;
     uint64_t research() const { return research_; }
     const std::string& researchTarget() const { return researchTarget_; }
     const std::set<std::string>& knownTechnologies() const { return known_; }

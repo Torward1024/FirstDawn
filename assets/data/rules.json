@@ -5147,5 +5147,15 @@
   },
   "rival_finances": {
     "enabled": true
+  },
+  "production_purchase": {
+    "enabled": true,
+    "block_units_in_disorder": true,
+    "unit_linear": 2,
+    "unit_divisor": 20,
+    "building_multiplier": 2,
+    "wonder_multiplier": 4,
+    "spaceship_multiplier": 4,
+    "empty_multiplier": 2
   }
 }

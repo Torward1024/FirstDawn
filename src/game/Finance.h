@@ -6,6 +6,14 @@ namespace firstdawn {
 // Rates and outputs are ordered luxury, tax, science. Rates use tenths.
 std::array<uint64_t,3> allocateTrade(uint64_t trade,uint64_t corruption,const std::array<int,3>& rates);
 uint64_t buildingMaintenance(const BuildingRule& building,int barracksExtra);
+// Native purchase formula extended to checked, wide counters without DOS caps.
+uint64_t productionPurchaseCost(const Rules& rules,const std::string& product,uint64_t shields);
+struct PurchaseQuote {
+    uint64_t cost=0;
+    std::string reason;
+    bool priced=false;
+    bool allowed() const {return reason.empty();}
+};
 struct CityFinances {
     uint64_t treasury=0;
     std::vector<std::string> sold;

@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.23.0: treasuries and trade budgets** is a playable development slice: settlers,
+Version **0.24.0: production purchases** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. Full Civ1 reproduction is still ahead.
 
@@ -68,6 +68,12 @@ versions follow `0.9.0`. A development version number does not measure completen
   Anarchy skips income/upkeep; insolvent buildings are sold in catalog order.
   `limits.json` defaults money, cities and units to `null` (no gameplay cap).
   An advanced-settings interface for these limits is still planned.
+- Buy production with B or the city button. The confirmation shows price and
+  treasury; Enter/Y or Buy pays, Escape/N or Cancel leaves the order unchanged.
+  Purchased shields persist and complete in the next production phase. Unit,
+  building, wonder/spacecraft and empty-stock prices are JSON rules verified against
+  657 owned-code inputs. Disorder blocks unit purchases, but permits buildings.
+  The confirmation is a development interface; original artwork/layout is pending.
 - Settlers build roads, irrigate, mine and convert terrain. Bridge Building unlocks
   river roads, RailRoad unlocks railroads and Construction unlocks fortresses.
   Improvements affect travel, yields and defense; construction progress is saved.

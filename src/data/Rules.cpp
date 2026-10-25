@@ -879,6 +879,16 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             if (!node.isObject() || node.size()!=1) throw std::runtime_error("Invalid rival finance rules");
             next.rivalFinances=boolean(node,"enabled");
         }
+        if (root.contains("production_purchase")) {
+            const auto& node=root["production_purchase"];
+            if (!node.isObject() || node.size()!=8) throw std::runtime_error("Invalid production purchase rules");
+            auto& p=next.purchase;
+            p.enabled=boolean(node,"enabled");p.blockUnitsInDisorder=boolean(node,"block_units_in_disorder");
+            for (const auto& f:std::vector<std::pair<const char*,int*>>{
+                {"unit_linear",&p.unitLinear},{"unit_divisor",&p.unitDivisor},{"building_multiplier",&p.building},
+                {"wonder_multiplier",&p.wonder},{"spaceship_multiplier",&p.spaceship},{"empty_multiplier",&p.empty}})
+                *f.second=integer(node,f.first,1,10000);
+        }
         *this = std::move(next); error.clear(); return true;
     } catch (const std::exception& e) { error = std::string("rules.json: ") + e.what(); return false; }
 }

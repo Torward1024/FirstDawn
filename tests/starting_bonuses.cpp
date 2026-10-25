@@ -80,6 +80,7 @@ int main() {
         erase(oldRules.source,"rival_strategy");oldRules.rivalStrategy.enabled=false;
         erase(oldRules.source,"rival_extended_selection");
         erase(oldRules.source,"rival_finances");
+        erase(oldRules.source,"production_purchase");
         Game old(oldRules,limits);old.newGame(42,"french",0,"",settings[1],3);
         auto oldSave=old.snapshot();field(oldSave,"schema_version").number=2;erase(oldSave,"starting_knowledge");
         CHECK(game.restore(oldSave,error));
@@ -93,6 +94,7 @@ int main() {
         erase(field(migrated,"rules"),"rival_strategy");
         erase(field(migrated,"rules"),"rival_extended_selection");
         erase(field(migrated,"rules"),"rival_finances");
+        erase(field(migrated,"rules"),"production_purchase");
         erase(migrated,"starting_knowledge");field(migrated,"schema_version").number=2;CHECK(encode(migrated)==encode(oldSave));
         // A subsequent discovery counts normally, while malformed provenance rejects atomically.
         game.newGame(1);auto saved=game.snapshot();const auto unchanged=encode(saved);

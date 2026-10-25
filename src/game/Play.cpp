@@ -168,8 +168,17 @@ int play(const PlayOptions& options) {
     std::string message = locale.text("notice.await_orders"), name;
     bool naming = false, nameEdited = false, cityOpen = false, running = true, memorialOpen = false, unitPickerOpen = false, populationOpen = false;
     bool researchOpen=false,ratesOpen=false;size_t technologyIndex=0;std::vector<size_t> technologyChoices;int rateIndex=0;
+    bool purchaseOpen=false;EntityId purchaseCity=0;PurchaseQuote purchaseQuote;
+    std::string purchaseName;
+    auto openPurchase=[&]() {
+        if (selectedCity>=game.cities().size() || game.cities()[selectedCity].owner) return;
+        const auto& city=game.cities()[selectedCity];purchaseCity=city.id;purchaseQuote=game.purchaseQuote(city.id);
+        const auto* product=rules.product(city.production);
+        purchaseName=product ? dataName(std::string(rules.unit(city.production)>=0 ? "unit." : "building.")+city.production,product->name) : city.production;
+        purchaseOpen=true;
+    };
     Startup startup;
-    if ((!options.smoke && !options.catalog && !options.budget && options.script.empty() && options.civilization.empty()) || !options.setupScreen.empty())
+    if ((!options.smoke && !options.catalog && !options.budget && !options.purchase && options.script.empty() && options.civilization.empty()) || !options.setupScreen.empty())
         startup.begin(game,false);
     if (!options.setupScreen.empty()) {
         const std::map<std::string,Startup::Step> steps{{"main",Startup::Step::Main},{"difficulty",Startup::Step::Difficulty},
@@ -317,7 +326,7 @@ int play(const PlayOptions& options) {
         view.worldWidth=rules.width;view.worldHeight=rules.height;
         motion={};deferredInput.clear();turnFlow.reset();selected=nextPlayerUnit(game.units(),0,false);
         selectedCity=std::numeric_limits<size_t>::max();focusX=rules.startX;focusY=rules.startY;
-        naming=cityOpen=unitPickerOpen=memorialOpen=populationOpen=researchOpen=ratesOpen=false;
+        naming=cityOpen=unitPickerOpen=memorialOpen=populationOpen=researchOpen=ratesOpen=purchaseOpen=false;
         startup.step=Startup::Step::Closed;setupMessage.clear();secret.clear();SDL_StopTextInput();
         cityMap.reset();roster.first=0;draftRates=game.tradeRates();refreshArt();
         const auto city=std::find_if(game.cities().begin(),game.cities().end(),[](const City& c){return c.owner==0;});
@@ -705,7 +714,9 @@ int play(const PlayOptions& options) {
             label(gfx,cityX+8,cityY+78,locale.text("city.trade",{{"total",std::to_string(output.trade)}}),{239,232,182,255},(cityMapX-cityX-16)/4,"small");
             label(gfx,cityX+8,cityY+90,locale.text("city.specialist_yields",{{"luxuries",std::to_string(output.luxuries)},{"taxes",std::to_string(output.taxes)},{"science",std::to_string(output.science)}}),{239,232,182,255},(cityMapX-cityX-16)/4,"small");
             } else label(gfx,cityX+8,cityY+54,locale.text("city.economy_range"),{239,232,182,255},(cityMapX-cityX-16)/4,"small");
-            label(gfx,cityX+8,cityY+104,locale.text("city.production"),{239,232,182,255},(cityMapX-cityX-16)/4,"small");
+            label(gfx,cityX+8,cityY+104,locale.text("city.production"),{239,232,182,255},(cityMapX-cityX-76)/4,"small");
+            gfx.fillRectScreen(cityMapX-64,cityY+101,56,12,{77,76,60,255});
+            label(gfx,cityMapX-60,cityY+104,locale.text("purchase.open"),{255,255,255,255},12,"small");
             const auto choices=game.productionChoices(city.id);const size_t first=productionFirst(city,choices);
             for (size_t i=first;i<choices.size();++i) {
                 const auto& u=*rules.product(choices[i]); const int y=productionY+int(i-first)*12;
@@ -753,6 +764,22 @@ int play(const PlayOptions& options) {
             }
             label(gfx,cityX+8,cityY+cityHeight-12,locale.text("city.controls"),{239,232,182,255},(cityWidth-16)/4,"small");
             label(gfx,cityMapX,cityMapY+113,locale.text("city.map_controls"),{239,232,182,255},20,"small");
+        }
+        if (purchaseOpen) {
+            const int w=std::min(300,width-16),h=142,x=(width-w)/2,y=(height-h)/2;
+            gfx.fillRectScreen(x,y,w,h,{49,48,40,255});gfx.drawRectScreen(x,y,w,h,{239,232,182,255});
+            auto line=[&](int dy,const std::string& text) {label(gfx,x+8,y+dy,text,{239,232,182,255},(w-16)/4,"small");};
+            line(10,locale.text("purchase.title"));line(26,purchaseName);
+            line(42,locale.text("purchase.treasury",{{"money",std::to_string(game.money())}}));
+            line(56,purchaseQuote.priced ? locale.text("purchase.price",{{"cost",std::to_string(purchaseQuote.cost)}}) : "");
+            line(74,locale.text(purchaseQuote.allowed() ? "purchase.timing" : purchaseQuote.reason));
+            if (purchaseQuote.allowed()) {
+                gfx.fillRectScreen(x+8,y+102,(w-24)/2,16,{77,76,60,255});
+                label(gfx,x+12,y+107,locale.text("purchase.confirm"),{255,255,255,255},(w-32)/8,"small");
+            }
+            gfx.fillRectScreen(x+w/2+4,y+102,(w-24)/2,16,{77,76,60,255});
+            label(gfx,x+w/2+8,y+107,locale.text("purchase.cancel"),{255,255,255,255},(w-32)/8,"small");
+            line(126,locale.text(purchaseQuote.allowed() ? "purchase.keys" : "purchase.close_keys"));
         }
         if (unitPickerOpen) {
             gfx.fillRectScreen(pickerX,pickerY,pickerWidth,pickerHeight,{49,48,40,255});
@@ -876,6 +903,11 @@ int play(const PlayOptions& options) {
         gfx.endFrame();
     };
     if (options.budget && !startup.open()) {researchOpen=false;ratesOpen=true;refreshBudget();}
+    if (options.purchase && !startup.open()) {
+        const auto city=std::find_if(game.cities().begin(),game.cities().end(),[](const City& c){return !c.owner;});
+        require(city!=game.cities().end(),"Purchase preview requires a player city");
+        selectedCity=size_t(city-game.cities().begin());researchOpen=ratesOpen=false;cityOpen=true;openPurchase();
+    }
     draw();
     if (options.smoke) { std::cout << "Game render smoke test passed\n"; return 0; }
     while (running) {
@@ -998,10 +1030,25 @@ int play(const PlayOptions& options) {
                     if (index<pickerUnits.size()) { pickerIndex=index;activatePicked(); }
                 }
             }
+        } else if (purchaseOpen) {
+            bool confirm=false,cancel=false;
+            if (event.type==SDL_KEYDOWN && !event.key.repeat) {
+                confirm=event.key.keysym.sym==SDLK_RETURN || event.key.keysym.sym==SDLK_y;
+                cancel=event.key.keysym.sym==SDLK_ESCAPE || event.key.keysym.sym==SDLK_n;
+            } else if (event.type==SDL_MOUSEBUTTONDOWN && event.button.button==SDL_BUTTON_LEFT) {
+                const int w=std::min(300,width-16),x=(width-w)/2,y=(height-142)/2;
+                if (event.button.y>=y+102 && event.button.y<y+118) {
+                    confirm=event.button.x>=x+8 && event.button.x<x+8+(w-24)/2;
+                    cancel=event.button.x>=x+w/2+4 && event.button.x<x+w/2+4+(w-24)/2;
+                }
+            }
+            if (cancel) purchaseOpen=false;
+            else if (confirm && purchaseQuote.allowed()) {order({Order::BuyProduction,0,0,0,{},purchaseCity});purchaseOpen=false;}
         } else if (cityOpen) {
             if (selectedCity>=game.cities().size() || game.cities()[selectedCity].owner!=0) { cityOpen=false;draw();continue; }
             if (event.type==SDL_KEYDOWN && !event.key.repeat) {
                 if (event.key.keysym.sym==SDLK_ESCAPE || event.key.keysym.sym==SDLK_RETURN) cityOpen=false;
+                else if (event.key.keysym.sym==SDLK_b) openPurchase();
                 else if ((event.key.keysym.sym==SDLK_UP || event.key.keysym.sym==SDLK_DOWN) && selectedCity<game.cities().size()) {
                     const auto& c=game.cities()[selectedCity];const auto choices=game.productionChoices(c.id);
                     const auto old=std::find(choices.begin(),choices.end(),c.production);const int delta=event.key.keysym.sym==SDLK_DOWN ? 1 : -1;
@@ -1009,7 +1056,8 @@ int play(const PlayOptions& options) {
                 }
             } else if (event.type==SDL_MOUSEBUTTONDOWN && event.button.button==SDL_BUTTON_LEFT && selectedCity<game.cities().size()) {
                 const int x=event.button.x,y=event.button.y; const auto& city=game.cities()[selectedCity];
-                if (y>=cityY+24 && y<cityY+40 && x>=cityX+8 && x<cityMapX) {
+                if (x>=cityMapX-64 && x<cityMapX-8 && y>=cityY+101 && y<cityY+113) openPurchase();
+                else if (y>=cityY+24 && y<cityY+40 && x>=cityX+8 && x<cityMapX) {
                     if (x<cityX+20) roster.page(-1,city.population);
                     else if (x>=cityMapX-12) roster.page(1,city.population);
                     else {

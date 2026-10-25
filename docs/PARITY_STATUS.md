@@ -5,7 +5,7 @@ Ranks are implementation order, not optional scope. All entries are required for
 Statuses describe complete behavior/presentation, not catalog presence. Broad partial
 items can contain tested subrules. No completion percentage is inferred from this inventory.
 
-Requirements: missing: 53, partial: 64, unresearched: 4, verified: 0.
+Requirements: missing: 51, partial: 66, unresearched: 4, verified: 0.
 See [the extraction strategy](PARITY.md) for evidence and release gates.
 
 ## 1. Startup through the first research decision
@@ -71,12 +71,12 @@ Dependencies: turns.
 | `city-happiness` | rule | partial | Verify content/happy/unhappy stages, martial law, away troops, disorder, celebrations and riots. |
 | `city-production` | rule | partial | Verify availability, obsolescence, switching penalties, shield overflow, completion and defaults. |
 | `city-building-effects` | rule | partial | Audit every ordinary building effect, location/exclusion rule, upkeep and obsolete-building behavior. |
-| `city-buy` | rule | missing | Restore rush purchase prices, restrictions, treasury changes and completion timing. |
+| `city-buy` | rule | partial | Restore rush purchase prices, restrictions, treasury changes and completion timing. |
 | `city-sell` | rule | missing | Restore building sale eligibility, refund, per-turn limits and immediate effects. |
 | `city-maintenance` | rule | partial | Verify insolvency, maintenance order, exemptions and forced sales/losses. |
 | `screen-city` | screen | partial | Restore complete original city layout, background, citizens, workers, yields, stores, supported/present units and buildings. |
 | `screen-production` | screen | partial | Restore unit/building/wonder chooser with native icons, costs, prerequisites and help. |
-| `screen-buy-sell` | screen | missing | Restore original purchase/sale confirmations, prices and unavailable-action feedback. |
+| `screen-buy-sell` | screen | partial | Restore original purchase/sale confirmations, prices and unavailable-action feedback. |
 | `screen-city-name` | screen | partial | Restore city naming/renaming dialogs, default name sequence and input behavior. |
 | `screen-city-events` | screen | missing | Restore growth, disorder, celebration, starvation and production-completion presentations. |
 
@@ -241,6 +241,7 @@ Dependencies: endgame, presentation.
 | Research | partial | `research-offers` |
 | TradeRates | partial | `city-trade` |
 | Government | missing | `government-transition` |
+| BuyProduction | partial | `city-buy` |
 | SellBuilding | missing | `city-sell` |
 | Railroad | partial | `settler-work` |
 | Fortress | partial | `settler-work` |

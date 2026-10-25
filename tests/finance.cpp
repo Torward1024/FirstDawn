@@ -111,7 +111,7 @@ int main() {
         CHECK(replay.restore(parsed(encoded(large.snapshot())),error));CHECK(replay.cities().size()==257 && replay.units().size()==1100);
 
         auto old=initial;auto& oldRules=field(old,"rules");
-        oldRules.object.erase(std::remove_if(oldRules.object.begin(),oldRules.object.end(),[](const auto& p){return p.first=="rival_finances";}),oldRules.object.end());
+        oldRules.object.erase(std::remove_if(oldRules.object.begin(),oldRules.object.end(),[](const auto& p){return p.first=="rival_finances" || p.first=="production_purchase";}),oldRules.object.end());
         CHECK(replay.restore(old,error));CHECK(encoded(replay.snapshot())==encoded(initial));
         auto config=rules.source;field(field(config,"rival_finances"),"enabled").boolean=false;Rules disabled;
         CHECK(disabled.parse(config,error));useDevelopmentWorld(disabled);Game legacy(disabled,limits);legacy.newGame(1,"romans",0);

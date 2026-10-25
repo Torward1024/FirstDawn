@@ -167,8 +167,17 @@ or decimal strings for larger values, matching the save format.
 ## Commands and expectations
 
 Orders are `move`, `found_city`, `skip`, `end_turn`, `production`, `research`,
-`trade_rates`, `sentry`, `fortify`, `activate`, `road`, `railroad`, `fortress`, `irrigate`, `mine`,
+`trade_rates`, `buy_production`, `sentry`, `fortify`, `activate`, `road`, `railroad`, `fortress`, `irrigate`, `mine`,
 `clean_pollution`, `pillage`, `work_tile`, `auto_workers`, `cycle_specialist` and `unload`.
+
+`purchase.json` buys a unit's shields, repeats a zero-cost purchase, switches to a
+granary, funds its remainder and advances the ordinary production phase. It checks
+the resulting treasury. `--purchase --script tests/scenarios/purchase.json` opens
+the confirmation for the first player city; add `--smoke-test --capture FILE.bmp`
+for a local render. The preview does not spend money.
+
+`buy_production` takes `city`, rechecks ownership/availability/funds, and fills the
+current product's shields without creating the product or ending the turn.
 
 Use `unit` or `city` to identify the command target. Without `unit`, the first unit
 in the roster is selected. Movement and worker assignment require integer `dx`

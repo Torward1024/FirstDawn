@@ -9,6 +9,45 @@ uint64_t add(uint64_t a,uint64_t b) {
     if (b>UINT64_MAX-a) throw std::runtime_error("Finance counter overflow");
     return a+b;
 }
+uint64_t multiply(uint64_t a,uint64_t b) {
+    if (b && a>UINT64_MAX/b) throw std::runtime_error("Purchase price overflow");
+    return a*b;
+}
+}
+uint64_t productionPurchaseCost(const Rules& rules,const std::string& id,uint64_t shields) {
+    const auto* product=rules.product(id);
+    if (!product) throw std::runtime_error("Unknown purchase product");
+    const auto& p=rules.purchase;
+    if (p.unitLinear<1 || p.unitDivisor<1 || p.unitDivisor>10000 || p.building<1 || p.wonder<1 || p.spaceship<1 || p.empty<1)
+        throw std::runtime_error("Invalid purchase coefficients");
+    const uint64_t remaining=product->cost>shields ? product->cost-shields : 0;
+    uint64_t price;
+    if (rules.unit(id)>=0) {
+        const auto divisor=uint64_t(p.unitDivisor);
+        // Splitting before multiplication avoids overflowing a representable price.
+        const auto quadratic=add(multiply(remaining/divisor,remaining),multiply(remaining%divisor,remaining)/divisor);
+        price=add(multiply(remaining,uint64_t(p.unitLinear)),quadratic);
+    } else {
+        const auto& category=rules.buildings[size_t(rules.building(id))].category;
+        price=multiply(remaining,uint64_t(category=="wonder" ? p.wonder : category=="spaceship" ? p.spaceship : p.building));
+    }
+    return shields ? price : multiply(price,uint64_t(p.empty));
+}
+PurchaseQuote Game::purchaseQuote(EntityId city) const {
+    PurchaseQuote quote;
+    const auto c=std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.id==city;});
+    if (!rules_.purchase.enabled) quote.reason="notice.purchase_disabled";
+    else if (c==cities_.end() || c->owner) quote.reason="notice.unknown_city";
+    else if (!canProduce(city,c->production)) quote.reason="notice.invalid_production";
+    else {
+        try {
+            quote.cost=productionPurchaseCost(rules_,c->production,c->shields);quote.priced=true;
+            if (rules_.purchase.blockUnitsInDisorder && rules_.unit(c->production)>=0 && cityOutput(city).disorder)
+                quote.reason="notice.purchase_disorder";
+            else if (quote.cost>money_) quote.reason="notice.purchase_funds";
+        } catch (const std::exception&) {quote.reason="notice.economy_overflow";quote.priced=false;}
+    }
+    return quote;
 }
 std::array<uint64_t,3> allocateTrade(uint64_t trade,uint64_t corruption,const std::array<int,3>& rates) {
     for (const auto rate:rates) if (rate<0 || rate>10) throw std::runtime_error("Invalid trade rate");

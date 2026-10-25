@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-10-25
+
+- Add city production purchases, price/treasury confirmation, keyboard and mouse
+  controls, and localized unavailable-action feedback. Payment fills shields;
+  normal production creates the result on a subsequent city phase.
+- Verify prices, empty-stock premiums, funds/disorder restrictions and payment
+  against 657 synthetic cases executed in the owned executable. Funded orders
+  now complete during disorder, which still prevents new shield accumulation.
+- Add optional JSON purchase coefficients, checked wide arithmetic, save migration
+  and `buy_production` scenarios. No DOS money or remaining-shield cap is imposed.
+- Test save/reload, rejected payments, owner isolation, deferred completion at
+  population/unit caps and exact balances above 2^53. Add `--purchase` preview.
+- Original confirmation graphics, complete special-product effects, manual building
+  sales, initial treasury policy and automatic rival budgets/research remain open.
+
 ## [0.23.0] - 2026-10-25
 
 - Credit taxes and charge building upkeep to each city's owner. Resolve insolvency

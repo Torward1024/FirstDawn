@@ -223,6 +223,10 @@ struct WorldGenerationRules {
     std::map<int,int> erosion;
     WorldStartRules start;
 };
+struct PurchaseRules {
+    bool enabled=false, blockUnitsInDisorder=true;
+    int unitLinear=2, unitDivisor=20, building=2, wonder=4, spaceship=4, empty=2;
+};
 struct Rules {
     scrp::JsonValue source;
     std::string id;
@@ -252,6 +256,7 @@ struct Rules {
     RivalStrategyRules rivalStrategy;
     ExtendedSelectionRules extendedSelection;
     bool rivalFinances=false;
+    PurchaseRules purchase;
     WorldGenerationRules generation;
     CompetitionRules competition;
     StartingBonusRules startingBonuses;

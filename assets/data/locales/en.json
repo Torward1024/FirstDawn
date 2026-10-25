@@ -100,7 +100,7 @@
     "city.trade": "Trade: {total}",
     "city.production": "Production:",
     "city.worked": "Worked tiles",
-    "city.controls": "Tiles: work; citizens: role; Enter/Esc: close",
+    "city.controls": "Up/Down: production   B: buy   Enter/Esc: close",
     "city.units": "Garrison (click to wake):",
     "city.close": "Close",
     "notice.unit_inactive": "Wake this unit before giving orders.",
@@ -446,6 +446,19 @@
     "world.age.1": "4 billion years",
     "world.age.2": "5 billion years",
     "setup.competition": "Civilizations",
-    "setup.civilization_count": "{count} civilizations"
+    "setup.civilization_count": "{count} civilizations",
+    "purchase.open": "Buy (B)",
+    "purchase.title": "Buy production",
+    "purchase.treasury": "Treasury: {money}",
+    "purchase.price": "Price: {cost}",
+    "purchase.timing": "Completes in the next production phase.",
+    "purchase.confirm": "Buy",
+    "purchase.cancel": "Cancel",
+    "purchase.keys": "Enter / Y: buy   Esc / N: cancel",
+    "purchase.close_keys": "Esc / N: close",
+    "notice.purchase_disabled": "Production purchases are disabled.",
+    "notice.purchase_disorder": "Cannot buy a unit during civil disorder.",
+    "notice.purchase_funds": "Insufficient funds.",
+    "notice.production_purchased": "{city}: paid {cost} for {item}."
   }
 }

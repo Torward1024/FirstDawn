@@ -740,9 +740,9 @@ void Game::advanceCities() {
         }
         if (out.disorder) {
             if (!c.disorderTurns) event("notice.city_disorder",c);
-            c.disorderTurns=add(c.disorderTurns,1);payCityFinances(c);continue;
+            c.disorderTurns=add(c.disorderTurns,1);
         }
-        c.disorderTurns=0;
+        else c.disorderTurns=0;
         c.inheritedProduction=false;
         if (!canProduce(c.id,c.production)) {
             const auto choices=productionChoices(c.id);
@@ -750,7 +750,8 @@ void Game::advanceCities() {
             c.production=canProduce(c.id,rules_.economy.defaultProduction) ? rules_.economy.defaultProduction : choices.front();
         }
         const auto* product=rules_.product(c.production);
-        c.shields=add(c.shields,out.shields);
+        // Disorder stops new shields, but a funded order still completes.
+        if (!out.disorder) c.shields=add(c.shields,out.shields);
         const int building=rules_.building(c.production);
         if (c.shields>=product->cost && building>=0) {
             completeBuilding(c,rules_.buildings[size_t(building)]);c.shields=0;
@@ -963,6 +964,14 @@ bool Game::apply(const Command& command, std::string& message) {
     if (command.order==Order::TradeRates) {
         if (command.dx<0 || command.dy<0 || command.dx>10 || command.dy>10-command.dx) return fail("notice.invalid_rates");
         tradeRates_={command.dx,command.dy,10-command.dx-command.dy};message="notice.rates_changed";return true;
+    }
+    if (command.order==Order::BuyProduction) {
+        const auto quote=purchaseQuote(command.city);
+        if (!quote.allowed()) return fail(quote.reason.c_str());
+        auto city=std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.id==command.city;});
+        noticeArguments_={{"city",city->name},{"item",city->production},{"cost",std::to_string(quote.cost)}};
+        city->shields=rules_.product(city->production)->cost;money_-=quote.cost;
+        message="notice.production_purchased";return true;
     }
     if (command.order == Order::Production) {
         auto city = std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.id==command.city;});
@@ -1203,6 +1212,8 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             savedRules.object.emplace_back("rival_extended_selection",rules_.source["rival_extended_selection"]);
         if (!savedRules.contains("rival_finances") && rules_.source.contains("rival_finances"))
             savedRules.object.emplace_back("rival_finances",rules_.source["rival_finances"]);
+        if (!savedRules.contains("production_purchase") && rules_.source.contains("production_purchase"))
+            savedRules.object.emplace_back("production_purchase",rules_.source["production_purchase"]);
         // Finalization changes new worlds only; older saved tiles and RNG remain authoritative.
         if (!savedRules["generator"]["civ1"].contains("finalization")) {
             auto previous=rules_.source["generator"];

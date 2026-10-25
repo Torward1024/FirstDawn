@@ -874,3 +874,41 @@ native production selector, strategic target fallback, rebuilding after losses,
 per-owner movement/economy phases, cached influence changes, diplomacy, EARTH
 and action animations require further extraction and integration. These isolated
 branch checks do not establish complete original AI or turn-order parity.
+
+## Production purchases (0.24.0)
+
+The owned unpacked root branch at `0x11B36..0x11C1E` computes the missing shields
+and price; `0x11CFD..0x11D57` gates the confirmation, and `0x11D79..0x11DB7` rechecks
+funds, fills the shield stock and subtracts gold. City records use DS `0x706C`
+with a 28-byte stride, production byte `0x7075`, stock word `0x707A`, and owner
+treasury `0xC0F6 + 2*owner`. These are executable offsets, not save-file offsets.
+
+For R missing shields the ordinary unit price is `2*R + floor(R*R/20)`; ordinary
+buildings cost `2*R`, while wonders and spacecraft cost `4*R`. A zero shield stock
+doubles the result. Unit purchases are blocked by civil disorder; building
+purchases are not. Insufficient money hides the affirmative choice. Cancellation
+does not change money or stock. The branch has no once-per-turn purchase gate;
+fully funded production can be bought again for zero and excess stock is reset
+to the product cost. Availability still uses FirstDawn's existing production gate.
+
+The owned branch caps R at 999 and uses 16-bit arithmetic. FirstDawn deliberately
+uses checked uint64 counters without that cap or the native 30000-gold ceiling.
+`production_purchase` in rules.json controls activation, the disorder gate and
+all six pricing coefficients. Omitted blocks keep purchases disabled; matching
+older stock saves adopt the block. Overflow rejects payment without changing the
+city, treasury or random stream. Large balances remain exact in JSON saves.
+
+Buying only fills shields. The ordinary production phase completes the order;
+population and configured unit limits may defer completion. Native shield
+accumulation at `0xE55E..0xE594` sets new production to zero during disorder but
+still reaches the unit (`0xE5BD`) and building (`0xEBD2`) stock comparisons.
+FirstDawn now permits already funded human orders to complete during disorder.
+
+`tests/fixtures/purchase.json` contains 657 synthetic numeric input/output cases
+from the isolated owned branches: all 28 unit and 45 building/special table rows,
+empty/partial/full/excess stock, insufficient/exact funds, cancellation and disorder.
+No executable bytes or original artwork are included. Game tests cover ordinary
+units, buildings and wonder quotes, independent treasuries, save/reload, purchase
+restrictions and capped completion. Complete special-product side effects, native
+city-loop timing, production switching/overflow and original dialog presentation
+still require broader comparisons. The new confirmation uses development styling.

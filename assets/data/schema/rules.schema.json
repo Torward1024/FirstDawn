@@ -5343,6 +5343,58 @@
           "type": "boolean"
         }
       }
+    },
+    "production_purchase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "block_units_in_disorder",
+        "unit_linear",
+        "unit_divisor",
+        "building_multiplier",
+        "wonder_multiplier",
+        "spaceship_multiplier",
+        "empty_multiplier"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "block_units_in_disorder": {
+          "type": "boolean"
+        },
+        "unit_linear": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "unit_divisor": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "building_multiplier": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "wonder_multiplier": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "spaceship_multiplier": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "empty_multiplier": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        }
+      }
     }
   },
   "required": [
