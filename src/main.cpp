@@ -51,6 +51,7 @@ int run(int argc, char** argv) {
                       << "  --purchase        Preview buying production in the first player city\n"
                       << "  --buildings       Browse buildings in the first player city\n"
                       << "  --production      Preview the city production chooser\n"
+                      << "  --production-help ID Preview catalog facts for a product\n"
                       << "  --sale ID         Preview selling a building in the first player city\n"
                       << "  --capture FILE.bmp Capture a local rendered frame\n"
                       << "  --save-dir DIR    Relative save directory (default from JSON)\n"
@@ -79,7 +80,7 @@ int run(int argc, char** argv) {
         else if (arg == "--production") play.production = true;
         else if (arg == "--smoke-test") smoke = true;
         else if (arg == "--resources" || arg == "--assets" || arg == "--mod" || arg == "--image" || arg == "--export" ||
-                 arg == "--sale" || arg == "--script" || arg == "--simulate" || arg == "--capture" || arg == "--seed" || arg == "--save-dir" || arg == "--language" || arg=="--civilization" ||
+                 arg == "--production-help" || arg == "--sale" || arg == "--script" || arg == "--simulate" || arg == "--capture" || arg == "--seed" || arg == "--save-dir" || arg == "--language" || arg=="--civilization" ||
                   arg=="--difficulty" || arg=="--civilizations" || arg=="--leader" || arg=="--setup-screen" || arg=="--map-size") {
             if (++i == argc) { std::cerr << "Missing value for " << arg << '\n'; return 2; }
             if (arg == "--resources") resourceDir = argv[i];
@@ -92,6 +93,7 @@ int run(int argc, char** argv) {
             if (arg == "--capture") play.capture = argv[i];
             if (arg == "--save-dir") play.saveDirectory = argv[i];
             if (arg == "--sale") play.saleBuilding = argv[i];
+            if (arg == "--production-help") play.productionHelp = argv[i];
             if (arg == "--language") play.language = argv[i];
             if (arg == "--civilization") play.civilization = argv[i];
             if (arg == "--leader") play.leader = argv[i];

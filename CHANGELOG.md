@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-10-28
+
+- Restore the production chooser's original gray texture, cyan selection and
+  estimated turns with unit attack/defense/movement. Keep wide estimates without
+  the DOS display caps; future changes in city output can change completion time.
+- Add localized catalog information for units, buildings and wonders through
+  H/F1 or Help Available, including costs, prerequisites and unit attributes.
+  Closing information preserves the draft selection; Enter or a row click commits.
+- Show original civilization-colored unit previews in the city and information
+  panel. Configure the dialog texture region in JSON using existing resource atlases.
+- Check catalog facts, estimate boundaries and nine SDL input replays, including
+  paging at 320x200 and blocking underlying city actions while information is open.
+- The complete original city layout, building thumbnails, View panorama and
+  Civilopedia pages remain pending. SCRP is unchanged.
+
 ## [0.27.0] - 2026-10-28
 
 - Add manual building sales with native refund and per-city turn restrictions,

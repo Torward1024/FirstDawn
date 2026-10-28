@@ -72,6 +72,7 @@ bool Visuals::parse(const J& root, const Rules& rules, std::string& error) {
             if (l.destination.x > 16 - l.destination.w || l.destination.y > 16 - l.destination.h) throw std::runtime_error("Layer exceeds 16-pixel tile");
             return l;
         };
+        if (root.contains("dialog_pattern")) next.dialogPattern=layer(root["dialog_pattern"]);
         for (const auto& t : rules.terrains) {
             const auto& node = root["terrains"][t.id.c_str()]; TerrainVisual v;
             if (!node.isObject() || !node["base"].isArray() || node["base"].array.empty()) throw std::runtime_error("Missing terrain visual: " + t.id);
@@ -223,6 +224,7 @@ std::vector<SpriteLayer> Visuals::tileLayers(const std::string& terrain, const s
 }
 std::vector<SpriteLayer> Visuals::allLayers() const {
     std::vector<SpriteLayer> layers{city.icon, city.walls};
+    if (!dialogPattern.atlas.empty()) layers.push_back(dialogPattern);
     layers.insert(layers.end(),citizens.begin(),citizens.end());layers.insert(layers.end(),specialists.begin(),specialists.end());
     layers.insert(layers.end(),improvements.roads.begin(),improvements.roads.end());
     layers.insert(layers.end(),improvements.railroads.begin(),improvements.railroads.end());

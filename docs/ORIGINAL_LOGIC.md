@@ -1067,3 +1067,40 @@ wide money, UINT64_MAX turns, configured caps/overflow and modded sale policies.
 Seven asset-independent SDL replays exercise default cancellation, confirmation,
 mouse/keyboard controls, modal input isolation, repeated-sale rejection and paging
 at 320x200. Original resource renders are inspected locally and remain untracked.
+
+## Production presentation (0.28.0)
+
+Owned root `0x10DB1..0x10DDC` draws the current unit order with sprite index
+`unit + (owner << 5) + 0x40`, through dispatcher `1DDE:0098`. The building branch
+at `0x10DDF..0x10E28` copies and centers the product name. This describes the
+current-order block only: the separate owned-building list also has thumbnails,
+which FirstDawn has not restored yet.
+
+The estimate helper at `0xC222..0xC262` clamps net shield output
+`DS:705C - DS:E216` to 1..99, computes `(10 * cost_word - stock - 1) / rate + 1`
+and clamps the display to 1..999. FirstDawn uses exact wide ceiling division of
+remaining cost by at least one shield per turn, with a minimum estimate of one.
+The 99-output and 999-turn display caps are deliberately absent. Estimates use
+current output, not a prediction of later growth, disorder or output changes;
+an economy that cannot be represented displays `?` instead of a numeric estimate.
+
+The user's DOS screenshots show a gray chooser, cyan selection, turn estimates,
+unit A/D/M and a green help footer. The local SP299.PIC atlas contains the gray
+32x16 pattern at (288,120), now bound by optional `visuals.json.dialog_pattern`.
+It uses the existing SP257.PAL mapping and tiles at native size. No original
+resource bytes or extracted images are distributed with this binding.
+
+H/F1 or the help footer opens localized facts from the JSON catalogs: costs,
+prerequisites, obsolescence, unit statistics and applicable building constraints.
+Building upkeep is shown before government exemptions. This is a development
+information view, not the original illustrated Civilopedia or complete effect
+descriptions. Closing it preserves the draft choice; keyboard browsing does not
+commit until Enter, while a row click selects immediately. Full original dialog
+dimensions/navigation, city management layout and the separate View panorama
+remain open.
+
+`tests/production_ui.cpp` checks all catalog entries, wide estimate boundaries,
+unknown estimates and nine asset-independent SDL input replays. These exercise
+commit/cancel, help input isolation, draft retention, scrolling and page/footer
+boundaries at 320x200. Local native captures also inspect the gray texture and
+civilization-colored unit previews; they are not a complete screen parity claim.

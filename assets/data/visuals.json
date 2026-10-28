@@ -2644,5 +2644,14 @@
       "civ1_units": "civ1_units_mongols",
       "civ1_city": "civ1_city_mongols"
     }
+  },
+  "dialog_pattern": {
+    "atlas": "civ1_coast",
+    "region": [
+      288,
+      120,
+      32,
+      16
+    ]
   }
 }

@@ -188,6 +188,16 @@ are independent of original resources; add `--diagnostic` for CI rendering.
 `--production --script tests/scenarios/sale_preview.json` opens the production
 chooser without changing the current order. Add `--smoke-test --capture FILE.bmp`
 for a local render, or `--diagnostic` to render without original assets.
+`--production-help settlers` opens catalog information above that chooser; any
+valid unit/building/wonder ID can be previewed, even when unavailable in the city.
+This option does not unlock or select it. In play, H/F1 or Help Available opens
+the highlighted product; Enter/Escape returns to the chooser. Information blocks
+underlying city actions. Arrows/PageUp/PageDown, Home/End and the wheel scroll it.
+
+The chooser estimates turns from the current stock and net shield output, using
+one shield per turn when output is zero as in the native display. Estimates do
+not predict later output changes or disorder. Wide values have no DOS display
+cap; an unrepresentable economy displays an unknown estimate instead.
 
 `buy_production` takes `city`, rechecks ownership/availability/funds, and fills the
 current product's shields without creating the product or ending the turn.

@@ -44,6 +44,7 @@ struct ImprovementVisual {
     SpriteLayer irrigation, mine, fortress;
 };
 struct Visuals {
+    SpriteLayer dialogPattern;
     std::array<SpriteLayer,2> citizens;
     std::array<SpriteLayer,3> specialists;
     std::vector<AtlasRule> atlases;

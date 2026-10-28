@@ -1,6 +1,7 @@
 #define SDL_MAIN_HANDLED
 #include "game/Play.h"
 #include "game/Game.h"
+#include "game/ProductionView.h"
 #include "scrp/Json.h"
 #include "scrp/Vfs.h"
 #include <SDL.h>
@@ -11,6 +12,7 @@
 #include <iterator>
 #include <stdexcept>
 #include <thread>
+#include <algorithm>
 
 using J=scrp::JsonValue;
 J read(const std::string& path) {
@@ -31,17 +33,47 @@ int main() {
     try {
         SDL_SetMainReady();SDL_setenv("SDL_VIDEODRIVER","dummy",1);
         const auto run=std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
-        for (const std::string mode:{"cancel","confirm","mouse","city","page"}) {
+        for (const std::string mode:{"cancel","confirm","mouse","city","page","last_row","help_cancel","help_confirm","help_mouse"}) {
             scrp::Vfs::unmountAll();if (!scrp::Vfs::mountDir("assets")) throw std::runtime_error("Missing test assets");
             firstdawn::Rules rules;firstdawn::Limits limits;std::string error;
             if (!rules.load(error) || !limits.load(error)) throw std::runtime_error(error);
+            if (mode=="cancel") {
+                scrp::Localization locale;if (!locale.load("data/localization.json",&error)) throw std::runtime_error(error);
+                firstdawn::Game facts(rules,limits);
+                auto contains=[&](const firstdawn::Game& game,const std::string& id,const std::string& text) {
+                    const auto lines=firstdawn::productionDetails(game,id,0,locale);
+                    if (std::find(lines.begin(),lines.end(),text)==lines.end()) throw std::runtime_error("Missing production fact: "+text);
+                };
+                contains(facts,"settlers","Population used on completion: 1");
+                contains(facts,"palace","Maintenance before exemptions: 0 gold/turn");
+                contains(facts,"palace","Requires technology: Masonry");
+                contains(facts,"hydro_plant","Location: River or nearby mountains");
+                auto mod=rules;mod.units[0].cost=UINT64_MAX;mod.units[0].movement=4;mod.units[0].requiredWonders={"pyramids"};
+                firstdawn::Game changed(mod,limits);
+                contains(changed,"settlers","Cost: 18446744073709551615 shields");
+                contains(changed,"settlers","Base movement: 1 + 1/3");
+                contains(changed,"settlers","Requires wonder: Pyramids");
+                if (firstdawn::productionEstimate(40,7,3)!=11 || firstdawn::productionEstimate(40,40,3)!=1 ||
+                    firstdawn::productionEstimate(40,0,0)!=40 || firstdawn::productionEstimate(UINT64_MAX,0,UINT64_MAX)!=1 ||
+                    firstdawn::productionEstimate(UINT64_MAX,0,1)!=UINT64_MAX)
+                    throw std::runtime_error("Incorrect production estimate");
+                if (firstdawn::productionChoiceText(rules,"militia",0,3,locale)!="Militia (4 turns, ADM:1/1/1)")
+                    throw std::runtime_error("Incorrect production choice label");
+                if (firstdawn::productionChoiceText(rules,"militia",0,std::nullopt,locale)!="Militia (? turns, ADM:1/1/1)")
+                    throw std::runtime_error("Unavailable economy has a numeric estimate");
+                if (!firstdawn::productionDetails(facts,"missing",0,locale).empty()) throw std::runtime_error("Unknown product has details");
+                for (const auto& unit:rules.units) for (const auto& line:firstdawn::productionDetails(facts,unit.id,0,locale))
+                    if (line.find("production.")!=std::string::npos) throw std::runtime_error("Untranslated unit fact");
+                for (const auto& building:rules.buildings) for (const auto& line:firstdawn::productionDetails(facts,building.id,0,locale))
+                    if (line.find("production.")!=std::string::npos) throw std::runtime_error("Untranslated building fact");
+            }
             firstdawn::PlayOptions options;options.base=std::filesystem::current_path().u8string();
             options.resources="unavailable-originals";options.diagnostic=true;options.production=mode!="city";
             options.buildings=mode=="city";options.saveDirectory="build/production-ui-"+run+"-"+mode;
             options.script=options.saveDirectory+"/scenario.json";
             auto scenario=read("tests/scenarios/sale_preview.json");
             field(field(scenario,"setup"),"cities").array[0].object.emplace_back("shields",scrp::Json::uint64Value(7));
-            if (mode=="page") {
+            if (mode=="page" || mode=="last_row") {
                 auto& known=field(field(scenario,"setup"),"known_technologies");known.array.clear();
                 for (const auto& technology:rules.technologies) if (!technology.repeatable) {
                     J id;id.type=J::Type::String;id.str=technology.id;known.array.push_back(id);
@@ -54,18 +86,24 @@ int main() {
             firstdawn::Game expected(rules,limits);expected.newGame(1,"romans",2);
             if (!expected.scenario(scenario,error)) throw std::runtime_error(error);
             const auto choices=expected.productionChoices(10);
-            if (choices.size()<2 || choices[0]!="settlers" || (mode=="page" && choices.size()<=6)) throw std::runtime_error("Invalid production UI fixture");
-            const auto selected=mode=="cancel" ? "settlers" : mode=="page" ? choices[6] : choices[1];
-            if (mode!="page" && choices[1]!="militia") throw std::runtime_error("Early city unexpectedly offers an advanced unit");
+            if (choices.size()<2 || choices[0]!="settlers" || ((mode=="page" || mode=="last_row") && choices.size()<=17)) throw std::runtime_error("Invalid production UI fixture");
+            const auto selected=(mode=="cancel" || mode=="help_cancel" || mode=="help_mouse") ? "settlers" : mode=="page" ? choices[17] : mode=="last_row" ? choices[16] : choices[1];
+            if (mode!="page" && mode!="last_row" && choices[1]!="militia") throw std::runtime_error("Early city unexpectedly offers an advanced unit");
             std::thread input([&]() {
                 for (int i=0;i<100 && !SDL_WasInit(SDL_INIT_VIDEO);++i) std::this_thread::sleep_for(std::chrono::milliseconds(50));
                 std::this_thread::sleep_for(std::chrono::milliseconds(500));
                 auto key=[](SDL_Keycode value) {SDL_Event e{};e.type=SDL_KEYDOWN;e.key.keysym.sym=value;e.key.keysym.scancode=SDL_GetScancodeFromKey(value);SDL_PushEvent(&e);};
                 auto click=[](int x,int y) {SDL_Event e{};e.type=SDL_MOUSEBUTTONDOWN;e.button.button=SDL_BUTTON_LEFT;e.button.x=x;e.button.y=y;SDL_PushEvent(&e);};
                 if (mode=="city") {key(SDLK_ESCAPE);key(SDLK_c);}
-                click(20,140);key(SDLK_b); // Outside clicks and purchase keys stay inside the modal.
-                if (mode=="mouse") {click(200,106);click(340,260);}
+                click(4,140);key(SDLK_b); // Outside clicks and purchase keys stay inside the modal.
+                if (mode=="help_mouse") {click(415,286);click(340,260);key(SDLK_b);click(200,280);key(SDLK_ESCAPE);}
+                else if (mode=="help_cancel" || mode=="help_confirm") {
+                    key(SDLK_HOME);key(SDLK_DOWN);key(SDLK_h);key(SDLK_PAGEDOWN);key(SDLK_END);click(340,260);key(SDLK_b);
+                    key(SDLK_RETURN);key(mode=="help_cancel" ? SDLK_ESCAPE : SDLK_RETURN);
+                }
+                else if (mode=="mouse") click(200,100);
                 else if (mode=="page") {key(SDLK_PAGEDOWN);key(SDLK_RETURN);}
+                else if (mode=="last_row") click(250,173); // Last row must not overlap the help hit area.
                 else {key(SDLK_HOME);key(SDLK_DOWN);key(mode=="cancel" ? SDLK_ESCAPE : SDLK_RETURN);}
                 key(SDLK_ESCAPE);key(SDLK_F5);SDL_Event quit{};quit.type=SDL_QUIT;SDL_PushEvent(&quit);
             });
@@ -77,6 +115,6 @@ int main() {
                 city["production"].str!=selected || shields!=7 || money!=1000 || turn!=0)
                 throw std::runtime_error("Unexpected production UI result: "+mode);
         }
-        scrp::Vfs::unmountAll();std::cout<<"Production UI: 5 input replays passed\n";return 0;
+        scrp::Vfs::unmountAll();std::cout<<"Production UI: catalog facts and 9 input replays passed\n";return 0;
     } catch (const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}
 }

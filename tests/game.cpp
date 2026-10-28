@@ -29,6 +29,12 @@ int main() {
         Rules rules; Limits limits; std::string error;
         CHECK(rules.load(error));useDevelopmentWorld(rules); CHECK(limits.load(error));
         Visuals visuals; CHECK(visuals.load(rules,error));
+        CHECK(visuals.dialogPattern.atlas=="civ1_coast" && visuals.dialogPattern.source.w==32 && visuals.dialogPattern.source.h==16);
+        J dialogVisual;CHECK(scrp::Json::parseAsset("data/visuals.json",dialogVisual,&error));
+        field(field(dialogVisual,"dialog_pattern"),"atlas").str="missing";
+        Visuals rejected;CHECK(!rejected.parse(dialogVisual,rules,error));
+        dialogVisual.object.erase(std::remove_if(dialogVisual.object.begin(),dialogVisual.object.end(),[](const auto& p){return p.first=="dialog_pattern";}),dialogVisual.object.end());
+        CHECK(rejected.parse(dialogVisual,rules,error));CHECK(rejected.dialogPattern.atlas.empty());
         std::array<std::string,8> neighbors{};
         const auto land = visuals.tileLayers("grassland",neighbors);
         neighbors[0] = neighbors[2] = "river";

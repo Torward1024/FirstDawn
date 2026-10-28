@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.27.0: building sales** is a playable development slice: settlers,
+Version **0.28.0: production choices and information** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. Full Civ1 reproduction is still ahead.
 
@@ -93,10 +93,11 @@ versions follow `0.9.0`. A development version number does not measure completen
   657 owned-code inputs. Disorder blocks unit purchases, but permits buildings.
   The confirmation is a development interface; original artwork/layout is pending.
 - Change production with C or Change in the city. The chooser lists only currently
-  available products and shows the selected shield cost. Arrows, paging and mouse
-  selection browse without changing the order; Choose/Enter commits, Escape/Cancel
-  returns unchanged. Clicking an inline product opens the same chooser. Original
-  production artwork, icons and help remain pending.
+  available products on the original gray pattern, with cyan selection, estimated
+  turns and unit A/D/M. Arrows and paging browse; Enter or clicking a row commits;
+  Escape cancels. H/F1 or Help Available opens catalog facts, including costs and
+  prerequisites, without changing the order. Unit previews use original sprites.
+  The complete city layout, building thumbnails and original help pages remain pending.
 - Settlers build roads, irrigate, mine and convert terrain. Bridge Building unlocks
   river roads, RailRoad unlocks railroads and Construction unlocks fortresses.
   Improvements affect travel, yields and defense; construction progress is saved.
@@ -274,8 +275,9 @@ are in `game.json`. The original resource gallery retains its separate layout.
 Click the minimap or an empty map tile to move the view. Left-click a unit tile to
 open its unit list, then click an icon to activate that unit. Left-click a city to
 open its panel. Right-click orders a move to an adjacent tile. Bindings are in `data/game.json`.
-Inside a city, click a production row or use Up/Down and PageUp/PageDown to change
-production. The list includes currently available units, buildings and wonders.
+Inside a city, C/Change opens the production chooser. Up/Down and PageUp/PageDown
+browse available units, buildings and wonders; Enter or a row click chooses one.
+H/F1 opens product information; closing it returns to the same selection.
 Click a garrison icon to wake and select that unit; Enter/Escape closes the panel.
 The population row uses the original citizen/specialist figures. Its arrows page
 through large populations. Click a worked city tile to turn its worker into an

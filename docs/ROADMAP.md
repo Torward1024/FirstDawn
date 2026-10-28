@@ -21,13 +21,13 @@ single source of truth is [parity.json](parity.json). CI checks every current
 command, catalog entry and effect key against that inventory. Unknown native
 regions remain explicit research tasks.
 
-Current work is independent rival turns and monetary economy. Owner taxes, upkeep,
-insolvency and treasury updates now run, with an F2 budget preview. Native initial
-money/rates and automatic rival budget decisions are implemented. Next are rival
-research accumulation/selection and the remaining city interface. Production
-purchases now have native price/payment comparisons and a
-working confirmation; manual sales and original screen presentation remain open.
-Research, special-unit completion/missions, nuclear selection, scheduled strategy
+Current work is the original city interface. Owner finance, initial money/rates,
+rival budgets/research and manual building sales have bounded implementations and
+native comparisons. Production choices now use the original gray texture, turn
+estimates and A/D/M, with catalog information and unit previews. Next restore the
+full city management layout, building thumbnails, resource/storage rows and tabs;
+the separate View panorama follows. Full native help pages and remaining economic
+phase comparisons stay open. Special-unit completion/missions, nuclear selection, scheduled strategy
 updates, further expansion and strategic orders follow. Startup still has open native
 flow and presentation comparisons. The full city screen, remaining orders,
 diplomacy/trade, global systems and endings follow in dependency order. Native
@@ -327,5 +327,17 @@ layout, production dialogs and remaining economy/owner-phase comparisons are
 still open; continue with the original city interface before civilian missions.
 
 The city now also has a separate paged production chooser, with available products,
-costs, draft selection and explicit commit/cancel. Original artwork, icons and help
-are still required; this control alone does not complete screen-production parity.
+costs, draft selection and explicit commit/cancel.
+
+## Available: production choices and information (0.28.0)
+
+The chooser uses the original gray pattern, cyan selection, estimated turns and
+unit A/D/M. H/F1 or the help footer opens localized catalog facts; returning keeps
+the draft choice. Enter or a row click commits, and Escape cancels. Native unit
+sprites show the city's current order and the inspected unit. Tests cover nine
+SDL input replays, catalog details and wide estimate boundaries.
+
+This is a partial presentation restoration: dialog dimensions and information
+layout remain development UI. Restore the full city layout and building thumbnails,
+then the separate View panorama and original illustrated help pages. Original
+assets remain local; resource regions and interface text are JSON bindings.

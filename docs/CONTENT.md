@@ -216,6 +216,10 @@ Rules' RGB colors are for diagnostic rendering and the minimap.
 
 City background, icon, population digit, garrison frame and wall frame are distinct
 layers. The font registry points to the user's `FONTS.CV`.
+Optional `dialog_pattern` uses the same atlas/region layer format for the production
+chooser background. The default is the 32x16 gray region at (288,120) in `civ1_coast`
+(SP299.PIC with SP257.PAL). It tiles without stretching; omission uses a flat
+diagnostic background. It references the user's existing atlas, not a copied asset.
 `population.workers` and `population.specialists` select native 8x16 figures through
 atlas regions. Their independent atlas retains citizen colors without unit remaps.
 
