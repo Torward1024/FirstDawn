@@ -316,3 +316,16 @@ saved counters and synthetic native fixtures cover this bounded phase. Governmen
 reactions, first-discovery rewards and the complete native owner scheduler remain
 open. Next: manual building sales and original city interfaces, followed by the
 remaining civilian missions and strategic rival decisions in the parity ledger.
+
+
+## Available: manual building sales (0.27.0)
+
+Native sale eligibility/refunds, per-city sale history and immediate effects are
+implemented with JSON policies and keyboard/mouse city controls. The building
+list supports paging at classic and modern canvas sizes. Full city artwork,
+layout, production dialogs and remaining economy/owner-phase comparisons are
+still open; continue with the original city interface before civilian missions.
+
+The city now also has a separate paged production chooser, with available products,
+costs, draft selection and explicit commit/cancel. Original artwork, icons and help
+are still required; this control alone does not complete screen-production parity.

@@ -984,6 +984,22 @@ bool Game::apply(const Command& command, std::string& message) {
         if (command.dx<0 || command.dy<0 || command.dx>10 || command.dy>10-command.dx) return fail("notice.invalid_rates");
         tradeRates_={command.dx,command.dy,10-command.dx-command.dy};message="notice.rates_changed";return true;
     }
+    if (command.order==Order::SellBuilding) {
+        const auto quote=saleQuote(command.city,command.name);
+        if (!quote.allowed()) return fail(quote.reason.c_str());
+        Game next=*this;
+        try {
+            auto& city=*std::find_if(next.cities_.begin(),next.cities_.end(),[&](const City& c){return c.id==command.city;});
+            const auto& building=rules_.buildings[size_t(rules_.building(command.name))];
+            next.money_=add(next.money_,quote.proceeds);city.buildings.erase(command.name);
+            city.soldTurn=turn_;city.hasSoldBuilding=true;
+            if (building.walls) city.walls=std::any_of(city.buildings.begin(),city.buildings.end(),[&](const auto& id){return rules_.buildings[size_t(rules_.building(id))].walls;});
+            if (next.capital_==city.id && effect(building.effects,"capital")) next.capital_=0;
+            next.clampMovement();
+            next.noticeArguments_={{"city",city.name},{"item",command.name},{"money",std::to_string(quote.proceeds)}};
+        } catch (const std::exception&) {return fail("notice.sale_overflow");}
+        *this=std::move(next);message="notice.building_sale";return true;
+    }
     if (command.order==Order::BuyProduction) {
         const auto quote=purchaseQuote(command.city);
         if (!quote.allowed()) return fail(quote.reason.c_str());
@@ -1206,6 +1222,7 @@ scrp::JsonValue Game::snapshot() const {
         put(saved,"food_deficit",scrp::Json::uint64Value(c.foodDeficit));
         J inherited;inherited.type=J::Type::Bool;inherited.boolean=c.inheritedProduction;put(saved,"inherited_production",inherited);
         put(saved,"owner",num(c.owner));put(saved,"sold_turn",scrp::Json::uint64Value(c.soldTurn));put(saved,"disorder_turns",scrp::Json::uint64Value(c.disorderTurns));
+        J sale; sale.type=J::Type::Bool;sale.boolean=c.hasSoldBuilding;put(saved,"has_sold_building",sale);
         auto buildings=array();for (const auto& id:c.buildings) buildings.array.push_back(text(id));put(saved,"buildings",std::move(buildings));
         auto labor=object(),workers=array(),specialists=array();put(labor,"mode",text(c.manualWorkers ? "manual" : "automatic"));
         for (const auto& p:c.workers) { auto coordinate=array();coordinate.array={num(p.first),num(p.second)};workers.array.push_back(std::move(coordinate)); }
@@ -1253,6 +1270,8 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         }
         if (!savedRules.contains("rival_research") && rules_.source.contains("rival_research"))
             savedRules.object.emplace_back("rival_research",rules_.source["rival_research"]);
+        if (!savedRules.contains("building_sale") && rules_.source.contains("building_sale"))
+            savedRules.object.emplace_back("building_sale",rules_.source["building_sale"]);
         // Finalization changes new worlds only; older saved tiles and RNG remain authoritative.
         if (!savedRules["generator"]["civ1"].contains("finalization")) {
             auto previous=rules_.source["generator"];
@@ -1508,7 +1527,13 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             if (!rules_.terrains[size_t(next.tile(c.x,c.y)->terrain)].land) throw std::runtime_error("City is not on land");
             if (node.contains("owner")) c.owner=integer(node,"owner",0,int(rules_.civilizations.size())-1);
             if (node.contains("sold_turn") && !scrp::Json::readUInt64(node["sold_turn"],c.soldTurn)) throw std::runtime_error("Invalid saved building sale turn");
-            if (c.soldTurn!=UINT64_MAX && c.soldTurn>next.turn_) throw std::runtime_error("Future building sale turn");
+            c.hasSoldBuilding=c.soldTurn!=UINT64_MAX;
+            if (node.contains("has_sold_building")) {
+                if (node["has_sold_building"].type!=J::Type::Bool) throw std::runtime_error("Invalid saved building sale flag");
+                c.hasSoldBuilding=node["has_sold_building"].boolean;
+            }
+            if ((c.hasSoldBuilding && c.soldTurn>next.turn_) || (!c.hasSoldBuilding && c.soldTurn!=UINT64_MAX))
+                throw std::runtime_error("Invalid saved building sale turn");
             if (node.contains("disorder_turns") && !scrp::Json::readUInt64(node["disorder_turns"],c.disorderTurns)) throw std::runtime_error("Invalid saved disorder counter");
             if (!scrp::Json::readUInt64(node["population"], c.population) || c.population == 0 || !Limits::allows(limits_.population, c.population))
                 throw std::runtime_error("Invalid saved population");

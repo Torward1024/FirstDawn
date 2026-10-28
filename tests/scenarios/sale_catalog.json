@@ -1,0 +1,48 @@
+{
+  "setup": {
+    "default_terrain": "river",
+    "explored": true,
+    "units": [],
+    "money": 1000,
+    "known_technologies": [
+      "pottery",
+      "masonry",
+      "writing"
+    ],
+    "cities": [
+      {
+        "id": 10,
+        "x": 10,
+        "y": 10,
+        "name": "Rome",
+        "population": 2,
+        "production": "settlers",
+        "buildings": [
+          "palace",
+          "barracks",
+          "granary",
+          "temple",
+          "marketplace",
+          "library",
+          "courthouse",
+          "city_walls",
+          "aqueduct",
+          "bank",
+          "cathedral",
+          "university",
+          "mass_transit",
+          "colosseum",
+          "factory",
+          "manufacturing_plant",
+          "sdi_defense",
+          "recycling_center",
+          "power_plant",
+          "hydro_plant",
+          "nuclear_plant"
+        ]
+      }
+    ],
+    "capital": 10
+  },
+  "commands": []
+}

@@ -14,6 +14,13 @@ struct PurchaseQuote {
     bool priced=false;
     bool allowed() const {return reason.empty();}
 };
+uint64_t buildingSaleValue(const Rules& rules,const std::string& building);
+struct SaleQuote {
+    uint64_t proceeds=0;
+    std::string reason;
+    bool priced=false;
+    bool allowed() const {return reason.empty();}
+};
 struct CityFinances {
     uint64_t treasury=0;
     std::vector<std::string> sold;

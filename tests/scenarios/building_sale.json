@@ -1,0 +1,50 @@
+{
+  "setup": {
+    "default_terrain": "river",
+    "explored": true,
+    "units": [],
+    "money": 1000,
+    "known_technologies": [
+      "pottery",
+      "masonry",
+      "writing"
+    ],
+    "cities": [
+      {
+        "id": 10,
+        "x": 10,
+        "y": 10,
+        "name": "Rome",
+        "population": 2,
+        "production": "settlers",
+        "buildings": [
+          "palace",
+          "barracks",
+          "granary",
+          "temple",
+          "library",
+          "city_walls"
+        ]
+      }
+    ],
+    "capital": 10
+  },
+  "commands": [
+    {
+      "order": "sell_building",
+      "city": 10,
+      "item": "library"
+    },
+    {
+      "order": "sell_building",
+      "city": 10,
+      "item": "temple",
+      "accepted": false
+    }
+  ],
+  "expect": {
+    "money": 1080,
+    "cities": 1,
+    "units": 0
+  }
+}

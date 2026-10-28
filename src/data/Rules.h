@@ -6,6 +6,7 @@
 #include <utility>
 #include <array>
 #include <map>
+#include <set>
 
 namespace firstdawn {
 enum class Work { None, Road, Irrigation, Mine, Pollution, Railroad, Fortress };
@@ -235,6 +236,11 @@ struct PurchaseRules {
     bool enabled=false, blockUnitsInDisorder=true;
     int unitLinear=2, unitDivisor=20, building=2, wonder=4, spaceship=4, empty=2;
 };
+struct BuildingSaleRules {
+    bool enabled=false, oncePerTurn=true;
+    int refundPercent=100;
+    std::set<std::string> categories;
+};
 struct FinancePolicy {
     bool initialEnabled=false, rivalRatesEnabled=false;
     std::array<uint64_t,5> humanMoney{};
@@ -276,6 +282,7 @@ struct Rules {
     ExtendedSelectionRules extendedSelection;
     bool rivalFinances=false;
     PurchaseRules purchase;
+    BuildingSaleRules buildingSale;
     FinancePolicy financePolicy;
     WorldGenerationRules generation;
     CompetitionRules competition;

@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.26.0: rival research** is a playable development slice: settlers,
+Version **0.27.0: building sales** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. Full Civ1 reproduction is still ahead.
 
@@ -79,12 +79,24 @@ versions follow `0.9.0`. A development version number does not measure completen
   Discoveries unlock products, remove obsolete barracks and propagate through the
   Great Library. Native rivals cannot select Future Tech; mods may enable it.
   Full government decisions, discovery dialogs and owner-phase timing remain pending.
+- Open Buildings (S) in a city, select a building and confirm its sale. The list
+  supports mouse, arrows and paging; the confirmation defaults to Cancel. Stock
+  rules allow one sale per city per turn for the building's shield cost, including
+  palaces and walls. Wonders and assembled spacecraft parts are excluded.
+  Benefits/upkeep change immediately, and the sale marker survives saving/loading.
+  Refunds, eligibility categories and the per-turn restriction are JSON settings.
+  This is a development interface; the original city screen is still incomplete.
 - Buy production with B or the city button. The confirmation shows price and
   treasury; Enter/Y or Buy pays, Escape/N or Cancel leaves the order unchanged.
   Purchased shields persist and complete in the next production phase. Unit,
   building, wonder/spacecraft and empty-stock prices are JSON rules verified against
   657 owned-code inputs. Disorder blocks unit purchases, but permits buildings.
   The confirmation is a development interface; original artwork/layout is pending.
+- Change production with C or Change in the city. The chooser lists only currently
+  available products and shows the selected shield cost. Arrows, paging and mouse
+  selection browse without changing the order; Choose/Enter commits, Escape/Cancel
+  returns unchanged. Clicking an inline product opens the same chooser. Original
+  production artwork, icons and help remain pending.
 - Settlers build roads, irrigate, mine and convert terrain. Bridge Building unlocks
   river roads, RailRoad unlocks railroads and Construction unlocks fortresses.
   Improvements affect travel, yields and defense; construction progress is saved.

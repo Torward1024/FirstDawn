@@ -5632,6 +5632,40 @@
         "excluded_technologies"
       ],
       "additionalProperties": false
+    },
+    "building_sale": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "once_per_city_per_turn": {
+          "type": "boolean"
+        },
+        "refund_percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "categories": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "building",
+              "wonder",
+              "spaceship"
+            ]
+          }
+        }
+      },
+      "required": [
+        "enabled",
+        "once_per_city_per_turn",
+        "refund_percent",
+        "categories"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [

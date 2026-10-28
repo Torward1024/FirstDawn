@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-10-28
+
+- Add manual building sales with native refund and per-city turn restrictions,
+  immediate effects, saved sale history and checked wide treasury values.
+- Add a paged city building list and keyboard/mouse sale confirmation with Cancel
+  selected initially. Show effective building upkeep, including palace exemption.
+- Add a paged production chooser with available products and shield costs. Browsing
+  keeps the current order unchanged until Choose/Enter; Cancel preserves stock.
+- Configure sale refunds, categories and per-turn restrictions in JSON; migrate
+  matching older saves without changing existing balances or production.
+- Verify 672 synthetic native sale cases, game/save boundaries and seven actual
+  SDL input replays, including paging on a 320x200 logical canvas.
+- Verify five production input replays covering cancellation, keyboard/mouse
+  selection, opening from the city and paging with a larger technology catalog.
+
 ## [0.26.0] - 2026-10-25
 
 - Correct the previous budget policy's shifted civilization personality mapping;

@@ -1025,3 +1025,45 @@ This is not the complete native research/discovery flow. The native post-grant
 government decision (`15DA:38D4`), presentation, first-discovery rewards and full
 per-owner phase interleaving still need verification/implementation. Human research
 keeps its existing end-turn phase. No new original discovery screen is claimed.
+
+
+## Manual building sales (0.27.0)
+
+Owned root `0x125DF..0x12772` maps the building-list click to an owned building.
+The list starts at slot zero (Palace), checks the city's building bits and rejects
+another manual sale when status bit `0x80` is set. It offers ten times the native
+cost word at DS `0xBD0 + 30*building`, equivalent to the JSON shield cost. A dialog
+result of one credits that amount, clears the building bit and marks the city as
+sold. City Walls also request a redraw. City processing clears the flag at
+`0xD77D`. Disorder is not an eligibility check. Limits are per city, not per empire.
+The branch traverses slots 0..23; legal city building flags use 0..20. Spacecraft
+components are assembled into the civilization's ship, not owned city buildings;
+wonders use separate storage and cannot be selected through this sale list.
+
+`building_sale` exposes enabled, refund_percent, once_per_city_per_turn and
+categories. Stock enables sales of ordinary buildings at 100 percent; absent policy
+disables the command. The game revalidates ownership, presence, category, current
+sale history, money caps and arithmetic at confirmation. Sale removes benefits
+and upkeep immediately, clears capital identity for the sold palace, and removes
+the wall visual/defense flag when its source is sold. Food, shields, production
+queue and existing dependent buildings are preserved. Bankruptcy liquidation
+remains a separate phase. Native signed-word treasury wrapping is not reproduced.
+
+Saved cities retain sold_turn and an explicit has_sold_building flag, distinguishing
+an unsold city from a sale at UINT64_MAX. Older saves infer the flag from the old
+sentinel. Matching rule snapshots append the new policy without changing money.
+Rejected commands leave game state unchanged. The development interface provides
+a paged building list and a separate confirmation; Enter initially cancels and Y
+or explicit selection confirms. This does not claim original city layout/artwork
+or complete native dialog navigation parity.
+
+`tests/fixtures/building_sale.json` contains 672 executions with 21 ordinary building
+types, ownership-presence flags, prior sales, disorder, cancellation/acceptance and
+two treasury values. Only shift/string/dialog/display services are adapted; native
+eligibility, prices, credit, removal and sale flags execute. Public fixtures hold
+synthetic inputs/results, never original bytes. Game tests cover independent cities,
+owner isolation, walls/capital/science/upkeep, saved continuation, legacy history,
+wide money, UINT64_MAX turns, configured caps/overflow and modded sale policies.
+Seven asset-independent SDL replays exercise default cancellation, confirmation,
+mouse/keyboard controls, modal input isolation, repeated-sale rejection and paging
+at 320x200. Original resource renders are inspected locally and remain untracked.

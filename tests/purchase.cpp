@@ -112,7 +112,7 @@ int main() {
         Game disabled(extended,limits);disabled.newGame(1,"romans",4);CHECK(disabled.scenario(base,error));
         CHECK(!disabled.apply({Order::BuyProduction,0,0,0,{},10},error));CHECK(error=="notice.purchase_disabled");
         config=rules.source;erase(config,"production_purchase");CHECK(extended.parse(config,error));CHECK(!extended.purchase.enabled);
-        auto old=initial;erase(field(old,"rules"),"production_purchase");erase(field(old,"rules"),"finance_policy");erase(field(old,"rules"),"rival_research");CHECK(replay.restore(old,error));CHECK(encoded(initial)==encoded(replay.snapshot()));
+        auto old=initial;erase(field(old,"rules"),"production_purchase");erase(field(old,"rules"),"finance_policy");erase(field(old,"rules"),"rival_research");erase(field(old,"rules"),"building_sale");CHECK(replay.restore(old,error));CHECK(encoded(initial)==encoded(replay.snapshot()));
         std::cout<<"Purchases: "<<checks<<" checks passed\n";return 0;
     } catch (const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}
 }

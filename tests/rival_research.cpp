@@ -162,7 +162,7 @@ int main() {
         }
         auto wideSave=initial;counter(wideSave,9007199254740993ULL,9007199254740993ULL);
         CHECK(game.restore(parsed(encoded(wideSave)),error));CHECK(game.research(1)==9007199254740993ULL && game.researchAdvanceCount(1)==9007199254740994ULL);
-        auto old=initial;erase(field(old,"rules"),"rival_research");erase(old,"foreign_research");
+        auto old=initial;erase(field(old,"rules"),"rival_research");erase(field(old,"rules"),"building_sale");erase(old,"foreign_research");
         CHECK(game.restore(old,error));CHECK(encoded(game.snapshot())==encoded(initial));
         auto modified=rules.source;field(field(modified,"rival_research"),"cost_factors").array[0].number=0;
         Rules custom;CHECK(!custom.parse(modified,error));

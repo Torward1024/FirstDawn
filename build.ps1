@@ -71,12 +71,20 @@ if ($Test) {
     Push-Location $root
     try { & (Join-Path $outputDir 'firstdawn_research_tests.exe') } finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw 'FirstDawn research tests failed' }
-    foreach ($suite in @('combat', 'capture', 'scenarios', 'startup', 'world_generation', 'competition', 'starting_bonuses', 'rival_opening', 'civilization_state', 'city_growth', 'rival_production', 'production_choice', 'finance', 'purchase', 'budget_policy', 'rival_research')) {
+    foreach ($suite in @('combat', 'capture', 'scenarios', 'startup', 'world_generation', 'competition', 'starting_bonuses', 'rival_opening', 'civilization_state', 'city_growth', 'rival_production', 'production_choice', 'finance', 'purchase', 'budget_policy', 'rival_research', 'building_sale')) {
         Compile ($core + $game + @(Join-Path $root "tests\$suite.cpp")) "firstdawn_${suite}_tests.exe"
         Push-Location $root
         try { & (Join-Path $outputDir "firstdawn_${suite}_tests.exe") } finally { Pop-Location }
         if ($LASTEXITCODE -ne 0) { throw "FirstDawn $suite tests failed" }
     }
+    Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'tests\sale_ui.cpp')) 'firstdawn_sale_ui_tests.exe' $extra
+    Push-Location $root
+    try { & (Join-Path $outputDir 'firstdawn_sale_ui_tests.exe') } finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn building sale UI tests failed' }
+    Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'tests\production_ui.cpp')) 'firstdawn_production_ui_tests.exe' $extra
+    Push-Location $root
+    try { & (Join-Path $outputDir 'firstdawn_production_ui_tests.exe') } finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn production UI tests failed' }
     & python (Join-Path $root 'tests\civ1_tables.py')
     if ($LASTEXITCODE -ne 0) { throw 'FirstDawn catalog reader tests failed' }
     & python (Join-Path $root 'tools\check_parity.py')

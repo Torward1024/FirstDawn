@@ -5526,5 +5526,13 @@
         0
       ]
     }
+  },
+  "building_sale": {
+    "enabled": true,
+    "once_per_city_per_turn": true,
+    "refund_percent": 100,
+    "categories": [
+      "building"
+    ]
   }
 }

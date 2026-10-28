@@ -974,6 +974,16 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             if (p.personalities.size()!=next.civilizations.size() || p.advanceWeights.size()!=next.technologies.size())
                 throw std::runtime_error("Incomplete rival research weights");
         }
+        if (root.contains("building_sale")) {
+            const auto& node=root["building_sale"];auto& sale=next.buildingSale;
+            if (!node.isObject() || node.size()!=4) throw std::runtime_error("Invalid building sale rules");
+            sale.enabled=boolean(node,"enabled");sale.oncePerTurn=boolean(node,"once_per_city_per_turn");
+            sale.refundPercent=integer(node,"refund_percent",0,10000);
+            if (!node["categories"].isArray()) throw std::runtime_error("Invalid building sale categories");
+            for (const auto& item:node["categories"].array)
+                if (item.type!=J::Type::String || (item.str!="building" && item.str!="wonder" && item.str!="spaceship") ||
+                    !sale.categories.insert(item.str).second) throw std::runtime_error("Invalid building sale category");
+        }
         *this = std::move(next); error.clear(); return true;
     } catch (const std::exception& e) { error = std::string("rules.json: ") + e.what(); return false; }
 }

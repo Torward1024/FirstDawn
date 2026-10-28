@@ -320,3 +320,15 @@ for tile counts, entity/worker coordinates, wrapping, camera and minimap mapping
 A missing world block in an older save uses the rule document's base dimensions.
 Changing gameplay or generator parameters still rejects an incompatible ruleset;
 matching old ellipse-only documents have an explicit migration path.
+
+
+### Building sales
+
+Optional `rules.json` block `building_sale` contains `enabled`, `refund_percent`
+(0..10000), `once_per_city_per_turn` and unique `categories` from building/wonder/
+spaceship. Stock uses 100 percent, one sale per city per turn and ordinary buildings.
+Omission disables manual sales. Refund arithmetic is exact and checked; `limits.json`
+money caps apply to the resulting treasury. Categories do not make assembled ship
+parts into city buildings. Saved `has_sold_building` and `sold_turn` record manual
+sale history independently of bankruptcy liquidation. Older sentinel-only saves
+remain readable, and matching old rule snapshots adopt the new block.

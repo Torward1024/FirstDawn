@@ -169,7 +169,7 @@ or decimal strings for larger values, matching the save format.
 ## Commands and expectations
 
 Orders are `move`, `found_city`, `skip`, `end_turn`, `production`, `research`,
-`trade_rates`, `buy_production`, `sentry`, `fortify`, `activate`, `road`, `railroad`, `fortress`, `irrigate`, `mine`,
+`trade_rates`, `buy_production`, `sell_building`, `sentry`, `fortify`, `activate`, `road`, `railroad`, `fortress`, `irrigate`, `mine`,
 `clean_pollution`, `pillage`, `work_tile`, `auto_workers`, `cycle_specialist` and `unload`.
 
 `purchase.json` buys a unit's shields, repeats a zero-cost purchase, switches to a
@@ -177,6 +177,17 @@ granary, funds its remainder and advances the ordinary production phase. It chec
 the resulting treasury. `--purchase --script tests/scenarios/purchase.json` opens
 the confirmation for the first player city; add `--smoke-test --capture FILE.bmp`
 for a local render. The preview does not spend money.
+
+`sell_building` takes `city` and `item`. It revalidates the sale, removes the
+building immediately and credits its refund. `building_sale.json` checks a sale
+and rejection of a second sale in the same city. `sale_preview.json` has no orders;
+use `--buildings` to browse its city or `--sale library` to inspect confirmation.
+`sale_catalog.json` exercises paging through all ordinary buildings. All fixtures
+are independent of original resources; add `--diagnostic` for CI rendering.
+
+`--production --script tests/scenarios/sale_preview.json` opens the production
+chooser without changing the current order. Add `--smoke-test --capture FILE.bmp`
+for a local render, or `--diagnostic` to render without original assets.
 
 `buy_production` takes `city`, rechecks ownership/availability/funds, and fills the
 current product's shields without creating the product or ending the turn.

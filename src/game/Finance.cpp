@@ -49,6 +49,30 @@ PurchaseQuote Game::purchaseQuote(EntityId city) const {
     }
     return quote;
 }
+uint64_t buildingSaleValue(const Rules& rules,const std::string& id) {
+    const int index=rules.building(id);
+    if (index<0) throw std::runtime_error("Unknown sale building");
+    const auto cost=rules.buildings[size_t(index)].cost;
+    const auto percent=uint64_t(rules.buildingSale.refundPercent);
+    return add(multiply(cost/100,percent),multiply(cost%100,percent)/100);
+}
+SaleQuote Game::saleQuote(EntityId city,const std::string& id) const {
+    SaleQuote quote;
+    const auto c=std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.id==city;});
+    const int index=rules_.building(id);
+    if (!rules_.buildingSale.enabled) quote.reason="notice.sale_disabled";
+    else if (c==cities_.end() || c->owner) quote.reason="notice.unknown_city";
+    else if (index<0 || !c->buildings.count(id)) quote.reason="notice.sale_missing";
+    else if (!rules_.buildingSale.categories.count(rules_.buildings[size_t(index)].category)) quote.reason="notice.sale_protected";
+    else {
+        try {
+            quote.proceeds=buildingSaleValue(rules_,id);quote.priced=true;
+            if (rules_.buildingSale.oncePerTurn && c->hasSoldBuilding && c->soldTurn==turn_) quote.reason="notice.sale_used";
+            else if (!Limits::allows(limits_.money,add(money_,quote.proceeds))) quote.reason="notice.money_limit";
+        } catch (const std::exception&) {quote.reason="notice.sale_overflow";}
+    }
+    return quote;
+}
 std::array<uint64_t,3> allocateTrade(uint64_t trade,uint64_t corruption,const std::array<int,3>& rates) {
     for (const auto rate:rates) if (rate<0 || rate>10) throw std::runtime_error("Invalid trade rate");
     if (rates[0]+rates[1]+rates[2]!=10 || corruption>trade) throw std::runtime_error("Invalid trade allocation");

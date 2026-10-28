@@ -155,6 +155,7 @@ bool Game::scenario(const scrp::JsonValue& script,std::string& error) {
             else if (kind=="found_city") {command.order=Order::FoundCity;command.name=node.contains("name") ? string(node,"name") : std::string{};}
             else if (kind=="production") {command.order=Order::Production;command.name=string(node,"item");}
             else if (kind=="buy_production") command.order=Order::BuyProduction;
+            else if (kind=="sell_building") {command.order=Order::SellBuilding;command.name=string(node,"item");}
             else if (kind=="research") {command.order=Order::Research;command.name=string(node,"technology");}
             else if (kind=="trade_rates") {command.order=Order::TradeRates;command.dx=integer(node,"luxury",0,10);command.dy=integer(node,"tax",0,10);}
             else if (kind=="skip") command.order=Order::Skip;

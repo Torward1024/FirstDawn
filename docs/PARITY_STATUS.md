@@ -5,7 +5,7 @@ Ranks are implementation order, not optional scope. All entries are required for
 Statuses describe complete behavior/presentation, not catalog presence. Broad partial
 items can contain tested subrules. No completion percentage is inferred from this inventory.
 
-Requirements: missing: 51, partial: 66, unresearched: 4, verified: 0.
+Requirements: missing: 50, partial: 67, unresearched: 4, verified: 0.
 See [the extraction strategy](PARITY.md) for evidence and release gates.
 
 ## 1. Startup through the first research decision
@@ -72,7 +72,7 @@ Dependencies: turns.
 | `city-production` | rule | partial | Verify availability, obsolescence, switching penalties, shield overflow, completion and defaults. |
 | `city-building-effects` | rule | partial | Audit every ordinary building effect, location/exclusion rule, upkeep and obsolete-building behavior. |
 | `city-buy` | rule | partial | Restore rush purchase prices, restrictions, treasury changes and completion timing. |
-| `city-sell` | rule | missing | Restore building sale eligibility, refund, per-turn limits and immediate effects. |
+| `city-sell` | rule | partial | Native refunds, per-city limits, owner validation, immediate effects and saved history implemented. Compare full native city/dialog layout and navigation. |
 | `city-maintenance` | rule | partial | Verify insolvency, maintenance order, exemptions and forced sales/losses. |
 | `screen-city` | screen | partial | Restore complete original city layout, background, citizens, workers, yields, stores, supported/present units and buildings. |
 | `screen-production` | screen | partial | Restore unit/building/wonder chooser with native icons, costs, prerequisites and help. |
@@ -242,7 +242,7 @@ Dependencies: endgame, presentation.
 | TradeRates | partial | `city-trade` |
 | Government | missing | `government-transition` |
 | BuyProduction | partial | `city-buy` |
-| SellBuilding | missing | `city-sell` |
+| SellBuilding | partial | `city-sell` |
 | Railroad | partial | `settler-work` |
 | Fortress | partial | `settler-work` |
 | Pillage | partial | `pillage` |
@@ -290,7 +290,7 @@ An effect key is not proof that a handler consumes it.
 
 | Module | Status | Inspected anchors |
 | --- | --- | --- |
-| root | partial | 0x558A..0x5B40 (exclusive); 0xC8BA..0xC987 (exclusive); 0xC2B9..0xC3DA (exclusive); 0xD045..0xD077 (exclusive); 0xCA63..0xCADD (exclusive); 0xE55E..0xEBB2 (exclusive); 0x131A4..0x13384 (exclusive); 0xCE0E..0xCFDD (exclusive) |
+| root | partial | 0x558A..0x5B40 (exclusive); 0xC8BA..0xC987 (exclusive); 0xC2B9..0xC3DA (exclusive); 0xD045..0xD077 (exclusive); 0xCA63..0xCADD (exclusive); 0xE55E..0xEBB2 (exclusive); 0x131A4..0x13384 (exclusive); 0xCE0E..0xCFDD (exclusive); 0x125DF..0x12772 (exclusive) |
 | overlay-01 | unresearched | No reviewed spans indexed |
 | overlay-02 | unresearched | No reviewed spans indexed |
 | overlay-03 | unresearched | No reviewed spans indexed |

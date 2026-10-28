@@ -39,6 +39,7 @@ struct City {
     int owner = 0;
     std::vector<EntityId> tradeRoutes;
     uint64_t soldTurn = UINT64_MAX, disorderTurns = 0;
+    bool hasSoldBuilding=false;
 };
 struct CityOutput {
     uint64_t food = 0, shields = 0, trade = 0, consumption = 0, foodBox = 0;
@@ -68,6 +69,7 @@ public:
     uint64_t money(int owner=0) const;
     BudgetSummary budget(int owner=0,const std::array<int,3>* rates=nullptr) const;
     PurchaseQuote purchaseQuote(EntityId city) const;
+    SaleQuote saleQuote(EntityId city,const std::string& building) const;
     uint64_t research(int owner=0) const;
     const std::string& researchTarget() const { return researchTarget_; }
     const std::set<std::string>& knownTechnologies() const { return known_; }
