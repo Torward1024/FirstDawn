@@ -1074,7 +1074,7 @@ Owned root `0x10DB1..0x10DDC` draws the current unit order with sprite index
 `unit + (owner << 5) + 0x40`, through dispatcher `1DDE:0098`. The building branch
 at `0x10DDF..0x10E28` copies and centers the product name. This describes the
 current-order block only: the separate owned-building list also has thumbnails,
-which FirstDawn has not restored yet.
+restored in 0.29.0 (see CITY_SCREEN.md).
 
 The estimate helper at `0xC222..0xC262` clamps net shield output
 `DS:705C - DS:E216` to 1..99, computes `(10 * cost_word - stock - 1) / rate + 1`
@@ -1104,3 +1104,30 @@ unknown estimates and nine asset-independent SDL input replays. These exercise
 commit/cancel, help input isolation, draft retention, scrolling and page/footer
 boundaries at 320x200. Local native captures also inspect the gray texture and
 civilization-colored unit previews; they are not a complete screen parity claim.
+
+## Completed production attention (0.29.1)
+
+In the owned unpacked executable, root `0x117E6..0x1182B` tests whether the
+selected ordinary improvement is already present and sets local `BP-0xBE`.
+`0x11876..0x118AB` also sets it when the selected wonder exists. The idle loop
+at `0x11910..0x11987` increments this state and alternates palette replacements
+9 -> 14 and 14 -> 9 in rectangle (231,106,32,8), with WaitTime(10). This is the
+CHANGE button's blue/yellow flash, not an automatic Militia selection.
+
+Human building completion retains the production byte at `DS:7075 + 28*city`;
+the completion path clears shields at `0xEE36..0xEE44`. The already-built check
+skips a second completion without spending newly accumulated shields. FirstDawn
+derives attention from its selected product and building/wonder state, permits
+that state in saves, and keeps unit repetition separate. Presentation queues city
+screens after the existing whole-turn update and pending research choices.
+Native completion news/panorama, spacecraft/capped-unit attention and full native
+owner-phase interleaving remain separate incomplete requirements.
+
+The source executable hash remains the one recorded in `parity.json`; bytes and
+disassembly stay in ignored local research. Isolated executions check 84 native
+attention cases (21 improvements and 21 wonders, absent/present) and both palette
+replacement phases. Asset-independent completion tests
+cover existing orders, save continuation, a discovery refresh, accumulated stock,
+invalid replacement rejection, two cities competing for a wonder and repeating
+units. Four SDL replays cover manual/automatic turn completion, cancellation and
+two-city decisions; the production UI suite now has thirteen replays.

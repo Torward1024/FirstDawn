@@ -112,7 +112,7 @@ void Game::discover(const std::string& id,int owner) {
     }
 }
 void Game::refreshProduction() {
-    for (auto& c:cities_) if (c.owner==0 && !c.inheritedProduction && !canProduce(c.id,c.production)) {
+    for (auto& c:cities_) if (c.owner==0 && !c.inheritedProduction && !needsProductionChoice(c.id) && !canProduce(c.id,c.production)) {
         const auto choices=productionChoices(c.id);
         if (choices.empty()) throw std::runtime_error("No production remains available");
         c.production=canProduce(c.id,rules_.economy.defaultProduction) ? rules_.economy.defaultProduction : choices.front();

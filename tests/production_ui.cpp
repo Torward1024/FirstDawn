@@ -33,7 +33,9 @@ int main() {
     try {
         SDL_SetMainReady();SDL_setenv("SDL_VIDEODRIVER","dummy",1);
         const auto run=std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
-        for (const std::string mode:{"cancel","confirm","mouse","city","page","last_row","help_cancel","help_confirm","help_mouse"}) {
+        for (const std::string mode:{"cancel","confirm","mouse","city","page","last_row","help_cancel","help_confirm","help_mouse",
+                "completion_confirm","completion_cancel","completion_multiple","completion_auto"}) {
+            const bool completion=mode.rfind("completion_",0)==0;
             scrp::Vfs::unmountAll();if (!scrp::Vfs::mountDir("assets")) throw std::runtime_error("Missing test assets");
             firstdawn::Rules rules;firstdawn::Limits limits;std::string error;
             if (!rules.load(error) || !limits.load(error)) throw std::runtime_error(error);
@@ -68,11 +70,28 @@ int main() {
                     if (line.find("production.")!=std::string::npos) throw std::runtime_error("Untranslated building fact");
             }
             firstdawn::PlayOptions options;options.base=std::filesystem::current_path().u8string();
-            options.resources="unavailable-originals";options.diagnostic=true;options.production=mode!="city";
+            options.resources="unavailable-originals";options.diagnostic=true;options.production=mode!="city" && !completion;
             options.buildings=mode=="city";options.saveDirectory="build/production-ui-"+run+"-"+mode;
             options.script=options.saveDirectory+"/scenario.json";
             auto scenario=read("tests/scenarios/sale_preview.json");
             field(field(scenario,"setup"),"cities").array[0].object.emplace_back("shields",scrp::Json::uint64Value(7));
+            if (completion) {
+                auto& cities=field(field(scenario,"setup"),"cities").array;
+                auto& city=cities[0];field(city,"production").str="barracks";
+                field(city,"shields")=scrp::Json::uint64Value(rules.product("barracks")->cost);
+                auto& buildings=field(city,"buildings").array;
+                buildings.erase(std::remove_if(buildings.begin(),buildings.end(),[](const J& id){return id.str=="barracks";}),buildings.end());
+                if (mode=="completion_multiple") {
+                    auto other=city;field(other,"id").number=20;field(other,"x").number=30;field(other,"name").str="Other";
+                    field(other,"buildings").array.clear();cities.push_back(other);
+                }
+                J commands;if (!scrp::Json::parse(R"([{"order":"trade_rates","luxury":0,"tax":10}])",commands)) throw std::runtime_error("Invalid completion rates");
+                field(scenario,"commands")=commands;
+                if (mode=="completion_auto") {
+                    J units;if (!scrp::Json::parse(R"([{"id":1,"type":"militia","x":40,"y":30}])",units)) throw std::runtime_error("Invalid completion unit");
+                    field(field(scenario,"setup"),"units")=units;
+                }
+            }
             if (mode=="page" || mode=="last_row") {
                 auto& known=field(field(scenario,"setup"),"known_technologies");known.array.clear();
                 for (const auto& technology:rules.technologies) if (!technology.repeatable) {
@@ -94,6 +113,15 @@ int main() {
                 std::this_thread::sleep_for(std::chrono::milliseconds(500));
                 auto key=[](SDL_Keycode value) {SDL_Event e{};e.type=SDL_KEYDOWN;e.key.keysym.sym=value;e.key.keysym.scancode=SDL_GetScancodeFromKey(value);SDL_PushEvent(&e);};
                 auto click=[](int x,int y) {SDL_Event e{};e.type=SDL_MOUSEBUTTONDOWN;e.button.button=SDL_BUTTON_LEFT;e.button.x=x;e.button.y=y;SDL_PushEvent(&e);};
+                if (completion) {
+                    key(SDLK_SPACE); // End turn directly, or automatically after the last unit waits.
+                    if (mode=="completion_auto") std::this_thread::sleep_for(std::chrono::milliseconds(300));
+                    key(SDLK_c);key(SDLK_HOME);key(SDLK_DOWN);
+                    key(mode=="completion_cancel" ? SDLK_ESCAPE : SDLK_RETURN);
+                    key(SDLK_ESCAPE);
+                    if (mode=="completion_multiple") {key(SDLK_c);key(SDLK_HOME);key(SDLK_DOWN);key(SDLK_RETURN);key(SDLK_ESCAPE);}
+                    key(SDLK_F5);SDL_Event quit{};quit.type=SDL_QUIT;SDL_PushEvent(&quit);return;
+                }
                 if (mode=="city") {key(SDLK_ESCAPE);key(SDLK_c);}
                 click(4,140);key(SDLK_b); // Outside clicks and purchase keys stay inside the modal.
                 if (mode=="help_mouse") {click(415,286);click(340,260);key(SDLK_b);click(200,280);key(SDLK_ESCAPE);}
@@ -110,11 +138,21 @@ int main() {
             int result=1;try {result=firstdawn::play(options);} catch (const std::exception& e) {error=e.what();}
             input.join();if (result) throw std::runtime_error("Production UI failed: "+mode+" "+error);
             const auto saved=read(options.saveDirectory+"/first-city.json");const auto& game=saved.contains("payload") ? saved["payload"] : saved;
+            if (completion) {
+                firstdawn::Game resultGame(rules,limits);if (!resultGame.restore(game,error)) throw std::runtime_error(error);
+                if (resultGame.turn()!=1 || resultGame.units().size()!=size_t(mode=="completion_auto")) throw std::runtime_error("Completion UI advanced an extra turn");
+                for (const auto& city:resultGame.cities()) {
+                    const bool pending=mode=="completion_cancel";
+                    if (!city.buildings.count("barracks") || city.shields || city.production!=(pending ? "barracks" : "militia") || resultGame.needsProductionChoice(city.id)!=pending)
+                        throw std::runtime_error("Unexpected completion choice: "+mode);
+                }
+                continue;
+            }
             const auto& city=game["cities"].at(0);uint64_t shields=0,money=0,turn=0;
             if (!scrp::Json::readUInt64(city["shields"],shields) || !scrp::Json::readUInt64(game["money"],money) || !scrp::Json::readUInt64(game["turn"],turn) ||
                 city["production"].str!=selected || shields!=7 || money!=1000 || turn!=0)
                 throw std::runtime_error("Unexpected production UI result: "+mode);
         }
-        scrp::Vfs::unmountAll();std::cout<<"Production UI: catalog facts and 9 input replays passed\n";return 0;
+        scrp::Vfs::unmountAll();std::cout<<"Production UI: catalog facts and 13 input replays passed\n";return 0;
     } catch (const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}
 }

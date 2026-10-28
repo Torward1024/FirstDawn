@@ -104,6 +104,7 @@ public:
     bool conquestChoice() const { return conquestOwner_ >= 0; }
     bool canTakeTechnology(const std::string& id) const;
     bool canProduce(EntityId city, const std::string& id) const;
+    bool needsProductionChoice(EntityId city) const;
     std::vector<std::string> productionChoices(EntityId city) const;
     PopulationSummary population() const;
     uint32_t seed() const { return seed_; }

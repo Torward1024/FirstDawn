@@ -122,7 +122,8 @@
     "blink_half_period_ms": 500
   },
   "animation": {
-    "unit_move_ms": 180
+    "unit_move_ms": 180,
+    "production_blink_half_period_ms": 550
   },
   "turn_flow": {
     "confirm_end_of_turn": false

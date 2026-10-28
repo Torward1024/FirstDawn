@@ -85,7 +85,8 @@ int main() {
         save=fixture(game);known(save,"[\"pottery\"]");auto& city=field(save,"cities").array[0];
         field(city,"production").str="granary";field(city,"shields")=scrp::Json::uint64Value(59);field(save,"money")=scrp::Json::uint64Value(10);
         CHECK(game.restore(save,error));CHECK(game.apply({Order::EndTurn},error));
-        CHECK(game.cities()[0].buildings.count("granary") && game.cities()[0].production=="militia");
+        CHECK(game.cities()[0].buildings.count("granary") && game.cities()[0].production=="granary");
+        CHECK(game.needsProductionChoice(2));
         CHECK(!game.canProduce(2,"granary") && !game.apply({Order::Production,0,0,0,"granary",2},error));
         save=game.snapshot();field(field(save,"cities").array[0],"food")=scrp::Json::uint64Value(20);
         CHECK(game.restore(save,error));CHECK(game.apply({Order::EndTurn},error));

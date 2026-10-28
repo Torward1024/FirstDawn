@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [0.29.1] - 2026-10-28
+
+- Keep completed improvements and wonders selected instead of silently switching
+  to Militia. Present cities awaiting a new order with the original blue/yellow
+  CHANGE flash; several cities are shown in sequence after research choices.
+- Preserve pending orders and accumulated shields across turns and saves. Cancel
+  leaves the order untouched; selecting another available project ends the flash.
+  Ordinary unit queues continue repeating. Rival selection is unchanged.
+- Add completion/save/wonder-competition regression checks and four SDL replays.
+  Completion animations and the full original city phase order remain pending.
+
 ## [0.29.0] - 2026-10-28
 
 - Restore the native 320x200 city canvas, centered in larger windows, using JSON

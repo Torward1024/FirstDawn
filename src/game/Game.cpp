@@ -586,6 +586,16 @@ bool Game::canProduce(EntityId city,const std::string& id) const {
     }
     return true;
 }
+bool Game::needsProductionChoice(EntityId city) const {
+    const auto c=std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.id==city;});
+    if (c==cities_.end() || c->owner) return false;
+    const int building=rules_.building(c->production);
+    if (building<0) return false;
+    // Native CHANGE flashes while the selected improvement is already present
+    // or its wonder has been built. The completed order remains in the city.
+    return c->buildings.count(c->production) ||
+        (rules_.buildings[size_t(building)].category=="wonder" && builtWonders_.count(c->production));
+}
 std::vector<std::string> Game::productionChoices(EntityId city) const {
     std::vector<std::string> result;
     for (const auto& u:rules_.units) if (canProduce(city,u.id)) result.push_back(u.id);
@@ -747,7 +757,7 @@ void Game::advanceCities() {
         }
         else c.disorderTurns=0;
         c.inheritedProduction=false;
-        if (!canProduce(c.id,c.production)) {
+        if (!needsProductionChoice(c.id) && !canProduce(c.id,c.production)) {
             const auto choices=productionChoices(c.id);
             if (choices.empty()) throw std::runtime_error("No production remains available");
             c.production=canProduce(c.id,rules_.economy.defaultProduction) ? rules_.economy.defaultProduction : choices.front();
@@ -756,12 +766,11 @@ void Game::advanceCities() {
         // Disorder stops new shields, but a funded order still completes.
         if (!out.disorder) c.shields=add(c.shields,out.shields);
         const int building=rules_.building(c.production);
-        if (c.shields>=product->cost && building>=0) {
+        // A completed order keeps accumulating shields without building twice.
+        const bool ready=!needsProductionChoice(c.id) && c.shields>=product->cost;
+        if (ready && building>=0) {
             completeBuilding(c,rules_.buildings[size_t(building)]);c.shields=0;
-            const auto choices=productionChoices(c.id);
-            if (choices.empty()) throw std::runtime_error("No production remains available");
-            c.production=canProduce(c.id,rules_.economy.defaultProduction) ? rules_.economy.defaultProduction : choices.front();
-        } else if (c.shields >= product->cost) {
+        } else if (ready) {
             const auto& unitRule=rules_.units.at(size_t(rules_.unit(c.production)));
             if (c.population <= unitRule.populationCost) { c.shields=unitRule.cost; event("notice.production_population",c); }
             else if (!Limits::allows(limits_.units,uint64_t(units_.size())+1)) { c.shields=unitRule.cost; event("notice.production_unit_limit",c); }
@@ -1623,7 +1632,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         }
         std::set<std::string> wonders;
         for (const auto& c:next.cities_) {
-            if (c.owner==0 && !c.inheritedProduction && !next.canProduce(c.id,c.production)) throw std::runtime_error("Unavailable saved production");
+            if (c.owner==0 && !c.inheritedProduction && !next.needsProductionChoice(c.id) && !next.canProduce(c.id,c.production)) throw std::runtime_error("Unavailable saved production");
             for (const auto& id:c.buildings) if (rules_.buildings[size_t(rules_.building(id))].category=="wonder" && !wonders.insert(id).second) throw std::runtime_error("Duplicate world wonder");
         }
         if (next.capital_ && std::none_of(next.cities_.begin(),next.cities_.end(),[&](const City& c){return c.id==next.capital_ && c.owner==0 && next.cityEffect(c,"capital");})) throw std::runtime_error("Invalid saved capital city");

@@ -25,6 +25,21 @@ indicators. Change and Buy use the existing production and purchase dialogs.
 Click a worker tile or specialist to change assignments; A restores automatic
 workers. These actions do not advance the turn.
 
+From 0.29.1, completing an improvement or wonder retains that project and opens
+its city after any pending research selection. CHANGE alternates between original
+palette indices 9 and 14. Click Change or press C to select the next project;
+cancelling the chooser or exiting the city leaves the order unchanged. Several
+cities needing a decision are presented in sequence. Pending cities are presented
+again after loading or advancing another turn. Shields accumulate without creating
+the completed building twice, and selecting the next project preserves them.
+Unit production continues repeating. A wonder completed elsewhere also leaves the
+losing city's order and shields available for an explicit change.
+
+The flash period is configurable as `animation.production_blink_half_period_ms`
+in `game.json` (550 ms); its highlight is `city_screen.colors.attention` in
+`visuals.json`. No additional save field is needed: attention is derived from the
+current order and existing buildings/wonder history.
+
 ## Reference and validation
 
 The reference is a native 320x200 DOSBox framebuffer from the owned DOS executable
@@ -40,6 +55,10 @@ Eighteen asset-independent SDL input replays cover classic/large-window hit
 coordinates, production changes, cancelled purchases, building sales and paging,
 workers, specialists, tabs and garrison activation. Storage geometry and extreme
 counter cases are checked without loading original resources.
+Production completion tests cover retention, duplicate prevention, saved
+continuation, discovery refresh, competing cities and repeated unit production.
+Four additional SDL replays exercise automatic city opening, cancellation and
+sequential city decisions.
 
 ## Remaining original behaviour
 

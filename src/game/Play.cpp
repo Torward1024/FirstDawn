@@ -111,6 +111,8 @@ int play(const PlayOptions& options) {
     int miniHeight = std::min(50, height - top - 72);
     const unsigned blinkMs = unsigned(dimension(config["selection"], "blink_half_period_ms", 50, 10000));
     const unsigned moveMs = unsigned(dimension(config["animation"], "unit_move_ms", 0, 10000));
+    const unsigned productionBlinkMs=config["animation"].contains("production_blink_half_period_ms") ?
+        unsigned(dimension(config["animation"],"production_blink_half_period_ms",50,10000)) : 550;
     MapView view{width, height, sidebar, top, bottom, tileSize, miniHeight, rules.width, rules.height, rules.wrapX};
     Visuals visuals; require(visuals.load(rules, error), error);
     require(visuals.selectCivilization(game.civilization()),"Missing selected civilization visuals");
@@ -258,6 +260,23 @@ int play(const PlayOptions& options) {
         if (game.conquestChoice() || game.freeAdvances() || (game.researchTarget().empty() && game.research()>0)) openResearch();
     };
     resumeResearchChoice();
+    std::deque<EntityId> productionAttention;
+    auto queueProductionAttention=[&]() {
+        productionAttention.clear();
+        for (const auto& city:game.cities()) if (game.needsProductionChoice(city.id)) productionAttention.push_back(city.id);
+    };
+    auto showProductionAttention=[&]() {
+        if (cityOpen || researchOpen || ratesOpen || naming || unitPickerOpen || populationOpen || memorialOpen || startup.open()) return false;
+        while (!productionAttention.empty()) {
+            const auto id=productionAttention.front();productionAttention.pop_front();
+            if (!game.needsProductionChoice(id)) continue;
+            const auto city=std::find_if(game.cities().begin(),game.cities().end(),[&](const City& c){return c.id==id;});
+            selectedCity=size_t(city-game.cities().begin());focusX=city->x;focusY=city->y;
+            cityMap.reset();roster.first=0;cityTab=0;cityBuildingFirst=cityUnitFirst=0;
+            cityOpen=true;blinkStart=SDL_GetTicks64();return true;
+        }
+        return false;
+    };
     std::string secret;
     auto center = [&]() {
         if (const auto* unit = game.unit(selected)) { focusX = unit->x; focusY = unit->y; }
@@ -329,6 +348,7 @@ int play(const PlayOptions& options) {
             }
             if (command.order==Order::EndTurn) for (const auto& e:game.turnEvents())
                 if (e.key=="notice.technology_discovered") { message=locale.text(e.key,translatedArguments(e.arguments));openResearch(); }
+            if (command.order==Order::EndTurn) {queueProductionAttention();showProductionAttention();}
         }
     };
     auto advanceIfReady = [&]() {
@@ -371,7 +391,7 @@ int play(const PlayOptions& options) {
         cityMap.reset();roster.first=0;cityBuildingFirst=cityUnitFirst=0;cityTab=0;draftRates=game.tradeRates();refreshArt();
         const auto city=std::find_if(game.cities().begin(),game.cities().end(),[](const City& c){return c.owner==0;});
         if (city!=game.cities().end()) {focusX=city->x;focusY=city->y;}
-        center();resumeResearchChoice();blinkStart=SDL_GetTicks64();
+        center();resumeResearchChoice();queueProductionAttention();blinkStart=SDL_GetTicks64();
         // Inputs confirming the old modal must not become first-turn orders.
         SDL_FlushEvent(SDL_KEYDOWN);SDL_FlushEvent(SDL_MOUSEBUTTONDOWN);SDL_FlushEvent(SDL_TEXTINPUT);
     };
@@ -767,8 +787,8 @@ int play(const PlayOptions& options) {
                 }
                 return value;
             };
-            auto button=[&](const Rect& r,const std::string& value,bool active=false,bool enabled=true) {
-                gfx.fillRectScreen(r.x,r.y,r.w,r.h,active ? white : blue);
+            auto button=[&](const Rect& r,const std::string& value,bool active=false,bool enabled=true,bool attention=false) {
+                gfx.fillRectScreen(r.x,r.y,r.w,r.h,attention ? color("attention",{255,255,85,255}) : active ? white : blue);
                 gfx.drawLineScreen(r.x,r.y,r.x+r.w-1,r.y,edge);gfx.drawLineScreen(r.x,r.y,r.x,r.y+r.h-1,edge);
                 gfx.drawLineScreen(r.x+1,r.y+r.h-1,r.x+r.w-1,r.y+r.h-1,ink);gfx.drawLineScreen(r.x+r.w-1,r.y,r.x+r.w-1,r.y+r.h-1,ink);
                 const int span=nativeAtlas ? art.textWidth(value,"small") : int(value.size())*4;
@@ -937,7 +957,9 @@ int play(const PlayOptions& options) {
                 const int span=nativeAtlas ? art.textWidth(name,"small") : int(name.size())*4;
                 text(std::max(231,274-span/2),100,name,86);
             }
-            button(ui.change,locale.text("city.screen.change"));button(ui.buy,locale.text("city.screen.buy"));
+            button(ui.change,locale.text("city.screen.change"),false,true,
+                game.needsProductionChoice(city.id) && selectionVisible(now-blinkStart,productionBlinkMs,!options.smoke));
+            button(ui.buy,locale.text("city.screen.buy"));
             if (type>=0) {Unit preview;preview.type=type;preview.owner=city.owner;unitIcon(preview,width-54,100,16);}
             gfx.fillRectScreen(ui.exit.x,ui.exit.y,ui.exit.w,ui.exit.h,color("exit",{247,85,85,255}));
             gfx.drawLineScreen(284,190,316,190,edge);gfx.drawLineScreen(284,190,284,198,edge);
@@ -1179,10 +1201,12 @@ int play(const PlayOptions& options) {
             require(rules.product(options.productionHelp)!=nullptr,"Unknown production help product");openProductionHelp(options.productionHelp);
         }
     }
+    if (!cityOpen) {queueProductionAttention();showProductionAttention();}
     draw();
     if (options.smoke) { std::cout << "Game render smoke test passed\n"; return 0; }
     while (running) {
         SDL_Event event;
+        if (showProductionAttention()) draw();
         if (motion.unit && !motion.active(SDL_GetTicks64())) draw();
         if (advanceIfReady()) draw();
         if (!motion.active(SDL_GetTicks64()) && !deferredInput.empty()) {

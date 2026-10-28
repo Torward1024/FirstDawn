@@ -47,7 +47,7 @@ struct Visuals {
     SpriteLayer dialogPattern;
     SpriteLayer cityPattern;
     std::map<std::string,SpriteLayer> cityResources, buildingIcons;
-    std::map<std::string,int> cityColors{{"background",9},{"border",1},{"text",15},{"edge",7},{"exit",12},{"exit_text",4}};
+    std::map<std::string,int> cityColors{{"background",9},{"border",1},{"text",15},{"edge",7},{"exit",12},{"exit_text",4},{"attention",14}};
     std::array<SpriteLayer,2> citizens;
     std::array<SpriteLayer,2> happyCitizens, unhappyCitizens;
     std::array<SpriteLayer,3> specialists;
