@@ -1,0 +1,52 @@
+# City management presentation
+
+Version 0.29.0 replaces the compact development panel with a fixed 320x200 city
+canvas. Larger windows center it at the configured integer scale. The world map
+still uses the larger viewport. `--city` opens the first player city directly;
+combine it with `--script` for a repeatable local comparison.
+
+The screen uses the owned resource files through JSON bindings in `visuals.json`:
+the SP299 blue pattern and improvement thumbnails, SP257 yield and population
+figures, native small font, and original palette indices. Building coin markers use
+a separate atlas remapping yellow to red. No extracted artwork is distributed.
+
+The population row shows happy, content and unhappy workers and specialists.
+Resource rows show food, shields, trade and luxury/tax/science allocations. The
+worked-area preview includes terrain, improvements, the city and resource layers.
+Unexplored cells retain the panel background. The food box changes its icon pitch
+with population; Granary draws a divider beneath stored food. Production storage
+compresses horizontally for expensive projects. Drawing remains bounded when
+JSON settings permit counters larger than the original display could represent.
+
+Owned wonders precede ordinary improvements in the staggered list. Clicking a
+thumbnail or name opens the existing sale confirmation. The list and units can
+be paged; the INFO page shows present units, home abbreviations and pollution
+indicators. Change and Buy use the existing production and purchase dialogs.
+Click a worker tile or specialist to change assignments; A restores automatic
+workers. These actions do not advance the turn.
+
+## Reference and validation
+
+The reference is a native 320x200 DOSBox framebuffer from the owned DOS executable
+identified in `parity.json`. Captures and analysis remain ignored local data.
+Pixel comparisons cover unchanged blue INFO/building areas, the resource and
+food headings, the four tabs, Exit and an unobstructed population background
+(10,455 pixels). A separate fixture with the reference city's name, population
+and 14 buildings also matches its entire building pane and title (11,935 pixels).
+These checks concern the specified regions, not the entire screen. The classic
+canvas is also compared with its centered copy in the larger window.
+
+Eighteen asset-independent SDL input replays cover classic/large-window hit
+coordinates, production changes, cancelled purchases, building sales and paging,
+workers, specialists, tabs and garrison activation. Storage geometry and extreme
+counter cases are checked without loading original resources.
+
+## Remaining original behaviour
+
+Full city-screen parity is still open. HAPPY currently shows a summary rather
+than the original staged happiness diagram; MAP is a development overview, and
+VIEW is not yet implemented. Renaming, advisor popups, precise trade-route yield
+presentation and further support/corruption/disorder rendering need restoration.
+The original economic phase order is a separate incomplete requirement. Full
+pixel comparison requires matching city, terrain, workers, units and economics
+in both games; a comparison of different cities cannot establish that result.

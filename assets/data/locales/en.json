@@ -515,6 +515,22 @@
     "notice.sale_protected": "This building cannot be sold.",
     "notice.sale_used": "This city has already sold a building this turn.",
     "notice.sale_overflow": "Sale cancelled: the treasury exceeds its numeric range.",
-    "notice.building_sale": "{city} sold {item} for {money} gold."
+    "notice.building_sale": "{city} sold {item} for {money} gold.",
+    "city.screen.title": "{city} (Pop:{population})",
+    "city.screen.points": "{size} citizens",
+    "city.screen.resources": "City resources",
+    "city.screen.food": "Food storage",
+    "city.screen.info": "Info",
+    "city.screen.happy": "Happy",
+    "city.screen.map": "Map",
+    "city.screen.view": "View",
+    "city.screen.change": "Change",
+    "city.screen.buy": "Buy",
+    "city.screen.exit": "Exit",
+    "city.screen.happiness": "Happy: {happy}  Unhappy: {unhappy}",
+    "city.screen.disorder": "Civil disorder",
+    "city.screen.calm": "City is in order",
+    "city.screen.specialists": "Specialists: {count}",
+    "city.screen.no_home": "NON."
   }
 }

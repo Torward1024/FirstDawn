@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-10-28
+
+- Restore the native 320x200 city canvas, centered in larger windows, using JSON
+  bindings for the original blue pattern, palette, building thumbnails and yields.
+- Show population moods, city terrain/improvements/yields, staggered owned
+  buildings, unit home labels, pollution and food/production storage. Granary's
+  divider is drawn beneath food; icon spacing follows population and project cost.
+- Preserve production, purchases, sales, worker/specialist changes and unit
+  activation with canvas-relative input. Add `--city` and 18 SDL input replays.
+- Compare static screen regions with a native DOSBox capture. Full city-screen
+  parity remains open, including HAPPY/MAP details, VIEW, renaming, advisor
+  popups and a complete comparison using identical game states. See CITY_SCREEN.md.
+
 ## [0.28.0] - 2026-10-28
 
 - Restore the production chooser's original gray texture, cyan selection and

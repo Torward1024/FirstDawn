@@ -9,6 +9,8 @@ namespace firstdawn {
 class MapArt {
 public:
     bool load(scrp::Gfx& gfx, const Visuals& visuals, std::string& error);
+    bool drawNative(scrp::Gfx& gfx,const SpriteLayer& layer,int x,int y,SDL_Color tint={255,255,255,255}) const;
+    SDL_Color paletteColor(int index) const {const auto& c=palette_[size_t(index)];return {c.r,c.g,c.b,c.a};}
     bool draw(scrp::Gfx& gfx, const SpriteLayer& layer, int x, int y, int size,
               SDL_Color tint = {255, 255, 255, 255},const std::string& civilization = {}) const;
     bool drawCity(scrp::Gfx& gfx, const CityVisual& visual, uint64_t population, bool walls,

@@ -51,6 +51,7 @@ int run(int argc, char** argv) {
                       << "  --purchase        Preview buying production in the first player city\n"
                       << "  --buildings       Browse buildings in the first player city\n"
                       << "  --production      Preview the city production chooser\n"
+                      << "  --city            Preview the first player city\n"
                       << "  --production-help ID Preview catalog facts for a product\n"
                       << "  --sale ID         Preview selling a building in the first player city\n"
                       << "  --capture FILE.bmp Capture a local rendered frame\n"
@@ -78,6 +79,7 @@ int run(int argc, char** argv) {
         else if (arg == "--purchase") play.purchase = true;
         else if (arg == "--buildings") play.buildings = true;
         else if (arg == "--production") play.production = true;
+        else if (arg == "--city") play.city = true;
         else if (arg == "--smoke-test") smoke = true;
         else if (arg == "--resources" || arg == "--assets" || arg == "--mod" || arg == "--image" || arg == "--export" ||
                  arg == "--production-help" || arg == "--sale" || arg == "--script" || arg == "--simulate" || arg == "--capture" || arg == "--seed" || arg == "--save-dir" || arg == "--language" || arg=="--civilization" ||

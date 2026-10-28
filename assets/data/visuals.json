@@ -118,6 +118,17 @@
       "palette": "SP257.PAL",
       "transparent_index": 0,
       "remap": []
+    },
+    {
+      "id": "civ1_upkeep",
+      "palette": "SP257.PAL",
+      "transparent_index": 0,
+      "remap": [
+        [
+          14,
+          12
+        ]
+      ]
     }
   ],
   "terrains": {
@@ -2585,7 +2596,71 @@
           16
         ]
       }
-    }
+    },
+    "happy": [
+      {
+        "atlas": "civ1_people",
+        "region": [
+          0,
+          128,
+          8,
+          16
+        ],
+        "destination": [
+          0,
+          0,
+          8,
+          16
+        ]
+      },
+      {
+        "atlas": "civ1_people",
+        "region": [
+          8,
+          128,
+          8,
+          16
+        ],
+        "destination": [
+          0,
+          0,
+          8,
+          16
+        ]
+      }
+    ],
+    "unhappy": [
+      {
+        "atlas": "civ1_people",
+        "region": [
+          32,
+          128,
+          8,
+          16
+        ],
+        "destination": [
+          0,
+          0,
+          8,
+          16
+        ]
+      },
+      {
+        "atlas": "civ1_people",
+        "region": [
+          40,
+          128,
+          8,
+          16
+        ],
+        "destination": [
+          0,
+          0,
+          8,
+          16
+        ]
+      }
+    ]
   },
   "civilization_atlases": {
     "romans": {
@@ -2653,5 +2728,487 @@
       32,
       16
     ]
+  },
+  "city_screen": {
+    "pattern": {
+      "atlas": "civ1_coast",
+      "region": [
+        208,
+        100,
+        16,
+        16
+      ]
+    },
+    "resources": {
+      "food": {
+        "atlas": "civ1_map",
+        "region": [
+          129,
+          33,
+          7,
+          7
+        ]
+      },
+      "shields": {
+        "atlas": "civ1_map",
+        "region": [
+          137,
+          33,
+          7,
+          7
+        ]
+      },
+      "trade": {
+        "atlas": "civ1_map",
+        "region": [
+          145,
+          33,
+          7,
+          7
+        ]
+      },
+      "tax": {
+        "atlas": "civ1_map",
+        "region": [
+          153,
+          33,
+          7,
+          7
+        ]
+      },
+      "luxury": {
+        "atlas": "civ1_map",
+        "region": [
+          145,
+          41,
+          7,
+          7
+        ]
+      },
+      "science": {
+        "atlas": "civ1_map",
+        "region": [
+          129,
+          41,
+          7,
+          7
+        ]
+      },
+      "upkeep": {
+        "atlas": "civ1_upkeep",
+        "region": [
+          153,
+          33,
+          7,
+          7
+        ]
+      },
+      "pollution": {
+        "atlas": "civ1_map",
+        "region": [
+          48,
+          32,
+          16,
+          16
+        ]
+      },
+      "unhappy": {
+        "atlas": "civ1_map",
+        "region": [
+          137,
+          41,
+          7,
+          7
+        ]
+      }
+    },
+    "buildings": {
+      "palace": {
+        "atlas": "civ1_coast",
+        "region": [
+          161,
+          50,
+          18,
+          10
+        ]
+      },
+      "barracks": {
+        "atlas": "civ1_coast",
+        "region": [
+          161,
+          60,
+          18,
+          10
+        ]
+      },
+      "granary": {
+        "atlas": "civ1_coast",
+        "region": [
+          161,
+          70,
+          18,
+          10
+        ]
+      },
+      "temple": {
+        "atlas": "civ1_coast",
+        "region": [
+          161,
+          80,
+          18,
+          10
+        ]
+      },
+      "marketplace": {
+        "atlas": "civ1_coast",
+        "region": [
+          161,
+          90,
+          18,
+          10
+        ]
+      },
+      "library": {
+        "atlas": "civ1_coast",
+        "region": [
+          180,
+          50,
+          18,
+          10
+        ]
+      },
+      "courthouse": {
+        "atlas": "civ1_coast",
+        "region": [
+          180,
+          60,
+          18,
+          10
+        ]
+      },
+      "city_walls": {
+        "atlas": "civ1_coast",
+        "region": [
+          180,
+          70,
+          18,
+          10
+        ]
+      },
+      "aqueduct": {
+        "atlas": "civ1_coast",
+        "region": [
+          180,
+          80,
+          18,
+          10
+        ]
+      },
+      "bank": {
+        "atlas": "civ1_coast",
+        "region": [
+          180,
+          90,
+          18,
+          10
+        ]
+      },
+      "cathedral": {
+        "atlas": "civ1_coast",
+        "region": [
+          199,
+          50,
+          18,
+          10
+        ]
+      },
+      "university": {
+        "atlas": "civ1_coast",
+        "region": [
+          199,
+          60,
+          18,
+          10
+        ]
+      },
+      "mass_transit": {
+        "atlas": "civ1_coast",
+        "region": [
+          199,
+          70,
+          18,
+          10
+        ]
+      },
+      "colosseum": {
+        "atlas": "civ1_coast",
+        "region": [
+          199,
+          80,
+          18,
+          10
+        ]
+      },
+      "factory": {
+        "atlas": "civ1_coast",
+        "region": [
+          199,
+          90,
+          18,
+          10
+        ]
+      },
+      "manufacturing_plant": {
+        "atlas": "civ1_coast",
+        "region": [
+          218,
+          50,
+          18,
+          10
+        ]
+      },
+      "sdi_defense": {
+        "atlas": "civ1_coast",
+        "region": [
+          218,
+          60,
+          18,
+          10
+        ]
+      },
+      "recycling_center": {
+        "atlas": "civ1_coast",
+        "region": [
+          218,
+          70,
+          18,
+          10
+        ]
+      },
+      "power_plant": {
+        "atlas": "civ1_coast",
+        "region": [
+          218,
+          80,
+          18,
+          10
+        ]
+      },
+      "hydro_plant": {
+        "atlas": "civ1_coast",
+        "region": [
+          218,
+          90,
+          18,
+          10
+        ]
+      },
+      "nuclear_plant": {
+        "atlas": "civ1_coast",
+        "region": [
+          237,
+          50,
+          18,
+          10
+        ]
+      },
+      "pyramids": {
+        "atlas": "civ1_coast",
+        "region": [
+          237,
+          60,
+          18,
+          10
+        ]
+      },
+      "hanging_gardens": {
+        "atlas": "civ1_coast",
+        "region": [
+          237,
+          70,
+          18,
+          10
+        ]
+      },
+      "colossus": {
+        "atlas": "civ1_coast",
+        "region": [
+          237,
+          80,
+          18,
+          10
+        ]
+      },
+      "lighthouse": {
+        "atlas": "civ1_coast",
+        "region": [
+          237,
+          90,
+          18,
+          10
+        ]
+      },
+      "great_library": {
+        "atlas": "civ1_coast",
+        "region": [
+          256,
+          50,
+          18,
+          10
+        ]
+      },
+      "oracle": {
+        "atlas": "civ1_coast",
+        "region": [
+          256,
+          60,
+          18,
+          10
+        ]
+      },
+      "great_wall": {
+        "atlas": "civ1_coast",
+        "region": [
+          256,
+          70,
+          18,
+          10
+        ]
+      },
+      "magellans_expedition": {
+        "atlas": "civ1_coast",
+        "region": [
+          256,
+          80,
+          18,
+          10
+        ]
+      },
+      "michelangelos_chapel": {
+        "atlas": "civ1_coast",
+        "region": [
+          256,
+          90,
+          18,
+          10
+        ]
+      },
+      "copernicus_observatory": {
+        "atlas": "civ1_coast",
+        "region": [
+          275,
+          50,
+          18,
+          10
+        ]
+      },
+      "shakespeares_theatre": {
+        "atlas": "civ1_coast",
+        "region": [
+          275,
+          60,
+          18,
+          10
+        ]
+      },
+      "isaac_newtons_college": {
+        "atlas": "civ1_coast",
+        "region": [
+          275,
+          70,
+          18,
+          10
+        ]
+      },
+      "js_bachs_cathedral": {
+        "atlas": "civ1_coast",
+        "region": [
+          275,
+          80,
+          18,
+          10
+        ]
+      },
+      "darwins_voyage": {
+        "atlas": "civ1_coast",
+        "region": [
+          275,
+          90,
+          18,
+          10
+        ]
+      },
+      "hoover_dam": {
+        "atlas": "civ1_coast",
+        "region": [
+          294,
+          50,
+          18,
+          10
+        ]
+      },
+      "womens_suffrage": {
+        "atlas": "civ1_coast",
+        "region": [
+          294,
+          60,
+          18,
+          10
+        ]
+      },
+      "manhattan_project": {
+        "atlas": "civ1_coast",
+        "region": [
+          294,
+          70,
+          18,
+          10
+        ]
+      },
+      "united_nations": {
+        "atlas": "civ1_coast",
+        "region": [
+          294,
+          80,
+          18,
+          10
+        ]
+      },
+      "apollo_program": {
+        "atlas": "civ1_coast",
+        "region": [
+          294,
+          90,
+          18,
+          10
+        ]
+      },
+      "seti_program": {
+        "atlas": "civ1_coast",
+        "region": [
+          161,
+          100,
+          18,
+          10
+        ]
+      },
+      "cure_for_cancer": {
+        "atlas": "civ1_coast",
+        "region": [
+          180,
+          100,
+          18,
+          10
+        ]
+      }
+    },
+    "colors": {
+      "background": 9,
+      "border": 1,
+      "text": 15,
+      "edge": 7,
+      "exit": 12,
+      "exit_text": 4
+    }
   }
 }

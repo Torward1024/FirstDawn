@@ -86,6 +86,10 @@ bool MapArt::drawText(scrp::Gfx& gfx, int x, int y, const std::string& text, SDL
                       int maxWidth, const std::string& role) const {
     return fonts_.at(role).draw(gfx, x, y, text, color, maxWidth);
 }
+bool MapArt::drawNative(scrp::Gfx& gfx,const SpriteLayer& layer,int x,int y,SDL_Color tint) const {
+    const auto& r=layer.source;
+    return gfx.drawRegionScreen(atlases_.at(layer.atlas),{r.x,r.y,r.w,r.h},{x,y,r.w,r.h},tint);
+}
 bool MapArt::draw(scrp::Gfx& gfx, const SpriteLayer& l, int x, int y, int size, SDL_Color tint,const std::string& civilization) const {
     const auto& r = l.source; const auto& d = l.destination;
     const int left = d.x * size / 16, top = d.y * size / 16;

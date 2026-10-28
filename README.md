@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.28.0: production choices and information** is a playable development slice: settlers,
+Version **0.29.0: city management presentation** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. Full Civ1 reproduction is still ahead.
 
@@ -97,7 +97,9 @@ versions follow `0.9.0`. A development version number does not measure completen
   turns and unit A/D/M. Arrows and paging browse; Enter or clicking a row commits;
   Escape cancels. H/F1 or Help Available opens catalog facts, including costs and
   prerequisites, without changing the order. Unit previews use original sprites.
-  The complete city layout, building thumbnails and original help pages remain pending.
+  The city uses the native blue layout, building thumbnails, population/resource
+  rows and storage boxes. [City screen notes](docs/CITY_SCREEN.md) describe the
+  validated regions and remaining original interfaces, including VIEW and help pages.
 - Settlers build roads, irrigate, mine and convert terrain. Bridge Building unlocks
   river roads, RailRoad unlocks railroads and Construction unlocks fortresses.
   Improvements affect travel, yields and defense; construction progress is saved.
@@ -166,7 +168,7 @@ complete combat abilities of the unit roster remain pending. Spacecraft entries 
 disabled for production until original assembly is implemented. Starting advances
 depend on geography and rival positions. They unlock prerequisites without raising
 the discovery counter; schema-3 saves retain this distinction and load older games.
-Top menus are an interface scaffold; the city panel is a compact development UI.
+Top menus are an interface scaffold; the city uses a native-size canvas with incomplete tabs.
 The map interface uses original FONTS.CV fonts; diagnostic mode retains a separate
 fallback font. City walls can be researched, built, saved and rendered, and protect city defenders.
 See the [ranked parity backlog](docs/PARITY_STATUS.md), [extraction strategy](docs/PARITY.md),
@@ -282,7 +284,7 @@ Click a garrison icon to wake and select that unit; Enter/Escape closes the pane
 The population row uses the original citizen/specialist figures. Its arrows page
 through large populations. Click a worked city tile to turn its worker into an
 entertainer; click an available tile to employ a specialist. The city center always
-works. Taxmen/scientists require city size 5 by default. The worker button restores
+works. Taxmen/scientists require city size 5 by default. A restores
 automatic assignment. Wheel/Shift+wheel pans previews for modded city radii.
 Movement duration is `animation.unit_move_ms` in `game.json`; zero disables sliding.
 By default the turn advances after the last active unit uses its movement or receives

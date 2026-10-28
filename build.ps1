@@ -85,6 +85,10 @@ if ($Test) {
     Push-Location $root
     try { & (Join-Path $outputDir 'firstdawn_production_ui_tests.exe') } finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw 'FirstDawn production UI tests failed' }
+    Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'tests\city_ui.cpp')) 'firstdawn_city_ui_tests.exe' $extra
+    Push-Location $root
+    try { & (Join-Path $outputDir 'firstdawn_city_ui_tests.exe') } finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn city UI tests failed' }
     & python (Join-Path $root 'tests\civ1_tables.py')
     if ($LASTEXITCODE -ne 0) { throw 'FirstDawn catalog reader tests failed' }
     & python (Join-Path $root 'tools\check_parity.py')

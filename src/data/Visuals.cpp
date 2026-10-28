@@ -73,6 +73,23 @@ bool Visuals::parse(const J& root, const Rules& rules, std::string& error) {
             return l;
         };
         if (root.contains("dialog_pattern")) next.dialogPattern=layer(root["dialog_pattern"]);
+        if (root.contains("city_screen")) {
+            const auto& screen=root["city_screen"];
+            next.cityPattern=layer(screen["pattern"]);
+            if (screen.contains("colors")) {
+                if (!screen["colors"].isObject()) throw std::runtime_error("Invalid city palette bindings");
+                for (const auto& entry:screen["colors"].object) {
+                    if (!next.cityColors.count(entry.first)) throw std::runtime_error("Unknown city palette role");
+                    next.cityColors[entry.first]=number(entry.second,255);
+                }
+            }
+            if (!screen["resources"].isObject() || !screen["buildings"].isObject()) throw std::runtime_error("Invalid city screen bindings");
+            for (const auto& entry:screen["resources"].object) next.cityResources.emplace(entry.first,layer(entry.second));
+            for (const auto& entry:screen["buildings"].object) {
+                if (rules.building(entry.first)<0) throw std::runtime_error("Unknown city building icon: "+entry.first);
+                next.buildingIcons.emplace(entry.first,layer(entry.second));
+            }
+        }
         for (const auto& t : rules.terrains) {
             const auto& node = root["terrains"][t.id.c_str()]; TerrainVisual v;
             if (!node.isObject() || !node["base"].isArray() || node["base"].array.empty()) throw std::runtime_error("Missing terrain visual: " + t.id);
@@ -87,6 +104,12 @@ bool Visuals::parse(const J& root, const Rules& rules, std::string& error) {
         const auto& population=root["population"];
         if (!population["workers"].isArray() || population["workers"].size()!=2) throw std::runtime_error("Population requires two worker figures");
         for (size_t i=0;i<2;++i) next.citizens[i]=layer(population["workers"].at(i));
+        next.happyCitizens=next.unhappyCitizens=next.citizens;
+        for (const auto& mood:{std::string("happy"),std::string("unhappy")}) if (population.contains(mood.c_str())) {
+            if (!population[mood.c_str()].isArray() || population[mood.c_str()].size()!=2) throw std::runtime_error("Population mood requires two figures");
+            auto& figures=mood=="happy" ? next.happyCitizens : next.unhappyCitizens;
+            for (size_t i=0;i<2;++i) figures[i]=layer(population[mood.c_str()].at(i));
+        }
         for (const auto role:{Specialist::Entertainer,Specialist::Taxman,Specialist::Scientist})
             next.specialists[size_t(role)]=layer(population["specialists"][specialistName(role)]);
         const auto& improvements=root["improvements"];
@@ -225,7 +248,11 @@ std::vector<SpriteLayer> Visuals::tileLayers(const std::string& terrain, const s
 std::vector<SpriteLayer> Visuals::allLayers() const {
     std::vector<SpriteLayer> layers{city.icon, city.walls};
     if (!dialogPattern.atlas.empty()) layers.push_back(dialogPattern);
+    if (!cityPattern.atlas.empty()) layers.push_back(cityPattern);
+    for (const auto& entry:cityResources) layers.push_back(entry.second);
+    for (const auto& entry:buildingIcons) layers.push_back(entry.second);
     layers.insert(layers.end(),citizens.begin(),citizens.end());layers.insert(layers.end(),specialists.begin(),specialists.end());
+    layers.insert(layers.end(),happyCitizens.begin(),happyCitizens.end());layers.insert(layers.end(),unhappyCitizens.begin(),unhappyCitizens.end());
     layers.insert(layers.end(),improvements.roads.begin(),improvements.roads.end());
     layers.insert(layers.end(),improvements.railroads.begin(),improvements.railroads.end());
     layers.push_back(improvements.fortress);

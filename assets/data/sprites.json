@@ -505,5 +505,18 @@
       0
     ],
     "fallback": "#88AA44"
+  },
+  "civ1_upkeep": {
+    "file": "SP257.PIC",
+    "frame": [
+      16,
+      16
+    ],
+    "columns": 20,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#88AA44"
   }
 }
