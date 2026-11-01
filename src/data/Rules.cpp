@@ -108,7 +108,7 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             "war_unhappiness_reduction","worker_multiplier","population_pollution","fusion_safety","despotism_penalty",
             "trade_tile_bonus","free_support_population","free_support","settler_food","martial_law","war_unhappiness",
             "corruption_distance_divisor","uniform_corruption_percent","no_economy","revolution_turns","growth_limit",
-            "initial_content","luxuries_per_happy","fortify_defense_percent","fortress_defense_percent","walls_defense_percent",
+            "initial_content","rival_initial_content","luxuries_per_happy","fortify_defense_percent","fortress_defense_percent","walls_defense_percent",
             "veteran_percent","railroad_yield_percent","pollution_shield_threshold","pollution_population_threshold",
             "trireme_loss_percent","meltdown_percent","caravan_shields","trade_route_limit","bribe_cost_factor",
             "ship_structural_limit","ship_component_limit","ship_module_limit","ship_colonists","ship_base_travel_turns",
@@ -124,6 +124,7 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             return result;
         };
         next.policies=effects(root["policies"]);
+        next.policies.emplace("rival_initial_content",3);
         if (root.contains("city_growth")) {
             const auto& growth=root["city_growth"];
             if (!growth.isObject()) throw std::runtime_error("Invalid city growth rules");

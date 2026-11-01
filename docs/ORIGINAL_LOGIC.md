@@ -572,7 +572,8 @@ still need comparison against the identified DOS version.
 
 Specialists contribute before tax/luxury/science building bonuses. Luxury points
 now influence calculated happy/unhappy counts and disorder. The population graphics
-still show neutral workers; mood-specific figures and the original city UI are pending. The separate automatic-worker button, roster pagination,
+now include mood-specific figures and the staged HAPPY page. Full happiness-rule
+comparisons remain open; see CITY_SCREEN.md. The separate automatic-worker button, roster pagination,
 scrollable modded radius and population summary are development UI conveniences.
 Population loss consumes spare citizens before workers; new manual-city growth
 adds one available worker. These allocation policies need DOS reference sequences.

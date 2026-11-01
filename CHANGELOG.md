@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-11-01
+
+- Replace the city HAPPY summary with citizen rows, separators and cause icons:
+  base, luxury, buildings, military and wonders. Conditional stages use the
+  same intermediate calculations as the city's final moods and disorder.
+- Restore native pair cancellation when happy/unhappy counts exceed available
+  non-specialists, using bounded arithmetic for unrestricted populations. Add
+  the original rival content baseline as JSON policy `rival_initial_content`.
+  Preserve compatible older saves when this policy is absent.
+- Check normalization against 80 numeric cases from the owned executable;
+  exercise stages, specialists, wonders, saves and 48 city UI replays. Full
+  happiness-rule parity and the remaining city pages are still in progress.
+
 ## [0.30.0] - 2026-11-01
 
 - Add city Rename/R with the original dialog bounds, palette and title. Typing

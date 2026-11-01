@@ -934,9 +934,55 @@ int play(const PlayOptions& options) {
                     for (int i=0;i<std::min(100,output.pollutionChance);++i) resource("pollution",ui.info.x+3+i*step,ui.info.y+ui.info.h-37+(i&1));
                 }
             } else if (cityTab==1) {
-                text(ui.info.x+4,ui.info.y+16,locale.text("city.screen.happiness",{{"happy",std::to_string(output.happy)},{"unhappy",std::to_string(output.unhappy)}}),ui.info.w-8);
-                text(ui.info.x+4,ui.info.y+28,locale.text(output.disorder ? "city.screen.disorder" : "city.screen.calm"),ui.info.w-8);
-                text(ui.info.x+4,ui.info.y+40,locale.text("city.screen.specialists",{{"count",std::to_string(city.population-output.worked.size())}}),ui.info.w-8);
+                const int left=ui.info.x+5,right=ui.info.x+ui.info.w-20,span=ui.info.w-41;
+                const int pitch=int(std::min<uint64_t>(7,std::max<uint64_t>(1,uint64_t(span)/city.population)));
+                int y=ui.info.y+10;
+                const SDL_Rect clip{ui.info.x,ui.info.y+9,ui.info.w,ui.info.h-9};SDL_RenderSetClipRect(gfx.raw(),&clip);
+                for (size_t stage=0;stage<output.happiness.size();++stage) {
+                    const auto& step=output.happiness[stage];if (!step.visible) continue;
+                    const auto kind=HappinessStage(stage);
+                    // Causes are painted before citizens, matching the native overlap.
+                    if (kind==HappinessStage::Luxury) resource("luxury",right,y+4);
+                    else if (kind==HappinessStage::Buildings) {
+                        int x=right;
+                        for (const char* id:{"colosseum","cathedral","temple"}) if (city.buildings.count(id)) {
+                            if (const auto icon=visuals.buildingIcons.find(id);nativeAtlas && icon!=visuals.buildingIcons.end()) {
+                                gfx.fillRectScreen(x,y,icon->second.source.w,icon->second.source.h,{0,0,0,255});
+                                require(art.drawNative(gfx,icon->second,x,y),SDL_GetError());
+                            }
+                            else text(x,y+4,std::string(id,1),16);
+                            x-=16;
+                        }
+                    } else if (kind==HappinessStage::Military) {
+                        const auto slots=size_t(std::max(1,(ui.info.w-22)/2));
+                        for (size_t i=0;i<std::min(slots,output.happinessGarrison.size());++i) if (const auto* unit=game.unit(output.happinessGarrison[i])) {
+                            auto preview=*unit;preview.activity=Activity::Active;const int x=right-1-int(i)*2;
+                            unitIcon(preview,x,y-2,16);
+                        }
+                        for (size_t i=0;i<std::min<uint64_t>(slots,output.militaryUnhappiness);++i) resource("unhappy",right-int(i)*2,y+4);
+                    } else if (kind==HappinessStage::Wonders) text(right-18,y+5,locale.text("city.screen.wonders"),38,white);
+                    const uint64_t groups[]={step.mood.happy,output.worked.size()-step.mood.happy-step.mood.unhappy,
+                        step.mood.unhappy,city.population-output.worked.size()};
+                    uint64_t first=0;int x=left;
+                    for (size_t group=0;group<4;++group) {
+                        const auto skip=std::min(groups[group],roster.first>first ? roster.first-first : 0);
+                        for (uint64_t i=skip;i<groups[group] && x<left+span+8;++i,x+=pitch) {
+                            auto role=Specialist::Entertainer;
+                            if (group==3) if (const auto found=city.specialistRoles.find(i);found!=city.specialistRoles.end()) role=found->second;
+                            if (nativeAtlas) {
+                                const auto& figure=group==0 ? visuals.happyCitizens[size_t(i%2)] : group==1 ? visuals.citizens[size_t(i%2)] :
+                                    group==2 ? visuals.unhappyCitizens[size_t(i%2)] : visuals.specialists[size_t(role)];
+                                require(art.draw(gfx,figure,x,y,16),SDL_GetError());
+                            } else text(x,y+3,group==0 ? "+" : group==1 ? "=" : group==2 ? "-" : "S",8);
+                        }
+                        if (group==0) x+=2;
+                        else if (group==1 && groups[group]>skip) x+=2;
+                        else if (group==2) x+=4;
+                        first+=groups[group];
+                    }
+                    y+=16;gfx.drawLineScreen(left,y-2,ui.info.x+ui.info.w-6,y-2,ink);
+                }
+                SDL_RenderSetClipRect(gfx.raw(),nullptr);
             } else {
                 const Rect r{ui.info.x+3,ui.info.y+13,ui.info.w-6,ui.info.h-26};
                 // Sample to screen pixels so very large maps do not increase draw work.

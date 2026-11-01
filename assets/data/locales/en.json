@@ -530,6 +530,7 @@
     "city.screen.buy": "Buy",
     "city.screen.exit": "Exit",
     "city.screen.rename": "Rename",
+    "city.screen.wonders": "Wonders",
     "city.screen.happiness": "Happy: {happy}  Unhappy: {unhappy}",
     "city.screen.disorder": "Civil disorder",
     "city.screen.calm": "City is in order",

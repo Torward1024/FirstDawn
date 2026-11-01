@@ -330,20 +330,17 @@ std::vector<CityOutput> Game::cityOutputs(bool economy) const {
         out.shields=out.support<out.shields ? out.shields-out.support : 0;
         const uint64_t content=uint64_t(effect(rules_.policies,"initial_content"));
         const uint64_t difficulty=uint64_t(difficulty_);
-        const uint64_t initiallyContent=content>difficulty ? content-difficulty : 0;
+        const uint64_t initiallyContent=c.owner ? uint64_t(effect(rules_.policies,"rival_initial_content")) : content>difficulty ? content-difficulty : 0;
         out.unhappy=c.population>initiallyContent ? c.population-initiallyContent : 0;
         const uint64_t specialists=add(add(out.specialists[0],out.specialists[1]),out.specialists[2]);
         auto normalize=[&]() {
-            out.happy=std::min(c.population,out.happy);out.unhappy=std::min(c.population,out.unhappy);
-            const auto available=c.population-specialists;
-            if (out.happy>available || out.unhappy>available-out.happy) {
-                const auto sum=add(out.happy,out.unhappy);
-                const auto remove=(sum-available)/2+(sum-available)%2;
-                out.happy=out.happy>remove ? out.happy-remove : 0;
-                out.unhappy=out.unhappy>remove ? out.unhappy-remove : 0;
-            }
+            const auto mood=normalizeMood({out.happy,out.unhappy},c.population,specialists);
+            out.happy=mood.happy;out.unhappy=mood.unhappy;
         };
-        normalize();out.happy=out.luxuries/uint64_t(std::max(1,effect(rules_.policies,"luxuries_per_happy")));normalize();
+        auto stage=[&](HappinessStage kind,bool visible) {out.happiness[size_t(kind)]={{out.happy,out.unhappy},visible};};
+        normalize();stage(HappinessStage::Base,true);
+        out.happy=out.luxuries/uint64_t(std::max(1,effect(rules_.policies,"luxuries_per_happy")));normalize();
+        stage(HappinessStage::Luxury,out.happy!=0);
         uint64_t relieved=uint64_t(cityEffect(c,"content"));
         if (c.buildings.count("temple")) {
             const int multiplier=std::max(1,cityEffect(c,"temple_multiplier"));
@@ -351,18 +348,25 @@ std::vector<CityOutput> Game::cityOutputs(bool economy) const {
         }
         if (c.buildings.count("cathedral")) relieved=add(relieved,uint64_t(cityEffect(c,"cathedral_bonus")));
         out.unhappy=out.unhappy>relieved ? out.unhappy-relieved : 0;normalize();
+        stage(HappinessStage::Buildings,c.buildings.count("temple") || c.buildings.count("cathedral") || c.buildings.count("colosseum"));
         for (const auto& u:units_) if (u.owner==c.owner && rules_.units[size_t(u.type)].attack>0) {
-            if (effect(gov,"martial_law") && u.x==c.x && u.y==c.y && out.unhappy) --out.unhappy;
+            if (effect(gov,"martial_law") && u.x==c.x && u.y==c.y) {
+                out.happinessGarrison.push_back(u.id);if (out.unhappy) --out.unhappy;
+            }
             if (u.home==c.id && (u.x!=c.x || u.y!=c.y)) {
                 const int away=std::max(0,effect(gov,"war_unhappiness")-cityEffect(c,"war_unhappiness_reduction"));
                 out.unhappy=add(out.unhappy,uint64_t(away));
+                out.militaryUnhappiness=add(out.militaryUnhappiness,uint64_t(away));
             }
         }
-        normalize();out.happy=add(out.happy,uint64_t(cityEffect(c,"happy")));
+        normalize();stage(HappinessStage::Military,true);
+        const auto beforeWonders=CityMood{out.happy,out.unhappy}.balance();
+        out.happy=add(out.happy,uint64_t(cityEffect(c,"happy")));
         if (cityEffect(c,"all_content")) out.unhappy=0;
         const auto lateContent=uint64_t(cityEffect(c,"content_after_military"));
         out.unhappy=out.unhappy>lateContent ? out.unhappy-lateContent : 0;
-        normalize();out.disorder=out.unhappy>out.happy;
+        normalize();stage(HappinessStage::Wonders,CityMood{out.happy,out.unhappy}.balance()!=beforeWonders);
+        out.disorder=out.unhappy>out.happy;
         out.foodBox=cityFoodBox(c);
         result.push_back(std::move(out));
     }
@@ -1257,6 +1261,8 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         const int saveVersion=integer(root,"schema_version",1,3);
         if (saveVersion>=2 && !root.contains("setup")) throw std::runtime_error("Missing saved setup");
         auto savedRules=root["rules"];
+        for (auto& field:savedRules.object) if (field.first=="policies" && !field.second.contains("rival_initial_content") && rules_.source["policies"].contains("rival_initial_content"))
+            put(field.second,"rival_initial_content",num(3));
         if (!savedRules.contains("competition") && rules_.source.contains("competition"))
             savedRules.object.emplace_back("competition",rules_.source["competition"]);
         if (!savedRules.contains("starting_bonuses") && rules_.source.contains("starting_bonuses"))

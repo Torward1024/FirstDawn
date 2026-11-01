@@ -8,6 +8,8 @@
 #include "scrp/Vfs.h"
 #include <algorithm>
 #include <iostream>
+#include <fstream>
+#include <iterator>
 #include <stdexcept>
 #include <unordered_set>
 
@@ -186,6 +188,44 @@ int main() {
         Rules alternate;CHECK(alternate.parse(changed,error));Game swapped(alternate,limits);fixture(swapped,alternate,5);removeWorkers(swapped,alternate);
         CHECK(swapped.apply({Order::CycleSpecialist,0,0,0,{},2,0},error));CHECK(swapped.cityOutput(2).science==2);
         cycle=parsed("[\"entertainer\",\"entertainer\",\"scientist\"]");CHECK(!alternate.parse(changed,error));
+        // Numeric expectations captured from the owned executable; no assets needed.
+        std::ifstream casesFile("tests/fixtures/happiness_normalization.json");CHECK(bool(casesFile));
+        const auto cases=parsed(std::string(std::istreambuf_iterator<char>(casesFile),{}));
+        for (const auto& row:cases.array) {
+            const auto mood=normalizeMood({uint64_t(row.at(2).asInt()),uint64_t(row.at(3).asInt())},uint64_t(row.at(0).asInt()),uint64_t(row.at(1).asInt()));
+            CHECK(mood.happy==uint64_t(row.at(4).asInt()) && mood.unhappy==uint64_t(row.at(5).asInt()));
+        }
+        const auto hugeMood=normalizeMood({UINT64_MAX,UINT64_MAX},UINT64_MAX,0);
+        CHECK(hugeMood.happy==UINT64_MAX/2 && hugeMood.unhappy==UINT64_MAX/2);
+        CHECK(normalizeMood({0,UINT64_MAX},UINT64_MAX,UINT64_MAX-1).unhappy==1);
+        CHECK(normalizeMood({UINT64_MAX,0},UINT64_MAX,UINT64_MAX).happy==0);
+        {
+            Game moods(rules,limits);auto state=fixture(moods,rules,13);auto& city=field(state,"cities").array.front();
+            field(state,"government").str="despotism";field(field(state,"setup"),"difficulty").number=4;
+            field(city,"buildings")=parsed(R"(["palace","temple","cathedral","colosseum"])");
+            field(field(state,"knowledge"),"known")=parsed(R"(["ceremonial_burial","mysticism","religion","construction"])");
+            CHECK(moods.restore(state,error));const auto before=encoded(moods.snapshot());auto out=moods.cityOutput(2);
+            CHECK(out.happiness[0].mood.happy==0 && out.happiness[0].mood.unhappy==11);
+            CHECK(out.happiness[0].visible && !out.happiness[1].visible && out.happiness[2].visible && out.happiness[3].visible && !out.happiness[4].visible);
+            CHECK(out.happiness[2].mood.unhappy==2 && out.happiness[3].mood.unhappy==2);
+            CHECK(out.happy==out.happiness[4].mood.happy && out.unhappy==out.happiness[4].mood.unhappy);
+            CHECK(encoded(moods.snapshot())==before);
+            auto chapel=state;auto& chapelBuildings=field(field(chapel,"cities").array.front(),"buildings");
+            chapelBuildings.array.push_back(parsed("\"michelangelos_chapel\""));
+            CHECK(moods.restore(chapel,error));CHECK(moods.cityOutput(2).happiness[2].mood.unhappy==0);
+            auto luxury=state;auto& labor=field(field(luxury,"cities").array.front(),"labor");
+            field(labor,"mode").str="manual";field(labor,"tiles").array.clear();
+            for (size_t i=0;i<10;++i) field(labor,"tiles").array.push_back(parsed("["+std::to_string(out.worked[i].first)+","+std::to_string(out.worked[i].second)+"]"));
+            CHECK(moods.restore(luxury,error));const auto withLuxury=moods.cityOutput(2);
+            CHECK(withLuxury.specialists[0]==3 && withLuxury.happiness[1].visible);
+            for (const auto& step:withLuxury.happiness) CHECK(step.mood.happy+step.mood.unhappy<=10);
+            field(field(luxury,"cities").array.front(),"buildings").array.push_back(parsed("\"hanging_gardens\""));
+            CHECK(moods.restore(luxury,error));CHECK(moods.cityOutput(2).happiness[4].visible);
+            auto oldState=state;erase(field(field(oldState,"rules"),"policies"),"rival_initial_content");
+            CHECK(moods.restore(oldState,error));CHECK(encoded(moods.snapshot())==before);
+            field(city,"owner").number=1;field(state,"capital")=scrp::Json::uint64Value(0);
+            CHECK(moods.restore(state,error));CHECK(moods.cityOutput(2).happiness[0].mood.unhappy==10);
+        }
         std::cout<<"FirstDawn population: "<<checks<<" checks passed\n";scrp::Vfs::unmountAll();return 0;
     } catch(const std::exception& e) {scrp::Vfs::unmountAll();std::cerr<<"Population test failure: "<<e.what()<<'\n';return 1;}
 }

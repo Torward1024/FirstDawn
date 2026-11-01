@@ -27,7 +27,7 @@ int main() {
         Game game(rules,limits);game.newGame(1,"romans",2);
         CHECK(game.scenario(parsed(R"({"setup":{
             "default_terrain":"river","explored":false,"units":[],"known_technologies":[],
-            "foreign_knowledge":[{"owner":1,"known":["bronze_working"]},{"owner":2,"known":["writing"]}],
+            "foreign_knowledge":[{"owner":1,"known":["bronze_working","ceremonial_burial"]},{"owner":2,"known":["writing"]}],
             "tiles":[{"x":10,"y":10,"irrigation":true}],
             "cities":[
                 {"id":10,"x":10,"y":10,"owner":1,"name":"Rival","population":6,"buildings":["palace","temple"]},
@@ -37,10 +37,13 @@ int main() {
         const auto original=game.snapshot();const auto rival=game.cityOutput(10),other=game.cityOutput(30);
         CHECK(!game.tile(10,10)->explored);CHECK(rival.worked.size()==6);
         CHECK(rival.food==14 && rival.trade==7 && rival.taxes==3 && rival.science==4);
-        CHECK(rival.unhappy==1);CHECK(game.canProduce(10,"phalanx"));
+        CHECK(rival.happiness[0].mood.unhappy==3 && rival.unhappy==2);CHECK(game.canProduce(10,"phalanx"));
         CHECK(!game.canProduce(20,"phalanx"));CHECK(!game.canProduce(10,"library"));
         CHECK(game.canProduce(30,"library"));CHECK(!game.canProduce(20,"library"));
 
+        // Difficulty changes food-box prices, but not the native rival mood baseline.
+        auto difficulty=original;field(field(difficulty,"setup"),"difficulty")=parsed("4");
+        CHECK(game.restore(difficulty,error));CHECK(game.cityOutput(10).unhappy==rival.unhappy);
         // Human government, discoveries, rates and exploration cannot change rival output.
         auto changed=original;field(changed,"government")=parsed("\"democracy\"");
         field(field(changed,"knowledge"),"known")=parsed(R"(["democracy","gunpowder","mysticism","industrialization"])");
@@ -65,7 +68,7 @@ int main() {
         CHECK(game.scenario(parsed(R"({"setup":{"foreign_knowledge":[
             {"owner":1,"known":["mysticism","gunpowder"]},{"owner":2,"known":["writing"]}
         ]},"commands":[]})"),error));
-        CHECK(game.cityOutput(10).unhappy==0 && !game.canProduce(10,"militia"));
+        CHECK(game.cityOutput(10).unhappy==1 && !game.canProduce(10,"militia"));
         CHECK(game.canProduce(20,"militia") && !game.knows("mysticism"));
         CHECK(game.technologyEffect("temple_bonus",1)==1);
 

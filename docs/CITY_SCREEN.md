@@ -28,6 +28,23 @@ indicators. Change and Buy use the existing production and purchase dialogs.
 Click a worker tile or specialist to change assignments; A restores automatic
 workers. These actions do not advance the turn.
 
+From 0.31.0, HAPPY renders successive citizen moods, using the city's actual
+intermediate calculations. Base and military rows are always shown. Luxury
+appears when its normalized happy count is nonzero; the building row appears
+for Temple, Cathedral or Colosseum. The final wonder row appears only when the
+happy-minus-unhappy balance changes. Earlier stages can include wonder bonuses,
+such as Michelangelo's Cathedral bonus. Buildings, garrison units, luxury and
+military-unhappiness icons explain the stages; the last row is labelled WONDERS.
+At 320x200, rows start at (100,116), advance by 16 pixels and use native citizen
+spacing. Larger windows preserve artwork sizes. The population arrows page
+large rosters; draw work is bounded by the panel width.
+
+Native mood normalization clamps counts to population and cancels pairs until
+they fit the non-specialists. The implementation solves that loop arithmetically
+without the original population cap or a per-citizen loop. Rival cities use
+`policies.rival_initial_content` (3); the human baseline remains
+`initial_content - difficulty`. The new policy migrates compatible older saves.
+
 From 0.30.0, Rename or R opens the current city's name with the default selected.
 Typing replaces it; Backspace removes one UTF-8 character, Enter commits and
 Escape cancels. Empty names are rejected and trailing ASCII spaces are trimmed.
@@ -64,7 +81,7 @@ canvas was also compared with its centered copy in the larger window before
 responsive panels were introduced in 0.29.2. Those pixel counts concern the
 320x200 layout; larger windows intentionally allocate more space to panels.
 
-Forty-two asset-independent SDL input replays cover classic/large-window hit
+Forty-eight asset-independent SDL input replays cover classic/large-window hit
 coordinates, production changes, cancelled purchases, building sales and paging,
 workers, specialists, tabs and garrison activation. Storage geometry and extreme
 counter cases are checked without loading original resources.
@@ -76,6 +93,18 @@ input, Unicode Backspace, long names, blocked underlying controls and saved name
 at all three tested sizes. Model checks cover foreign/missing cities, invalid
 UTF-8/control characters, the JSON byte cap and unchanged non-name state.
 Scenario commands also accept `rename_city` with `city` and `name` fields.
+
+HAPPY's row order and conditions come from owned root offsets 0xFB89..0x10237;
+its painter is 0D07:6D7A. Numeric normalization fixtures cover 80 executions of
+owned 0D07:6CE6 and run in CI without the original assets. Model checks include
+specialists, large counters, conditional rows, wonder bonuses and old saves.
+Six SDL replays render the page with wonders/specialists across three sizes.
+Moscow and Tenochtitlan DOSBox captures remain ignored local references.
+A synthetic city configured with Tenochtitlan's intermediate moods and visible
+causes matches the entire lower HAPPY pane, (95,115)..(227,195): 10,773 pixels,
+zero differences. This compares presentation for those states, not the full city
+screen or a complete import of the DOS save. The reference includes a Cathedral
+bonus from Michelangelo's Chapel in another city of the same civilization.
 
 The owned executable's overlay 23 at 0x0010..0x0055 draws the rename dialog at
 (80,80), 160x32, using palette indices 15/11/0 and the title at (88,82).
@@ -92,8 +121,10 @@ sequential city decisions.
 
 ## Remaining original behaviour
 
-Full city-screen parity is still open. HAPPY currently shows a summary rather
-than the original staged happiness diagram; MAP is a development overview, and
+Full city-screen parity is still open. HAPPY presentation now has the native
+stages; complete happiness rules still need comparisons for captured buildings
+without their prerequisite knowledge, native cached garrisons, away-unit
+classification and all government/wonder interactions. MAP is a development overview, and
 VIEW is not yet implemented. Full native name editing (cursor movement, Delete
 and overwrite), founding-dialog presentation/default-name sequencing, advisor
 popups, precise trade-route yield

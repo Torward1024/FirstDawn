@@ -4123,7 +4123,8 @@
     "ship_component_limit": 16,
     "ship_module_limit": 12,
     "ship_colonists": 10000,
-    "meltdown_random_range": 3
+    "meltdown_random_range": 3,
+    "rival_initial_content": 3
   },
   "calendar": {
     "start_year": -4000,

@@ -1,6 +1,7 @@
 #pragma once
 #include "WorldGeneration.h"
 #include "Finance.h"
+#include "Happiness.h"
 #include "data/Rules.h"
 #include "data/Limits.h"
 #include "scrp/SaveStore.h"
@@ -47,6 +48,9 @@ struct CityOutput {
     std::array<uint64_t,3> specialists{};
     uint64_t luxuries = 0, taxes = 0, science = 0;
     uint64_t corruption = 0, unhappy = 0, happy = 0, support = 0;
+    std::array<HappinessStep,5> happiness{};
+    std::vector<EntityId> happinessGarrison;
+    uint64_t militaryUnhappiness=0;
     int pollutionChance = 0;
     bool disorder = false;
     std::vector<std::pair<int,int>> worked, available;

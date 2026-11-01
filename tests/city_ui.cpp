@@ -54,7 +54,7 @@ int main() {
             throw std::runtime_error("Invalid city storage geometry");
         SDL_SetMainReady();SDL_setenv("SDL_VIDEODRIVER","dummy",1);
         const auto run=std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
-        for (const int width:{320,640,1001}) for (const std::string mode:{"production","buy_cancel","sale","worker","auto","specialist","tabs","garrison","buildings_page","rename_mouse","rename_key","rename_cancel","rename_edit","rename_empty"}) {
+        for (const int width:{320,640,1001}) for (const std::string mode:{"production","buy_cancel","sale","worker","auto","specialist","tabs","garrison","buildings_page","rename_mouse","rename_key","rename_cancel","rename_edit","rename_empty","happy","happy_specialists"}) {
             const int height=width==320 ? 200 : width==640 ? 360 : 701;
             scrp::Vfs::unmountAll();if (!scrp::Vfs::mountDir("assets")) throw std::runtime_error("Missing test assets");
             Rules rules;Limits limits;std::string error;if (!rules.load(error) || !limits.load(error)) throw std::runtime_error(error);
@@ -63,6 +63,7 @@ int main() {
             options.script=options.saveDirectory+"/scenario.json";
             auto scenario=read(mode=="buildings_page" ? "tests/scenarios/sale_catalog.json" : "tests/scenarios/sale_preview.json");auto& setup=field(scenario,"setup");
             field(field(setup,"cities").array[0],"population")=scrp::Json::uint64Value(5);
+            if (mode=="happy") {J wonder;wonder.type=J::Type::String;wonder.str="hanging_gardens";field(field(setup,"cities").array[0],"buildings").array.push_back(wonder);}
             J units;if (!scrp::Json::parse("[{\"id\":1,\"type\":\"militia\",\"x\":10,\"y\":10,\"home\":10,\"activity\":\"sentry\"}]",units)) throw std::runtime_error("Invalid unit fixture");
             field(setup,"units")=units;write(options.script,scenario);
             Game expected(rules,limits);expected.newGame(1,"romans",2);if (!expected.scenario(scenario,error)) throw std::runtime_error(error);
@@ -89,7 +90,11 @@ int main() {
                     if (mode=="auto") key(SDLK_a);
                     if (mode=="specialist") click(ui.citizen(4).x+1,12);
                 } else if (mode=="tabs") {for (int i:{1,2,3,0}) {const auto r=ui.tab(i);click(r.x+3,r.y+3);}}
-                else if (mode.find("rename_")==0) {
+                else if (mode=="happy" || mode=="happy_specialists") {
+                    if (mode=="happy_specialists") click(ui.map.x+(tile.first-10+2)*16+8,ui.map.y+(tile.second-10+2)*16+8);
+                    const auto tab=ui.tab(1);click(tab.x+3,tab.y+3);
+                    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                } else if (mode.find("rename_")==0) {
                     if (mode=="rename_mouse") click(ui.rename.x+3,ui.rename.y+3);else key(SDLK_r);
                     std::this_thread::sleep_for(std::chrono::milliseconds(70));
                     // Map/city input must remain blocked while editing, even over Exit.
@@ -110,13 +115,13 @@ int main() {
             if (!scrp::Json::readUInt64(game["money"],money) || !scrp::Json::readUInt64(game["turn"],turn) || turn || money!=(mode=="sale" ? 1200u : 1000u+pageRefund) ||
                 city["production"].str!=(mode=="production" ? "militia" : "settlers")) throw std::runtime_error("Unexpected city order/balance: "+mode);
             const auto& labor=city["labor"];
-            if ((labor["mode"].str=="manual")!=(mode=="worker" || mode=="specialist")) throw std::runtime_error("Unexpected worker mode: "+mode);
+            if ((labor["mode"].str=="manual")!=(mode=="worker" || mode=="specialist" || mode=="happy_specialists")) throw std::runtime_error("Unexpected worker mode: "+mode);
             if (mode=="specialist" && labor["specialists"].array.empty()) throw std::runtime_error("Citizen click did not change specialist");
             if ((game["units"].at(0)["activity"].str=="active")!=(mode=="garrison")) throw std::runtime_error("Unexpected garrison activity: "+mode);
             const auto wantedName=mode=="rename_mouse" ? "Long city name Long city name Long city name Long city name" :
                 mode=="rename_edit" ? u8"\u0420\u0438\u0433\u0430" : mode=="rename_empty" ? "Athens" : expected.cities().front().name;
             if (city["name"].str!=wantedName) throw std::runtime_error("Unexpected saved city name: "+mode);
         }
-        scrp::Vfs::unmountAll();std::cout<<"City UI: responsive layout checks and 42 input replays passed\n";return 0;
+        scrp::Vfs::unmountAll();std::cout<<"City UI: responsive layout checks and 48 input replays passed\n";return 0;
     } catch (const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}
 }

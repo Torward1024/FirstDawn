@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.30.0: city renaming** is a playable development slice: settlers,
+Version **0.31.0: city happiness stages** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. Full Civ1 reproduction is still ahead.
 
@@ -282,6 +282,9 @@ browse available units, buildings and wonders; Enter or a row click chooses one.
 H/F1 opens product information; closing it returns to the same selection.
 R/Rename edits the city's name; Enter confirms and Escape cancels. Typing replaces
 the selected default, Backspace removes a character, and names persist in saves.
+HAPPY shows successive citizen moods after luxury, building, military and wonder
+effects, with the original conditional rows and cause icons. The population
+arrows also page these rows when modded populations exceed their visible area.
 Click a garrison icon to wake and select that unit; Enter/Escape closes the panel.
 The population row uses the original citizen/specialist figures. Its arrows page
 through large populations. Click a worked city tile to turn its worker into an
