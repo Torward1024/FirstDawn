@@ -26,6 +26,7 @@ struct Unit {
     int fuel = 0, owner = 0;
     EntityId transport = 0;
     int settlementHeading=-1;
+    int landHeading=-1;
 };
 struct City {
     EntityId id = 0; int x = 0, y = 0; uint64_t population = 1;
@@ -191,6 +192,8 @@ private:
     uint64_t cityFoodBox(const City& city) const;
     void resolveCityFood();
     void advanceRivalSettlers();
+    void advanceRivalLand();
+    uint64_t defenderScore(const Unit& unit,const Tile& tile) const;
     bool foundCity(EntityId unit,const std::string& name,std::string& message);
     void advanceResearch();
     void advanceWork();

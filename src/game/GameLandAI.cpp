@@ -1,0 +1,127 @@
+#include "Game.h"
+#include "LandAI.h"
+#include "ProductionChoice.h"
+#include <algorithm>
+#include <stdexcept>
+
+namespace firstdawn {
+bool retainGarrison(const RivalLandRules& p,const GarrisonContext& c) {
+    if (!c.home || (c.otherDefense>=0 && c.otherDefense<c.defense)) return true;
+    int divisor=c.threat ? p.threatDivisor : p.garrisonDivisor;
+    if (c.walls) divisor-=p.wallsReduction;
+    else if (!c.posture) divisor+=p.peacefulIncrease;
+    if (divisor<=0) throw std::invalid_argument("Invalid garrison divisor");
+    const uint64_t base=c.population/uint64_t(divisor);
+    if (base>=c.defenders || c.defenders-base<=1) return true;
+    return c.bestAfterFortify && c.earlierDefenders<base+1;
+}
+int64_t landRoamScore(const RivalLandRules& p,const LandRoam& c,int role,int roll,int direction,int heading) {
+    if ((role!=1 && role!=2) || roll<0 || roll>=(c.observed ? p.randomBound : p.unseenRandomBound) || c.movement<0 || c.count<0 || c.friendlyAttack<0 || c.friendlyDefense<0 ||
+        c.count>=INT64_MAX || c.friendlyAttack>INT64_MAX/10000 || c.friendlyDefense>INT64_MAX/10000)
+        throw std::invalid_argument("Invalid land movement score input");
+    int64_t base=roll;
+    if (!c.observed) base-=role==1 ? int64_t(p.attackMovementWeight)*c.movement : int64_t(p.defenseTerrainPenalty)*c.terrainDefense;
+    else if (!c.count) base+=int64_t(p.terrainDefenseWeight)*c.terrainDefense;
+    else if (role==1) base+=int64_t(p.attackStackWeight)*c.friendlyDefense/(c.count+1);
+    else base+=int64_t(p.defenseStackWeight)*c.friendlyAttack/(c.friendlyDefense+1);
+    auto common=c;common.food=0;
+    return base+settlementRoamScore(p,common,direction,heading);
+}
+
+void Game::advanceRivalLand() {
+    const auto& p=rules_.rivalLand;
+    if (!p.enabled || !rules_.generation.native) return;
+    auto role=[&](const Unit& u){const auto it=rules_.rivalSelection.roles.find(rules_.units[size_t(u.type)].id);return it==rules_.rivalSelection.roles.end() ? -1 : it->second;};
+    auto eligible=[&](const Unit& u){const auto& s=rules_.units[size_t(u.type)];return u.owner && !u.transport && s.domain==Domain::Land &&
+        rules_.terrains[size_t(tile(u.x,u.y)->terrain)].land &&
+        (role(u)==1 || role(u)==2) && (u.activity==Activity::Active || u.activity==Activity::Fortified) &&
+        std::any_of(cities_.begin(),cities_.end(),[&](const City& c){return c.owner==u.owner;});};
+    if (std::none_of(units_.begin(),units_.end(),eligible)) return;
+    updateVision();
+    std::vector<int> terrain;for (const auto& t:tiles_) terrain.push_back(t.terrain);
+    const auto sites=evaluateWorldSites(rules_,seed_,terrain);
+    std::map<std::pair<int,size_t>,int> postures;
+    auto posture=[&](const Unit& unit) {
+        const auto region=sites.region[size_t(unit.y)*rules_.width+unit.x];const auto key=std::make_pair(unit.owner,region);
+        const auto known=postures.find(key);if (known!=postures.end()) return known->second;
+        if (!rules_.rivalStrategy.enabled) return rules_.rivalSelection.strategy;
+        std::map<int,ContinentForce> forces;ContinentContext context;
+        for (const auto& u:units_) if (sites.region[size_t(u.y)*rules_.width+u.x]==region && rules_.terrains[size_t(tile(u.x,u.y)->terrain)].land) {
+            forces[u.owner].attack+=rules_.units[size_t(u.type)].attack;forces[u.owner].defense+=rules_.units[size_t(u.type)].defense;
+        }
+        for (const auto& c:cities_) if (sites.region[size_t(c.y)*rules_.width+c.x]==region) ++forces[c.owner].cities;
+        context.own=forces[unit.owner];context.area=std::count(sites.region.begin(),sites.region.end(),region);context.sites=sites.siteCounts[region];
+        context.technology=knows(rules_.rivalStrategy.technology,unit.owner);
+        for (auto& f:forces) {f.second.human=!f.first;context.players.push_back(f.second);}
+        return postures[key]=continentStrategy(rules_.rivalStrategy,context);
+    };
+    auto threatened=[&](const Unit& u) {
+        return std::any_of(units_.begin(),units_.end(),[&](const Unit& other) {
+            if (other.owner==u.owner || !rules_.terrains[size_t(tile(other.x,other.y)->terrain)].land) return false;
+            int dx=std::abs(u.x-other.x);if (rules_.wrapX) dx=std::min(dx,rules_.width-dx);
+            return dx<=1 && std::abs(u.y-other.y)<=1 && (dx || u.y!=other.y);
+        });
+    };
+    std::vector<EntityId> order;
+    for (const auto& player:participants_) if (player.owner) for (const auto& u:units_) if (u.owner==player.owner && eligible(u)) order.push_back(u.id);
+    std::sort(order.begin(),order.end(),[&](EntityId a,EntityId b) {const auto* x=unit(a);const auto* y=unit(b);
+        return std::make_pair(participant(x->owner)->slot,a)<std::make_pair(participant(y->owner)->slot,b);});
+    for (const auto id:order) {
+        auto current=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==id;});
+        const bool danger=threatened(*current);const auto* city=cityAt(current->x,current->y);
+        if (role(*current)==2 && city && city->owner==current->owner) {
+            GarrisonContext c;c.population=city->population;c.home=current->home!=0;c.defense=rules_.units[size_t(current->type)].defense;
+            c.threat=danger;c.walls=city->walls;c.posture=posture(*current);
+            const auto& ground=*tile(current->x,current->y);uint64_t best=0,otherBest=0;EntityId defender=0;bool other=false;
+            for (const auto& u:units_) if (u.owner==current->owner && u.x==current->x && u.y==current->y) {
+                if (role(u)==2) {++c.defenders;if (u.id<id) ++c.earlierDefenders;}
+                auto probe=u;if (u.id==id) probe.activity=Activity::Fortified;
+                const auto score=defenderScore(probe,ground);
+                if (!defender || score>best) {best=score;defender=u.id;}
+                if (u.id!=id && (!other || score>otherBest)) {other=true;otherBest=score;c.otherDefense=rules_.units[size_t(u.type)].defense;}
+            }
+            c.bestAfterFortify=defender==id;
+            if (retainGarrison(p,c)) {current->activity=Activity::Fortified;current->moves=0;continue;}
+        }
+        // The strategic/contact/attack dispatcher is a separate delivery path.
+        if (danger) continue;
+        current->activity=Activity::Active;current->moves=unitMovement(*current);std::set<size_t> visited;
+        while (current->moves>0) {
+            const int x=current->x,y=current->y;if (!visited.insert(size_t(y)*rules_.width+x).second) break;
+            const size_t position=size_t(y)*rules_.width+x;bool observed=tiles_[position].explored;
+            for (const auto& memory:rivalExploration_) if (memory.first!=current->owner && memory.second.count(position)) observed=true;
+            int direction=-1;int64_t best=INT64_MIN;
+            for (size_t i=0;i<rules_.rivalOpening.directions.size();++i) {
+                const auto d=rules_.rivalOpening.directions[i];const int nx=wrap(int64_t(x)+d.first),ny=y+d.second;const auto* target=tile(nx,ny);
+                if (!target || !rules_.terrains[size_t(target->terrain)].land) continue;
+                const auto* town=cityAt(nx,ny);if (town && town->owner!=current->owner) continue;
+                LandRoam c;bool foreign=false;
+                for (const auto& u:units_) if (u.x==nx && u.y==ny) {
+                    if (u.owner!=current->owner) foreign=true;
+                    else {++c.count;c.friendlyAttack+=rules_.units[size_t(u.type)].attack;c.friendlyDefense+=rules_.units[size_t(u.type)].defense;}
+                }
+                if (foreign || c.count>=p.stackLimit) continue;
+                c.terrainDefense=rules_.terrains[size_t(target->terrain)].defensePercent/p.terrainDefenseUnit;
+                c.movement=rules_.terrains[size_t(target->terrain)].movement;c.observed=observed;
+                if (c.count) c.friendlyPenalty=rules_.units[size_t(current->type)].defense;
+                const int fx=x+d.first*p.lookahead,fy=y+d.second*p.lookahead;const auto* ahead=tile(fx,fy);
+                if (fx>=0 && fx<rules_.width && ahead && rules_.terrains[size_t(ahead->terrain)].land)
+                    c.emptyAhead=std::none_of(units_.begin(),units_.end(),[&](const Unit& u){return u.owner==current->owner && u.x/p.sector==fx/p.sector && u.y/p.sector==fy/p.sector;});
+                for (const auto& n:rules_.rivalOpening.directions) {
+                    const int tx=wrap(int64_t(fx)+n.first),ty=fy+n.second;const auto* t=tile(tx,ty);if (!t) continue;
+                    if (rules_.terrains[size_t(t->terrain)].land && !rivalExploration_[current->owner].count(size_t(ty)*rules_.width+tx)) ++c.unseen;
+                    if (std::any_of(units_.begin(),units_.end(),[&](const Unit& u){return u.x==tx && u.y==ty;})) ++c.occupied;
+                }
+                const auto score=landRoamScore(p,c,role(*current),random(observed ? p.randomBound : p.unseenRandomBound),int(i),current->landHeading);
+                if (score>best) {best=score;direction=int(i);}
+            }
+            if (direction<0) break;
+            const auto d=rules_.rivalOpening.directions[size_t(direction)];std::string message;
+            if (!moveUnit({Order::Move,id,d.first,d.second},message,true) || (current->x==x && current->y==y)) break;
+            current->landHeading=direction;
+            if (threatened(*current)) break;
+        }
+    }
+    noticeArguments_.clear();
+}
+}

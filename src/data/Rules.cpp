@@ -137,6 +137,23 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
                 {"empty_sector_bonus",&p.emptySectorBonus},{"unseen_bonus",&p.unseenBonus},{"food_weight",&p.foodWeight},{"occupied_penalty",&p.occupiedPenalty}})
                 *field.second=integer(node,field.first,0,10000);
         }
+        if (root.contains("rival_land")) {
+            const auto& node=root["rival_land"];auto& p=next.rivalLand;
+            const std::set<std::string> fields={"enabled","lookahead","sector","stack_limit","turn_penalty","empty_sector_bonus","unseen_bonus","occupied_penalty","random_bound","unseen_random_bound","attack_movement_weight","defense_terrain_penalty","terrain_defense_unit","terrain_defense_weight","attack_stack_weight","defense_stack_weight","garrison_divisor","threat_divisor","walls_reduction","peaceful_increase"};
+            std::set<std::string> seen;
+            for (const auto& field:node.object) if (!fields.count(field.first) || !seen.insert(field.first).second) throw std::runtime_error("Unknown or duplicate rival land field");
+            p.enabled=boolean(node,"enabled");p.lookahead=integer(node,"lookahead",1,64);p.sector=integer(node,"sector",1,64);
+            p.stackLimit=integer(node,"stack_limit",1,10000);p.randomBound=integer(node,"random_bound",1,32768);
+            p.unseenRandomBound=integer(node,"unseen_random_bound",1,32768);
+            p.terrainDefenseUnit=integer(node,"terrain_defense_unit",1,10000);
+            p.garrisonDivisor=integer(node,"garrison_divisor",1,10000);p.threatDivisor=integer(node,"threat_divisor",1,10000);
+            for (const auto& field:std::vector<std::pair<const char*,int*>>{{"turn_penalty",&p.turnPenalty},{"empty_sector_bonus",&p.emptySectorBonus},
+                {"unseen_bonus",&p.unseenBonus},{"occupied_penalty",&p.occupiedPenalty},{"terrain_defense_weight",&p.terrainDefenseWeight},
+                {"attack_stack_weight",&p.attackStackWeight},{"defense_stack_weight",&p.defenseStackWeight},{"walls_reduction",&p.wallsReduction},{"peaceful_increase",&p.peacefulIncrease},
+                {"attack_movement_weight",&p.attackMovementWeight},{"defense_terrain_penalty",&p.defenseTerrainPenalty}})
+                *field.second=integer(node,field.first,0,10000);
+            if (p.wallsReduction>=std::min(p.garrisonDivisor,p.threatDivisor)) throw std::runtime_error("Invalid rival garrison divisor");
+        }
         if (root.contains("city_growth")) {
             const auto& growth=root["city_growth"];
             if (!growth.isObject()) throw std::runtime_error("Invalid city growth rules");

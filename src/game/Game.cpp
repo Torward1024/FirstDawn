@@ -960,7 +960,7 @@ bool Game::apply(const Command& command, std::string& message) {
         try {
             next.advanceCities();
             next.advanceRivalBudgets();
-            next.advanceRivalSettlers();++next.turn_;
+            next.advanceRivalSettlers();next.advanceRivalLand();++next.turn_;
             next.advanceUnits();
             next.advanceWork();
             next.advanceEnvironment();
@@ -1250,6 +1250,7 @@ scrp::JsonValue Game::snapshot() const {
         put(node, "x", num(u.x)); put(node, "y", num(u.y)); put(node, "moves", num(u.moves));
         put(node,"veteran",num(u.veteran ? 1 : 0));put(node,"fuel",num(u.fuel));put(node,"owner",num(u.owner));put(node,"transport",scrp::Json::uint64Value(u.transport));
         if (u.settlementHeading>=0) put(node,"settlement_heading",num(u.settlementHeading));
+        if (u.landHeading>=0) put(node,"land_heading",num(u.landHeading));
         put(node, "activity", text(u.activity == Activity::Sentry ? "sentry" : u.activity == Activity::Fortified ? "fortified" : u.activity==Activity::Working ? "working" : "active"));
         if (u.activity==Activity::Working) {
             auto task=object();put(task,"kind",text(workName(u.work)));put(task,"remaining",scrp::Json::uint64Value(u.workRemaining));
@@ -1329,14 +1330,19 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             savedRules.object.emplace_back("building_sale",rules_.source["building_sale"]);
         if (!savedRules.contains("rival_expansion") && rules_.source.contains("rival_expansion"))
             savedRules.object.emplace_back("rival_expansion",rules_.source["rival_expansion"]);
-        if (savedRules.contains("rival_expansion") && rules_.source.contains("rival_expansion")) {
-            auto policy=savedRules["rival_expansion"];eraseField(savedRules,"rival_expansion");
+        if (!savedRules.contains("rival_land") && rules_.source.contains("rival_land"))
+            savedRules.object.emplace_back("rival_land",rules_.source["rival_land"]);
+        // Restore suffix policies from right to left, after all older migrations.
+        for (auto it=rules_.source.object.rbegin();it!=rules_.source.object.rend();++it) {
+            if (it->first!="rival_expansion" && it->first!="rival_land") continue;
+            const auto* name=it->first.c_str();if (!savedRules.contains(name)) continue;
+            auto policy=savedRules[name];eraseField(savedRules,name);
             auto position=savedRules.object.end();bool following=false;
             for (const auto& field:rules_.source.object) {
                 if (following) {position=std::find_if(savedRules.object.begin(),savedRules.object.end(),[&](const auto& p){return p.first==field.first;});if (position!=savedRules.object.end()) break;}
-                if (field.first=="rival_expansion") following=true;
+                if (field.first==name) following=true;
             }
-            savedRules.object.insert(position,{"rival_expansion",std::move(policy)});
+            savedRules.object.insert(position,{name,std::move(policy)});
         }
         // Finalization changes new worlds only; older saved tiles and RNG remain authoritative.
         if (!savedRules["generator"]["civ1"].contains("finalization")) {
@@ -1573,6 +1579,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             u.fuel=node.contains("fuel") ? integer(node,"fuel",0,rules_.units[size_t(u.type)].fuel) : rules_.units[size_t(u.type)].fuel;
             if (node.contains("owner")) u.owner=integer(node,"owner",0,int(rules_.civilizations.size())-1);
             if (node.contains("settlement_heading")) u.settlementHeading=integer(node,"settlement_heading",0,7);
+            if (node.contains("land_heading")) u.landHeading=integer(node,"land_heading",0,7);
             if (node.contains("transport") && !scrp::Json::readUInt64(node["transport"],u.transport)) throw std::runtime_error("Invalid saved transport");
             if (u.activity==Activity::Working) {
                 const auto& task=node["work"];u.work=workKind(task["kind"].asString());

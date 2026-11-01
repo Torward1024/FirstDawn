@@ -33,7 +33,9 @@ void fixture(Game& g,int owner,int population,int food,bool granary=false,bool a
 int main() {
     try {
         CHECK(scrp::Vfs::mountDir("assets"));Rules rules;Limits limits;std::string error;
-        CHECK(rules.load(error));CHECK(limits.load(error));useDevelopmentWorld(rules);
+        CHECK(rules.load(error));CHECK(limits.load(error));
+        // Isolate growth/production from the later military movement phase.
+        rules.rivalLand.enabled=false;field(field(rules.source,"rival_land"),"enabled").boolean=false;useDevelopmentWorld(rules);
         // Isolated owned-code food phases, before their subsequent food income.
         // Native ranking discounts after AD 1 are not integrated in game state yet.
         struct Case {int population,food,nextPopulation,nextFood;bool granary=false,aqueduct=false;};
@@ -105,8 +107,9 @@ int main() {
         bool military=false;
         for (const auto& u:world.units()) if (!native.units[size_t(u.type)].foundCity) {
             military=true;CHECK(u.owner && u.home);
+            // Patrols can leave home; their support remains assigned to that city.
             CHECK(std::any_of(world.cities().begin(),world.cities().end(),[&](const City& c) {
-                return c.id==u.home && c.owner==u.owner && c.x==u.x && c.y==u.y;
+                return c.id==u.home && c.owner==u.owner;
             }));
         }
         CHECK(military);

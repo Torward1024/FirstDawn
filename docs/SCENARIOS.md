@@ -6,6 +6,7 @@ Scenarios use the active ruleset and can run without original resources:
 .\firstdawn.exe --simulate tests/scenarios/first_city.json
 .\firstdawn.exe --simulate tests/scenarios/combat.json
 .\firstdawn.exe --simulate tests/scenarios/rival_expansion.json
+.\firstdawn.exe --simulate tests/scenarios/rival_land.json
 ```
 
 To play the prepared combat map with local original resources:
@@ -17,6 +18,10 @@ To play the prepared combat map with local original resources:
 `combat.json` is an artificial development fixture. It places friendly units near
 foreign defenders, a fortified hill, an exposed stack and a walled city. It does
 not add opponents to ordinary new games or provide an AI turn.
+
+`rival_land.json` shows retained city guards and peaceful patrols. With local
+resources, use `--script tests/scenarios/rival_land.json --reveal-map` to inspect
+the resulting positions and fortification. It does not provide an AI war turn.
 
 A scenario has a required `commands` array and optional `setup` and `expect`
 objects. An empty command array prepares a map for interactive play. Commands

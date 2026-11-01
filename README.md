@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.32.0: continued rival settlement** is a playable development slice: settlers,
+Version **0.33.0: rival garrisons and land patrols** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. Full Civ1 reproduction is still ahead.
 
@@ -36,6 +36,9 @@ the active priorities and acceptance checkpoints.
 Rival land settlers now continue founding cities beyond the opening. Their
 heading and independent exploration survive saves; see
 [rival expansion](docs/RIVAL_EXPANSION.md) for the native comparisons and remaining AI work.
+Military land units now retain city garrisons and send surplus defenders/offensive
+units on local patrols; see [rival land units](docs/RIVAL_LAND.md) for the bounded
+non-combat path and remaining target/contact work.
 
 - SCRP provides JSON, layered resources/configuration, saves and SDL2 presentation.
 - Original PIC v3/PAL decoding supports X0/X1, LZW, RLE and M0 palettes.

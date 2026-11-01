@@ -5,22 +5,23 @@ all original gameplay, screens, graphics, input, sound and every victory/defeat
 path, verified against the owned executable. Expansions follow original parity.
 Development versions remain 0.x; their numbers do not measure completeness.
 
-## Current checkpoint: 0.32.0, 2026-11-01
+## Current checkpoint: 0.33.0, 2026-11-01
 
 The [implementation audit](IMPLEMENTATION_STATUS.md) separates completed delivery
 slices, partial systems and missing systems. [parity.json](parity.json) remains
 the source of requirement statuses; [PARITY_STATUS.md](PARITY_STATUS.md) lists all
 121 current requirements. This roadmap defines the active delivery order.
 
-The first campaign block now delivers continued peaceful land settlement, with
-native local/roaming score comparisons, owner exploration and saved headings.
-Two test civilizations reach four cities each; a generated game with Rome and
-research reaches 17 cities with all six rivals expanding over 100 turns. See
-[RIVAL_EXPANSION.md](RIVAL_EXPANSION.md) for the bounded scope and remaining branches.
+Continued settlement now has a first military companion: native city-guard
+retention and peaceful local land patrols. Numeric comparisons cover 158 guard
+decisions and 256 movement scores. A generated game with Rome and research runs
+100 turns with periodic saved continuation and both guards and moving troops.
+See [RIVAL_EXPANSION.md](RIVAL_EXPANSION.md) and [RIVAL_LAND.md](RIVAL_LAND.md)
+for the delivered paths and input-adapter limits.
 
-City presentation, production attention, Rename and HAPPY retain their existing
-validation. The next focus is ordinary rival land operations, followed by first
-contact; further city-happiness detail remains in the backlog.
+The immediate next block is land target/attack decisions with visible opponent
+movement and combat feedback, then first contact. Remaining city-happiness detail
+stays in the backlog unless it blocks ordinary play.
 
 ## Active delivery queue
 
@@ -30,16 +31,17 @@ The named requirement can remain partial after its narrower block ships.
 
 | Order | Block | Required result | Backlog anchors |
 | --- | --- | --- | --- |
-| 1 | Rival land operations | Restore the first native land-unit defense/exploration/attack paths with visible movement and combat. Split further strategies into follow-up blocks before implementation. | `ai-movement`, `movement-cost`, `combat`, `screen-combat` |
+| 1 | Rival land targets and attacks | Extend the delivered garrison/patrol path with native target/attack decisions, visible opponent movement and combat feedback. Preserve contact boundaries and split further strategic branches before implementation. | `ai-movement`, `movement-cost`, `combat`, `screen-combat` |
 | 2 | First contact and peace/war | Contact opens the original meeting flow, available choices change persistent relations, and cancellation/return work. Further negotiations follow as separate blocks. | `contact`, `treaties`, `negotiations`, `ai-diplomacy`, `screen-diplomacy` |
 | 3 | World special resources | Restore placement, yields and matching map artwork for original specials and grassland shield patterns. Verify normal and expanded map settings. | `world-specials`, `city-yields`, `graphics-terrain`, `screen-map` |
 | 4 | Native city MAP page | Replace the development overview with the original MAP page, controls and return flow, compared in DOSBox using the same state. | `screen-city`, `graphics-screens`, `input-parity` |
 | 5 | Multi-turn Goto | Restore route selection, continuation, stopping/interruption, cursor/keyboard flow and saved routes. | `orders-goto`, `movement-cost`, `screen-unit-orders`, `save-state` |
 | 6 | Huts and event decisions | Restore native hut outcomes, eligibility and event dialogs with deterministic continuation. | `huts`, `screen-events`, `screen-map`, `save-state` |
 
-The immediate investigation is rival land-unit decision and owner-turn dispatch.
-Continued founder movement is available as a foundation; general strategy,
-engineering priorities, naval settlement and exact phase comparisons remain open.
+The immediate investigation is land target/attack decision and opponent action
+presentation. Local founding, garrisons and peaceful patrols provide foundations;
+per-unit visibility, full strategy, engineering/naval paths and exact phase
+comparisons remain open.
 
 ## Priorities for the remaining scope
 

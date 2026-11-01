@@ -5548,5 +5548,27 @@
     "unseen_bonus": 2,
     "food_weight": 1,
     "occupied_penalty": 2
+  },
+  "rival_land": {
+    "enabled": true,
+    "lookahead": 4,
+    "sector": 4,
+    "stack_limit": 2,
+    "turn_penalty": 2,
+    "empty_sector_bonus": 8,
+    "unseen_bonus": 2,
+    "occupied_penalty": 2,
+    "random_bound": 5,
+    "terrain_defense_unit": 50,
+    "terrain_defense_weight": 4,
+    "attack_stack_weight": 4,
+    "defense_stack_weight": 2,
+    "garrison_divisor": 4,
+    "threat_divisor": 3,
+    "walls_reduction": 1,
+    "peaceful_increase": 1,
+    "unseen_random_bound": 3,
+    "attack_movement_weight": 2,
+    "defense_terrain_penalty": 1
   }
 }

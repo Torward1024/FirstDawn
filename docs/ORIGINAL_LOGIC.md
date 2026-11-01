@@ -1142,3 +1142,13 @@ Rival exploration is retained independently of the human map. Produced founders,
 100-turn synthetic/generated worlds, saved continuation and free-rail termination
 are covered. See [RIVAL_EXPANSION.md](RIVAL_EXPANSION.md) for input adapters,
 configuration and the remaining full-dispatch/engineering/ZOC/phase comparisons.
+
+## Rival city guards and land patrols (0.33.0)
+
+Owned root 0x1735F..0x17544 supplies city guard retention, with 158 numeric
+comparisons. Role-specific local roaming at 0x189D7..0x19186 has 256 comparisons,
+including observed/unobserved scoring and integer divisions. Integration retains
+fortified guards, moves surplus/offensive land troops, preserves headings and
+exploration, and compares periodic continuation in a 100-turn generated world.
+Native observer-mask state, strategic target/attack paths, action presentation
+and complete phase ordering remain open. See [RIVAL_LAND.md](RIVAL_LAND.md).

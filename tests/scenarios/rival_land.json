@@ -1,0 +1,111 @@
+{
+  "setup": {
+    "default_terrain": "grassland",
+    "explored": false,
+    "foreign_exploration": [],
+    "units": [
+      {
+        "id": 1,
+        "type": "militia",
+        "x": 20,
+        "y": 16
+      },
+      {
+        "id": 2,
+        "type": "militia",
+        "owner": 2,
+        "home": 20,
+        "x": 20,
+        "y": 20
+      },
+      {
+        "id": 3,
+        "type": "phalanx",
+        "owner": 2,
+        "home": 20,
+        "x": 20,
+        "y": 20
+      },
+      {
+        "id": 4,
+        "type": "militia",
+        "owner": 2,
+        "home": 20,
+        "x": 20,
+        "y": 20
+      },
+      {
+        "id": 5,
+        "type": "legion",
+        "owner": 3,
+        "home": 30,
+        "x": 55,
+        "y": 20
+      },
+      {
+        "id": 6,
+        "type": "militia",
+        "owner": 3,
+        "home": 30,
+        "x": 50,
+        "y": 20
+      }
+    ],
+    "cities": [
+      {
+        "id": 20,
+        "name": "Guards",
+        "owner": 2,
+        "x": 20,
+        "y": 20,
+        "population": 1,
+        "production": "barracks",
+        "buildings": [
+          "palace"
+        ]
+      },
+      {
+        "id": 30,
+        "name": "Scouts",
+        "owner": 3,
+        "x": 50,
+        "y": 20,
+        "population": 1,
+        "production": "barracks",
+        "buildings": [
+          "palace"
+        ]
+      }
+    ]
+  },
+  "commands": [
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    }
+  ],
+  "expect": {
+    "cities": 2,
+    "turn": 8
+  }
+}

@@ -37,3 +37,22 @@ The first two supplied inputs intentionally vary: this executable's founder
 branch skips the defense-score block used by other roles. They do not contribute
 to the expected score. External map/occupancy services are adapted; complete
 native unit planning is a separate open requirement.
+
+`land_garrison.json` rows are:
+
+`[home, own_defense, other_defense, adjacent_threat, walls, continent_posture,
+population, defender_count, best_after_fortifying, earlier_defenders, retain]`
+
+The 158 native city-guard cases cover root 0x1735F..0x17544. Other defense -1
+means no other selected defender. External stack/selection queries are supplied.
+
+`land_roaming.json` rows are:
+
+`[role, observed, terrain_movement, random_draw, terrain_defense, friendly_attack,
+friendly_defense, friendly_count, own_defense, unseen_land_neighbors,
+occupied_neighbors, empty_sector_ahead, direction, previous_heading, score]`
+
+The 256 cases execute owned root 0x189D7..0x19186 for land roles 1 and 2,
+including the native observed/unobserved distinction and integer division.
+External map/stack/visibility/random services are adapted. Complete observer-mask
+state, target selection and scheduler comparisons remain separate requirements.

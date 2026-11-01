@@ -8,7 +8,9 @@ uint64_t percent(uint64_t value,int factor) { return value*uint64_t(factor)/100;
 uint64_t veteran(const Rules& rules,const Unit& unit,uint64_t strength) {
     return unit.veteran ? percent(strength,effect(rules.policies,"veteran_percent")) : strength;
 }
-uint64_t selectionStrength(const Rules& rules,const Unit& unit,const TerrainRule& terrain) {
+} // namespace
+uint64_t Game::defenderScore(const Unit& unit,const Tile& tile) const {
+    const auto& rules=rules_;const auto& terrain=rules.terrains[size_t(tile.terrain)];
     const auto& spec=rules.units[size_t(unit.type)];
     // The executable chooses a defender before applying walls and fortresses.
     uint64_t strength=uint64_t(spec.defense)*16;
@@ -18,6 +20,7 @@ uint64_t selectionStrength(const Rules& rules,const Unit& unit,const TerrainRule
     }
     return veteran(rules,unit,strength);
 }
+namespace {
 uint64_t defenseStrength(const Rules& rules,const Unit& attacker,const Unit& defender,
                          const Tile& tile,const City* city) {
     const auto& a=rules.units[size_t(attacker.type)];
@@ -58,7 +61,7 @@ bool Game::attackUnit(EntityId attackerId,int x,int y,std::string& message) {
     for (auto it=units_.begin();it!=units_.end();++it) {
         if (it->owner==attacker->owner || it->x!=x || it->y!=y) continue;
         if (!terrain.land && rules_.units[size_t(it->type)].domain!=Domain::Sea) continue;
-        const auto score=selectionStrength(rules_,*it,terrain);
+        const auto score=defenderScore(*it,target);
         if (!scored || score>best) {defender=it;best=score;scored=true;}
     }
 

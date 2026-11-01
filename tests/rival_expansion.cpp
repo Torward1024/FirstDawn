@@ -17,6 +17,7 @@ size_t towns(const Game& g,int owner){return size_t(std::count_if(g.cities().beg
 int main(){try{
     CHECK(scrp::Vfs::mountDir("assets"));Rules rules;Limits limits;std::string error;
     CHECK(rules.load(error));CHECK(limits.load(error));
+    rules.rivalLand.enabled=false;field(field(rules.source,"rival_land"),"enabled").boolean=false;
     std::ifstream file("tests/fixtures/settlement_roaming.json");CHECK(bool(file));
     const auto oracle=parsed(std::string(std::istreambuf_iterator<char>(file),{}));
     for(const auto& row:oracle.array){SettlementRoam c;c.friendlyPenalty=row.at(2).asInt();

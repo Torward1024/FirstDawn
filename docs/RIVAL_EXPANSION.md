@@ -78,4 +78,7 @@ join-city/density decisions, the complete strategic dispatcher, exact ZOC/diplom
 exceptions, naval settlement and movement-chance/phase comparisons require further
 restoration. The present path keeps the established slot/entity order and existing
 movement/turn boundary. Its generated-world regression does not establish a full
-original-game comparison. Next delivery is ordinary rival land operations.
+original-game comparison. The founder-only generated regression disables the
+later military policy to preserve its independent checkpoint. Version 0.33.0 adds
+city guards and local land patrols in [RIVAL_LAND.md](RIVAL_LAND.md); target/attack
+paths and opponent action presentation follow.

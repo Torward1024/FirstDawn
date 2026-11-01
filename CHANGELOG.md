@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-11-01
+
+- Retain native-style rival city garrisons and fortify selected defenders; surplus
+  guards and offensive land troops use local roaming scores and owner exploration.
+- Restore observed/unobserved role-specific terrain scores, heading inertia,
+  friendly-stack inputs and deterministic random draws through JSON policy.
+  Save land headings and migrate compatible rules while preserving atomic restore.
+- Compare 158 native garrison decisions and 256 movement scores. Cover multi-owner
+  patrols, saved continuation, human fog, hostile adjacency, free rails and a
+  100-turn generated campaign. Target assignment, attacks, per-unit visibility,
+  complete phase order and movement/combat presentation remain open.
+
 ## [0.32.0] - 2026-11-01
 
 - Continue rival settlement after the first city, including produced founders.

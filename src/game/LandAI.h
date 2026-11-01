@@ -1,0 +1,18 @@
+#pragma once
+#include "Settlement.h"
+
+namespace firstdawn {
+struct GarrisonContext {
+    uint64_t population=1, defenders=0, earlierDefenders=0;
+    int defense=0, otherDefense=-1, posture=0;
+    bool home=false, threat=false, walls=false, bestAfterFortify=false;
+};
+bool retainGarrison(const RivalLandRules& rules,const GarrisonContext& city);
+struct LandRoam : SettlementRoam {
+    int terrainDefense=2;
+    int movement=1;
+    bool observed=false;
+    int64_t friendlyAttack=0, friendlyDefense=0, count=0;
+};
+int64_t landRoamScore(const RivalLandRules& rules,const LandRoam& cell,int role,int roll,int direction,int heading);
+}
