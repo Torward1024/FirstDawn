@@ -135,6 +135,21 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 10000
+        },
+        "battle_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "battle_flash_half_period_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "production_blink_half_period_ms": {
+          "type": "integer",
+          "minimum": 50,
+          "maximum": 10000
         }
       },
       "additionalProperties": false

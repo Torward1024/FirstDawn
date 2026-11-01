@@ -3026,6 +3026,9 @@
           },
           "enabled": {
             "type": "boolean"
+          },
+          "content_requires_knowledge": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -3718,6 +3721,14 @@
           "maximum": 10000
         },
         "barracks_maintenance": {
+          "type": [
+            "integer",
+            "boolean"
+          ],
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "rival_initial_content": {
           "type": [
             "integer",
             "boolean"
@@ -5666,6 +5677,264 @@
         "categories"
       ],
       "additionalProperties": false
+    },
+    "rival_expansion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "lookahead",
+        "sector",
+        "stack_limit",
+        "turn_penalty",
+        "empty_sector_bonus",
+        "unseen_bonus",
+        "food_weight",
+        "occupied_penalty"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "lookahead": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "sector": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "stack_limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "turn_penalty": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "empty_sector_bonus": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "unseen_bonus": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "food_weight": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "occupied_penalty": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        }
+      }
+    },
+    "rival_land": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "lookahead",
+        "sector",
+        "stack_limit",
+        "turn_penalty",
+        "empty_sector_bonus",
+        "unseen_bonus",
+        "occupied_penalty",
+        "random_bound",
+        "terrain_defense_unit",
+        "terrain_defense_weight",
+        "attack_stack_weight",
+        "defense_stack_weight",
+        "garrison_divisor",
+        "threat_divisor",
+        "walls_reduction",
+        "peaceful_increase",
+        "unseen_random_bound",
+        "attack_movement_weight",
+        "defense_terrain_penalty"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "lookahead": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "sector": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "stack_limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "turn_penalty": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "empty_sector_bonus": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "unseen_bonus": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "occupied_penalty": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "random_bound": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32768
+        },
+        "terrain_defense_unit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "terrain_defense_weight": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "attack_stack_weight": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "defense_stack_weight": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "garrison_divisor": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "threat_divisor": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "walls_reduction": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "peaceful_increase": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "unseen_random_bound": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32768
+        },
+        "attack_movement_weight": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "defense_terrain_penalty": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        }
+      }
+    },
+    "rival_attacks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "minimum_movement_thirds",
+        "estimate_scale",
+        "cost_unit",
+        "threshold",
+        "favorable_weight",
+        "unfavorable_penalty",
+        "city_multiplier",
+        "offensive_multiplier",
+        "overwhelming_multiplier",
+        "force_ratio"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "minimum_movement_thirds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "estimate_scale": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "cost_unit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "threshold": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "favorable_weight": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "unfavorable_penalty": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "city_multiplier": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "offensive_multiplier": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "overwhelming_multiplier": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "force_ratio": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        }
+      }
     }
   },
   "required": [

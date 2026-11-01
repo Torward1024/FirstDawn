@@ -535,6 +535,9 @@
     "city.screen.disorder": "Civil disorder",
     "city.screen.calm": "City is in order",
     "city.screen.specialists": "Specialists: {count}",
-    "city.screen.no_home": "NON."
+    "city.screen.no_home": "NON.",
+    "notice.peace_treaty": "A peace treaty prevents this attack.",
+    "notice.rival_battle": "{attacker} attacks {defender}; {winner} survives.",
+    "notice.rival_city_destroyed": "{attacker} attacks {defender}; {city} is destroyed."
   }
 }

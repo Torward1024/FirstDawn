@@ -6,7 +6,7 @@ All entries are required for 1.0.0. See [the implementation audit](IMPLEMENTATIO
 Statuses describe complete behavior/presentation, not catalog presence. Broad partial
 items can contain tested subrules. No completion percentage is inferred from this inventory.
 
-Requirements: missing: 50, partial: 67, unresearched: 4, verified: 0.
+Requirements: missing: 49, partial: 68, unresearched: 4, verified: 0.
 See [the extraction strategy](PARITY.md) for evidence and release gates.
 
 ## 1. Startup through the first research decision
@@ -118,7 +118,7 @@ Dependencies: turns, orders.
 | ID | Kind | Status | Acceptance / remaining comparison |
 | --- | --- | --- | --- |
 | `contact` | rule | missing | Restore first contact, embassies, attitudes, reputation, leader personalities and communication eligibility. |
-| `treaties` | rule | missing | Restore war/peace, ceasefire if supported, demands, tributes, alliances and all native treaty branches. |
+| `treaties` | rule | partial | Restore war/peace, ceasefire if supported, demands, tributes, alliances and all native treaty branches. |
 | `negotiations` | rule | missing | Restore exchange/gifts of advances, money/maps and negotiation acceptance conditions. |
 | `embassy` | rule | missing | Restore diplomat embassy establishment, costs/consumption and information access. |
 | `investigate` | rule | missing | Restore diplomat city investigation, information visibility and unit consumption. |

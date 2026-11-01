@@ -48,7 +48,7 @@ void defaultField(J& node,const char* key,J value) {
     if (!node.contains(key)) field(node,key)=std::move(value);
 }
 void applySetup(Game& game,const J& setup,std::string& error) {
-    fields(setup,{"default_terrain","explored","tiles","units","cities","random_state","money","capital","foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","known_technologies"});
+    fields(setup,{"default_terrain","explored","tiles","units","cities","random_state","money","capital","foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","peace_treaties","known_technologies"});
     auto saved=game.snapshot(); const auto& rules=game.rules();
     auto& tiles=field(saved,"tiles");
     if (tiles.size()!=size_t(rules.width)*size_t(rules.height)) throw std::runtime_error("Scenario setup requires a game in progress");
@@ -121,7 +121,7 @@ void applySetup(Game& game,const J& setup,std::string& error) {
     for (const auto* key:{"random_state","money","capital"}) if (setup.contains(key)) {
         counter(setup,key); field(saved,key)=setup[key];
     }
-    for (const auto* key:{"foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration"}) if (setup.contains(key)) field(saved,key)=setup[key];
+    for (const auto* key:{"foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","peace_treaties"}) if (setup.contains(key)) field(saved,key)=setup[key];
     if (setup.contains("known_technologies")) field(field(saved,"knowledge"),"known")=setup["known_technologies"];
     if (setup.contains("known_technologies") || setup.contains("foreign_knowledge")) {
         auto& initial=field(saved,"starting_knowledge").array;

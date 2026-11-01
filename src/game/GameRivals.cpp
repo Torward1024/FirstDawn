@@ -67,7 +67,7 @@ void Game::chooseRivalProduction(City& c) {
     }
     const auto& extended=rules_.extendedSelection;
     if (extended.enabled) {
-        context.peaceWithHuman=peace_.count(c.owner)!=0;
+        context.peaceWithHuman=atPeace(c.owner,0);
         context.tradeRoutes=numeric(c.tradeRoutes.size());
         context.ownAdvances=numeric(researchAdvanceCount(c.owner));context.humanAdvances=numeric(researchAdvanceCount());
         for (const auto& entry:humanCities) if (entry.second>=size_t(extended.diplomatMinimumCities) && defendedRegions.count(entry.first)) context.diplomatOpportunity=true;
@@ -201,14 +201,19 @@ void Game::advanceRivalSettlers() {
                 if (decision<0) break;
                 std::string message;
                 if (!decision) {
-                    if (foundCity(id,suggestedCityName(p.owner),message)) markCity(cities_.back());
+                    const auto before=*current;const bool visible=tile(before.x,before.y)->visible;
+                    if (foundCity(id,suggestedCityName(p.owner),message)) {
+                        markCity(cities_.back());WorldAction action;action.kind=WorldActionKind::FoundCity;
+                        action.actor=id;action.x=before.x;action.y=before.y;action.visible=visible;
+                        action.before.push_back(before);action.citiesAfter.push_back(cities_.back());worldActions_.push_back(std::move(action));
+                    }
                     break;
                 }
                 const auto d=config.directions[size_t(decision-1)];
                 const int nx=wrap(int64_t(x)+d.first),ny=y+d.second;
                 if ((cityAt(nx,ny) && cityAt(nx,ny)->owner!=p.owner) || !rules_.terrains[size_t(tile(nx,ny)->terrain)].land ||
                     std::any_of(units_.begin(),units_.end(),[&](const Unit& u){return u.owner!=p.owner && u.x==nx && u.y==ny;})) break;
-                if (!moveUnit({Order::Move,id,d.first,d.second},message,true) || (current->x==x && current->y==y)) break;
+                if (!moveRivalUnit(id,d.first,d.second,message) || (current->x==x && current->y==y)) break;
                 current->settlementHeading=decision-1;
             }
         }

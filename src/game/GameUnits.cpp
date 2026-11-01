@@ -11,6 +11,9 @@ bool Game::moveUnit(const Command& command,std::string& message,bool automated) 
     const auto* target=tile(x,y);if (!target) return fail("notice.world_edge");
     const auto& terrain=rules_.terrains[size_t(target->terrain)];const auto& spec=rules_.units[size_t(it->type)];
     if (std::any_of(units_.begin(),units_.end(),[&](const Unit& u){return u.owner!=it->owner && u.x==x && u.y==y;})) {
+        const auto* defender=strongestDefender(*it,x,y);
+        if (defender && atPeace(it->owner,defender->owner)) return fail("notice.peace_treaty");
+        if (automated && (spec.attack==0 || it->moves<rules_.rivalAttack.minimumMoves)) return fail("notice.insufficient_movement");
         Game next=*this;
         try {
             if (!next.attackUnit(it->id,x,y,message)) return false;
@@ -20,6 +23,7 @@ bool Game::moveUnit(const Command& command,std::string& message,bool automated) 
     const auto* city=cityAt(x,y);
     const bool capture=city && city->owner!=it->owner;
     if (capture) {
+        if (atPeace(it->owner,city->owner)) return fail("notice.peace_treaty");
         if (spec.ability=="nuclear") return fail("notice.nuclear_pending");
         if (spec.ability=="diplomat") return fail("notice.diplomacy_pending");
         if (spec.ability=="caravan") return fail("notice.trade_pending");

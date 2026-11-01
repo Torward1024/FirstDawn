@@ -56,3 +56,22 @@ The 256 cases execute owned root 0x189D7..0x19186 for land roles 1 and 2,
 including the native observed/unobserved distinction and integer division.
 External map/stack/visibility/random services are adapted. Complete observer-mask
 state, target selection and scheduler comparisons remain separate requirements.
+
+`land_attack_estimates.json` rows are:
+
+`[attack, defense, terrain_defense, fortified, fortress, walls, attacker_veteran,
+defender_veteran, movement_thirds, estimate]`
+
+The 192 cases execute owned root 0x1A19E..0x1A439 before later combat difficulty
+modifiers. Terrain defense is the original factor (2 means 100%). Attack 12 uses
+the native wall exception; all tested units are ordinary non-barbarian land units.
+
+`land_attack_scores.json` rows are:
+
+`[estimate, enemy_stack_cost, attacker_cost, city, role, posture, base_attack,
+friendly_stack_attack, score]`
+
+The 160 cases execute root 0x18C88..0x18E3F with adapted queries. Costs are native
+cost units. The denominator is the attacker's cost, not the selected defender's.
+They cover integer ordering, threshold and favorable/unfavorable branches. Rare
+bribery/forced attacks and the full strategic dispatcher are separate open work.

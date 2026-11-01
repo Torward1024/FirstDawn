@@ -15,4 +15,10 @@ struct LandRoam : SettlementRoam {
     int64_t friendlyAttack=0, friendlyDefense=0, count=0;
 };
 int64_t landRoamScore(const RivalLandRules& rules,const LandRoam& cell,int role,int roll,int direction,int heading);
+struct LandAttack {
+    uint64_t estimate=0, stackCost=0, attackerCost=1, attack=0, force=0;
+    int role=1, posture=0;
+    bool city=false;
+};
+int64_t landAttackScore(const RivalAttackRules& rules,const LandAttack& target);
 }

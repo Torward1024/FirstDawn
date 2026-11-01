@@ -1152,3 +1152,14 @@ fortified guards, moves surplus/offensive land troops, preserves headings and
 exploration, and compares periodic continuation in a 100-turn generated world.
 Native observer-mask state, strategic target/attack paths, action presentation
 and complete phase ordering remain open. See [RIVAL_LAND.md](RIVAL_LAND.md).
+
+## Tactical rival land attacks (0.34.0)
+
+Owned estimate root 0x1A19E..0x1A439 has 192 numeric comparisons. Tactical
+preference at 0x18C88..0x18E3F has 160 comparisons, including the attacker-cost
+denominator, city/posture/force multipliers and integer threshold. The game
+integrates favorable adjacent battles, minimum remaining movement, saved peace
+pairs and visible action replay. Hidden events, city destruction, checked
+arithmetic, save continuation and SDL input boundaries are tested. Native full
+strategy/observer masks and combat effects/phase timing remain partial. See
+[RIVAL_ATTACKS.md](RIVAL_ATTACKS.md).

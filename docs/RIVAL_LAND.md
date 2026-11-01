@@ -42,13 +42,14 @@ or visibility parity, even where the isolated numeric score agrees exactly.
 
 This path stays on land, avoids foreign cities/occupied cells and skips crowded
 friendly destinations. Adjacent foreign land units stop the peaceful patrol path;
-contact, strategic targets, attack decisions and exact ZOC exceptions follow in
-later blocks. Existing movement costs and ownership checks apply. Visited cells
+strategic escape/targets and exact ZOC exceptions follow in later blocks.
+Version 0.34.0 adds favorable adjacent attacks and action replay in
+[RIVAL_ATTACKS.md](RIVAL_ATTACKS.md). Existing movement costs and ownership checks apply. Visited cells
 bound free-rail cycles without a fixed army-size or move-count cap.
 
 The map shows resulting positions and fortification through the current renderer.
-Opponent movement replay, camera following, combat presentation and exact native
-phase interleaving still need restoration. Turn updates remain atomic.
+Opponent action replay and camera following are available from 0.34.0. Full
+original combat effects/sound and exact phase interleaving still need restoration. Turn updates remain atomic.
 
 ## JSON and saves
 

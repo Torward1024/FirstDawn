@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-11-01
+
+- Add favorable adjacent rival land attacks with native strength estimates and
+  stack-cost, city, posture and supporting-force scores; retain garrison priority.
+- Replay visible rival movement, founding and battles in order, with saved-game
+  commands deferred until playback ends and duplicate end-turn input ignored.
+  Preserve hidden-event visibility and reuse existing sprites/interpolation.
+- Save optional peace pairs, reject attacks/occupation across recorded peace,
+  and migrate compatible rules without changing schema version 3.
+- Add 192 native estimate cases, 160 tactical scores, battle/raze/overflow/save
+  regressions, three SDL input replays and a 100-turn generated campaign.
+- Align JSON schemas with shipped expansion/land policies, happiness conditions
+  and animation settings. Distant targets, rival occupation, full contact/war
+  flows and original combat effects/sound/phase timing remain open.
+
 ## [0.33.0] - 2026-11-01
 
 - Retain native-style rival city garrisons and fortify selected defenders; surplus

@@ -5,23 +5,22 @@ all original gameplay, screens, graphics, input, sound and every victory/defeat
 path, verified against the owned executable. Expansions follow original parity.
 Development versions remain 0.x; their numbers do not measure completeness.
 
-## Current checkpoint: 0.33.0, 2026-11-01
+## Current checkpoint: 0.34.0, 2026-11-01
 
 The [implementation audit](IMPLEMENTATION_STATUS.md) separates completed delivery
 slices, partial systems and missing systems. [parity.json](parity.json) remains
 the source of requirement statuses; [PARITY_STATUS.md](PARITY_STATUS.md) lists all
 121 current requirements. This roadmap defines the active delivery order.
 
-Continued settlement now has a first military companion: native city-guard
-retention and peaceful local land patrols. Numeric comparisons cover 158 guard
-decisions and 256 movement scores. A generated game with Rome and research runs
-100 turns with periodic saved continuation and both guards and moving troops.
-See [RIVAL_EXPANSION.md](RIVAL_EXPANSION.md) and [RIVAL_LAND.md](RIVAL_LAND.md)
-for the delivered paths and input-adapter limits.
+Garrisons/patrols now include favorable adjacent land attacks and visible opponent
+action replay. Native comparisons cover 192 estimates and 160 tactical scores.
+A generated 100-turn game with Rome/research reaches 18 cities and 16 battles,
+with periodic saved continuation. See [RIVAL_ATTACKS.md](RIVAL_ATTACKS.md) for the
+bounded path, presentation/input coverage and native-comparison limits.
 
-The immediate next block is land target/attack decisions with visible opponent
-movement and combat feedback, then first contact. Remaining city-happiness detail
-stays in the backlog unless it blocks ordinary play.
+The next block is first contact and peace/war flow, using the new saved peace
+pairs as a foundation. Distant land targets and rival city occupation follow.
+Remaining city-happiness detail stays in the backlog unless it blocks play.
 
 ## Active delivery queue
 
@@ -31,17 +30,17 @@ The named requirement can remain partial after its narrower block ships.
 
 | Order | Block | Required result | Backlog anchors |
 | --- | --- | --- | --- |
-| 1 | Rival land targets and attacks | Extend the delivered garrison/patrol path with native target/attack decisions, visible opponent movement and combat feedback. Preserve contact boundaries and split further strategic branches before implementation. | `ai-movement`, `movement-cost`, `combat`, `screen-combat` |
-| 2 | First contact and peace/war | Contact opens the original meeting flow, available choices change persistent relations, and cancellation/return work. Further negotiations follow as separate blocks. | `contact`, `treaties`, `negotiations`, `ai-diplomacy`, `screen-diplomacy` |
+| 1 | First contact and peace/war | Contact opens the original meeting flow, available choices change persistent relations, and cancellation/return work. Further negotiations follow as separate blocks. | `contact`, `treaties`, `negotiations`, `ai-diplomacy`, `screen-diplomacy` |
+| 2 | Distant land targets and rival occupation | Restore native target selection/continuation and full owner-aware empty-city occupation, spoils and research consequences. Extend the current tactical attacks/replay rather than duplicating combat. | `ai-movement`, `capture`, `movement-cost`, `combat`, `screen-capture` |
 | 3 | World special resources | Restore placement, yields and matching map artwork for original specials and grassland shield patterns. Verify normal and expanded map settings. | `world-specials`, `city-yields`, `graphics-terrain`, `screen-map` |
 | 4 | Native city MAP page | Replace the development overview with the original MAP page, controls and return flow, compared in DOSBox using the same state. | `screen-city`, `graphics-screens`, `input-parity` |
 | 5 | Multi-turn Goto | Restore route selection, continuation, stopping/interruption, cursor/keyboard flow and saved routes. | `orders-goto`, `movement-cost`, `screen-unit-orders`, `save-state` |
 | 6 | Huts and event decisions | Restore native hut outcomes, eligibility and event dialogs with deterministic continuation. | `huts`, `screen-events`, `screen-map`, `save-state` |
 
-The immediate investigation is land target/attack decision and opponent action
-presentation. Local founding, garrisons and peaceful patrols provide foundations;
-per-unit visibility, full strategy, engineering/naval paths and exact phase
-comparisons remain open.
+The immediate investigation is native first-contact state and meeting flow.
+Local founding, garrisons, tactical attacks and action presentation provide
+foundations. Observer masks, distant targeting, occupation, full strategy,
+engineering/naval paths and exact native phase comparisons remain open.
 
 ## Priorities for the remaining scope
 

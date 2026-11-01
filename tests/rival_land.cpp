@@ -17,6 +17,7 @@ J fixture(const char* name){std::ifstream f(name);CHECK(bool(f));return parsed(s
 int main(){try{
     CHECK(scrp::Vfs::mountDir("assets"));Rules rules;Limits limits;std::string error;
     CHECK(rules.load(error));CHECK(limits.load(error));
+    rules.rivalAttack.enabled=false;field(field(rules.source,"rival_attacks"),"enabled").boolean=false;
     for(const auto& row:fixture("tests/fixtures/land_garrison.json").array) {
         GarrisonContext c;c.home=row.at(0).asInt();c.defense=row.at(1).asInt();c.otherDefense=row.at(2).asInt();
         c.threat=row.at(3).asInt();c.walls=row.at(4).asInt();c.posture=row.at(5).asInt();c.population=row.at(6).asInt();

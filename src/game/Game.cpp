@@ -854,7 +854,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
         foreignTreasuries_[player.owner]=finance.money;
         foreignEconomies_[player.owner]={rules_.defaultGovernment,finance.rates};
     }
-    builtWonders_.clear();foreignKnowledge_.clear();rivalExploration_.clear();startingKnowledge_.clear();embassies_.clear();peace_.clear();
+    builtWonders_.clear();foreignKnowledge_.clear();rivalExploration_.clear();startingKnowledge_.clear();embassies_.clear();peaceTreaties_.clear();worldActions_.clear();
     randomCounter_=generated ? (rules_.startingBonuses.enabled ? bonuses.randomState : generated->randomState) : seed;
     year_=rules_.startingYear;researchCatchup_=0;
     const auto& starting=rules_.civilizations[size_t(rules_.civilization(civ))].starting;
@@ -956,7 +956,7 @@ bool Game::apply(const Command& command, std::string& message) {
     if (command.order == Order::EndTurn) {
         if (turn_ == std::numeric_limits<uint64_t>::max() || !Limits::allows(limits_.turns, turn_ + 1)) return fail("notice.turn_limit");
         // Publish a whole turn only after all city/counter updates succeed.
-        Game next = *this; next.turnEvents_.clear();
+        Game next = *this; next.turnEvents_.clear();next.worldActions_.clear();
         try {
             next.advanceCities();
             next.advanceRivalBudgets();
@@ -1233,6 +1233,10 @@ scrp::JsonValue Game::snapshot() const {
         put(entry,"cells",std::move(cells));exploration.array.push_back(std::move(entry));
     }
     put(root,"foreign_exploration",std::move(exploration));
+    if (!peaceTreaties_.empty()) {
+        auto treaties=array();for (const auto& pair:peaceTreaties_) {auto entry=array();entry.array={num(pair.first),num(pair.second)};treaties.array.push_back(std::move(entry));}
+        put(root,"peace_treaties",std::move(treaties));
+    }
     auto knowledge=object(),known=array(),rates=array();
     for (const auto& id:known_) known.array.push_back(text(id));
     for (const auto rate:tradeRates_) rates.array.push_back(num(rate));
@@ -1332,9 +1336,11 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             savedRules.object.emplace_back("rival_expansion",rules_.source["rival_expansion"]);
         if (!savedRules.contains("rival_land") && rules_.source.contains("rival_land"))
             savedRules.object.emplace_back("rival_land",rules_.source["rival_land"]);
+        if (!savedRules.contains("rival_attacks") && rules_.source.contains("rival_attacks"))
+            savedRules.object.emplace_back("rival_attacks",rules_.source["rival_attacks"]);
         // Restore suffix policies from right to left, after all older migrations.
         for (auto it=rules_.source.object.rbegin();it!=rules_.source.object.rend();++it) {
-            if (it->first!="rival_expansion" && it->first!="rival_land") continue;
+            if (it->first!="rival_expansion" && it->first!="rival_land" && it->first!="rival_attacks") continue;
             const auto* name=it->first.c_str();if (!savedRules.contains(name)) continue;
             auto policy=savedRules[name];eraseField(savedRules,name);
             auto position=savedRules.object.end();bool following=false;
@@ -1714,6 +1720,15 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                     uint64_t index=0;if (!scrp::Json::readUInt64(value,index) || index>=next.tiles_.size() || !cells.insert(size_t(index)).second)
                         throw std::runtime_error("Invalid saved rival exploration cell");
                 }
+            }
+        }
+        if (root.contains("peace_treaties")) {
+            const auto& treaties=root["peace_treaties"];if (!treaties.isArray()) throw std::runtime_error("Invalid saved peace treaties");
+            for (const auto& pair:treaties.array) {
+                uint64_t first=0,second=0;
+                if (!pair.isArray() || pair.size()!=2 || !scrp::Json::readUInt64(pair.at(0),first) || !scrp::Json::readUInt64(pair.at(1),second) ||
+                    first>=second || second>=rules_.civilizations.size() || !next.peaceTreaties_.emplace(int(first),int(second)).second)
+                    throw std::runtime_error("Invalid saved peace treaty");
             }
         }
         next.updateVision();

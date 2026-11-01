@@ -1,0 +1,52 @@
+{
+  "setup": {
+    "default_terrain": "grassland",
+    "explored": false,
+    "random_state": 1,
+    "foreign_exploration": [],
+    "units": [
+      {
+        "id": 1,
+        "type": "phalanx",
+        "x": 10,
+        "y": 10
+      },
+      {
+        "id": 2,
+        "type": "militia",
+        "x": 5,
+        "y": 5
+      },
+      {
+        "id": 30,
+        "type": "armor",
+        "owner": 3,
+        "home": 20,
+        "x": 11,
+        "y": 10
+      },
+      {
+        "id": 31,
+        "type": "militia",
+        "owner": 3,
+        "home": 20,
+        "x": 50,
+        "y": 20
+      }
+    ],
+    "cities": [
+      {
+        "id": 20,
+        "name": "Rival",
+        "owner": 3,
+        "x": 50,
+        "y": 20,
+        "production": "barracks",
+        "buildings": [
+          "palace"
+        ]
+      }
+    ]
+  },
+  "commands": []
+}

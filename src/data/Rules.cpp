@@ -154,6 +154,17 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
                 *field.second=integer(node,field.first,0,10000);
             if (p.wallsReduction>=std::min(p.garrisonDivisor,p.threatDivisor)) throw std::runtime_error("Invalid rival garrison divisor");
         }
+        if (root.contains("rival_attacks")) {
+            const auto& n=root["rival_attacks"];auto& p=next.rivalAttack;
+            const std::set<std::string> fields={"enabled","minimum_movement_thirds","estimate_scale","cost_unit","threshold","favorable_weight","unfavorable_penalty","city_multiplier","offensive_multiplier","overwhelming_multiplier","force_ratio"};
+            std::set<std::string> seen;
+            for (const auto& f:n.object) if (!fields.count(f.first) || !seen.insert(f.first).second) throw std::runtime_error("Unknown or duplicate rival attack field");
+            p.enabled=boolean(n,"enabled");p.minimumMoves=integer(n,"minimum_movement_thirds",1,10000);
+            for (const auto& f:std::vector<std::pair<const char*,int*>>{{"estimate_scale",&p.estimateScale},{"cost_unit",&p.costUnit},
+                {"threshold",&p.threshold},{"favorable_weight",&p.favorableWeight},{"unfavorable_penalty",&p.unfavorablePenalty},
+                {"city_multiplier",&p.cityMultiplier},{"offensive_multiplier",&p.offensiveMultiplier},{"overwhelming_multiplier",&p.overwhelmingMultiplier},{"force_ratio",&p.forceRatio}})
+                *f.second=integer(n,f.first,1,10000);
+        }
         if (root.contains("city_growth")) {
             const auto& growth=root["city_growth"];
             if (!growth.isObject()) throw std::runtime_error("Invalid city growth rules");

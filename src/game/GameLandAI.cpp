@@ -5,6 +5,20 @@
 #include <stdexcept>
 
 namespace firstdawn {
+namespace {
+uint64_t checkedMultiply(uint64_t a,uint64_t b) {
+    if (b && a>uint64_t(INT64_MAX)/b) throw std::overflow_error("Land attack score overflow");
+    return a*b;
+}
+}
+int64_t landAttackScore(const RivalAttackRules& p,const LandAttack& c) {
+    if (!c.attackerCost || c.stackCost>=uint64_t(INT64_MAX) || (c.role!=1 && c.role!=2)) throw std::invalid_argument("Invalid attack score input");
+    uint64_t value=checkedMultiply(c.estimate,c.stackCost+1)/c.attackerCost;
+    if (c.city) value=checkedMultiply(value,uint64_t(p.cityMultiplier));
+    if (c.role==1 && c.posture==1) value=checkedMultiply(value,uint64_t(p.offensiveMultiplier));
+    if (c.role==1 && checkedMultiply(c.attack,uint64_t(p.forceRatio))<c.force) value=checkedMultiply(value,uint64_t(p.overwhelmingMultiplier));
+    return value>=uint64_t(p.threshold) ? int64_t(checkedMultiply(value,uint64_t(p.favorableWeight))) : -int64_t(p.unfavorablePenalty);
+}
 bool retainGarrison(const RivalLandRules& p,const GarrisonContext& c) {
     if (!c.home || (c.otherDefense>=0 && c.otherDefense<c.defense)) return true;
     int divisor=c.threat ? p.threatDivisor : p.garrisonDivisor;
@@ -68,6 +82,7 @@ void Game::advanceRivalLand() {
         return std::make_pair(participant(x->owner)->slot,a)<std::make_pair(participant(y->owner)->slot,b);});
     for (const auto id:order) {
         auto current=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==id;});
+        if (current==units_.end()) continue; // Earlier battles can remove supported units.
         const bool danger=threatened(*current);const auto* city=cityAt(current->x,current->y);
         if (role(*current)==2 && city && city->owner==current->owner) {
             GarrisonContext c;c.population=city->population;c.home=current->home!=0;c.defense=rules_.units[size_t(current->type)].defense;
@@ -83,24 +98,31 @@ void Game::advanceRivalLand() {
             c.bestAfterFortify=defender==id;
             if (retainGarrison(p,c)) {current->activity=Activity::Fortified;current->moves=0;continue;}
         }
-        // The strategic/contact/attack dispatcher is a separate delivery path.
-        if (danger) continue;
+        if (danger && !rules_.rivalAttack.enabled) continue;
         current->activity=Activity::Active;current->moves=unitMovement(*current);std::set<size_t> visited;
+        visited.insert(size_t(current->y)*rules_.width+current->x);
         while (current->moves>0) {
-            const int x=current->x,y=current->y;if (!visited.insert(size_t(y)*rules_.width+x).second) break;
+            const int x=current->x,y=current->y;
             const size_t position=size_t(y)*rules_.width+x;bool observed=tiles_[position].explored;
             for (const auto& memory:rivalExploration_) if (memory.first!=current->owner && memory.second.count(position)) observed=true;
             int direction=-1;int64_t best=INT64_MIN;
             for (size_t i=0;i<rules_.rivalOpening.directions.size();++i) {
                 const auto d=rules_.rivalOpening.directions[i];const int nx=wrap(int64_t(x)+d.first),ny=y+d.second;const auto* target=tile(nx,ny);
                 if (!target || !rules_.terrains[size_t(target->terrain)].land) continue;
-                const auto* town=cityAt(nx,ny);if (town && town->owner!=current->owner) continue;
+                const auto* town=cityAt(nx,ny);
                 LandRoam c;bool foreign=false;
                 for (const auto& u:units_) if (u.x==nx && u.y==ny) {
                     if (u.owner!=current->owner) foreign=true;
                     else {++c.count;c.friendlyAttack+=rules_.units[size_t(u.type)].attack;c.friendlyDefense+=rules_.units[size_t(u.type)].defense;}
                 }
-                if (foreign || c.count>=p.stackLimit) continue;
+                if (c.count>=p.stackLimit) continue;
+                const Unit* enemy=nullptr;
+                if (foreign) {
+                    if (!rules_.rivalAttack.enabled || current->moves<rules_.rivalAttack.minimumMoves || !rules_.units[size_t(current->type)].attack) continue;
+                    enemy=strongestDefender(*current,nx,ny);
+                    const auto first=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.owner!=current->owner && u.x==nx && u.y==ny;});
+                    if (!enemy || atPeace(current->owner,enemy->owner) || (!town && first!=units_.end() && rules_.units[size_t(first->type)].domain==Domain::Air)) continue;
+                } else if (town && town->owner!=current->owner) continue; // Occupation is a separate path.
                 c.terrainDefense=rules_.terrains[size_t(target->terrain)].defensePercent/p.terrainDefenseUnit;
                 c.movement=rules_.terrains[size_t(target->terrain)].movement;c.observed=observed;
                 if (c.count) c.friendlyPenalty=rules_.units[size_t(current->type)].defense;
@@ -112,14 +134,36 @@ void Game::advanceRivalLand() {
                     if (rules_.terrains[size_t(t->terrain)].land && !rivalExploration_[current->owner].count(size_t(ty)*rules_.width+tx)) ++c.unseen;
                     if (std::any_of(units_.begin(),units_.end(),[&](const Unit& u){return u.x==tx && u.y==ty;})) ++c.occupied;
                 }
-                const auto score=landRoamScore(p,c,role(*current),random(observed ? p.randomBound : p.unseenRandomBound),int(i),current->landHeading);
+                auto score=landRoamScore(p,c,role(*current),random(observed ? p.randomBound : p.unseenRandomBound),int(i),current->landHeading);
+                if (enemy) {
+                    LandAttack target;const auto& policy=rules_.rivalAttack;
+                    target.estimate=attackEstimate(*current,*enemy);target.attackerCost=std::max<uint64_t>(1,rules_.units[size_t(current->type)].cost/uint64_t(policy.costUnit));
+                    target.attack=rules_.units[size_t(current->type)].attack;target.role=role(*current);target.posture=posture(*current);target.city=town!=nullptr;
+                    for (const auto& u:units_) {
+                        if (u.owner==enemy->owner && u.x==nx && u.y==ny) {
+                            const auto cost=std::max<uint64_t>(1,rules_.units[size_t(u.type)].cost/uint64_t(policy.costUnit));
+                            if (cost>uint64_t(INT64_MAX)-target.stackCost) throw std::overflow_error("Attack stack cost overflow");
+                            target.stackCost+=cost;
+                        }
+                        if (u.owner==current->owner && u.x==x && u.y==y) target.force+=uint64_t(rules_.units[size_t(u.type)].attack);
+                    }
+                    const auto bonus=landAttackScore(policy,target);
+                    if (bonus<=0) continue;
+                    if (score>INT64_MAX-bonus) throw std::overflow_error("Attack preference overflow");
+                    score+=bonus;
+                } else if (danger) continue; // Escape/ZOC routing needs the native strategic dispatcher.
                 if (score>best) {best=score;direction=int(i);}
             }
             if (direction<0) break;
             const auto d=rules_.rivalOpening.directions[size_t(direction)];std::string message;
-            if (!moveUnit({Order::Move,id,d.first,d.second},message,true) || (current->x==x && current->y==y)) break;
+            const int previousMoves=current->moves;
+            if (!moveRivalUnit(id,d.first,d.second,message)) break;
+            current=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==id;});
+            if (current==units_.end()) break;
+            if (current->x==x && current->y==y && current->moves>=previousMoves) break;
             current->landHeading=direction;
-            if (threatened(*current)) break;
+            if ((current->x!=x || current->y!=y) && !visited.insert(size_t(current->y)*rules_.width+current->x).second) break;
+            if (!rules_.rivalAttack.enabled && threatened(*current)) break;
         }
     }
     noticeArguments_.clear();

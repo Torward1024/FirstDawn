@@ -188,6 +188,12 @@ struct RivalLandRules : RivalExpansionRules {
     int attackStackWeight=4, defenseStackWeight=2;
     int garrisonDivisor=4, threatDivisor=3, wallsReduction=1, peacefulIncrease=1;
 };
+struct RivalAttackRules {
+    bool enabled=false;
+    int minimumMoves=2, estimateScale=8, costUnit=10, threshold=6;
+    int favorableWeight=4, unfavorablePenalty=999, cityMultiplier=3;
+    int offensiveMultiplier=3, overwhelmingMultiplier=2, forceRatio=2;
+};
 struct CityGrowthRules {
     bool enabled=false;
     std::array<int,5> rivalFoodBoxPercent{};
@@ -289,6 +295,7 @@ struct Rules {
     RivalOpeningRules rivalOpening;
     RivalExpansionRules rivalExpansion;
     RivalLandRules rivalLand;
+    RivalAttackRules rivalAttack;
     CityGrowthRules cityGrowth;
     RivalProductionRules rivalProduction;
     RivalSelectionRules rivalSelection;

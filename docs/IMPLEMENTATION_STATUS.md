@@ -1,6 +1,6 @@
 # Implementation audit: 2026-11-01
 
-Baseline: FirstDawn 0.33.0, updating the 0.31.1 audit. This review checks all 121 current
+Baseline: FirstDawn 0.34.0, updating the 0.31.1 audit. This review checks all 121 current
 acceptance descriptions, implementation/test anchors and the major campaign
 blockers. The [roadmap](ROADMAP.md) defines delivery priorities;
 [PARITY_STATUS.md](PARITY_STATUS.md) lists every requirement and its full contract.
@@ -20,12 +20,13 @@ regression/reference evidence:
 | Native city presentation regions and responsive layout | Original bindings/palette, panel input/resize coverage and a matching-state HAPPY pane with 10,773 identical pixels. | Entire city in the same DOS state, MAP/VIEW, city events and all unit/support details. |
 | Mood normalization and building-knowledge branches | 80 normalization cases and 192 building/knowledge/wonder cases match owned executable results; cause masks, owners, custom rules and saves tested. | Military/away-unit cases, every government/wonder interaction, celebrations and riots. |
 | Continued peaceful rival settlement | 136 native score cases; two-owner production, 100-turn synthetic/generated games, saved continuation, fog independence and bounded free-rail movement. | Engineering/strategic/naval paths and full native owner scheduling. |
-| Rival city garrisons and peaceful land patrols | 158 native guard decisions and 256 role-specific scores; multi-owner model and 100-turn generated/save/reload coverage. | Native observer masks, target/attack paths, action presentation and full scheduler. |
+| Rival city garrisons and peaceful land patrols | 158 native guard decisions and 256 role-specific scores; multi-owner model and 100-turn generated/save/reload coverage. | Native observer masks, distant targets, full strategy and scheduler. |
+| Favorable adjacent rival attacks and action replay | 192 native estimates and 160 scores; city-destruction/peace/save/overflow checks, three SDL replays and a generated 100-turn game with 16 battles. | Contact/war dialogs, distant targets, rival occupation, full native effects/sound/visibility/phase timing. |
 | Existing owner economy/research paths | Separate treasuries, rates, growth/production stores and rival research/budget choices have model/native comparisons and continuation tests. | Full owner scheduling, strategic decisions, transitions and remaining native economic branches. |
 
 These are the useful results already delivered. Fully closing a broad inventory
 requirement requires all its acceptance clauses, original branches and screens.
-The current inventory has **0 verified, 67 partial, 50 missing and 4 unresearched**
+The current inventory has **0 verified, 68 partial, 49 missing and 4 unresearched**
 requirements. These counts describe coverage categories; they are not a game
 completion percentage.
 
@@ -37,7 +38,7 @@ completion percentage.
 | Independent civilizations and rival turns | 0 | 7 | 4 | 0 |
 | Complete cities and the original city screen | 0 | 16 | 1 | 0 |
 | All unit orders and combat outcomes | 0 | 13 | 6 | 0 |
-| Diplomacy, espionage and caravan trade | 0 | 0 | 15 | 0 |
+| Diplomacy, espionage and caravan trade | 0 | 1 | 14 | 0 |
 | Governments, wonders and global events | 0 | 6 | 5 | 1 |
 | Spaceships and every ending | 0 | 0 | 8 | 0 |
 | Advisors, reports and Civilopedia | 0 | 1 | 4 | 0 |
@@ -55,8 +56,8 @@ Automatic movement/loading foundations are tracked separately from explicit orde
 | Priority | Finding | Implementation evidence / remaining outcome |
 | --- | --- | --- |
 | P0 | Full rival planning remains incomplete after the settlement delivery. | Continued peaceful land settlement now works through `advanceRivalSettlers()` in [GameRivals.cpp](../src/game/GameRivals.cpp). Engineering priorities, density/join decisions, naval settlement and the full strategy/phase dispatcher remain open. |
-| P0 | Rival military operations are incomplete. | Continued founding, city-guard retention and peaceful local land patrols exist. Target/attack paths, native per-unit visibility, action presentation, fleet/air operations and complete phase order remain open. |
-| P0 | Contact and diplomacy have no playable original flow. | All 15 diplomacy requirements and AI diplomacy remain missing. Declared commands reach unsupported-order handling. |
+| P0 | Rival military operations are incomplete. | Continued founding, city guards, local patrols and favorable adjacent attacks/replay exist. Distant targets, native per-unit visibility, rival occupation, fleet/air operations and complete phase order remain open. |
+| P0 | Contact and diplomacy have no playable original flow. | Treaty state is partial through persisted/enforced peace pairs; the other 14 diplomacy requirements and AI diplomacy remain missing. Contact/negotiation dialogs and agreement commands are unsupported. |
 | P0 | A complete game cannot reach original victory/defeat/scoring. | All eight endgame requirements remain missing; elimination/civil war and their consequences also need restoration. |
 | P1 | Important world encounters and unit controls are absent. | Specials, huts, barbarians, Goto, home/disband and ZOC need working rules, controls and feedback. |
 | P1 | Full original screens and audio remain open. | MAP/VIEW, menus/reports/Civilopedia, creation/discovery and event/ending screens require restoration. Audio formats need investigation before playback bindings can be completed. |
@@ -68,13 +69,12 @@ occupies the immediate delivery queue unless an observed defect blocks normal pl
 
 ## Validation and audit limits
 
-The required PowerShell test build and normal game build pass. All 65 CTest
-suites passed across the full run and affected reruns after policy-migration and
-home-support expectation repairs. The final land regression passes 4,732 checks,
-including 414 native numeric cases and the 100-turn generated/save/reload path.
-The artificial scenario and native-art render smoke also pass. See
-[RIVAL_LAND.md](RIVAL_LAND.md). Inventory/report consistency and backlog tests
-pass; CI status is tracked separately from local results.
+The complete CTest run passes 67/67 suites, including model and SDL action replays.
+The new model suite passes 1,282 checks: 352 native numeric cases, battle/raze/
+peace/overflow coverage and 100-turn saved continuation. Full rules/game JSON
+schema validation and the backlog checker also pass. Required PowerShell test/game builds, native-art render smoke and the prepared
+scenario also pass. CI status remains separate from these local results.
+See [RIVAL_ATTACKS.md](RIVAL_ATTACKS.md) for the delivered scope and remaining work.
 
 The inventory is a structured scope ledger. Exhaustive extraction is still open:
 `native-semantic-map` is unresearched, and `full-games` is missing. Newly discovered

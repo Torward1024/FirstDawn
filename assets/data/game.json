@@ -123,7 +123,9 @@
   },
   "animation": {
     "unit_move_ms": 180,
-    "production_blink_half_period_ms": 550
+    "production_blink_half_period_ms": 550,
+    "battle_ms": 360,
+    "battle_flash_half_period_ms": 75
   },
   "turn_flow": {
     "confirm_end_of_turn": false

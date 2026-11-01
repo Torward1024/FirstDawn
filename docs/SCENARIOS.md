@@ -7,6 +7,7 @@ Scenarios use the active ruleset and can run without original resources:
 .\firstdawn.exe --simulate tests/scenarios/combat.json
 .\firstdawn.exe --simulate tests/scenarios/rival_expansion.json
 .\firstdawn.exe --simulate tests/scenarios/rival_land.json
+.\firstdawn.exe --simulate tests/scenarios/rival_attacks_replay.json
 ```
 
 To play the prepared combat map with local original resources:
@@ -55,6 +56,11 @@ the sequence automatically:
 .\firstdawn.exe --script tests/scenarios/pillage.json
 .\firstdawn.exe --simulate tests/scenarios/pillage_replay.json
 ```
+
+`rival_attacks.json` prepares an adjacent attack: use `--script` and end the turn
+to watch it. `rival_attacks_replay.json` resolves the attack for simulation.
+Optional `peace_treaties` in setup supplies
+canonical owner pairs, for example `[[0,3]]`. The full diplomatic flow is pending.
 
 ## Setup
 
@@ -121,6 +127,7 @@ Unknown setup fields and duplicate tile overrides are errors.
 | `foreign_knowledge` | Replace foreign knowledge: `[{"owner": 1, "known": ["writing"]}]`. |
 | `foreign_economies` | Replace foreign policies: `[{"owner": 1, "government": "republic", "trade_rates": [0, 4, 6]}]`. |
 | `foreign_research` | Replace rival counters: `[{"owner": 1, "progress": 9, "future_technologies": 0}]`. No committed target is stored. |
+| `peace_treaties` | Replace recorded peace: `[[0,3],[2,4]]`; pairs are sorted, distinct valid owners with no duplicates. |
 | `foreign_exploration` | Replace rival map memory: `[{"owner": 1, "cells": [0, 1]}]`. Cell indexes are unique, zero-based row-major positions; current sight is added during restore. |
 | `random_state` | Explicitly set the saved 32-bit random state. Omission preserves it. |
 

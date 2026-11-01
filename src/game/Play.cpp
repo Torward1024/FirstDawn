@@ -8,6 +8,7 @@
 #include "CityScreen.h"
 #include "ProductionView.h"
 #include "UnitMotion.h"
+#include "WorldReplay.h"
 #include "UnitView.h"
 #include "TurnFlow.h"
 #include "Startup.h"
@@ -111,6 +112,8 @@ int play(const PlayOptions& options) {
     int miniHeight = std::min(50, height - top - 72);
     const unsigned blinkMs = unsigned(dimension(config["selection"], "blink_half_period_ms", 50, 10000));
     const unsigned moveMs = unsigned(dimension(config["animation"], "unit_move_ms", 0, 10000));
+    const unsigned battleMs=config["animation"].contains("battle_ms") ? unsigned(dimension(config["animation"],"battle_ms",0,10000)) : 360;
+    const unsigned battleFlashMs=config["animation"].contains("battle_flash_half_period_ms") ? unsigned(dimension(config["animation"],"battle_flash_half_period_ms",1,10000)) : 75;
     const unsigned productionBlinkMs=config["animation"].contains("production_blink_half_period_ms") ?
         unsigned(dimension(config["animation"],"production_blink_half_period_ms",50,10000)) : 550;
     MapView view{width, height, sidebar, top, bottom, tileSize, miniHeight, rules.width, rules.height, rules.wrapX};
@@ -163,6 +166,7 @@ int play(const PlayOptions& options) {
     int& cameraX = view.x; int& cameraY = view.y;
     uint64_t blinkStart = SDL_GetTicks64();
     UnitMotion motion;
+    WorldReplay replay;bool pendingTurnUI=false;size_t replayShown=std::numeric_limits<size_t>::max();
     struct QueuedInput { SDL_Event event; uint64_t turn; };
     std::deque<QueuedInput> deferredInput;
     std::vector<EntityId> pickerUnits;
@@ -270,6 +274,7 @@ int play(const PlayOptions& options) {
         for (const auto& city:game.cities()) if (game.needsProductionChoice(city.id)) productionAttention.push_back(city.id);
     };
     auto showProductionAttention=[&]() {
+        if (replay.active() || pendingTurnUI) return false;
         if (cityOpen || researchOpen || ratesOpen || naming || unitPickerOpen || populationOpen || memorialOpen || startup.open()) return false;
         while (!productionAttention.empty()) {
             const auto id=productionAttention.front();productionAttention.pop_front();
@@ -294,7 +299,7 @@ int play(const PlayOptions& options) {
         for (auto& argument:arguments) {
             if (argument.first=="job") argument.second=dataName("work."+argument.second,argument.second);
             else if (argument.first=="role") argument.second=dataName("specialist."+argument.second,argument.second);
-            else if (argument.first=="item") {
+            else if (argument.first=="item" || argument.first=="attacker" || argument.first=="defender" || argument.first=="winner") {
                 if (const auto* product=rules.product(argument.second))
                     argument.second=dataName(std::string(rules.building(argument.second)>=0 ? "building." : "unit.")+argument.second,product->name);
             } else if (argument.first=="technology") {
@@ -303,6 +308,15 @@ int play(const PlayOptions& options) {
             }
         }
         return arguments;
+    };
+    auto finishTurnUI=[&]() {
+        if (!game.turnEvents().empty()) {const auto& e=game.turnEvents().back();message=locale.text(e.key,translatedArguments(e.arguments));}
+        if (game.researchTarget().empty() && game.research()>0)
+            for (const auto& t:rules.technologies) if (game.canResearch(t.id)) {openResearch();break;}
+        for (const auto& e:game.turnEvents()) if (e.key=="notice.technology_discovered") {
+            message=locale.text(e.key,translatedArguments(e.arguments));openResearch();
+        }
+        queueProductionAttention();showProductionAttention();
     };
     auto order = [&](Command command) {
         command.unit = selected;
@@ -344,20 +358,16 @@ int play(const PlayOptions& options) {
             }
             if (game.conquestChoice()) openResearch();
             blinkStart = SDL_GetTicks64();
-            if (command.order==Order::EndTurn && !game.turnEvents().empty()) {
-                const auto& e=game.turnEvents().back();message=locale.text(e.key,translatedArguments(e.arguments));
+            if (command.order==Order::EndTurn) {
+                if (!options.smoke) replay.begin(game,SDL_GetTicks64(),moveMs,battleMs,options.reveal);
+                replayShown=std::numeric_limits<size_t>::max();pendingTurnUI=replay.active();
+                if (!pendingTurnUI) finishTurnUI();
             }
-            if (command.order==Order::EndTurn && game.researchTarget().empty() && game.research()>0) {
-                for (const auto& t:rules.technologies) if (game.canResearch(t.id)) { openResearch();break; }
-            }
-            if (command.order==Order::EndTurn) for (const auto& e:game.turnEvents())
-                if (e.key=="notice.technology_discovered") { message=locale.text(e.key,translatedArguments(e.arguments));openResearch(); }
-            if (command.order==Order::EndTurn) {queueProductionAttention();showProductionAttention();}
         }
         return accepted;
     };
     auto advanceIfReady = [&]() {
-        const bool busy=motion.active(SDL_GetTicks64()) || naming || cityOpen || unitPickerOpen || memorialOpen || populationOpen || researchOpen || ratesOpen || startup.open();
+        const bool busy=motion.active(SDL_GetTicks64()) || replay.active() || pendingTurnUI || naming || cityOpen || unitPickerOpen || memorialOpen || populationOpen || researchOpen || ratesOpen || startup.open();
         if (!turnFlow.shouldAdvance(game,busy)) return false;
         const auto previousTurn=game.turn(); order({Order::EndTurn});
         if (game.turn()!=previousTurn) {
@@ -389,7 +399,7 @@ int play(const PlayOptions& options) {
     auto productionHelpRows=[&]() {return size_t(std::max(1,(std::min(240,height-16)-64)/12));};
     auto resetSessionView=[&]() {
         view.worldWidth=rules.width;view.worldHeight=rules.height;
-        motion={};deferredInput.clear();turnFlow.reset();selected=nextPlayerUnit(game.units(),0,false);
+        motion={};replay={};pendingTurnUI=false;deferredInput.clear();turnFlow.reset();selected=nextPlayerUnit(game.units(),0,false);
         selectedCity=std::numeric_limits<size_t>::max();focusX=rules.startX;focusY=rules.startY;
         naming=cityOpen=unitPickerOpen=memorialOpen=populationOpen=researchOpen=ratesOpen=purchaseOpen=buildingsOpen=saleOpen=productionOpen=productionHelpOpen=false;
         renameCity=0;
@@ -625,6 +635,20 @@ int play(const PlayOptions& options) {
     };
     auto draw = [&]() {
         const uint64_t now=SDL_GetTicks64();
+        replay.advance(now);
+        if (const auto* action=replay.current();action && replay.index()!=replayShown) {
+            replayShown=replay.index();
+            if (!view.contains(action->x,action->y)) view.center(action->x,action->y);
+            if (!action->event.key.empty()) message=locale.text(action->event.key,translatedArguments(action->event.arguments));
+        }
+        if (!replay.active() && pendingTurnUI) {
+            pendingTurnUI=false;choose(false);finishTurnUI();
+            if (const auto* u=game.unit(selected)) {focusX=u->x;focusY=u->y;if (!view.contains(u->x,u->y)) center();}
+        }
+        const auto& mapUnits=replay.active() ? replay.units() : game.units();
+        const auto& mapCities=replay.active() ? replay.cities() : game.cities();
+        auto mapCityAt=[&](int x,int y){return replay.active() ? replay.cityAt(x,y) : game.cityAt(x,y);};
+        const auto replayMotion=replay.motion();const auto& paintMotion=replay.active() ? replayMotion : motion;
         if (motion.unit && !motion.active(now)) {
             motion={}; choose(false);
             if (const auto* unit=game.unit(selected)) {
@@ -699,9 +723,9 @@ int play(const PlayOptions& options) {
                 for (const auto& layer : visuals.tileLayers(terrain.id, neighbors)) require(art.draw(gfx, layer, x, y, tileSize, tint), SDL_GetError());
             } else gfx.fillRectScreen(x, y, tileSize, tileSize, {Uint8(terrain.color[0] * tint.r / 255), Uint8(terrain.color[1] * tint.g / 255), Uint8(terrain.color[2] * tint.b / 255), 255});
             tileImprovements(wx,wy,x,y,tileSize,tint);
-            if (const auto* city = game.cityAt(wx, wy)) {
+            if (const auto* city = mapCityAt(wx, wy)) {
                 const auto* participant=game.participant(city->owner);
-                if (nativeAtlas) require(art.drawCity(gfx, visuals.city, city->population, city->walls, game.hasGarrison(*city), x, y, tileSize,
+                if (nativeAtlas) require(art.drawCity(gfx, visuals.city, city->population, city->walls, (replay.active() ? replay.hasGarrison(*city) : game.hasGarrison(*city)), x, y, tileSize,
                     participant ? participant->civilization : std::string{}), SDL_GetError());
                 else gfx.fillRectScreen(x + 3, y + 3, std::max(1, tileSize - 6), std::max(1, tileSize - 6), {225, 220, 153, 255});
                 if (!nativeAtlas) label(gfx, x, y + tileSize - 5, std::to_string(city->population), {255, 255, 255, 255});
@@ -711,17 +735,17 @@ int play(const PlayOptions& options) {
         const SDL_Rect mapClip{sidebar,top,cols*tileSize,rows*tileSize};
         SDL_RenderSetClipRect(gfx.raw(),&mapClip);
         const auto* active=game.unit(selected);
-        for (const auto& unit:game.units()) {
-            if (!unitVisibleOnMap(unit,game.tile(unit.x,unit.y),options.reveal)) continue;
-            if (game.cityAt(unit.x,unit.y) && unit.activity!=Activity::Active) continue;
+        for (const auto& unit:mapUnits) {
+            if (!unitVisibleOnMap(unit,game.tile(unit.x,unit.y),options.reveal) && !(replay.active() && replay.participant(unit.id))) continue;
+            if (mapCityAt(unit.x,unit.y) && unit.activity!=Activity::Active) continue;
             if (active && active->x==unit.x && active->y==unit.y && active->activity==Activity::Active && unit.id!=selected) continue;
-            const bool moving=motion.unit==unit.id && motion.active(now);
+            const bool moving=paintMotion.unit==unit.id && paintMotion.active(now);
             if (unit.id==selected && !selectionVisible(now-blinkStart,blinkMs,
                 !moving && !options.smoke && !naming && !cityOpen && !unitPickerOpen && !memorialOpen && !populationOpen && unit.activity==Activity::Active && unit.moves>0)) continue;
-            const auto offset=moving ? motion.offset(now,tileSize) : scrp::Vec2{};
+            const auto offset=moving ? paintMotion.offset(now,tileSize) : scrp::Vec2{};
             int64_t col=view.wrap(int64_t(unit.x)-cameraX);
             // Choose the adjacent wrapped copy when the destination crosses the left edge.
-            if (moving && rules.wrapX && motion.dx<0 && col==rules.width-1) col=-1;
+            if (moving && rules.wrapX && paintMotion.dx<0 && col==rules.width-1) col=-1;
             const int64_t px=int64_t(sidebar)+col*tileSize+int(std::lround(offset.x));
             const int64_t py=int64_t(top)+int64_t(unit.y-cameraY)*tileSize+int(std::lround(offset.y));
             if (px+tileSize<=sidebar || px>=sidebar+cols*tileSize || py+tileSize<=top || py>=top+rows*tileSize) continue;
@@ -732,7 +756,7 @@ int play(const PlayOptions& options) {
         }
         SDL_RenderSetClipRect(gfx.raw(),nullptr);
         SDL_RenderSetClipRect(gfx.raw(),&mapClip);
-        for (const auto& city : game.cities()) {
+        for (const auto& city : mapCities) {
             if (!cityKnownOnMap(city,game.tile(city.x,city.y),options.reveal)) continue;
             int64_t col = int64_t(city.x) - cameraX;
             if (rules.wrapX) col = (col % rules.width + rules.width) % rules.width;
@@ -741,6 +765,10 @@ int play(const PlayOptions& options) {
                 const int textWidth=nativeAtlas ? art.textWidth(city.name,"small") : scrp::MicroFont::textWidth(upper(city.name).c_str());
                 label(gfx,sidebar+int(col)*tileSize+tileSize/2-textWidth/2,top+(row+1)*tileSize,city.name,{12,227,235,255},(textWidth+3)/4,"small");
             }
+        }
+        if (replay.flash(now,battleFlashMs)) {
+            const auto* a=replay.current();const int64_t col=view.wrap(int64_t(a->x)-cameraX);const int row=a->y-cameraY;
+            if (col>=0 && col<cols && row>=0 && row<rows) gfx.drawRectScreen(sidebar+int(col)*tileSize,top+row*tileSize,tileSize,tileSize,{255,255,255,255});
         }
         SDL_RenderSetClipRect(gfx.raw(),nullptr);
         gfx.fillRectScreen(0, height - bottom, width, bottom, {165, 164, 148, 255});
@@ -1274,9 +1302,9 @@ int play(const PlayOptions& options) {
     while (running) {
         SDL_Event event;
         if (showProductionAttention()) draw();
-        if (motion.unit && !motion.active(SDL_GetTicks64())) draw();
+        if (replay.active() || (motion.unit && !motion.active(SDL_GetTicks64()))) draw();
         if (advanceIfReady()) draw();
-        if (!motion.active(SDL_GetTicks64()) && !deferredInput.empty()) {
+        if (!replay.active() && !motion.active(SDL_GetTicks64()) && !deferredInput.empty()) {
             const auto queued=deferredInput.front();deferredInput.pop_front();event=queued.event;
             // A confirmation queued during the last move belongs to that turn.
             // Do not apply it again after an automatic boundary has already passed.
@@ -1284,11 +1312,13 @@ int play(const PlayOptions& options) {
                 (keys.isBound(Action::Continue,event.key.keysym.scancode) ||
                  keys.isBound(Action::End,event.key.keysym.scancode) ||
                  keys.isBound(Action::Skip,event.key.keysym.scancode))) continue;
-        } else if (!SDL_WaitEventTimeout(&event, motion.active(SDL_GetTicks64()) ? 16 : int(std::min(blinkMs,50u)))) { draw(); continue; }
+        } else if (!SDL_WaitEventTimeout(&event, (motion.active(SDL_GetTicks64()) || replay.active()) ? 16 : int(std::min(blinkMs,50u)))) { draw(); continue; }
         if (event.type == SDL_QUIT) break;
         if (event.type==SDL_WINDOWEVENT && event.window.event==SDL_WINDOWEVENT_SIZE_CHANGED) { resize();draw();continue; }
-        if (motion.active(SDL_GetTicks64()) && (event.type==SDL_KEYDOWN || event.type==SDL_MOUSEBUTTONDOWN)) {
+        if ((motion.active(SDL_GetTicks64()) || replay.active()) && (event.type==SDL_KEYDOWN || event.type==SDL_MOUSEBUTTONDOWN)) {
             if (event.type==SDL_KEYDOWN && !event.key.repeat && keys.isBound(Action::Quit,event.key.keysym.scancode)) break;
+            if (replay.active() && event.type==SDL_KEYDOWN && (keys.isBound(Action::End,event.key.keysym.scancode) ||
+                keys.isBound(Action::Continue,event.key.keysym.scancode) || keys.isBound(Action::Skip,event.key.keysym.scancode))) continue;
             if (event.type!=SDL_KEYDOWN || !event.key.repeat) deferredInput.push_back({event,game.turn()});
             draw();continue;
         }

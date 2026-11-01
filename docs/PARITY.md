@@ -72,9 +72,9 @@ from complete original-game requirements. Package ranks in the generated backlog
 record dependency structure; a broad partial package can support later delivery
 blocks once their specific prerequisites exist and are tested.
 
-The current focus is land targets/attacks, opponent action presentation and then
-first contact. Continued founding, city guards and peaceful local land patrols
-provide tested foundations. Startup, city interfaces and remaining
+The current focus is first contact, then distant land targets and rival occupation.
+Continued founding, city guards, local patrols, favorable adjacent battles and
+action replay provide tested foundations. Startup, city interfaces and remaining
 rules retain their full acceptance contracts. Review the queue after each block
 and record unfinished branches rather than extending one topic indefinitely.
 
@@ -83,10 +83,10 @@ remaining comparisons and shared input/audio gaps; it is not permission to defer
 all original interfaces until gameplay is finished. Every package must produce a
 playable path with state persistence, not disconnected placeholder controls.
 
-The next native investigation is land target/attack decision and owner-turn
-dispatch. Founding, city-guard retention and local land roaming have isolated
-native comparisons; observer masks and the complete strategic/engineering
-dispatcher remain open. Further startup scoring and native branch coverage
+The next native investigation is first-contact state and meeting flow. Founding,
+guards, roaming and tactical attack estimates/preferences have isolated native
+comparisons; observer masks and the complete strategic/engineering/owner dispatcher
+remain open. Further startup scoring and native branch coverage
 remain linked to their original requirements.
 
 ## Commands and private exports
