@@ -1,6 +1,6 @@
 # Implementation audit: 2026-11-01
 
-Baseline: FirstDawn 0.31.1, commit `b1b099d`. This review checks all 121 current
+Baseline: FirstDawn 0.32.0, updating the 0.31.1 audit. This review checks all 121 current
 acceptance descriptions, implementation/test anchors and the major campaign
 blockers. The [roadmap](ROADMAP.md) defines delivery priorities;
 [PARITY_STATUS.md](PARITY_STATUS.md) lists every requirement and its full contract.
@@ -19,6 +19,7 @@ regression/reference evidence:
 | Basic Rename/R path | Confirm/cancel, UTF-8 editing, ownership/byte validation and saved names; model and SDL replays. | Native cursor/overwrite/Delete editing, founding presentation and default-name sequence comparison. |
 | Native city presentation regions and responsive layout | Original bindings/palette, panel input/resize coverage and a matching-state HAPPY pane with 10,773 identical pixels. | Entire city in the same DOS state, MAP/VIEW, city events and all unit/support details. |
 | Mood normalization and building-knowledge branches | 80 normalization cases and 192 building/knowledge/wonder cases match owned executable results; cause masks, owners, custom rules and saves tested. | Military/away-unit cases, every government/wonder interaction, celebrations and riots. |
+| Continued peaceful rival settlement | 136 native score cases; two-owner production, 100-turn synthetic/generated games, saved continuation, fog independence and bounded free-rail movement. | Engineering/strategic/naval paths and full native owner scheduling. |
 | Existing owner economy/research paths | Separate treasuries, rates, growth/production stores and rival research/budget choices have model/native comparisons and continuation tests. | Full owner scheduling, strategic decisions, transitions and remaining native economic branches. |
 
 These are the useful results already delivered. Fully closing a broad inventory
@@ -52,7 +53,7 @@ Automatic movement/loading foundations are tracked separately from explicit orde
 
 | Priority | Finding | Implementation evidence / remaining outcome |
 | --- | --- | --- |
-| P0 | Rivals stop their settlement movement after owning a city. | `advanceRivalOpenings()` in [GameRivals.cpp](../src/game/GameRivals.cpp) selects owners with no city. Production can create more settlers, but recurring expansion has no general movement path. |
+| P0 | Full rival planning remains incomplete after the settlement delivery. | Continued peaceful land settlement now works through `advanceRivalSettlers()` in [GameRivals.cpp](../src/game/GameRivals.cpp). Engineering priorities, density/join decisions, naval settlement and the full strategy/phase dispatcher remain open. |
 | P0 | Rival military operations are incomplete. | Opening settlement movement and native production scores exist; ordinary exploration, defense, war targets and fleet/air operations are not a full AI turn. |
 | P0 | Contact and diplomacy have no playable original flow. | All 15 diplomacy requirements and AI diplomacy remain missing. Declared commands reach unsupported-order handling. |
 | P0 | A complete game cannot reach original victory/defeat/scoring. | All eight endgame requirements remain missing; elimination/civil war and their consequences also need restoration. |
@@ -66,11 +67,13 @@ occupies the immediate delivery queue unless an observed defect blocks normal pl
 
 ## Validation and audit limits
 
-The published baseline passed the required PowerShell test build and game build,
-focused CTest 8/8, 51 city UI replays and original-reference comparisons documented
-in [CITY_SCREEN.md](CITY_SCREEN.md). The catalog checker passed again during this
-review. Inventory/report consistency and backlog tests validate this documentation
-update. CI status is tracked separately from local test results.
+The required PowerShell test build and normal game build passed. The full CTest
+run passed 63 suites; its sandbox-blocked Git fixture passed separately with all
+seven cases. Affected suites were rerun after the final seam correction. Continued
+settlement coverage includes 136 numeric native scores, 100-turn synthetic and
+generated games, saved continuation, limits, human-fog independence and malformed
+state. See [RIVAL_EXPANSION.md](RIVAL_EXPANSION.md). Inventory/report consistency
+and backlog tests also pass. CI status is tracked separately from local results.
 
 The inventory is a structured scope ledger. Exhaustive extraction is still open:
 `native-semantic-map` is unresearched, and `full-games` is missing. Newly discovered

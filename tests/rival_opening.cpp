@@ -17,6 +17,7 @@ int main() {
     try {
         CHECK(scrp::Vfs::mountDir("assets"));Rules rules;Limits limits;std::string error;
         CHECK(rules.load(error));CHECK(limits.load(error));
+        rules.rivalExpansion.enabled=false;field(field(rules.source,"rival_expansion"),"enabled").boolean=false;
         // Isolate settlement paths from subsequent city growth, tested separately.
         rules.cityGrowth.enabled=false;field(field(rules.source,"city_growth"),"enabled").boolean=false;
         const auto& config=rules.rivalOpening;

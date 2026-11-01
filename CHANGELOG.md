@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-11-01
+
+- Continue rival settlement after the first city, including produced founders.
+  Reuse native local founding/influence and restore peaceful land-founder roaming
+  scores, heading inertia and exploration inputs through JSON policy.
+- Save rival exploration and founder headings independently of the human map;
+  migrate compatible older data. Bound free-rail cycles by visited positions and
+  preserve city limits, public order ownership and atomic turn/restore behavior.
+- Add 136 native numeric score cases, 100-turn production/expansion and generated
+  world regressions, saved continuation, fog-independence and malformed-state checks.
+  Full AI strategy, engineering priorities, ZOC and owner scheduling remain partial.
+
 - Audit implementation coverage at 0.31.1 and separate delivered/tested slices
   from full original-game requirements. Prioritize continued rival expansion,
   land operations and first contact; keep bounded screen work in the active queue.

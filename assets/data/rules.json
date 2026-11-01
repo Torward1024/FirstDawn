@@ -5537,5 +5537,16 @@
     "categories": [
       "building"
     ]
+  },
+  "rival_expansion": {
+    "enabled": true,
+    "lookahead": 4,
+    "sector": 4,
+    "stack_limit": 2,
+    "turn_penalty": 2,
+    "empty_sector_bonus": 8,
+    "unseen_bonus": 2,
+    "food_weight": 1,
+    "occupied_penalty": 2
   }
 }

@@ -1132,3 +1132,13 @@ cover existing orders, save continuation, a discovery refresh, accumulated stock
 invalid replacement rejection, two cities competing for a wonder and repeating
 units. Four SDL replays cover manual/automatic turn completion, cancellation and
 two-city decisions; the production UI suite now has thirteen replays.
+
+## Continued rival settlement (0.32.0)
+
+The opening-only restriction is replaced by a bounded peaceful land-founder path.
+Owned root 0x189D7..0x19186 supplies roaming scores and 0x19186..0x191EB resolves
+strict ties and heading state; 136 numeric cases compare the isolated branch.
+Rival exploration is retained independently of the human map. Produced founders,
+100-turn synthetic/generated worlds, saved continuation and free-rail termination
+are covered. See [RIVAL_EXPANSION.md](RIVAL_EXPANSION.md) for input adapters,
+configuration and the remaining full-dispatch/engineering/ZOC/phase comparisons.

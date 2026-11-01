@@ -25,6 +25,7 @@ struct Unit {
     bool veteran = false;
     int fuel = 0, owner = 0;
     EntityId transport = 0;
+    int settlementHeading=-1;
 };
 struct City {
     EntityId id = 0; int x = 0, y = 0; uint64_t population = 1;
@@ -159,6 +160,7 @@ private:
     uint64_t arrivalTurn_ = 0;
     std::set<std::string> builtWonders_;
     std::map<int,std::set<std::string>> foreignKnowledge_;
+    std::map<int,std::set<size_t>> rivalExploration_;
     std::map<int,std::set<std::string>> startingKnowledge_;
     std::map<int,uint64_t> foreignTreasuries_;
     struct ResearchState { uint64_t progress=0, future=0; };
@@ -188,7 +190,7 @@ private:
     void createProducedUnit(const City& city,int type);
     uint64_t cityFoodBox(const City& city) const;
     void resolveCityFood();
-    void advanceRivalOpenings();
+    void advanceRivalSettlers();
     bool foundCity(EntityId unit,const std::string& name,std::string& message);
     void advanceResearch();
     void advanceWork();
@@ -219,5 +221,6 @@ private:
     std::vector<size_t> offeredResearch() const;
     std::string workTechnology(Work kind,int terrain) const;
     void updateVision();
+    void revealVision(int owner,int x,int y,int radius);
 };
 } // namespace firstdawn

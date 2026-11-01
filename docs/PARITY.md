@@ -72,8 +72,8 @@ from complete original-game requirements. Package ranks in the generated backlog
 record dependency structure; a broad partial package can support later delivery
 blocks once their specific prerequisites exist and are tested.
 
-The current focus is continued rival expansion beyond the first city, followed by
-rival land operations and first contact. Startup, city interfaces and remaining
+The current focus is rival land operations and first contact. Continued peaceful
+land settlement beyond the first city is now delivered as a tested foundation. Startup, city interfaces and remaining
 rules retain their full acceptance contracts. Review the queue after each block
 and record unfinished branches rather than extending one topic indefinitely.
 
@@ -82,10 +82,9 @@ remaining comparisons and shared input/audio gaps; it is not permission to defer
 all original interfaces until gameplay is finished. Every package must produce a
 playable path with state persistence, not disconnected placeholder controls.
 
-The next native investigation is the post-opening settler decision path and its
-owner-turn caller. Current movement only handles rivals without a city. Confirm
-the later-site and movement branches in the owned executable before generalizing
-the existing opening algorithm. Further startup scoring and native branch coverage
+The next native investigation is ordinary land-unit decision and owner-turn
+dispatch. Local founding and peaceful founder roaming now have isolated native
+comparisons; the complete strategic/engineering dispatcher remains open. Further startup scoring and native branch coverage
 remain linked to their original requirements.
 
 ## Commands and private exports

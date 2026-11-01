@@ -854,7 +854,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
         foreignTreasuries_[player.owner]=finance.money;
         foreignEconomies_[player.owner]={rules_.defaultGovernment,finance.rates};
     }
-    builtWonders_.clear();foreignKnowledge_.clear();startingKnowledge_.clear();embassies_.clear();peace_.clear();
+    builtWonders_.clear();foreignKnowledge_.clear();rivalExploration_.clear();startingKnowledge_.clear();embassies_.clear();peace_.clear();
     randomCounter_=generated ? (rules_.startingBonuses.enabled ? bonuses.randomState : generated->randomState) : seed;
     year_=rules_.startingYear;researchCatchup_=0;
     const auto& starting=rules_.civilizations[size_t(rules_.civilization(civ))].starting;
@@ -926,17 +926,19 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
 }
 void Game::updateVision() {
     for (auto& t : tiles_) t.visible = false;
-    auto reveal = [&](int cx, int cy, int radius) {
-        const int minY = int(std::max<int64_t>(0, int64_t(cy) - radius)), maxY = int(std::min<int64_t>(rules_.height - 1, int64_t(cy) + radius));
-        int64_t minX = int64_t(cx) - radius, maxX = int64_t(cx) + radius;
-        if (rules_.wrapX && int64_t(radius) * 2 + 1 >= rules_.width) { minX = 0; maxX = rules_.width - 1; }
-        if (!rules_.wrapX) { minX = std::max<int64_t>(0, minX); maxX = std::min<int64_t>(rules_.width - 1, maxX); }
-        for (int y = minY; y <= maxY; ++y) for (int64_t wx = minX; wx <= maxX; ++wx) {
-            const int x = wrap(wx); auto& t = tiles_[size_t(y) * rules_.width + x]; t.explored = t.visible = true;
-        }
-    };
-    for (const auto& u : units_) if (u.owner==0) reveal(u.x, u.y, rules_.units[u.type].sight);
-    for (const auto& c : cities_) if (c.owner==0) reveal(c.x, c.y, rules_.citySight);
+    for (const auto& u : units_) revealVision(u.owner,u.x,u.y,rules_.units[u.type].sight);
+    for (const auto& c : cities_) revealVision(c.owner,c.x,c.y,rules_.citySight);
+}
+void Game::revealVision(int owner,int cx,int cy,int radius) {
+    const int minY = int(std::max<int64_t>(0, int64_t(cy) - radius)), maxY = int(std::min<int64_t>(rules_.height - 1, int64_t(cy) + radius));
+    int64_t minX = int64_t(cx) - radius, maxX = int64_t(cx) + radius;
+    if (rules_.wrapX && int64_t(radius) * 2 + 1 >= rules_.width) { minX = 0; maxX = rules_.width - 1; }
+    if (!rules_.wrapX) { minX = std::max<int64_t>(0, minX); maxX = std::min<int64_t>(rules_.width - 1, maxX); }
+    for (int y = minY; y <= maxY; ++y) for (int64_t wx = minX; wx <= maxX; ++wx) {
+        const int x = wrap(wx);const size_t cell=size_t(y)*rules_.width+x;
+        if (owner) rivalExploration_[owner].insert(cell);
+        else {auto& t=tiles_[cell];t.explored=t.visible=true;}
+    }
 }
 bool Game::apply(const Command& command, std::string& message) {
     noticeArguments_.clear();
@@ -958,7 +960,7 @@ bool Game::apply(const Command& command, std::string& message) {
         try {
             next.advanceCities();
             next.advanceRivalBudgets();
-            next.advanceRivalOpenings();++next.turn_;
+            next.advanceRivalSettlers();++next.turn_;
             next.advanceUnits();
             next.advanceWork();
             next.advanceEnvironment();
@@ -1224,6 +1226,13 @@ scrp::JsonValue Game::snapshot() const {
         put(nation,"future_technologies",scrp::Json::uint64Value(p.second.future));research.array.push_back(std::move(nation));
     }
     put(root,"foreign_research",std::move(research));
+    auto exploration=array();
+    for (const auto& owner:rivalExploration_) {
+        auto entry=object(),cells=array();put(entry,"owner",num(owner.first));
+        for (const auto cell:owner.second) cells.array.push_back(scrp::Json::uint64Value(cell));
+        put(entry,"cells",std::move(cells));exploration.array.push_back(std::move(entry));
+    }
+    put(root,"foreign_exploration",std::move(exploration));
     auto knowledge=object(),known=array(),rates=array();
     for (const auto& id:known_) known.array.push_back(text(id));
     for (const auto rate:tradeRates_) rates.array.push_back(num(rate));
@@ -1240,6 +1249,7 @@ scrp::JsonValue Game::snapshot() const {
         auto node = object(); put(node, "id", scrp::Json::uint64Value(u.id)); put(node, "type", text(rules_.units[u.type].id));
         put(node, "x", num(u.x)); put(node, "y", num(u.y)); put(node, "moves", num(u.moves));
         put(node,"veteran",num(u.veteran ? 1 : 0));put(node,"fuel",num(u.fuel));put(node,"owner",num(u.owner));put(node,"transport",scrp::Json::uint64Value(u.transport));
+        if (u.settlementHeading>=0) put(node,"settlement_heading",num(u.settlementHeading));
         put(node, "activity", text(u.activity == Activity::Sentry ? "sentry" : u.activity == Activity::Fortified ? "fortified" : u.activity==Activity::Working ? "working" : "active"));
         if (u.activity==Activity::Working) {
             auto task=object();put(task,"kind",text(workName(u.work)));put(task,"remaining",scrp::Json::uint64Value(u.workRemaining));
@@ -1317,6 +1327,17 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             savedRules.object.emplace_back("rival_research",rules_.source["rival_research"]);
         if (!savedRules.contains("building_sale") && rules_.source.contains("building_sale"))
             savedRules.object.emplace_back("building_sale",rules_.source["building_sale"]);
+        if (!savedRules.contains("rival_expansion") && rules_.source.contains("rival_expansion"))
+            savedRules.object.emplace_back("rival_expansion",rules_.source["rival_expansion"]);
+        if (savedRules.contains("rival_expansion") && rules_.source.contains("rival_expansion")) {
+            auto policy=savedRules["rival_expansion"];eraseField(savedRules,"rival_expansion");
+            auto position=savedRules.object.end();bool following=false;
+            for (const auto& field:rules_.source.object) {
+                if (following) {position=std::find_if(savedRules.object.begin(),savedRules.object.end(),[&](const auto& p){return p.first==field.first;});if (position!=savedRules.object.end()) break;}
+                if (field.first=="rival_expansion") following=true;
+            }
+            savedRules.object.insert(position,{"rival_expansion",std::move(policy)});
+        }
         // Finalization changes new worlds only; older saved tiles and RNG remain authoritative.
         if (!savedRules["generator"]["civ1"].contains("finalization")) {
             auto previous=rules_.source["generator"];
@@ -1551,6 +1572,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             if (node.contains("veteran")) u.veteran=integer(node,"veteran",0,1)!=0;
             u.fuel=node.contains("fuel") ? integer(node,"fuel",0,rules_.units[size_t(u.type)].fuel) : rules_.units[size_t(u.type)].fuel;
             if (node.contains("owner")) u.owner=integer(node,"owner",0,int(rules_.civilizations.size())-1);
+            if (node.contains("settlement_heading")) u.settlementHeading=integer(node,"settlement_heading",0,7);
             if (node.contains("transport") && !scrp::Json::readUInt64(node["transport"],u.transport)) throw std::runtime_error("Invalid saved transport");
             if (u.activity==Activity::Working) {
                 const auto& task=node["work"];u.work=workKind(task["kind"].asString());
@@ -1673,6 +1695,20 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         }
         if (next.capital_ && std::none_of(next.cities_.begin(),next.cities_.end(),[&](const City& c){return c.id==next.capital_ && c.owner==0 && next.cityEffect(c,"capital");})) throw std::runtime_error("Invalid saved capital city");
         if (legacy) for (const auto& c:next.cities_) next.improveCityTile(c.x,c.y);
+        if (root.contains("foreign_exploration")) {
+            if (!root["foreign_exploration"].isArray()) throw std::runtime_error("Invalid saved rival exploration");
+            for (const auto& entry:root["foreign_exploration"].array) {
+                std::set<std::string> fields;
+                for (const auto& p:entry.object) if ((p.first!="owner" && p.first!="cells") || !fields.insert(p.first).second) throw std::runtime_error("Unknown or duplicate saved exploration field");
+                const int owner=integer(entry,"owner",1,int(rules_.civilizations.size())-1);
+                if (!entry["cells"].isArray() || next.rivalExploration_.count(owner)) throw std::runtime_error("Invalid saved rival exploration owner");
+                auto& cells=next.rivalExploration_[owner];
+                for (const auto& value:entry["cells"].array) {
+                    uint64_t index=0;if (!scrp::Json::readUInt64(value,index) || index>=next.tiles_.size() || !cells.insert(size_t(index)).second)
+                        throw std::runtime_error("Invalid saved rival exploration cell");
+                }
+            }
+        }
         next.updateVision();
         std::unordered_set<size_t> assigned;
         for (const auto& c:next.cities_) for (const auto& p:c.workers)

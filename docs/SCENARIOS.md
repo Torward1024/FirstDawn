@@ -5,6 +5,7 @@ Scenarios use the active ruleset and can run without original resources:
 ```powershell
 .\firstdawn.exe --simulate tests/scenarios/first_city.json
 .\firstdawn.exe --simulate tests/scenarios/combat.json
+.\firstdawn.exe --simulate tests/scenarios/rival_expansion.json
 ```
 
 To play the prepared combat map with local original resources:
@@ -115,6 +116,7 @@ Unknown setup fields and duplicate tile overrides are errors.
 | `foreign_knowledge` | Replace foreign knowledge: `[{"owner": 1, "known": ["writing"]}]`. |
 | `foreign_economies` | Replace foreign policies: `[{"owner": 1, "government": "republic", "trade_rates": [0, 4, 6]}]`. |
 | `foreign_research` | Replace rival counters: `[{"owner": 1, "progress": 9, "future_technologies": 0}]`. No committed target is stored. |
+| `foreign_exploration` | Replace rival map memory: `[{"owner": 1, "cells": [0, 1]}]`. Cell indexes are unique, zero-based row-major positions; current sight is added during restore. |
 | `random_state` | Explicitly set the saved 32-bit random state. Omission preserves it. |
 
 Each tile override requires integer `x` and `y`. Optional fields are `terrain` and

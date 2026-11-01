@@ -1,4 +1,4 @@
-# Numerical happiness fixtures
+# Numerical native fixtures
 
 These files contain numeric expectations from isolated branches of the owned
 DOS executable. CI reads only these numbers and synthetic game state; original
@@ -24,3 +24,16 @@ uses Ceremonial Burial=1, Mysticism=2, Religion=4. Oracle is inactive when Relig
 is known, so duplicate inactive combinations are omitted. Chapel means
 Michelangelo's Chapel. These cases verify this phase; complete happiness-rule
 parity is tracked separately in `docs/parity.json`.
+
+`settlement_roaming.json` rows are:
+
+`[terrain_defense, friendly_defense, friendly_penalty, unseen_land_neighbors,
+food_sum, occupied_neighbors, empty_sector_ahead, direction, previous_heading,
+expected_score]`
+
+The 136 cases execute peaceful founder scoring at owned root 0x189D7..0x19186.
+Direction indexes are 0..7 in native order; previous heading -1 is unspecified.
+The first two supplied inputs intentionally vary: this executable's founder
+branch skips the defense-score block used by other roles. They do not contribute
+to the expected score. External map/occupancy services are adapted; complete
+native unit planning is a separate open requirement.

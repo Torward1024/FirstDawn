@@ -6,4 +6,9 @@ namespace firstdawn {
 // Qualities contain the center followed by the configured neighboring cells.
 int openingSettlementDecision(const RivalOpeningRules& rules,const std::vector<int>& qualities,
                               int64_t nearestCityDistance,bool blocked);
+struct SettlementRoam {
+    int friendlyPenalty=0, unseen=0, food=0, occupied=0;
+    bool emptyAhead=false;
+};
+int64_t settlementRoamScore(const RivalExpansionRules& rules,const SettlementRoam& cell,int direction,int heading);
 }

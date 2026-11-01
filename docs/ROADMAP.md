@@ -5,23 +5,22 @@ all original gameplay, screens, graphics, input, sound and every victory/defeat
 path, verified against the owned executable. Expansions follow original parity.
 Development versions remain 0.x; their numbers do not measure completeness.
 
-## Current checkpoint: 0.31.1, 2026-11-01
+## Current checkpoint: 0.32.0, 2026-11-01
 
 The [implementation audit](IMPLEMENTATION_STATUS.md) separates completed delivery
 slices, partial systems and missing systems. [parity.json](parity.json) remains
 the source of requirement statuses; [PARITY_STATUS.md](PARITY_STATUS.md) lists all
 121 current requirements. This roadmap defines the active delivery order.
 
-Recent work restored the city canvas, responsive panel bounds, production choices,
-completion attention, renaming and staged HAPPY presentation. Normalization and
-building-knowledge conditions have native numeric comparisons; one matching HAPPY
-fixture agrees over 10,773 pixels. Remaining happiness cases stay on the backlog.
+The first campaign block now delivers continued peaceful land settlement, with
+native local/roaming score comparisons, owner exploration and saved headings.
+Two test civilizations reach four cities each; a generated game with Rome and
+research reaches 17 cities with all six rivals expanding over 100 turns. See
+[RIVAL_EXPANSION.md](RIVAL_EXPANSION.md) for the bounded scope and remaining branches.
 
-The next focus is a working multi-civilization campaign. Current rival movement
-only handles civilizations without a city; newly produced settlers do not continue
-expansion after the first settlement. Rival military operations, diplomacy and
-endings also remain major gaps. Detailed city restoration resumes through bounded
-screen tasks alongside these gameplay blocks.
+City presentation, production attention, Rename and HAPPY retain their existing
+validation. The next focus is ordinary rival land operations, followed by first
+contact; further city-happiness detail remains in the backlog.
 
 ## Active delivery queue
 
@@ -31,17 +30,16 @@ The named requirement can remain partial after its narrower block ships.
 
 | Order | Block | Required result | Backlog anchors |
 | --- | --- | --- | --- |
-| 1 | Rival expansion beyond the opening | Settlers produced by existing rival cities choose sites, move and found later cities. The map shows persistent expansion; save/reload preserves decisions and outcomes. | `ai-movement`, `ai-economy`, `city-founding`, `screen-map`, `save-state` |
-| 2 | Rival land operations | Restore the first native land-unit defense/exploration/attack paths with visible movement and combat. Split further strategies into follow-up blocks before implementation. | `ai-movement`, `movement-cost`, `combat`, `screen-combat` |
-| 3 | First contact and peace/war | Contact opens the original meeting flow, available choices change persistent relations, and cancellation/return work. Further negotiations follow as separate blocks. | `contact`, `treaties`, `negotiations`, `ai-diplomacy`, `screen-diplomacy` |
-| 4 | World special resources | Restore placement, yields and matching map artwork for original specials and grassland shield patterns. Verify normal and expanded map settings. | `world-specials`, `city-yields`, `graphics-terrain`, `screen-map` |
-| 5 | Native city MAP page | Replace the development overview with the original MAP page, controls and return flow, compared in DOSBox using the same state. | `screen-city`, `graphics-screens`, `input-parity` |
-| 6 | Multi-turn Goto | Restore route selection, continuation, stopping/interruption, cursor/keyboard flow and saved routes. | `orders-goto`, `movement-cost`, `screen-unit-orders`, `save-state` |
+| 1 | Rival land operations | Restore the first native land-unit defense/exploration/attack paths with visible movement and combat. Split further strategies into follow-up blocks before implementation. | `ai-movement`, `movement-cost`, `combat`, `screen-combat` |
+| 2 | First contact and peace/war | Contact opens the original meeting flow, available choices change persistent relations, and cancellation/return work. Further negotiations follow as separate blocks. | `contact`, `treaties`, `negotiations`, `ai-diplomacy`, `screen-diplomacy` |
+| 3 | World special resources | Restore placement, yields and matching map artwork for original specials and grassland shield patterns. Verify normal and expanded map settings. | `world-specials`, `city-yields`, `graphics-terrain`, `screen-map` |
+| 4 | Native city MAP page | Replace the development overview with the original MAP page, controls and return flow, compared in DOSBox using the same state. | `screen-city`, `graphics-screens`, `input-parity` |
+| 5 | Multi-turn Goto | Restore route selection, continuation, stopping/interruption, cursor/keyboard flow and saved routes. | `orders-goto`, `movement-cost`, `screen-unit-orders`, `save-state` |
+| 6 | Huts and event decisions | Restore native hut outcomes, eligibility and event dialogs with deterministic continuation. | `huts`, `screen-events`, `screen-map`, `save-state` |
 
-The immediate investigation is block 1. Trace the native post-opening settler
-branch and its caller; the existing opening algorithm must not be assumed to
-cover later expansion. Use the current site evaluation and opening fixtures as
-foundations. Do not claim this block closes all AI behavior.
+The immediate investigation is rival land-unit decision and owner-turn dispatch.
+Continued founder movement is available as a foundation; general strategy,
+engineering priorities, naval settlement and exact phase comparisons remain open.
 
 ## Priorities for the remaining scope
 

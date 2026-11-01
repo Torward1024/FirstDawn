@@ -1,0 +1,349 @@
+{
+  "setup": {
+    "default_terrain": "grassland",
+    "explored": false,
+    "foreign_exploration": [],
+    "units": [
+      {
+        "id": 1,
+        "type": "militia",
+        "x": 1,
+        "y": 1
+      }
+    ],
+    "cities": [
+      {
+        "id": 20,
+        "name": "Rival A",
+        "owner": 2,
+        "x": 10,
+        "y": 20,
+        "population": 3,
+        "production": "settlers",
+        "shields": 4000,
+        "buildings": [
+          "palace"
+        ]
+      },
+      {
+        "id": 30,
+        "name": "Rival B",
+        "owner": 3,
+        "x": 40,
+        "y": 20,
+        "population": 3,
+        "production": "settlers",
+        "shields": 4000,
+        "buildings": [
+          "palace"
+        ]
+      }
+    ]
+  },
+  "commands": [
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    }
+  ],
+  "expect": {
+    "cities": 8,
+    "turn": 100
+  }
+}

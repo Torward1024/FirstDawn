@@ -177,6 +177,11 @@ struct RivalOpeningRules {
     int minimumQuality=8, distanceThreshold=15, nearbyQuality=8;
     std::vector<std::pair<int,int>> directions, excludedOffsets, nearbyOffsets;
 };
+struct RivalExpansionRules {
+    bool enabled=false;
+    int lookahead=4, sector=4, turnPenalty=2;
+    int emptySectorBonus=8, unseenBonus=2, foodWeight=1, occupiedPenalty=2, stackLimit=2;
+};
 struct CityGrowthRules {
     bool enabled=false;
     std::array<int,5> rivalFoodBoxPercent{};
@@ -276,6 +281,7 @@ struct Rules {
     CombatRules combat;
     CaptureRules capture;
     RivalOpeningRules rivalOpening;
+    RivalExpansionRules rivalExpansion;
     CityGrowthRules cityGrowth;
     RivalProductionRules rivalProduction;
     RivalSelectionRules rivalSelection;

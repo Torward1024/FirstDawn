@@ -51,7 +51,11 @@ bool Game::moveUnit(const Command& command,std::string& message,bool automated) 
     it->x=x;it->y=y;it->transport=transport;it->moves=std::max(0,it->moves-cost);
     if (transport) it->activity=Activity::Sentry;
     for (auto& cargo:units_) if (cargo.transport==it->id) {cargo.x=x;cargo.y=y;}
-    updateVision();message="terrain."+terrain.id;return true;
+    if (it->owner) {
+        revealVision(it->owner,it->x,it->y,spec.sight);
+        for (const auto& cargo:units_) if (cargo.transport==it->id) revealVision(cargo.owner,cargo.x,cargo.y,rules_.units[size_t(cargo.type)].sight);
+    } else updateVision();
+    message="terrain."+terrain.id;return true;
 }
 bool Game::specialOrder(const Command& command,std::string& message) {
     if (command.order==Order::Unload) {

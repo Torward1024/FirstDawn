@@ -125,6 +125,18 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
         };
         next.policies=effects(root["policies"]);
         next.policies.emplace("rival_initial_content",3);
+        if (root.contains("rival_expansion")) {
+            const auto& node=root["rival_expansion"];auto& p=next.rivalExpansion;
+            const std::set<std::string> fields={"enabled","lookahead","sector","stack_limit","turn_penalty","empty_sector_bonus","unseen_bonus","food_weight","occupied_penalty"};
+            std::set<std::string> seen;
+            for (const auto& field:node.object) if (!fields.count(field.first) || !seen.insert(field.first).second) throw std::runtime_error("Unknown or duplicate rival expansion field");
+            p.enabled=boolean(node,"enabled");
+            p.lookahead=integer(node,"lookahead",1,64);p.sector=integer(node,"sector",1,64);
+            p.stackLimit=integer(node,"stack_limit",1,10000);
+            for (const auto& field:std::vector<std::pair<const char*,int*>>{{"turn_penalty",&p.turnPenalty},
+                {"empty_sector_bonus",&p.emptySectorBonus},{"unseen_bonus",&p.unseenBonus},{"food_weight",&p.foodWeight},{"occupied_penalty",&p.occupiedPenalty}})
+                *field.second=integer(node,field.first,0,10000);
+        }
         if (root.contains("city_growth")) {
             const auto& growth=root["city_growth"];
             if (!growth.isObject()) throw std::runtime_error("Invalid city growth rules");
