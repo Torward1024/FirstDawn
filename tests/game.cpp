@@ -172,6 +172,36 @@ int main() {
         CHECK(game.apply({Order::FoundCity,1,0,0,u8"\u0420\u0438\u043c"},error));
         CHECK(game.save(store,"test.json",error)); CHECK(restored.load(store,"test.json",error));
         CHECK(restored.cities().front().name == u8"\u0420\u0438\u043c");
+        // Renaming changes only the owned city's label, including without any units.
+        {
+            Game renamed=game;const auto id=renamed.cities().front().id;
+            const auto before=renamed.snapshot();auto after=before;
+            const std::string longName(200,'A');
+            CHECK(renamed.apply({Order::RenameCity,0,0,0,longName+"  ",id},error));
+            field(field(after,"cities").array.front(),"name").str=longName;
+            CHECK(encoded(renamed.snapshot())==encoded(after));
+            CHECK(renamed.apply({Order::RenameCity,0,0,0,longName,id},error));
+            CHECK(encoded(renamed.snapshot())==encoded(after));
+            for (const std::string invalid:{"", "   ", "A\nB", "A\x7f", "\x80", "\xc0\xaf", "\xe2\x82", "\xed\xa0\x80"}) {
+                CHECK(!renamed.apply({Order::RenameCity,0,0,0,invalid,id},error));
+                CHECK(encoded(renamed.snapshot())==encoded(after));
+            }
+            CHECK(!renamed.apply({Order::RenameCity,0,0,0,"Other",0},error));
+            CHECK(encoded(renamed.snapshot())==encoded(after));
+            CHECK(renamed.apply({Order::RenameCity,0,0,0,u8"\u041d\u043e\u0432\u044b\u0439 \u0420\u0438\u043c",id},error));
+            CHECK(renamed.save(store,"test.json",error));CHECK(restored.load(store,"test.json",error));
+            CHECK(encoded(restored.snapshot())==encoded(renamed.snapshot()));
+            auto foreign=before;field(field(foreign,"cities").array.front(),"owner").number=1;
+            field(foreign,"capital")=scrp::Json::uint64Value(0);
+            CHECK(renamed.restore(foreign,error));const auto foreignBefore=encoded(renamed.snapshot());
+            CHECK(!renamed.apply({Order::RenameCity,0,0,0,"Other",id},error));
+            CHECK(encoded(renamed.snapshot())==foreignBefore);
+            auto capped=limits;capped.cityNameBytes=6;Game bounded(rules,capped);CHECK(bounded.restore(before,error));
+            CHECK(!bounded.apply({Order::RenameCity,0,0,0,u8"\u0420\u0438\u043c!",id},error));
+            CHECK(encoded(bounded.snapshot())==encoded(before));
+            CHECK(bounded.apply({Order::RenameCity,0,0,0,u8"\u0420\u0438\u043c  ",id},error));
+            CHECK(encoded(bounded.snapshot())==encoded(before));
+        }
         // The same partial JSON overlay can cap units and explicitly clear a city cap.
         std::filesystem::create_directories(temp/"data");
         { std::ofstream(temp/"data/limits.json") << "{\"units\":512,\"cities\":null}"; }

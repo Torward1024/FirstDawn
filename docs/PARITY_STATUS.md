@@ -228,6 +228,7 @@ Dependencies: endgame, presentation.
 | Skip | partial | `orders-activity` |
 | EndTurn | partial | `turn-dispatch` |
 | Production | partial | `city-production` |
+| RenameCity | partial | `screen-city-name` |
 | Sentry | partial | `orders-activity` |
 | Fortify | partial | `orders-activity` |
 | Activate | partial | `orders-activity` |

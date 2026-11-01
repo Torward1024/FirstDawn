@@ -110,6 +110,10 @@ int main() {
             {"id":2,"type":"settlers","x":1,"y":1,"activity":"sentry","transport":1}
         ]},"commands":[]})"),error));
         CHECK(game.unit(2)->transport==1 && game.unit(2)->activity==Activity::Sentry);
+        auto rename=read("tests/scenarios/sale_preview.json");
+        field(rename,"commands")=parsed(R"([{"order":"rename_city","city":10,"name":"New Rome"},{"order":"rename_city","city":999,"name":"Missing","accepted":false}])");
+        CHECK(game.scenario(rename,error));CHECK(game.cities().front().name=="New Rome");
+        CHECK(restored.restore(game.snapshot(),error));CHECK(restored.cities().front().name=="New Rome");
         std::cout << "Scenario checks passed: " << checks << '\n';return 0;
     } catch (const std::exception& e) {std::cerr << "Scenario check failed: " << e.what() << '\n';return 1;}
 }

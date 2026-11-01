@@ -153,6 +153,7 @@ bool Game::scenario(const scrp::JsonValue& script,std::string& error) {
                 command.dx=integer(node,"dx",INT32_MIN,INT32_MAX);command.dy=integer(node,"dy",INT32_MIN,INT32_MAX);
             }
             else if (kind=="found_city") {command.order=Order::FoundCity;command.name=node.contains("name") ? string(node,"name") : std::string{};}
+            else if (kind=="rename_city") {command.order=Order::RenameCity;command.name=string(node,"name");}
             else if (kind=="production") {command.order=Order::Production;command.name=string(node,"item");}
             else if (kind=="buy_production") command.order=Order::BuyProduction;
             else if (kind=="sell_building") {command.order=Order::SellBuilding;command.name=string(node,"item");}

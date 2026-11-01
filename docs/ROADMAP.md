@@ -26,8 +26,9 @@ rival budgets/research and manual building sales have bounded implementations an
 native comparisons. Production choices now use the original gray texture, turn
 estimates and A/D/M, with catalog information and unit previews. The city now has
 its native-size blue layout, building thumbnails, population/resource rows and
-food/shield stores. Next complete same-state visual comparisons, original HAPPY
-and MAP pages, renaming and the separate VIEW panorama. Full native help pages and remaining economic
+food/shield stores and a Rename/R dialog with save persistence and UTF-8 input.
+Next complete same-state visual comparisons, original HAPPY and MAP pages and
+the separate VIEW panorama. Full native name editing, help pages and remaining economic
 phase comparisons stay open. Special-unit completion/missions, nuclear selection, scheduled strategy
 updates, further expansion and strategic orders follow. Startup still has open native
 flow and presentation comparisons. The full city screen, remaining orders,

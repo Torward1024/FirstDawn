@@ -1017,6 +1017,17 @@ bool Game::apply(const Command& command, std::string& message) {
         city->shields=rules_.product(city->production)->cost;money_-=quote.cost;
         message="notice.production_purchased";return true;
     }
+    if (command.order == Order::RenameCity) {
+        auto city=std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.id==command.city;});
+        if (city==cities_.end() || city->owner!=0) return fail("notice.unknown_city");
+        auto name=command.name;
+        while (!name.empty() && name.back()==' ') name.pop_back();
+        if (name.empty() || !scrp::Utf8::valid(name) || !Limits::allows(limits_.cityNameBytes,name.size()) ||
+            std::any_of(name.begin(),name.end(),[](unsigned char c){return c<32 || c==127;}))
+            return fail("notice.invalid_name");
+        city->name=std::move(name);noticeArguments_={{"city",city->name}};
+        message="notice.city_renamed";return true;
+    }
     if (command.order == Order::Production) {
         auto city = std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.id==command.city;});
         if (city==cities_.end() || city->owner!=0 || !canProduce(command.city,command.name)) return fail("notice.invalid_production");

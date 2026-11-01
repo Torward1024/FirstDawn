@@ -3209,7 +3209,10 @@
       "edge": 7,
       "exit": 12,
       "exit_text": 4,
-      "attention": 14
+      "attention": 14,
+      "edit_background": 15,
+      "edit_border": 11,
+      "edit_text": 0
     }
   }
 }

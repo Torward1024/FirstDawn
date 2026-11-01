@@ -174,6 +174,12 @@ int play(const PlayOptions& options) {
     size_t cityBuildingFirst=0,cityUnitFirst=0;int cityTab=0;
     std::string message = locale.text("notice.await_orders"), name;
     bool naming = false, nameEdited = false, cityOpen = false, running = true, memorialOpen = false, unitPickerOpen = false, populationOpen = false;
+    EntityId renameCity=0;
+    auto openRename=[&]() {
+        if (selectedCity>=game.cities().size() || game.cities()[selectedCity].owner) return;
+        const auto& city=game.cities()[selectedCity];renameCity=city.id;name=city.name;
+        nameEdited=false;naming=true;SDL_StartTextInput();
+    };
     bool researchOpen=false,ratesOpen=false;size_t technologyIndex=0;std::vector<size_t> technologyChoices;int rateIndex=0;
     bool purchaseOpen=false;EntityId purchaseCity=0;PurchaseQuote purchaseQuote;
     std::string purchaseName;
@@ -331,8 +337,8 @@ int play(const PlayOptions& options) {
                 selectedCity = game.cities().size() - 1; const auto& city = game.cities().back();
                 focusX = city.x; focusY = city.y; cityMap.reset();roster.first=0;cityOpen = true;
             }
-            if (!moving && command.order!=Order::Production && command.order!=Order::Activate) choose(false);
-            if (const auto* unit = game.unit(selected); unit && !moving && command.order!=Order::Production && command.order!=Order::Activate) {
+            if (!moving && command.order!=Order::Production && command.order!=Order::RenameCity && command.order!=Order::Activate) choose(false);
+            if (const auto* unit = game.unit(selected); unit && !moving && command.order!=Order::Production && command.order!=Order::RenameCity && command.order!=Order::Activate) {
                 focusX = unit->x; focusY = unit->y;
                 if (!view.contains(unit->x, unit->y)) center();
             }
@@ -348,6 +354,7 @@ int play(const PlayOptions& options) {
                 if (e.key=="notice.technology_discovered") { message=locale.text(e.key,translatedArguments(e.arguments));openResearch(); }
             if (command.order==Order::EndTurn) {queueProductionAttention();showProductionAttention();}
         }
+        return accepted;
     };
     auto advanceIfReady = [&]() {
         const bool busy=motion.active(SDL_GetTicks64()) || naming || cityOpen || unitPickerOpen || memorialOpen || populationOpen || researchOpen || ratesOpen || startup.open();
@@ -385,6 +392,7 @@ int play(const PlayOptions& options) {
         motion={};deferredInput.clear();turnFlow.reset();selected=nextPlayerUnit(game.units(),0,false);
         selectedCity=std::numeric_limits<size_t>::max();focusX=rules.startX;focusY=rules.startY;
         naming=cityOpen=unitPickerOpen=memorialOpen=populationOpen=researchOpen=ratesOpen=purchaseOpen=buildingsOpen=saleOpen=productionOpen=productionHelpOpen=false;
+        renameCity=0;
         startup.step=Startup::Step::Closed;setupMessage.clear();secret.clear();SDL_StopTextInput();
         cityMap.reset();roster.first=0;cityBuildingFirst=cityUnitFirst=0;cityTab=0;draftRates=game.tradeRates();refreshArt();
         const auto city=std::find_if(game.cities().begin(),game.cities().end(),[](const City& c){return c.owner==0;});
@@ -737,7 +745,7 @@ int play(const PlayOptions& options) {
         SDL_RenderSetClipRect(gfx.raw(),nullptr);
         gfx.fillRectScreen(0, height - bottom, width, bottom, {165, 164, 148, 255});
         label(gfx, 4, height - bottom + 5, message, {20, 20, 20, 255}, (width - 8) / 4);
-        if (naming) {
+        if (naming && !renameCity) {
             const int x = width / 2 - 80, y = height / 2 - 30;
             gfx.fillRectScreen(x, y, 160, 60, {49, 48, 40, 255}); gfx.drawRectScreen(x, y, 160, 60, {239, 232, 182, 255});
             if (naming) {
@@ -956,6 +964,7 @@ int play(const PlayOptions& options) {
             button(ui.change,locale.text("city.screen.change"),false,true,
                 game.needsProductionChoice(city.id) && selectionVisible(now-blinkStart,productionBlinkMs,!options.smoke));
             button(ui.buy,locale.text("city.screen.buy"));
+            button(ui.rename,locale.text("city.screen.rename"));
             if (type>=0) {Unit preview;preview.type=type;preview.owner=city.owner;unitIcon(preview,ui.production.x+(ui.production.w-16)/2,ui.production.y+1,16);}
             gfx.fillRectScreen(ui.exit.x,ui.exit.y,ui.exit.w,ui.exit.h,color("exit",{247,85,85,255}));
             gfx.drawLineScreen(ui.exit.x,ui.exit.y,ui.exit.x+32,ui.exit.y,edge);gfx.drawLineScreen(ui.exit.x,ui.exit.y,ui.exit.x,ui.exit.y+8,edge);
@@ -963,6 +972,23 @@ int play(const PlayOptions& options) {
             gfx.drawLineScreen(ui.exit.x+1,ui.exit.y+8,ui.exit.x+32,ui.exit.y+8,exitInk);gfx.drawLineScreen(ui.exit.x+32,ui.exit.y,ui.exit.x+32,ui.exit.y+8,exitInk);
             const auto exitText=locale.text("city.screen.exit");const int exitWidth=nativeAtlas ? art.textWidth(exitText,"small") : int(exitText.size())*4;
             text(ui.exit.x+17-exitWidth/2,ui.exit.y+2,exitText,31,exitInk);
+        }
+        if (naming && renameCity) {
+            const int x=width/2-80,y=height/2-20;
+            auto color=[&](const char* role,SDL_Color fallback){return nativeAtlas ? art.paletteColor(visuals.cityColors.at(role)) : fallback;};
+            const auto paper=color("edit_background",{255,255,255,255}),edge=color("edit_border",{85,255,255,255}),ink=color("edit_text",{0,0,0,255});
+            gfx.fillRectScreen(x,y,160,32,paper);gfx.drawRectScreen(x,y,160,32,edge);
+            label(gfx,x+8,y+2,locale.text("dialog.rename"),ink,36);
+            gfx.drawRectScreen(x+8,y+15,104,13,ink);
+            // Scroll only the visible suffix; the stored name has no display-size cap.
+            size_t start=name.size()>104 ? name.size()-104 : 0;
+            while (start<name.size() && (static_cast<unsigned char>(name[start])&0xc0)==0x80) ++start;
+            std::string shown=name.substr(start);
+            auto textWidth=[&](){return nativeAtlas ? art.textWidth(shown,"body") : int(shown.size())*4;};
+            while (textWidth()>96) {size_t next=0;uint32_t code=0;if (!scrp::Utf8::next(shown,next,code)) break;shown.erase(0,next);}
+            if (!nameEdited) gfx.fillRectScreen(x+9,y+16,std::max(1,textWidth()),11,edge);
+            else if (selectionVisible(now-blinkStart,blinkMs,!options.smoke)) gfx.fillRectScreen(x+9+textWidth(),y+16,2,11,edge);
+            label(gfx,x+9,y+16,shown,ink,25);
         }
         if (productionOpen) {
             const int w=std::min(300,width-16),h=std::min(240,height-16),x=(width-w)/2,y=(height-h)/2;
@@ -1301,8 +1327,12 @@ int play(const PlayOptions& options) {
             }
             if (event.type == SDL_KEYDOWN && !event.key.repeat) {
                 if (event.key.keysym.sym == SDLK_BACKSPACE && !name.empty()) { scrp::Utf8::popBack(name); nameEdited = true; }
-                if (event.key.keysym.sym == SDLK_ESCAPE) { naming = false; SDL_StopTextInput(); }
-                if (event.key.keysym.sym == SDLK_RETURN && !name.empty()) { naming = false; SDL_StopTextInput(); order({Order::FoundCity, 0, 0, 0, name}); }
+                if (event.key.keysym.sym == SDLK_ESCAPE) { naming = false;renameCity=0;SDL_StopTextInput(); }
+                if (event.key.keysym.sym == SDLK_RETURN && !name.empty()) {
+                    if (order({renameCity ? Order::RenameCity : Order::FoundCity,0,0,0,name,renameCity})) {
+                        naming=false;renameCity=0;SDL_StopTextInput();
+                    }
+                }
             }
         } else if (unitPickerOpen) {
             if (event.type==SDL_KEYDOWN && !event.key.repeat) {
@@ -1425,6 +1455,7 @@ int play(const PlayOptions& options) {
                 else if (event.key.keysym.sym==SDLK_b) openPurchase();
                 else if (event.key.keysym.sym==SDLK_s) openBuildings();
                 else if (event.key.keysym.sym==SDLK_c) openProduction();
+                else if (event.key.keysym.sym==SDLK_r) openRename();
                 else if (event.key.keysym.sym==SDLK_a) order({Order::AutoWorkers,0,0,0,{},game.cities()[selectedCity].id});
                 else if ((event.key.keysym.sym==SDLK_UP || event.key.keysym.sym==SDLK_DOWN) && selectedCity<game.cities().size()) {
                     openProduction();
@@ -1434,6 +1465,7 @@ int play(const PlayOptions& options) {
                 const int x=event.button.x,y=event.button.y;const auto& city=game.cities()[selectedCity];const auto& ui=cityScreen;
                 auto hit=[&](const Rect& r){return CityScreen::contains(r,x,y);};
                 if (hit(ui.exit)) cityOpen=false;
+                else if (hit(ui.rename)) openRename();
                 else if (hit(ui.change)) openProduction();
                 else if (hit(ui.buy)) openPurchase();
                 else if (hit(ui.population) && y>=7) {
@@ -1504,7 +1536,7 @@ int play(const PlayOptions& options) {
                 } else if (action == Action::Found) {
                     const auto* unit = game.unit(selected);
                     if (unit && playerCanSelect(*unit) && unit->moves > 0 && rules.units[unit->type].foundCity && !game.cityAt(unit->x, unit->y)) {
-                        name = game.suggestedCityName(); nameEdited = false; naming = true; SDL_StartTextInput();
+                        name = game.suggestedCityName();nameEdited=false;renameCity=0;naming=true;SDL_StartTextInput();
                     } else message = locale.text("notice.select_settler");
                 } else if (action == Action::End) order({Order::EndTurn, 0, 0, 0, {}});
                 else if (action == Action::Skip) order({Order::Skip, 0, 0, 0, {}});

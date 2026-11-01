@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-11-01
+
+- Add city Rename/R with the original dialog bounds, palette and title. Typing
+  replaces the selected name, UTF-8 Backspace removes a character, Enter commits
+  and Escape cancels. Keep names in saves without advancing turns or changing
+  city resources; retain the configurable JSON byte limit.
+- Reject invalid/empty names and foreign-city edits; support `rename_city` in
+  scenarios. Add model/save checks and 15 SDL replays across three window sizes.
+  Full native cursor editing and founding-dialog parity remain open.
+
 ## [0.29.2] - 2026-11-01
 
 - Adapt city panel bounds to the current window, keeping fonts, icons and tiles

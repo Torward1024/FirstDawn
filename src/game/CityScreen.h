@@ -8,7 +8,7 @@ namespace firstdawn {
 // Preserve native artwork sizes; extra window space expands the city panels.
 struct CityScreen {
     Rect population, resources, supported, mapFrame, map, buildings, food, info, production;
-    Rect change, buy, exit;
+    Rect change, buy, rename, exit;
     explicit CityScreen(int width,int height) {
         width=std::max(320,width);height=std::max(200,height);
         const int mapX=width*127/320,rightX=width*211/320,bottomY=height*106/200;
@@ -19,6 +19,7 @@ struct CityScreen {
         buildings={rightX,1,width-rightX-2,bottomY-9};food={2,bottomY,infoX-4,height-bottomY-2};
         info={infoX,bottomY,productionX-infoX-2,height-bottomY-2};production={productionX,bottomY-7,width-productionX-1,height-bottomY+7};
         change={productionX+1,bottomY,33,9};buy={width-26,bottomY,18,9};exit={width-36,height-10,33,9};
+        rename={productionX+1,height-10,42,9};
     }
     static bool contains(const Rect& r,int x,int y) {return x>=r.x && y>=r.y && x<r.x+r.w && y<r.y+r.h;}
     Rect tab(int index) const {const int left[]={0,34,66,99},right[]={33,65,98,131};const int span=info.w-1;

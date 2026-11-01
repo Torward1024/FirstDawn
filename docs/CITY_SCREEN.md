@@ -28,6 +28,14 @@ indicators. Change and Buy use the existing production and purchase dialogs.
 Click a worker tile or specialist to change assignments; A restores automatic
 workers. These actions do not advance the turn.
 
+From 0.30.0, Rename or R opens the current city's name with the default selected.
+Typing replaces it; Backspace removes one UTF-8 character, Enter commits and
+Escape cancels. Empty names are rejected and trailing ASCII spaces are trimmed.
+The dialog blocks city/map orders. Renaming changes only the owned city's name,
+which already persists in saves; it consumes no turn, movement or resources.
+The JSON `city_name_bytes` limit still applies, with no default length cap. Long
+names scroll within the input field rather than changing the stored name.
+
 From 0.29.1, completing an improvement or wonder retains that project and opens
 its city after any pending research selection. CHANGE alternates between original
 palette indices 9 and 14. Click Change or press C to select the next project;
@@ -56,13 +64,27 @@ canvas was also compared with its centered copy in the larger window before
 responsive panels were introduced in 0.29.2. Those pixel counts concern the
 320x200 layout; larger windows intentionally allocate more space to panels.
 
-Twenty-seven asset-independent SDL input replays cover classic/large-window hit
+Forty-two asset-independent SDL input replays cover classic/large-window hit
 coordinates, production changes, cancelled purchases, building sales and paging,
 workers, specialists, tabs and garrison activation. Storage geometry and extreme
 counter cases are checked without loading original resources.
 Layout checks include wide/tall windows, panel bounds and fixed sprite/button
 sizes. SDL resize tests verify clicks and wheel positions at the moved controls
 without changing the configured game scale.
+Rename replays cover mouse/keyboard opening, confirmation, cancellation, empty
+input, Unicode Backspace, long names, blocked underlying controls and saved names
+at all three tested sizes. Model checks cover foreign/missing cities, invalid
+UTF-8/control characters, the JSON byte cap and unchanged non-name state.
+Scenario commands also accept `rename_city` with `city` and `name` fields.
+
+The owned executable's overlay 23 at 0x0010..0x0055 draws the rename dialog at
+(80,80), 160x32, using palette indices 15/11/0 and the title at (88,82).
+The title string is at unpacked root offset 0x2F4F0. Overlay 23 at
+0x006D..0x007A opens the editor at (88,96); 0x0096 bypasses the name copy on
+cancellation, and 0x009C..0x00BD commits it. Editor 0x040D handles Enter/Escape
+and trims trailing spaces at 0x0693..0x06AB. These offsets refer to the owned
+executable identified in `parity.json`. The original 12-byte storage cap is
+intentionally replaced by the existing configurable JSON limit.
 Production completion tests cover retention, duplicate prevention, saved
 continuation, discovery refresh, competing cities and repeated unit production.
 Four additional SDL replays exercise automatic city opening, cancellation and
@@ -72,7 +94,9 @@ sequential city decisions.
 
 Full city-screen parity is still open. HAPPY currently shows a summary rather
 than the original staged happiness diagram; MAP is a development overview, and
-VIEW is not yet implemented. Renaming, advisor popups, precise trade-route yield
+VIEW is not yet implemented. Full native name editing (cursor movement, Delete
+and overwrite), founding-dialog presentation/default-name sequencing, advisor
+popups, precise trade-route yield
 presentation and further support/corruption/disorder rendering need restoration.
 The original economic phase order is a separate incomplete requirement. Full
 pixel comparison requires matching city, terrain, workers, units and economics

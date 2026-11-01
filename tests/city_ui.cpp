@@ -31,7 +31,7 @@ int main() {
         using namespace firstdawn;
         for (const auto size:{std::make_pair(320,200),std::make_pair(640,360),std::make_pair(1001,701),std::make_pair(320,700),std::make_pair(1000,200)}) {
             const CityScreen ui(size.first,size.second);
-            for (const auto& r:{ui.population,ui.resources,ui.supported,ui.mapFrame,ui.map,ui.buildings,ui.food,ui.info,ui.production,ui.exit})
+            for (const auto& r:{ui.population,ui.resources,ui.supported,ui.mapFrame,ui.map,ui.buildings,ui.food,ui.info,ui.production,ui.rename,ui.exit})
                 if (r.x<0 || r.y<0 || r.w<=0 || r.h<=0 || r.x+r.w>size.first || r.y+r.h>size.second)
                     throw std::runtime_error("City panel outside the window");
             if (ui.citizen(0).w!=8 || ui.citizen(0).h!=13 || ui.change.w!=33 || ui.change.h!=9 || ui.map.w!=80 || ui.map.h!=80 ||
@@ -54,7 +54,7 @@ int main() {
             throw std::runtime_error("Invalid city storage geometry");
         SDL_SetMainReady();SDL_setenv("SDL_VIDEODRIVER","dummy",1);
         const auto run=std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
-        for (const int width:{320,640,1001}) for (const std::string mode:{"production","buy_cancel","sale","worker","auto","specialist","tabs","garrison","buildings_page"}) {
+        for (const int width:{320,640,1001}) for (const std::string mode:{"production","buy_cancel","sale","worker","auto","specialist","tabs","garrison","buildings_page","rename_mouse","rename_key","rename_cancel","rename_edit","rename_empty"}) {
             const int height=width==320 ? 200 : width==640 ? 360 : 701;
             scrp::Vfs::unmountAll();if (!scrp::Vfs::mountDir("assets")) throw std::runtime_error("Missing test assets");
             Rules rules;Limits limits;std::string error;if (!rules.load(error) || !limits.load(error)) throw std::runtime_error(error);
@@ -79,6 +79,7 @@ int main() {
                 std::this_thread::sleep_for(std::chrono::milliseconds(500));
                 auto key=[](SDL_Keycode value){SDL_Event e{};e.type=SDL_KEYDOWN;e.key.keysym.sym=value;e.key.keysym.scancode=SDL_GetScancodeFromKey(value);SDL_PushEvent(&e);};
                 auto click=[](int x,int y){SDL_Event e{};e.type=SDL_MOUSEBUTTONDOWN;e.button.button=SDL_BUTTON_LEFT;e.button.x=x;e.button.y=y;SDL_PushEvent(&e);};
+                auto type=[](const char* value){SDL_Event e{};e.type=SDL_TEXTINPUT;SDL_strlcpy(e.text.text,value,sizeof(e.text.text));SDL_PushEvent(&e);};
                 if (mode=="production") {click(ui.change.x+3,ui.change.y+3);key(SDLK_HOME);key(SDLK_DOWN);key(SDLK_RETURN);}
                 else if (mode=="buy_cancel") {click(ui.buy.x+3,ui.buy.y+3);key(SDLK_ESCAPE);}
                 else if (mode=="sale") {click(ui.buildings.x+44,4);key(SDLK_y);key(SDLK_ESCAPE);}
@@ -88,7 +89,18 @@ int main() {
                     if (mode=="auto") key(SDLK_a);
                     if (mode=="specialist") click(ui.citizen(4).x+1,12);
                 } else if (mode=="tabs") {for (int i:{1,2,3,0}) {const auto r=ui.tab(i);click(r.x+3,r.y+3);}}
-                else click(ui.info.x+6,ui.info.y+15);
+                else if (mode.find("rename_")==0) {
+                    if (mode=="rename_mouse") click(ui.rename.x+3,ui.rename.y+3);else key(SDLK_r);
+                    std::this_thread::sleep_for(std::chrono::milliseconds(70));
+                    // Map/city input must remain blocked while editing, even over Exit.
+                    click(ui.exit.x+4,ui.exit.y+3);key(SDLK_SPACE);key(SDLK_F5);
+                    if (mode=="rename_mouse") {for (int i=0;i<4;++i) type("Long city name ");}
+                    else if (mode=="rename_cancel") type("Discard me");
+                    else if (mode=="rename_edit") {type(u8"\u0420\u0438\u043c");key(SDLK_BACKSPACE);type(u8"\u0433\u0430");}
+                    else if (mode=="rename_empty") {type("X");key(SDLK_BACKSPACE);key(SDLK_RETURN);type("Athens");}
+                    std::this_thread::sleep_for(std::chrono::milliseconds(70));
+                    key(mode=="rename_cancel" ? SDLK_ESCAPE : SDLK_RETURN);
+                } else click(ui.info.x+6,ui.info.y+15);
                 click(ui.exit.x+4,ui.exit.y+3);key(SDLK_F5);SDL_Event quit{};quit.type=SDL_QUIT;SDL_PushEvent(&quit);
             });
             int result=1;try {result=play(options);} catch (const std::exception& e) {error=e.what();}
@@ -101,7 +113,10 @@ int main() {
             if ((labor["mode"].str=="manual")!=(mode=="worker" || mode=="specialist")) throw std::runtime_error("Unexpected worker mode: "+mode);
             if (mode=="specialist" && labor["specialists"].array.empty()) throw std::runtime_error("Citizen click did not change specialist");
             if ((game["units"].at(0)["activity"].str=="active")!=(mode=="garrison")) throw std::runtime_error("Unexpected garrison activity: "+mode);
+            const auto wantedName=mode=="rename_mouse" ? "Long city name Long city name Long city name Long city name" :
+                mode=="rename_edit" ? u8"\u0420\u0438\u0433\u0430" : mode=="rename_empty" ? "Athens" : expected.cities().front().name;
+            if (city["name"].str!=wantedName) throw std::runtime_error("Unexpected saved city name: "+mode);
         }
-        scrp::Vfs::unmountAll();std::cout<<"City UI: responsive layout checks and 27 input replays passed\n";return 0;
+        scrp::Vfs::unmountAll();std::cout<<"City UI: responsive layout checks and 42 input replays passed\n";return 0;
     } catch (const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}
 }
