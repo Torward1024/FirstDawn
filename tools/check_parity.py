@@ -114,7 +114,8 @@ def render(registry):
     lines = [
         "# Original parity backlog", "",
         "Generated from [parity.json](parity.json) by `python tools/check_parity.py --write-report`.",
-        "Ranks are implementation order, not optional scope. All entries are required for 1.0.0.",
+        "Package ranks describe dependencies; [ROADMAP.md](ROADMAP.md) defines the active delivery order.",
+        "All entries are required for 1.0.0. See [the implementation audit](IMPLEMENTATION_STATUS.md) for the current overview.",
         "Statuses describe complete behavior/presentation, not catalog presence. Broad partial",
         "items can contain tested subrules. No completion percentage is inferred from this inventory.", "",
         "Requirements: " + ", ".join(f"{s}: {counts[s]}" for s in sorted(STATUSES)) + ".",

@@ -29,6 +29,10 @@ all original gameplay systems and a complete, verified game through victory or
 defeat. Development remains on `0.x` until then; `0.10.0`, `0.11.0` and later minor
 versions follow `0.9.0`. A development version number does not measure completeness.
 
+See the [implementation audit](docs/IMPLEMENTATION_STATUS.md) for completed slices,
+partial systems and missing functionality, and the [roadmap](docs/ROADMAP.md) for
+the active priorities and acceptance checkpoints.
+
 - SCRP provides JSON, layered resources/configuration, saves and SDL2 presentation.
 - Original PIC v3/PAL decoding supports X0/X1, LZW, RLE and M0 palettes.
 - The resource gallery, verification and local BMP export remain available.

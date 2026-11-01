@@ -7,7 +7,7 @@ the order of implementation; none of these areas is optional.
 ## One inventory
 
 [parity.json](parity.json) is the machine-readable backlog.
-[PARITY_STATUS.md](PARITY_STATUS.md) is its generated, ranked view. Each requirement
+[PARITY_STATUS.md](PARITY_STATUS.md) is its generated view grouped by dependency rank. Each requirement
 has a stable ID, status, work package and acceptance condition. Implementation and
 test paths identify existing foundations; evidence anchors identify inspected
 original behavior. A test file's presence does not prove complete native parity.
@@ -66,21 +66,27 @@ cannot become verified merely because its file has been dumped or disassembled.
 
 ## Ranked delivery
 
-The generated backlog defines the exact package order and dependencies. Begin with
-startup through the first research decision: real world settings and generation,
-rival placement, original starting-condition bonuses, difficulty, civilization and
-leader name. Then establish independent rival turns and the full city screen.
-Complete orders, diplomacy, global effects and endings in dependency order.
+[ROADMAP.md](ROADMAP.md) defines the active queue and bounded exit conditions.
+[IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) separates delivered slices
+from complete original-game requirements. Package ranks in the generated backlog
+record dependency structure; a broad partial package can support later delivery
+blocks once their specific prerequisites exist and are tested.
+
+The current focus is continued rival expansion beyond the first city, followed by
+rival land operations and first contact. Startup, city interfaces and remaining
+rules retain their full acceptance contracts. Review the queue after each block
+and record unfinished branches rather than extending one topic indefinitely.
 
 Screen work accompanies every package. The final presentation package closes
 remaining comparisons and shared input/audio gaps; it is not permission to defer
 all original interfaces until gameplay is finished. Every package must produce a
 playable path with state persistence, not disconnected placeholder controls.
 
-The next native investigation is overlay 05 startup scoring/placement and its
-generation callees. The bonus loop at 0x1344..0x1378 is confirmed, but its complete
-geographic scoring contract remains open. Do not replace it with arbitrary fixed
-free advances. The normal research offer cycle is already implemented separately.
+The next native investigation is the post-opening settler decision path and its
+owner-turn caller. Current movement only handles rivals without a city. Confirm
+the later-site and movement branches in the owned executable before generalizing
+the existing opening algorithm. Further startup scoring and native branch coverage
+remain linked to their original requirements.
 
 ## Commands and private exports
 

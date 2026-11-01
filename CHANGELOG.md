@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Audit implementation coverage at 0.31.1 and separate delivered/tested slices
+  from full original-game requirements. Prioritize continued rival expansion,
+  land operations and first contact; keep bounded screen work in the active queue.
+- Move historical milestone notes out of the active roadmap and clarify package
+  ranks as dependency structure. All original scope and parity gates remain required.
+
 ## [0.31.1] - 2026-11-01
 
 - Apply Temple and Cathedral content effects using their owner's knowledge.
