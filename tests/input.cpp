@@ -1,6 +1,7 @@
 #define SDL_MAIN_HANDLED
 #include "game/MapView.h"
 #include "game/UnitView.h"
+#include "game/CityScreen.h"
 #include "scrp/Gfx.h"
 #include <SDL.h>
 #include <iostream>
@@ -80,7 +81,7 @@ int main() {
             click(100,25,firstdawn::MapArea::World);
             click(100,190,firstdawn::MapArea::Interface);
         }
-        for (const auto canvas:{std::make_pair(640,360),std::make_pair(800,450)}) {
+        for (const auto canvas:{std::make_pair(640,360),std::make_pair(800,450),std::make_pair(1001,701)}) {
             SDL_SetWindowSize(window,canvas.first*2,canvas.second*2);SDL_PumpEvents();
             if (!gfx.init(renderer,canvas.first,canvas.second)) throw std::runtime_error(SDL_GetError());
             view.width=canvas.first;view.height=canvas.second;view.center(16,25);
@@ -92,6 +93,20 @@ int main() {
             click(40,100,firstdawn::MapArea::Interface);
             click(100,25,firstdawn::MapArea::World);
             click(100,canvas.second-10,firstdawn::MapArea::Interface);
+            const firstdawn::CityScreen city(canvas.first,canvas.second);
+            const float cityX=city.exit.x+4.5f,cityY=city.exit.y+3.5f;
+            int physicalX=0,physicalY=0;SDL_RenderLogicalToWindow(renderer,cityX,cityY,&physicalX,&physicalY);
+            SDL_Event sent{};sent.type=SDL_MOUSEBUTTONDOWN;sent.button.windowID=SDL_GetWindowID(window);
+            sent.button.button=SDL_BUTTON_LEFT;sent.button.x=physicalX;sent.button.y=physicalY;
+            check(SDL_PushEvent(&sent)==1,"Cannot queue resized city click");
+            bool found=false;
+            while (SDL_PollEvent(&event)) if (event.type==SDL_MOUSEBUTTONDOWN) {
+                found=true;
+                check(firstdawn::CityScreen::contains(city.exit,event.button.x,event.button.y),"City click missed after window resize");
+            }
+            check(found,"Missing resized city click");
+            float logicalX=0,logicalY=0;SDL_RenderWindowToLogical(renderer,physicalX,physicalY,&logicalX,&logicalY);
+            check(firstdawn::CityScreen::contains(city.exit,int(logicalX),int(logicalY)),"City wheel position was scaled twice");
         }
         gfx.shutdown();SDL_DestroyRenderer(renderer);renderer=nullptr;SDL_DestroyWindow(window);window=nullptr;SDL_Quit();
         std::cout<<"SDL input: "<<checks<<" checks passed\n";return 0;

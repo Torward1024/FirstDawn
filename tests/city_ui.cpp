@@ -29,6 +29,20 @@ void write(const std::filesystem::path& path,const J& value) {
 int main() {
     try {
         using namespace firstdawn;
+        for (const auto size:{std::make_pair(320,200),std::make_pair(640,360),std::make_pair(1001,701),std::make_pair(320,700),std::make_pair(1000,200)}) {
+            const CityScreen ui(size.first,size.second);
+            for (const auto& r:{ui.population,ui.resources,ui.supported,ui.mapFrame,ui.map,ui.buildings,ui.food,ui.info,ui.production,ui.exit})
+                if (r.x<0 || r.y<0 || r.w<=0 || r.h<=0 || r.x+r.w>size.first || r.y+r.h>size.second)
+                    throw std::runtime_error("City panel outside the window");
+            if (ui.citizen(0).w!=8 || ui.citizen(0).h!=13 || ui.change.w!=33 || ui.change.h!=9 || ui.map.w!=80 || ui.map.h!=80 ||
+                ui.exit.x!=size.first-36 || ui.exit.y!=size.second-10 || ui.mapFrame.x+ui.mapFrame.w>=ui.buildings.x ||
+                ui.food.x+ui.food.w>=ui.info.x || ui.info.x+ui.info.w>=ui.production.x)
+                throw std::runtime_error("City layout scaled artwork or overlapped panels");
+        }
+        const CityScreen classic(320,200),modern(640,360);
+        if (classic.map.x!=128 || classic.map.y!=24 || classic.info.x!=95 || classic.info.y!=106 || classic.buildingSlots()!=15 ||
+            modern.info.w<=classic.info.w || modern.supported.h<=classic.supported.h || modern.buildingSlots()<=classic.buildingSlots())
+            throw std::runtime_error("City panels did not adapt to available space");
         if (cityInhabitants(2,10000)!=30000 || cityInhabitants(UINT64_MAX,10000) || CityIconGrid(80,80,UINT64_MAX).capacity()>800)
             throw std::runtime_error("Unbounded city presentation counters");
         const CityFoodStore small(1,20),large(13,140),extended(UINT64_MAX,UINT64_MAX);
@@ -40,7 +54,8 @@ int main() {
             throw std::runtime_error("Invalid city storage geometry");
         SDL_SetMainReady();SDL_setenv("SDL_VIDEODRIVER","dummy",1);
         const auto run=std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
-        for (const int width:{320,640}) for (const std::string mode:{"production","buy_cancel","sale","worker","auto","specialist","tabs","garrison","buildings_page"}) {
+        for (const int width:{320,640,1001}) for (const std::string mode:{"production","buy_cancel","sale","worker","auto","specialist","tabs","garrison","buildings_page"}) {
+            const int height=width==320 ? 200 : width==640 ? 360 : 701;
             scrp::Vfs::unmountAll();if (!scrp::Vfs::mountDir("assets")) throw std::runtime_error("Missing test assets");
             Rules rules;Limits limits;std::string error;if (!rules.load(error) || !limits.load(error)) throw std::runtime_error(error);
             PlayOptions options;options.base=std::filesystem::current_path().u8string();options.resources="unavailable-originals";
@@ -52,22 +67,22 @@ int main() {
             field(setup,"units")=units;write(options.script,scenario);
             Game expected(rules,limits);expected.newGame(1,"romans",2);if (!expected.scenario(scenario,error)) throw std::runtime_error(error);
             const auto output=expected.cityOutput(10,false);if (output.worked.size()!=5) throw std::runtime_error("Invalid worker fixture");
-            const auto tile=output.worked.front();const CityScreen ui(320,200);
+            const auto tile=output.worked.front();const CityScreen ui(width,height);
             const auto buildings=cityBuildingList(expected,expected.cities().front());
-            const auto pageTarget=mode=="buildings_page" ? buildings[buildings.size()-15] : std::string{};
+            const auto pageTarget=mode=="buildings_page" ? buildings[buildings.size()>ui.buildingSlots() ? buildings.size()-ui.buildingSlots() : 0] : std::string{};
             const auto pageRefund=mode=="buildings_page" ? rules.product(pageTarget)->cost : 0;
-            auto config=read("assets/data/game.json");field(field(config,"window"),"width").number=width;field(field(config,"window"),"height").number=width==320 ? 200 : 360;
+            auto config=read("assets/data/game.json");field(field(config,"window"),"width").number=width;field(field(config,"window"),"height").number=height;
             const auto overlay=std::filesystem::u8path(options.saveDirectory)/"mod";write(overlay/"data"/"game.json",config);
             if (!scrp::Vfs::mountDir(overlay.u8string())) throw std::runtime_error("Cannot mount city UI config");
             std::thread input([&]() {
                 for (int i=0;i<100 && !SDL_WasInit(SDL_INIT_VIDEO);++i) std::this_thread::sleep_for(std::chrono::milliseconds(50));
                 std::this_thread::sleep_for(std::chrono::milliseconds(500));
                 auto key=[](SDL_Keycode value){SDL_Event e{};e.type=SDL_KEYDOWN;e.key.keysym.sym=value;e.key.keysym.scancode=SDL_GetScancodeFromKey(value);SDL_PushEvent(&e);};
-                auto click=[&](int x,int y){SDL_Event e{};e.type=SDL_MOUSEBUTTONDOWN;e.button.button=SDL_BUTTON_LEFT;e.button.x=x+(width-320)/2;e.button.y=y+(width==320 ? 0 : 80);SDL_PushEvent(&e);};
+                auto click=[](int x,int y){SDL_Event e{};e.type=SDL_MOUSEBUTTONDOWN;e.button.button=SDL_BUTTON_LEFT;e.button.x=x;e.button.y=y;SDL_PushEvent(&e);};
                 if (mode=="production") {click(ui.change.x+3,ui.change.y+3);key(SDLK_HOME);key(SDLK_DOWN);key(SDLK_RETURN);}
                 else if (mode=="buy_cancel") {click(ui.buy.x+3,ui.buy.y+3);key(SDLK_ESCAPE);}
                 else if (mode=="sale") {click(ui.buildings.x+44,4);key(SDLK_y);key(SDLK_ESCAPE);}
-                else if (mode=="buildings_page") {click(313,94);click(ui.buildings.x+44,4);key(SDLK_y);key(SDLK_ESCAPE);}
+                else if (mode=="buildings_page") {click(width-7,ui.buildingPageY()+2);click(ui.buildings.x+44,4);key(SDLK_y);key(SDLK_ESCAPE);}
                 else if (mode=="worker" || mode=="auto" || mode=="specialist") {
                     click(ui.map.x+(tile.first-10+2)*16+8,ui.map.y+(tile.second-10+2)*16+8);
                     if (mode=="auto") key(SDLK_a);
@@ -87,6 +102,6 @@ int main() {
             if (mode=="specialist" && labor["specialists"].array.empty()) throw std::runtime_error("Citizen click did not change specialist");
             if ((game["units"].at(0)["activity"].str=="active")!=(mode=="garrison")) throw std::runtime_error("Unexpected garrison activity: "+mode);
         }
-        scrp::Vfs::unmountAll();std::cout<<"City UI: 18 input replays passed\n";return 0;
+        scrp::Vfs::unmountAll();std::cout<<"City UI: responsive layout checks and 27 input replays passed\n";return 0;
     } catch (const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}
 }

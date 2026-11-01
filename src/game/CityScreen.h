@@ -5,22 +5,31 @@
 #include <limits>
 
 namespace firstdawn {
-// Native 320x200 coordinates. Larger windows center this canvas without stretching.
+// Preserve native artwork sizes; extra window space expands the city panels.
 struct CityScreen {
-    Rect population, resources, supported, map, buildings, food, info, production;
+    Rect population, resources, supported, mapFrame, map, buildings, food, info, production;
     Rect change, buy, exit;
-    explicit CityScreen(int,int) {
-        population={2,1,207,21};resources={2,23,123,43};
-        supported={2,67,123,38};map={128,24,80,80};
-        buildings={211,1,107,97};food={2,106,91,92};
-        info={95,106,133,92};production={230,99,89,101};
-        change={231,106,33,9};buy={294,106,18,9};exit={284,190,33,9};
+    explicit CityScreen(int width,int height) {
+        width=std::max(320,width);height=std::max(200,height);
+        const int mapX=width*127/320,rightX=width*211/320,bottomY=height*106/200;
+        const int infoX=width*95/320,productionX=width*230/320;
+        population={2,1,rightX-4,21};resources={2,23,mapX-4,43};
+        supported={2,67,mapX-4,bottomY-68};mapFrame={mapX,23,rightX-mapX-2,bottomY-24};
+        map={mapFrame.x+(mapFrame.w-80)/2,mapFrame.y+(mapFrame.h-80)/2,80,80};
+        buildings={rightX,1,width-rightX-2,bottomY-9};food={2,bottomY,infoX-4,height-bottomY-2};
+        info={infoX,bottomY,productionX-infoX-2,height-bottomY-2};production={productionX,bottomY-7,width-productionX-1,height-bottomY+7};
+        change={productionX+1,bottomY,33,9};buy={width-26,bottomY,18,9};exit={width-36,height-10,33,9};
     }
     static bool contains(const Rect& r,int x,int y) {return x>=r.x && y>=r.y && x<r.x+r.w && y<r.y+r.h;}
-    Rect tab(int index) const {const int left[]={95,129,161,194},right[]={128,160,193,226};return {left[index],106,right[index]-left[index]+1,9};}
-    unsigned citizenSlots() const {return 192;}
-    int citizenStep(uint64_t population) const {return int(std::clamp<uint64_t>(192/std::max<uint64_t>(1,population),1,7));}
-    Rect citizen(unsigned slot,uint64_t population=1) const {return {8+int(slot)*citizenStep(population),8,8,13};}
+    Rect tab(int index) const {const int left[]={0,34,66,99},right[]={33,65,98,131};const int span=info.w-1;
+        return {info.x+left[index]*span/132,info.y,(right[index]-left[index]+1)*span/132,9};}
+    unsigned citizenSlots() const {return unsigned(population.w-15);}
+    int citizenStep(uint64_t count) const {return int(std::clamp<uint64_t>(citizenSlots()/std::max<uint64_t>(1,count),1,7));}
+    Rect citizen(unsigned slot,uint64_t count=1) const {return {population.x+6+int(slot)*citizenStep(count),8,8,13};}
+    size_t buildingSlots() const {return size_t(std::max(1,(buildings.h-7)/6));}
+    Rect buildingIcon(size_t row) const {return {buildings.x+2+(row%2 ? 0 : 20),buildings.y-1+int(row)*6,18,10};}
+    Rect buildingLabel(size_t row) const {return {buildings.x+42,buildings.y+3+int(row)*6,buildings.w-49,6};}
+    int buildingPageY() const {return buildings.y+buildings.h-6;}
     static size_t pageFirst(size_t first,size_t count,size_t slots) {return std::min(first,count>slots ? count-slots : 0);}
 };
 // Original storage geometry, with bounded drawing for extended counters.

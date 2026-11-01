@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [0.29.2] - 2026-11-01
+
+- Adapt city panel bounds to the current window, keeping fonts, icons and tiles
+  at the configured game scale. Resizing or maximizing expands panels and list
+  capacity; the 320x200 layout retains its original coordinates.
+- Center the worked-tile preview in its panel, anchor controls to their panels,
+  and share layout coordinates between rendering, clicks and wheel handling.
+  Cover wide/tall windows, resized SDL input and 27 city interaction replays.
+
 ## [0.29.1] - 2026-10-28
 
 - Keep completed improvements and wonders selected instead of silently switching

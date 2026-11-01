@@ -1,8 +1,11 @@
 # City management presentation
 
-Version 0.29.0 replaces the compact development panel with a fixed 320x200 city
-canvas. Larger windows center it at the configured integer scale. The world map
-still uses the larger viewport. `--city` opens the first player city directly;
+Version 0.29.0 introduced the original 320x200 city layout. From 0.29.2 the panel
+bounds adapt to the current window, including when resized or maximized. Fonts,
+icons and tiles retain the configured game scale (2x by default); larger panels
+show more building rows and units. The worked-tile preview stays centered in its
+panel and controls follow their panel edges. At 320x200 the original coordinates
+are preserved. `--city` opens the first player city directly;
 combine it with `--script` for a repeatable local comparison.
 
 The screen uses the owned resource files through JSON bindings in `visuals.json`:
@@ -49,12 +52,17 @@ food headings, the four tabs, Exit and an unobstructed population background
 (10,455 pixels). A separate fixture with the reference city's name, population
 and 14 buildings also matches its entire building pane and title (11,935 pixels).
 These checks concern the specified regions, not the entire screen. The classic
-canvas is also compared with its centered copy in the larger window.
+canvas was also compared with its centered copy in the larger window before
+responsive panels were introduced in 0.29.2. Those pixel counts concern the
+320x200 layout; larger windows intentionally allocate more space to panels.
 
-Eighteen asset-independent SDL input replays cover classic/large-window hit
+Twenty-seven asset-independent SDL input replays cover classic/large-window hit
 coordinates, production changes, cancelled purchases, building sales and paging,
 workers, specialists, tabs and garrison activation. Storage geometry and extreme
 counter cases are checked without loading original resources.
+Layout checks include wide/tall windows, panel bounds and fixed sprite/button
+sizes. SDL resize tests verify clicks and wheel positions at the moved controls
+without changing the configured game scale.
 Production completion tests cover retention, duplicate prevention, saved
 continuation, discovery refresh, competing cities and repeated unit production.
 Four additional SDL replays exercise automatic city opening, cancellation and
