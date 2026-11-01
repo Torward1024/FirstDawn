@@ -945,12 +945,12 @@ int play(const PlayOptions& options) {
                     if (kind==HappinessStage::Luxury) resource("luxury",right,y+4);
                     else if (kind==HappinessStage::Buildings) {
                         int x=right;
-                        for (const char* id:{"colosseum","cathedral","temple"}) if (city.buildings.count(id)) {
+                        for (const auto& id:output.happinessBuildings) {
                             if (const auto icon=visuals.buildingIcons.find(id);nativeAtlas && icon!=visuals.buildingIcons.end()) {
                                 gfx.fillRectScreen(x,y,icon->second.source.w,icon->second.source.h,{0,0,0,255});
                                 require(art.drawNative(gfx,icon->second,x,y),SDL_GetError());
                             }
-                            else text(x,y+4,std::string(id,1),16);
+                            else text(x,y+4,id.substr(0,1),16);
                             x-=16;
                         }
                     } else if (kind==HappinessStage::Military) {

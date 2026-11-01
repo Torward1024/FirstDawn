@@ -50,6 +50,7 @@ struct CityOutput {
     uint64_t corruption = 0, unhappy = 0, happy = 0, support = 0;
     std::array<HappinessStep,5> happiness{};
     std::vector<EntityId> happinessGarrison;
+    std::vector<std::string> happinessBuildings;
     uint64_t militaryUnhappiness=0;
     int pollutionChance = 0;
     bool disorder = false;
@@ -98,6 +99,7 @@ public:
     bool canGovern(const std::string& id,int owner=0) const;
     int technologyEffect(const std::string& key,int owner=0) const;
     int cityEffect(const City& city,const std::string& key) const;
+    bool buildingContentAvailable(const City& city,const BuildingRule& building) const;
     bool hasWonder(const std::string& id,int owner = 0) const;
     int unitMovement(const Unit& unit) const;
     uint64_t researchCost(int owner=0) const;

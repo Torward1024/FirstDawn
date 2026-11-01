@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [0.31.1] - 2026-11-01
+
+- Apply Temple and Cathedral content effects using their owner's knowledge.
+  A Cathedral without Religion gives no content or Chapel bonus and omits its
+  HAPPY cause icon. Temple effects preserve the native Ceremonial Burial,
+  Mysticism and Oracle branches, including incomplete prerequisite knowledge.
+- Add optional JSON building flag `content_requires_knowledge`, enabled for
+  Temple and Cathedral. Preserve older native saves and ungated custom rules.
+- Compare 192 building/knowledge/wonder combinations and cause-icon masks with
+  the owned executable; add owner-change, later-discovery and mod/save checks.
+  City UI coverage now includes 51 input replays across three window sizes.
+
 ## [0.31.0] - 2026-11-01
 
 - Replace the city HAPPY summary with citizen rows, separators and cause icons:

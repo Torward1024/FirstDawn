@@ -1,0 +1,26 @@
+# Numerical happiness fixtures
+
+These files contain numeric expectations from isolated branches of the owned
+DOS executable. CI reads only these numbers and synthetic game state; original
+assets and executable bytes are not required or distributed.
+
+`happiness_normalization.json` rows are:
+
+`[population, specialists, happy_in, unhappy_in, happy_out, unhappy_out]`
+
+The 80 cases execute native `0D07:6CE6`, including its repeated pair cancellation.
+
+`happiness_buildings.json` rows are:
+
+`[buildings, knowledge, oracle_active, chapel_active, unhappy_out, cause_icons]`
+
+The 192 cases execute owned root `0xFC76..0xFE2E`. Each starts with population
+13, no specialists, no happy citizens and 11 unhappy citizens. Technology and
+active-wonder queries receive the indicated inputs; the executable performs the
+building arithmetic, cause selection and normalization.
+
+Building and cause-icon masks use Temple=1, Cathedral=2, Colosseum=4. Knowledge
+uses Ceremonial Burial=1, Mysticism=2, Religion=4. Oracle is inactive when Religion
+is known, so duplicate inactive combinations are omitted. Chapel means
+Michelangelo's Chapel. These cases verify this phase; complete happiness-rule
+parity is tracked separately in `docs/parity.json`.

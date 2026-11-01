@@ -343,11 +343,23 @@ std::vector<CityOutput> Game::cityOutputs(bool economy) const {
         stage(HappinessStage::Luxury,out.happy!=0);
         uint64_t relieved=uint64_t(cityEffect(c,"content"));
         if (c.buildings.count("temple")) {
+            const auto& temple=rules_.buildings[size_t(rules_.building("temple"))];
+            const auto base=uint64_t(effect(temple.effects,"content"));
+            const auto bonus=uint64_t(technologyEffect("temple_bonus",c.owner));
+            const bool available=buildingContentAvailable(c,temple);
             const int multiplier=std::max(1,cityEffect(c,"temple_multiplier"));
-            relieved=add(relieved,uint64_t(technologyEffect("temple_bonus",c.owner))*multiplier+uint64_t(multiplier-1));
+            // Mysticism supplies its content tier even without the construction knowledge.
+            const auto value=available || bonus ? add(base,bonus) : 0;
+            auto extra=bonus;if (!available && bonus) extra=add(extra,base);
+            // Oracle still adds the base amount when neither technology is known.
+            extra=add(extra,multiply(std::max(base,value),uint64_t(multiplier-1)));
+            relieved=add(relieved,extra);
         }
-        if (c.buildings.count("cathedral")) relieved=add(relieved,uint64_t(cityEffect(c,"cathedral_bonus")));
+        if (c.buildings.count("cathedral") && buildingContentAvailable(c,rules_.buildings[size_t(rules_.building("cathedral"))]))
+            relieved=add(relieved,uint64_t(cityEffect(c,"cathedral_bonus")));
         out.unhappy=out.unhappy>relieved ? out.unhappy-relieved : 0;normalize();
+        for (const char* id:{"colosseum","cathedral","temple"}) if (c.buildings.count(id) &&
+            (std::string(id)!="cathedral" || buildingContentAvailable(c,rules_.buildings[size_t(rules_.building(id))]))) out.happinessBuildings.emplace_back(id);
         stage(HappinessStage::Buildings,c.buildings.count("temple") || c.buildings.count("cathedral") || c.buildings.count("colosseum"));
         for (const auto& u:units_) if (u.owner==c.owner && rules_.units[size_t(u.type)].attack>0) {
             if (effect(gov,"martial_law") && u.x==c.x && u.y==c.y) {
@@ -1261,6 +1273,13 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         const int saveVersion=integer(root,"schema_version",1,3);
         if (saveVersion>=2 && !root.contains("setup")) throw std::runtime_error("Missing saved setup");
         auto savedRules=root["rules"];
+        for (auto& field:savedRules.object) if (field.first=="buildings") for (auto& building:field.second.array) {
+            const auto id=building["id"].asString();const auto index=rules_.building(id);
+            if ((id=="temple" || id=="cathedral") && !building.contains("content_requires_knowledge") && index>=0 &&
+                rules_.source["buildings"].at(size_t(index)).contains("content_requires_knowledge")) {
+                J required;required.type=J::Type::Bool;required.boolean=true;put(building,"content_requires_knowledge",std::move(required));
+            }
+        }
         for (auto& field:savedRules.object) if (field.first=="policies" && !field.second.contains("rival_initial_content") && rules_.source["policies"].contains("rival_initial_content"))
             put(field.second,"rival_initial_content",num(3));
         if (!savedRules.contains("competition") && rules_.source.contains("competition"))

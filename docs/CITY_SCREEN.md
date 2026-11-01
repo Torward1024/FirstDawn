@@ -45,6 +45,21 @@ without the original population cap or a per-citizen loop. Rival cities use
 `policies.rival_initial_content` (3); the human baseline remains
 `initial_content - difficulty`. The new policy migrates compatible older saves.
 
+From 0.31.1, Temple and Cathedral content effects use the current city's owner's
+knowledge. Cathedral requires Religion for both its base effect and the bonus
+from Michelangelo's Chapel. Without Religion its HAPPY cause icon is omitted;
+the building row remains. Temple gives one content with Ceremonial Burial or
+two with Mysticism. Oracle adds one more, or two with Mysticism, including one
+when neither prerequisite is known. Colosseum's effect does not require its
+construction knowledge. Discovering a technology updates these effects immediately.
+
+The optional building flag `content_requires_knowledge` gates base content using
+the building's JSON `requires` list. It defaults to false for custom data; the
+native Temple and Cathedral enable it. This flag affects content, while the
+building remains owned and its other effects and upkeep continue normally.
+Compatible native saves predating the flag migrate to these defaults; explicit
+custom values and definitions omitting the flag retain their configured behaviour.
+
 From 0.30.0, Rename or R opens the current city's name with the default selected.
 Typing replaces it; Backspace removes one UTF-8 character, Enter commits and
 Escape cancels. Empty names are rejected and trailing ASCII spaces are trimmed.
@@ -81,7 +96,7 @@ canvas was also compared with its centered copy in the larger window before
 responsive panels were introduced in 0.29.2. Those pixel counts concern the
 320x200 layout; larger windows intentionally allocate more space to panels.
 
-Forty-eight asset-independent SDL input replays cover classic/large-window hit
+Fifty-one asset-independent SDL input replays cover classic/large-window hit
 coordinates, production changes, cancelled purchases, building sales and paging,
 workers, specialists, tabs and garrison activation. Storage geometry and extreme
 counter cases are checked without loading original resources.
@@ -99,6 +114,11 @@ its painter is 0D07:6D7A. Numeric normalization fixtures cover 80 executions of
 owned 0D07:6CE6 and run in CI without the original assets. Model checks include
 specialists, large counters, conditional rows, wonder bonuses and old saves.
 Six SDL replays render the page with wonders/specialists across three sizes.
+Three more render a Cathedral without its owner's Religion. Numeric fixtures
+also compare 192 combinations of Temple/Cathedral/Colosseum, knowledge, Oracle
+and Chapel against owned root 0xFC76..0xFE2E, including the native cause-icon mask.
+Additional checks cover owner-specific and later discoveries, old-save migration,
+optional/disabled JSON gates and malformed flag values.
 Moscow and Tenochtitlan DOSBox captures remain ignored local references.
 A synthetic city configured with Tenochtitlan's intermediate moods and visible
 causes matches the entire lower HAPPY pane, (95,115)..(227,195): 10,773 pixels,
@@ -122,8 +142,7 @@ sequential city decisions.
 ## Remaining original behaviour
 
 Full city-screen parity is still open. HAPPY presentation now has the native
-stages; complete happiness rules still need comparisons for captured buildings
-without their prerequisite knowledge, native cached garrisons, away-unit
+stages; complete happiness rules still need comparisons for native cached garrisons, away-unit
 classification and all government/wonder interactions. MAP is a development overview, and
 VIEW is not yet implemented. Full native name editing (cursor movement, Delete
 and overwrite), founding-dialog presentation/default-name sequencing, advisor

@@ -28,7 +28,9 @@ estimates and A/D/M, with catalog information and unit previews. The city now ha
 its native-size blue layout, building thumbnails, population/resource rows and
 food/shield stores and a Rename/R dialog with save persistence and UTF-8 input.
 HAPPY now shows native stages and cause icons, with corrected mood normalization
-and numeric executable comparisons. Next complete remaining happiness-rule and
+and numeric executable comparisons. Building content now follows the owner's
+knowledge, including the native Temple/Oracle and Cathedral/Chapel conditions.
+Next complete remaining happiness-rule and
 same-state visual comparisons, the original MAP page and separate VIEW panorama.
 Full native name editing, help pages and remaining economic
 phase comparisons stay open. Special-unit completion/missions, nuclear selection, scheduled strategy

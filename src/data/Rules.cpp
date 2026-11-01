@@ -408,6 +408,7 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             if (!ids.insert(b.id).second) throw std::runtime_error("Duplicate production id");
             b.cost=counter(node,"shield_cost",1);b.upkeep=counter(node,"maintenance");production(node,b);
             if (node.contains("enabled")) b.enabled=boolean(node,"enabled");
+            if (node.contains("content_requires_knowledge")) b.contentRequiresKnowledge=boolean(node,"content_requires_knowledge");
             b.foodRetention=integer(node["effects"],"food_retention_percent",0,100);
             b.scienceBonus=integer(node["effects"],"science_bonus_percent",0,10000);
             b.walls=boolean(node["effects"],"city_walls");b.effects=effects(node["effects"]);

@@ -226,6 +226,52 @@ int main() {
             field(city,"owner").number=1;field(state,"capital")=scrp::Json::uint64Value(0);
             CHECK(moods.restore(state,error));CHECK(moods.cityOutput(2).happiness[0].mood.unhappy==10);
         }
+        {
+            Game captured(rules,limits);auto state=fixture(captured,rules,13);
+            field(field(state,"setup"),"difficulty").number=4;
+            field(state,"foreign_knowledge")=parsed("[]");
+            auto& known=field(field(state,"knowledge"),"known");
+            auto& buildings=field(field(state,"cities").array.front(),"buildings");
+            std::ifstream file("tests/fixtures/happiness_buildings.json");CHECK(bool(file));
+            const auto cases=parsed(std::string(std::istreambuf_iterator<char>(file),{}));
+            for (const auto& row:cases.array) {
+                const int mask=row.at(0).asInt(),knowledge=row.at(1).asInt();
+                known=parsed("[]");buildings=parsed("[\"palace\"]");
+                const char* technologies[]={"ceremonial_burial","mysticism","religion"};
+                const char* names[]={"temple","cathedral","colosseum"};
+                for (int i=0;i<3;++i) {
+                    if (knowledge&(1<<i)) known.array.push_back(parsed("\""+std::string(technologies[i])+"\""));
+                    if (mask&(1<<i)) buildings.array.push_back(parsed("\""+std::string(names[i])+"\""));
+                }
+                if (row.at(2).asInt()) buildings.array.push_back(parsed("\"oracle\""));
+                if (row.at(3).asInt()) buildings.array.push_back(parsed("\"michelangelos_chapel\""));
+                CHECK(captured.restore(state,error));const auto out=captured.cityOutput(2);int icons=0;
+                CHECK(out.happiness[2].mood.unhappy==uint64_t(row.at(4).asInt()));
+                CHECK(out.happiness[2].visible==bool(mask));
+                for (const auto& id:out.happinessBuildings) for (int i=0;i<3;++i) if (id==names[i]) icons|=1<<i;
+                CHECK(icons==row.at(5).asInt());
+            }
+            const auto modern=captured.snapshot();auto legacy=modern;
+            for (auto& b:field(field(legacy,"rules"),"buildings").array) erase(b,"content_requires_knowledge");
+            CHECK(captured.restore(legacy,error));CHECK(encoded(captured.snapshot())==encoded(modern));
+            // A captured city's effects use its owner's discoveries, including later discoveries.
+            field(field(state,"cities").array.front(),"owner").number=1;field(state,"capital")=scrp::Json::uint64Value(0);
+            buildings=parsed("[\"temple\",\"cathedral\"]");known=parsed("[\"mysticism\",\"religion\"]");
+            CHECK(captured.restore(state,error));CHECK(captured.cityOutput(2).happiness[2].mood.unhappy==10);
+            field(state,"foreign_knowledge")=parsed(R"([{"owner":1,"known":["ceremonial_burial","mysticism","religion"]}])");
+            CHECK(captured.restore(state,error));CHECK(captured.cityOutput(2).happiness[2].mood.unhappy==4);
+            auto mod=rules.source;
+            for (auto& b:field(mod,"buildings").array) if (b.contains("content_requires_knowledge")) field(b,"content_requires_knowledge").boolean=false;
+            Rules ungated;CHECK(ungated.parse(mod,error));Game custom(ungated,limits);auto customState=fixture(custom,ungated,13);
+            field(field(customState,"setup"),"difficulty").number=4;field(field(customState,"knowledge"),"known")=parsed("[]");
+            field(field(customState,"cities").array.front(),"buildings")=parsed("[\"temple\",\"cathedral\"]");field(customState,"capital")=scrp::Json::uint64Value(0);
+            CHECK(custom.restore(customState,error));CHECK(custom.cityOutput(2).happiness[2].mood.unhappy==6);
+            auto absent=mod;for (auto& b:field(absent,"buildings").array) erase(b,"content_requires_knowledge");
+            Rules optional;CHECK(optional.parse(absent,error));Game withoutFlag(optional,limits);auto optionalState=fixture(withoutFlag,optional,13);
+            CHECK(withoutFlag.restore(optionalState,error));
+            for (auto& b:field(mod,"buildings").array) if (b.contains("content_requires_knowledge")) field(b,"content_requires_knowledge")=parsed("1");
+            CHECK(!ungated.parse(mod,error));
+        }
         std::cout<<"FirstDawn population: "<<checks<<" checks passed\n";scrp::Vfs::unmountAll();return 0;
     } catch(const std::exception& e) {scrp::Vfs::unmountAll();std::cerr<<"Population test failure: "<<e.what()<<'\n';return 1;}
 }

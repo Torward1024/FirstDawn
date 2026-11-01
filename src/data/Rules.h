@@ -82,6 +82,7 @@ struct CivilizationRule {
 };
 struct BuildingRule : ProductionRule {
     bool enabled = true;
+    bool contentRequiresKnowledge = false;
     uint64_t upkeep = 0;
     int foodRetention = 0, scienceBonus = 0;
     bool walls = false;

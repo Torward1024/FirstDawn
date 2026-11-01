@@ -45,6 +45,9 @@ bool Game::sameContinent(const City& a,const City& b) const {
     }
     return false;
 }
+bool Game::buildingContentAvailable(const City& c,const BuildingRule& b) const {
+    return !b.contentRequiresKnowledge || std::all_of(b.required.begin(),b.required.end(),[&](const std::string& id){return knows(id,c.owner);});
+}
 int Game::cityEffect(const City& c,const std::string& key) const {
     int result=0;
     for (const auto& origin:cities_) for (const auto& id:origin.buildings) {
@@ -53,6 +56,7 @@ int Game::cityEffect(const City& c,const std::string& key) const {
         if (b.scope=="city" && origin.id!=c.id) continue;
         if (b.scope!="world" && origin.owner!=c.owner) continue;
         if (b.scope=="continent" && !sameContinent(origin,c)) continue;
+        if (key=="content" && !buildingContentAvailable(c,b)) continue;
         const int value=effect(b.effects,key);
         if (key=="power_bonus_percent" || key=="shield_bonus_percent" || key=="pollution_divisor") result=std::max(result,value);
         else result+=value;
