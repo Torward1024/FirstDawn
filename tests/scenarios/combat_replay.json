@@ -2,6 +2,7 @@
   "setup": {
     "default_terrain": "grassland",
     "random_state": 1,
+    "diplomatic_contacts": [{"owner": 1, "turn": 0, "received": false}],
     "units": [
       {"id": 1, "type": "cavalry", "x": 16, "y": 25},
       {"id": 2, "type": "militia", "x": 17, "y": 25, "owner": 1},

@@ -165,6 +165,16 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
                 {"city_multiplier",&p.cityMultiplier},{"offensive_multiplier",&p.offensiveMultiplier},{"overwhelming_multiplier",&p.overwhelmingMultiplier},{"force_ratio",&p.forceRatio}})
                 *f.second=integer(n,f.first,1,10000);
         }
+        if (root.contains("diplomacy")) {
+            const auto& node=root["diplomacy"];
+            if (!node.isObject()) throw std::runtime_error("Invalid diplomacy rules");
+            std::set<std::string> seen;
+            for (const auto& field:node.object)
+                if ((field.first!="enabled" && field.first!="contact_interval_turns") || !seen.insert(field.first).second)
+                    throw std::runtime_error("Unknown or duplicate diplomacy rule");
+            next.diplomacy.enabled=boolean(node,"enabled");
+            next.diplomacy.contactInterval=uint64_t(integer(node,"contact_interval_turns",1,10000));
+        }
         if (root.contains("city_growth")) {
             const auto& growth=root["city_growth"];
             if (!growth.isObject()) throw std::runtime_error("Invalid city growth rules");

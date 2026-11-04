@@ -87,7 +87,7 @@ void attack(Game& game, const char* expected = "notice.battle_won") {
 int main() {
     try {
         CHECK(scrp::Vfs::mountDir("assets")); Rules rules; Limits limits; std::string error;
-        CHECK(rules.load(error));useDevelopmentWorld(rules); CHECK(limits.load(error)); Fixture f(rules, limits);
+        CHECK(rules.load(error));rules.diplomacy.enabled=false;field(field(rules.source,"diplomacy"),"enabled").boolean=false;useDevelopmentWorld(rules); CHECK(limits.load(error)); Fixture f(rules, limits);
 
         // Fixed Microsoft RNG vectors, calculated independently of game code:
         // seed 1 -> 41,18467,6334; seed 2 -> 45,29216,24198;

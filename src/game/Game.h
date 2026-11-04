@@ -74,8 +74,10 @@ struct PopulationSummary {
     std::array<uint64_t,3> specialists{};
     std::optional<uint64_t> inhabitants = 0;
 };
-enum class Order { Move, FoundCity, RenameCity, Skip, EndTurn, Production, BuyProduction, Sentry, Fortify, Activate, Road, Irrigate, Mine, WorkTile, AutoWorkers, CycleSpecialist, CleanPollution, Research, TradeRates, Government, SellBuilding, Railroad, Fortress, Pillage, Trade, HelpWonder, Embark, Unload, Embassy, Investigate, Sabotage, StealTechnology, Bribe, Incite, Peace, ShipPart, Launch };
+enum class Order { Move, FoundCity, RenameCity, Skip, EndTurn, Production, BuyProduction, Sentry, Fortify, Activate, Road, Irrigate, Mine, WorkTile, AutoWorkers, CycleSpecialist, CleanPollution, Research, TradeRates, Government, SellBuilding, Railroad, Fortress, Pillage, Trade, HelpWonder, Embark, Unload, Embassy, Investigate, Sabotage, StealTechnology, Bribe, Incite, Peace, ShipPart, Launch, Audience };
 struct Command { Order order; EntityId unit = 0; int dx = 0, dy = 0; std::string name{}; EntityId city = 0; uint64_t citizen = 0; };
+struct DiplomaticContact { uint64_t turn=0; bool received=false; };
+struct Audience { int owner=-1; bool received=false; };
 
 class Game {
 public:
@@ -138,6 +140,10 @@ public:
     const std::vector<TurnEvent>& turnEvents() const { return turnEvents_; }
     const std::vector<WorldAction>& worldActions() const { return worldActions_; }
     bool atPeace(int first,int second) const;
+    const Audience& audience() const { return audience_; }
+    const std::map<int,DiplomaticContact>& contacts() const { return contacts_; }
+    bool contactDue(int owner) const;
+    bool canMeet(int owner) const;
     uint64_t attackEstimate(const Unit& attacker,const Unit& defender) const;
     bool hasGarrison(const City& city) const;
     const Tile* tile(int x, int y) const;
@@ -185,6 +191,8 @@ private:
     int conquestOwner_ = -1;
     std::set<int> embassies_;
     std::set<std::pair<int,int>> peaceTreaties_;
+    std::map<int,DiplomaticContact> contacts_;
+    Audience audience_;
     uint64_t randomCounter_ = 0;
     int researchCatchup_ = 0;
     int64_t year_ = -4000;
@@ -211,6 +219,7 @@ private:
     uint64_t defenderScore(const Unit& unit,const Tile& tile) const;
     const Unit* strongestDefender(const Unit& attacker,int x,int y) const;
     bool moveRivalUnit(EntityId unit,int dx,int dy,std::string& message);
+    bool diplomaticAudience(const Command& command,std::string& message);
     bool foundCity(EntityId unit,const std::string& name,std::string& message);
     void advanceResearch();
     void advanceWork();

@@ -269,6 +269,10 @@ struct FinancePolicy {
     std::string stopTechnology;
     std::map<std::string,int> scienceBias;
 };
+struct DiplomacyRules {
+    bool enabled=false;
+    uint64_t contactInterval=16;
+};
 struct Rules {
     scrp::JsonValue source;
     std::string id;
@@ -296,6 +300,7 @@ struct Rules {
     RivalExpansionRules rivalExpansion;
     RivalLandRules rivalLand;
     RivalAttackRules rivalAttack;
+    DiplomacyRules diplomacy;
     CityGrowthRules cityGrowth;
     RivalProductionRules rivalProduction;
     RivalSelectionRules rivalSelection;

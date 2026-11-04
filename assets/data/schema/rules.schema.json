@@ -5935,6 +5935,24 @@
           "maximum": 10000
         }
       }
+    },
+    "diplomacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "contact_interval_turns"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "contact_interval_turns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        }
+      }
     }
   },
   "required": [

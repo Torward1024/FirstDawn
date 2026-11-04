@@ -5,7 +5,7 @@ all original gameplay, screens, graphics, input, sound and every victory/defeat
 path, verified against the owned executable. Expansions follow original parity.
 Development versions remain 0.x; their numbers do not measure completeness.
 
-## Current checkpoint: 0.34.0, 2026-11-01
+## Current checkpoint: 0.35.0, 2026-11-04
 
 The [implementation audit](IMPLEMENTATION_STATUS.md) separates completed delivery
 slices, partial systems and missing systems. [parity.json](parity.json) remains
@@ -18,8 +18,11 @@ A generated 100-turn game with Rome/research reaches 18 cities and 16 battles,
 with periodic saved continuation. See [RIVAL_ATTACKS.md](RIVAL_ATTACKS.md) for the
 bounded path, presentation/input coverage and native-comparison limits.
 
-The next block is first contact and peace/war flow, using the new saved peace
-pairs as a foundation. Distant land targets and rival city occupation follow.
+[Diplomatic reception](DIPLOMACY.md) now interrupts eligible human land encounters
+before combat and saves Yes/No, contact history and return state. This is the
+first slice of block 1. The received-audience page is a development summary.
+Next: native peace/war offers and leader presentation, then sight/rival-turn
+contact scheduling. Distant land targets and rival city occupation follow.
 Remaining city-happiness detail stays in the backlog unless it blocks play.
 
 ## Active delivery queue
@@ -37,7 +40,7 @@ The named requirement can remain partial after its narrower block ships.
 | 5 | Multi-turn Goto | Restore route selection, continuation, stopping/interruption, cursor/keyboard flow and saved routes. | `orders-goto`, `movement-cost`, `screen-unit-orders`, `save-state` |
 | 6 | Huts and event decisions | Restore native hut outcomes, eligibility and event dialogs with deterministic continuation. | `huts`, `screen-events`, `screen-map`, `save-state` |
 
-The immediate investigation is native first-contact state and meeting flow.
+The immediate investigation is native peace-offer evaluation and leader presentation.
 Local founding, garrisons, tactical attacks and action presentation provide
 foundations. Observer masks, distant targeting, occupation, full strategy,
 engineering/naval paths and exact native phase comparisons remain open.

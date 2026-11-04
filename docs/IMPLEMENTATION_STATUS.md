@@ -1,6 +1,6 @@
-# Implementation audit: 2026-11-01
+# Implementation audit: 2026-11-04
 
-Baseline: FirstDawn 0.34.0, updating the 0.31.1 audit. This review checks all 121 current
+Baseline: FirstDawn 0.35.0, updating the 0.31.1 audit. This review checks all 121 current
 acceptance descriptions, implementation/test anchors and the major campaign
 blockers. The [roadmap](ROADMAP.md) defines delivery priorities;
 [PARITY_STATUS.md](PARITY_STATUS.md) lists every requirement and its full contract.
@@ -22,11 +22,12 @@ regression/reference evidence:
 | Continued peaceful rival settlement | 136 native score cases; two-owner production, 100-turn synthetic/generated games, saved continuation, fog independence and bounded free-rail movement. | Engineering/strategic/naval paths and full native owner scheduling. |
 | Rival city garrisons and peaceful land patrols | 158 native guard decisions and 256 role-specific scores; multi-owner model and 100-turn generated/save/reload coverage. | Native observer masks, distant targets, full strategy and scheduler. |
 | Favorable adjacent rival attacks and action replay | 192 native estimates and 160 scores; city-destruction/peace/save/overflow checks, three SDL replays and a generated 100-turn game with 16 battles. | Contact/war dialogs, distant targets, rival occupation, full native effects/sound/visibility/phase timing. |
+| Diplomatic reception | 36 native eligibility cases; pre-combat human land reception, saved decisions/stages and six SDL input replays. | Full native leader scenes, sight/rival-turn contact scheduling, peace/war offers and negotiations. |
 | Existing owner economy/research paths | Separate treasuries, rates, growth/production stores and rival research/budget choices have model/native comparisons and continuation tests. | Full owner scheduling, strategic decisions, transitions and remaining native economic branches. |
 
 These are the useful results already delivered. Fully closing a broad inventory
 requirement requires all its acceptance clauses, original branches and screens.
-The current inventory has **0 verified, 68 partial, 49 missing and 4 unresearched**
+The current inventory has **0 verified, 70 partial, 47 missing and 4 unresearched**
 requirements. These counts describe coverage categories; they are not a game
 completion percentage.
 
@@ -38,14 +39,14 @@ completion percentage.
 | Independent civilizations and rival turns | 0 | 7 | 4 | 0 |
 | Complete cities and the original city screen | 0 | 16 | 1 | 0 |
 | All unit orders and combat outcomes | 0 | 13 | 6 | 0 |
-| Diplomacy, espionage and caravan trade | 0 | 1 | 14 | 0 |
+| Diplomacy, espionage and caravan trade | 0 | 3 | 12 | 0 |
 | Governments, wonders and global events | 0 | 6 | 5 | 1 |
 | Spaceships and every ending | 0 | 0 | 8 | 0 |
 | Advisors, reports and Civilopedia | 0 | 1 | 4 | 0 |
 | Close graphics, input and audio comparisons | 0 | 8 | 2 | 1 |
 | Persistence and full-game release validation | 0 | 3 | 2 | 1 |
 
-All 37 declared commands are accounted for: 24 have partial implementations and
+All 38 declared commands are accounted for: 25 have partial implementations and
 13 remain missing. A declared enum/parser option does not make an action usable.
 For example, Government, explicit Embark, Trade, HelpWonder, diplomat actions,
 Peace, ShipPart and Launch still lack their complete command implementations.
@@ -57,7 +58,7 @@ Automatic movement/loading foundations are tracked separately from explicit orde
 | --- | --- | --- |
 | P0 | Full rival planning remains incomplete after the settlement delivery. | Continued peaceful land settlement now works through `advanceRivalSettlers()` in [GameRivals.cpp](../src/game/GameRivals.cpp). Engineering priorities, density/join decisions, naval settlement and the full strategy/phase dispatcher remain open. |
 | P0 | Rival military operations are incomplete. | Continued founding, city guards, local patrols and favorable adjacent attacks/replay exist. Distant targets, native per-unit visibility, rival occupation, fleet/air operations and complete phase order remain open. |
-| P0 | Contact and diplomacy have no playable original flow. | Treaty state is partial through persisted/enforced peace pairs; the other 14 diplomacy requirements and AI diplomacy remain missing. Contact/negotiation dialogs and agreement commands are unsupported. |
+| P0 | Full contact and diplomacy remain incomplete. | Human land encounters have a saved Yes/No reception and contact interval; explicit visible-unit reception also works. Native leader scenes, sight/rival-turn contacts, negotiations and agreement commands remain open. Treaty pairs persist and are enforced. |
 | P0 | A complete game cannot reach original victory/defeat/scoring. | All eight endgame requirements remain missing; elimination/civil war and their consequences also need restoration. |
 | P1 | Important world encounters and unit controls are absent. | Specials, huts, barbarians, Goto, home/disband and ZOC need working rules, controls and feedback. |
 | P1 | Full original screens and audio remain open. | MAP/VIEW, menus/reports/Civilopedia, creation/discovery and event/ending screens require restoration. Audio formats need investigation before playback bindings can be completed. |

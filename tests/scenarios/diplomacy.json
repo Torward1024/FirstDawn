@@ -1,0 +1,25 @@
+{
+  "setup": {
+    "default_terrain": "grassland",
+    "explored": false,
+    "units": [
+      {
+        "id": 1,
+        "type": "militia",
+        "x": 10,
+        "y": 10,
+        "moves": 3
+      },
+      {
+        "id": 2,
+        "type": "militia",
+        "owner": 3,
+        "x": 11,
+        "y": 10,
+        "moves": 3
+      }
+    ],
+    "cities": []
+  },
+  "commands": []
+}

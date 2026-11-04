@@ -3,6 +3,7 @@
     "default_terrain": "grassland",
     "explored": true,
     "random_state": 1,
+    "diplomatic_contacts": [{"owner": 1, "turn": 0, "received": false}],
     "tiles": [
       {"x": 18, "y": 25, "terrain": "hills", "fortress": true},
       {"x": 18, "y": 27, "terrain": "forest"},

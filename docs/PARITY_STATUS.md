@@ -6,7 +6,7 @@ All entries are required for 1.0.0. See [the implementation audit](IMPLEMENTATIO
 Statuses describe complete behavior/presentation, not catalog presence. Broad partial
 items can contain tested subrules. No completion percentage is inferred from this inventory.
 
-Requirements: missing: 49, partial: 68, unresearched: 4, verified: 0.
+Requirements: missing: 47, partial: 70, unresearched: 4, verified: 0.
 See [the extraction strategy](PARITY.md) for evidence and release gates.
 
 ## 1. Startup through the first research decision
@@ -117,7 +117,7 @@ Dependencies: turns, orders.
 
 | ID | Kind | Status | Acceptance / remaining comparison |
 | --- | --- | --- | --- |
-| `contact` | rule | missing | Restore first contact, embassies, attitudes, reputation, leader personalities and communication eligibility. |
+| `contact` | rule | partial | Restore first contact, embassies, attitudes, reputation, leader personalities and communication eligibility. |
 | `treaties` | rule | partial | Restore war/peace, ceasefire if supported, demands, tributes, alliances and all native treaty branches. |
 | `negotiations` | rule | missing | Restore exchange/gifts of advances, money/maps and negotiation acceptance conditions. |
 | `embassy` | rule | missing | Restore diplomat embassy establishment, costs/consumption and information access. |
@@ -128,7 +128,7 @@ Dependencies: turns, orders.
 | `incite` | rule | missing | Restore city revolt prices, immunity, acquisition effects and diplomatic consequences. |
 | `caravan-trade` | rule | missing | Restore route eligibility, partner/distance/goods effects, immediate reward and recurring trade. |
 | `caravan-wonder` | rule | missing | Restore wonder assistance restrictions, shields, completion and caravan consumption. |
-| `screen-diplomacy` | screen | missing | Restore all original leader meetings, portraits/animations, negotiation options and responses. |
+| `screen-diplomacy` | screen | partial | Restore all original leader meetings, portraits/animations, negotiation options and responses. |
 | `screen-diplomat` | screen | missing | Restore embassy/investigation/sabotage/theft/bribery/revolt menus and confirmations. |
 | `screen-caravan` | screen | missing | Restore caravan destination/action dialogs, route display and delivery messages. |
 | `screen-intelligence` | screen | missing | Restore embassy intelligence, foreign government/treasury/research and relationship information. |
@@ -258,6 +258,7 @@ Dependencies: endgame, presentation.
 | StealTechnology | missing | `steal-tech` |
 | Bribe | missing | `bribe` |
 | Incite | missing | `incite` |
+| Audience | partial | `contact` |
 | Peace | missing | `treaties` |
 | ShipPart | missing | `spaceship-assembly` |
 | Launch | missing | `spaceship-launch` |

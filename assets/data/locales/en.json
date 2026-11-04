@@ -538,6 +538,25 @@
     "city.screen.no_home": "NON.",
     "notice.peace_treaty": "A peace treaty prevents this attack.",
     "notice.rival_battle": "{attacker} attacks {defender}; {winner} survives.",
-    "notice.rival_city_destroyed": "{attacker} attacks {defender}; {city} is destroyed."
+    "notice.rival_city_destroyed": "{attacker} attacks {defender}; {city} is destroyed.",
+    "diplomacy.emissary": "An emissary from the",
+    "diplomacy.people": "Civilization {owner}",
+    "diplomacy.speak": "wishes to speak with you.",
+    "diplomacy.receive": "Will you receive him?",
+    "diplomacy.yes": "Yes.",
+    "diplomacy.no": "No.",
+    "diplomacy.leave": "End audience",
+    "diplomacy.government": "Government: {government}",
+    "diplomacy.peace": "Peace treaty in effect.",
+    "diplomacy.no_treaty": "No peace treaty in effect.",
+    "notice.finish_audience": "Finish the audience first.",
+    "notice.no_emissary": "No visible land emissary from this civilization.",
+    "notice.audience_recent": "This civilization has contacted you recently.",
+    "notice.no_audience": "There is no audience with this civilization.",
+    "notice.audience_requested": "An emissary requests an audience.",
+    "notice.audience_received": "The emissary has been received.",
+    "notice.audience_ended": "The audience has ended.",
+    "notice.audience_declined": "The audience was declined.",
+    "notice.invalid_audience_choice": "That audience choice is unavailable."
   }
 }

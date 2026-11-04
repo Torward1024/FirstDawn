@@ -18,6 +18,7 @@ J num(double n) { J value; value.type = J::Type::Number; value.number = n; retur
 J text(const std::string& s) { J value; value.type = J::Type::String; value.str = s; return value; }
 J array() { J value; value.type = J::Type::Array; return value; }
 J object() { J value; value.type = J::Type::Object; return value; }
+J boolean(bool b) { J value; value.type=J::Type::Bool; value.boolean=b; return value; }
 void put(J& value, const char* key, J field) { value.object.emplace_back(key, std::move(field)); }
 int integer(const J& value, const char* key, int lo, int hi) {
     const auto& v = value[key];
@@ -854,7 +855,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
         foreignTreasuries_[player.owner]=finance.money;
         foreignEconomies_[player.owner]={rules_.defaultGovernment,finance.rates};
     }
-    builtWonders_.clear();foreignKnowledge_.clear();rivalExploration_.clear();startingKnowledge_.clear();embassies_.clear();peaceTreaties_.clear();worldActions_.clear();
+    builtWonders_.clear();foreignKnowledge_.clear();rivalExploration_.clear();startingKnowledge_.clear();embassies_.clear();peaceTreaties_.clear();worldActions_.clear();contacts_.clear();audience_={};
     randomCounter_=generated ? (rules_.startingBonuses.enabled ? bonuses.randomState : generated->randomState) : seed;
     year_=rules_.startingYear;researchCatchup_=0;
     const auto& starting=rules_.civilizations[size_t(rules_.civilization(civ))].starting;
@@ -944,6 +945,8 @@ bool Game::apply(const Command& command, std::string& message) {
     noticeArguments_.clear();
     auto fail = [&](const char* reason) { message = reason; return false; };
     if (tiles_.empty()) return fail("notice.no_game");
+    if (command.order==Order::Audience) return diplomaticAudience(command,message);
+    if (audience_.owner>=0) return fail("notice.finish_audience");
     if (conquestChoice()) {
         if (command.order!=Order::Research) return fail("notice.choose_captured_technology");
         if (!canTakeTechnology(command.name)) return fail("notice.invalid_research");
@@ -1233,6 +1236,18 @@ scrp::JsonValue Game::snapshot() const {
         put(entry,"cells",std::move(cells));exploration.array.push_back(std::move(entry));
     }
     put(root,"foreign_exploration",std::move(exploration));
+    if (!contacts_.empty()) {
+        auto contacts=array();for (const auto& entry:contacts_) {
+            auto contact=object();put(contact,"owner",num(entry.first));
+            put(contact,"turn",scrp::Json::uint64Value(entry.second.turn));put(contact,"received",boolean(entry.second.received));
+            contacts.array.push_back(std::move(contact));
+        }
+        put(root,"diplomatic_contacts",std::move(contacts));
+    }
+    if (audience_.owner>=0) {
+        auto pending=object();put(pending,"owner",num(audience_.owner));put(pending,"received",boolean(audience_.received));
+        put(root,"audience",std::move(pending));
+    }
     if (!peaceTreaties_.empty()) {
         auto treaties=array();for (const auto& pair:peaceTreaties_) {auto entry=array();entry.array={num(pair.first),num(pair.second)};treaties.array.push_back(std::move(entry));}
         put(root,"peace_treaties",std::move(treaties));
@@ -1338,9 +1353,11 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             savedRules.object.emplace_back("rival_land",rules_.source["rival_land"]);
         if (!savedRules.contains("rival_attacks") && rules_.source.contains("rival_attacks"))
             savedRules.object.emplace_back("rival_attacks",rules_.source["rival_attacks"]);
+        if (!savedRules.contains("diplomacy") && rules_.source.contains("diplomacy"))
+            savedRules.object.emplace_back("diplomacy",rules_.source["diplomacy"]);
         // Restore suffix policies from right to left, after all older migrations.
         for (auto it=rules_.source.object.rbegin();it!=rules_.source.object.rend();++it) {
-            if (it->first!="rival_expansion" && it->first!="rival_land" && it->first!="rival_attacks") continue;
+            if (it->first!="rival_expansion" && it->first!="rival_land" && it->first!="rival_attacks" && it->first!="diplomacy") continue;
             const auto* name=it->first.c_str();if (!savedRules.contains(name)) continue;
             auto policy=savedRules[name];eraseField(savedRules,name);
             auto position=savedRules.object.end();bool following=false;
@@ -1731,7 +1748,33 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                     throw std::runtime_error("Invalid saved peace treaty");
             }
         }
+        if (root.contains("diplomatic_contacts")) {
+            const auto& contacts=root["diplomatic_contacts"];
+            if (!contacts.isArray()) throw std::runtime_error("Invalid saved diplomatic contacts");
+            for (const auto& entry:contacts.array) {
+                std::set<std::string> fields;
+                if (!entry.isObject()) throw std::runtime_error("Invalid saved diplomatic contact");
+                for (const auto& field:entry.object)
+                    if ((field.first!="owner" && field.first!="turn" && field.first!="received") || !fields.insert(field.first).second)
+                        throw std::runtime_error("Unknown or duplicate saved contact field");
+                const int owner=integer(entry,"owner",1,int(rules_.civilizations.size())-1);uint64_t turn=0;
+                if (!scrp::Json::readUInt64(entry["turn"],turn) || turn>next.turn_ || entry["received"].type!=J::Type::Bool ||
+                    !next.contacts_.emplace(owner,DiplomaticContact{turn,entry["received"].boolean}).second)
+                    throw std::runtime_error("Invalid saved diplomatic contact");
+            }
+        }
+        if (root.contains("audience")) {
+            const auto& pending=root["audience"];std::set<std::string> fields;
+            if (!pending.isObject()) throw std::runtime_error("Invalid saved audience");
+            for (const auto& field:pending.object)
+                if ((field.first!="owner" && field.first!="received") || !fields.insert(field.first).second)
+                    throw std::runtime_error("Unknown or duplicate saved audience field");
+            if (!rules_.diplomacy.enabled || pending["received"].type!=J::Type::Bool) throw std::runtime_error("Invalid saved audience");
+            next.audience_={integer(pending,"owner",1,int(rules_.civilizations.size())-1),pending["received"].boolean};
+            if (!next.contactDue(next.audience_.owner) || next.conquestChoice()) throw std::runtime_error("Unavailable saved audience");
+        }
         next.updateVision();
+        if (next.audience_.owner>=0 && !next.canMeet(next.audience_.owner)) throw std::runtime_error("Unavailable saved emissary");
         std::unordered_set<size_t> assigned;
         for (const auto& c:next.cities_) for (const auto& p:c.workers)
             if (!next.workable(c,p.first,p.second) || !assigned.insert(size_t(p.second)*next.rules_.width+p.first).second)

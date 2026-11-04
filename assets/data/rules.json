@@ -5583,5 +5583,9 @@
     "offensive_multiplier": 3,
     "overwhelming_multiplier": 2,
     "force_ratio": 2
+  },
+  "diplomacy": {
+    "enabled": true,
+    "contact_interval_turns": 16
   }
 }

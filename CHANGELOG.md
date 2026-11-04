@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-11-04
+
+- Interrupt eligible human land encounters before combat for an emissary's Yes/No
+  reception; allow explicit reception by double-clicking a visible foreign land unit.
+- Persist contact decisions, the native 16-turn interval and both reception stages.
+  Keep modal input separate from world commands, including save/load and return.
+- Compare 36 contact eligibility cases with the owned executable and add independent
+  model/save checks and six SDL input replays. Rules and text remain in JSON.
+- Keep full diplomacy explicitly partial: the received-audience page is a development
+  summary; native leader scenes, rival-turn contacts and peace/war offers remain open.
+
 ## [0.34.0] - 2026-11-01
 
 - Add favorable adjacent rival land attacks with native strength estimates and

@@ -12,6 +12,11 @@ bool Game::moveUnit(const Command& command,std::string& message,bool automated) 
     const auto& terrain=rules_.terrains[size_t(target->terrain)];const auto& spec=rules_.units[size_t(it->type)];
     if (std::any_of(units_.begin(),units_.end(),[&](const Unit& u){return u.owner!=it->owner && u.x==x && u.y==y;})) {
         const auto* defender=strongestDefender(*it,x,y);
+        // Interrupt this human land encounter before combat. The player retries
+        // the movement explicitly after the audience; no attack is hidden in a reply.
+        if (!automated && defender && !atPeace(it->owner,defender->owner) && spec.domain==Domain::Land && terrain.land &&
+            rules_.units[size_t(defender->type)].domain==Domain::Land && contactDue(defender->owner) && canMeet(defender->owner))
+            return diplomaticAudience({Order::Audience,0,defender->owner,0,"request"},message);
         if (defender && atPeace(it->owner,defender->owner)) return fail("notice.peace_treaty");
         if (automated && (spec.attack==0 || it->moves<rules_.rivalAttack.minimumMoves)) return fail("notice.insufficient_movement");
         Game next=*this;
