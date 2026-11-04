@@ -557,6 +557,24 @@
     "notice.audience_received": "The emissary has been received.",
     "notice.audience_ended": "The audience has ended.",
     "notice.audience_declined": "The audience was declined.",
-    "notice.invalid_audience_choice": "That audience choice is unavailable."
+    "notice.invalid_audience_choice": "That audience choice is unavailable.",
+    "menu.tax": "Tax Rate",
+    "menu.luxury": "Luxuries Rate",
+    "menu.find": "Find City",
+    "menu.options": "Options",
+    "menu.save": "Save Game",
+    "menu.revolution": "REVOLUTION!",
+    "menu.retire": "Retire",
+    "menu.quit": "QUIT to DOS",
+    "government.question": "Do you want a revolution?",
+    "government.no": "No.",
+    "government.yes": "Yes.",
+    "government.select": "Select type of Government...",
+    "government.unavailable": "No government can be selected.",
+    "notice.revolution_active": "A revolution is already in progress.",
+    "notice.choose_government": "Select a new government.",
+    "notice.government_not_ready": "A new government cannot be selected yet.",
+    "notice.invalid_government": "That government is unavailable.",
+    "notice.revolution_started": "Citizens demand a new government."
   }
 }

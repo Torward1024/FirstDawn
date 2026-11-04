@@ -175,6 +175,16 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             next.diplomacy.enabled=boolean(node,"enabled");
             next.diplomacy.contactInterval=uint64_t(integer(node,"contact_interval_turns",1,10000));
         }
+        if (root.contains("government_transition")) {
+            const auto& node=root["government_transition"];auto& p=next.governmentTransition;
+            if (!node.isObject()) throw std::runtime_error("Invalid government transition rules");
+            std::set<std::string> seen;
+            for (const auto& field:node.object)
+                if ((field.first!="enabled" && field.first!="period_turns" && field.first!="anarchy") || !seen.insert(field.first).second)
+                    throw std::runtime_error("Unknown or duplicate government transition rule");
+            p.enabled=boolean(node,"enabled");p.period=integer(node,"period_turns",1,10000);
+            p.anarchy=string(node,"anarchy");
+        }
         if (root.contains("city_growth")) {
             const auto& growth=root["city_growth"];
             if (!growth.isObject()) throw std::runtime_error("Invalid city growth rules");
@@ -262,6 +272,11 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             next.governments.push_back(std::move(g));
         }
         next.defaultGovernment=string(root,"default_government");
+        if (root.contains("government_transition") && next.government(next.governmentTransition.anarchy)<0)
+            throw std::runtime_error("Unknown anarchy government");
+        if (next.governmentTransition.enabled && std::none_of(next.governments.begin(),next.governments.end(),[&](const GovernmentRule& g){
+            return g.id!=next.governmentTransition.anarchy && g.required.empty();
+        })) throw std::runtime_error("Government transition requires an available basic government");
         if (next.government(next.defaultGovernment)<0 || !next.governments[size_t(next.government(next.defaultGovernment))].required.empty()) throw std::runtime_error("Unavailable starting government");
         next.research.minimumCost=counter(root["research"],"minimum_cost",1);
         next.research.perAdvanceCost=counter(root["research"],"per_advance_cost",1);

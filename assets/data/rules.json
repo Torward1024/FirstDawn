@@ -5587,5 +5587,10 @@
   "diplomacy": {
     "enabled": true,
     "contact_interval_turns": 16
+  },
+  "government_transition": {
+    "enabled": true,
+    "period_turns": 4,
+    "anarchy": "anarchy"
   }
 }

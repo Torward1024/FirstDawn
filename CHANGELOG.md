@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-11-04
+
+- Restore voluntary human revolutions, four-turn government eligibility, Pyramids
+  bypass, prerequisite-filtered adoption and saved waiting/mandatory choice.
+- Add GAME-menu access by mouse/F10 with existing tax/luxury/save/quit actions;
+  leave Find City, Options and Retire unavailable until their own delivery blocks.
+- Keep confirmation canceled by default, block world orders during mandatory
+  selection and preserve save/load and duplicate-confirmation protection.
+- Add 64 owned-code government-phase cases and seven independent SDL replays.
+  Rival government decisions, coups, full phase timing and original revolution
+  presentation remain open; full government parity is not claimed.
+- Refresh the complete transfer roadmap and correct grassland shield coverage.
+
 ## [0.35.0] - 2026-11-04
 
 - Interrupt eligible human land encounters before combat for an emissary's Yes/No

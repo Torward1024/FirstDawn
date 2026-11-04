@@ -1,0 +1,39 @@
+{
+  "setup": {
+    "default_terrain": "grassland",
+    "explored": true,
+    "known_technologies": [
+      "monarchy"
+    ],
+    "units": [
+      {
+        "id": 1,
+        "type": "militia",
+        "x": 10,
+        "y": 10
+      }
+    ],
+    "cities": [
+      {
+        "id": 20,
+        "owner": 0,
+        "name": "Rome",
+        "x": 10,
+        "y": 10,
+        "population": 3,
+        "production": "militia",
+        "buildings": [
+          "palace"
+        ]
+      }
+    ],
+    "tiles": [
+      {
+        "x": 11,
+        "y": 10,
+        "irrigation": true
+      }
+    ]
+  },
+  "commands": []
+}

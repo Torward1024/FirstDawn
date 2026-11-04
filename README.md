@@ -20,11 +20,12 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.35.0: diplomatic audiences** is a playable development slice: settlers,
+Version **0.36.0: revolutions and government choice** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. A bounded [diplomatic reception](docs/DIPLOMACY.md)
 now interrupts human land encounters before combat; full negotiations remain open.
-Full Civ1 reproduction is still ahead.
+[Revolutions and government choice](docs/GOVERNMENTS.md) are playable through
+GAME, including Anarchy and Pyramids. Full Civ1 reproduction is still ahead.
 
 Version **1.0.0 is reserved for complete reproduction of the original Civilization**:
 all original gameplay systems and a complete, verified game through victory or

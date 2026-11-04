@@ -6,7 +6,7 @@ All entries are required for 1.0.0. See [the implementation audit](IMPLEMENTATIO
 Statuses describe complete behavior/presentation, not catalog presence. Broad partial
 items can contain tested subrules. No completion percentage is inferred from this inventory.
 
-Requirements: missing: 46, partial: 71, unresearched: 4, verified: 0.
+Requirements: missing: 43, partial: 74, unresearched: 4, verified: 0.
 See [the extraction strategy](PARITY.md) for evidence and release gates.
 
 ## 1. Startup through the first research decision
@@ -141,7 +141,7 @@ Dependencies: cities, diplomacy.
 
 | ID | Kind | Status | Acceptance / remaining comparison |
 | --- | --- | --- | --- |
-| `government-transition` | rule | missing | Restore revolution entry, anarchy length, available government choice and immediate/turn effects. |
+| `government-transition` | rule | partial | Restore revolution entry, anarchy length, available government choice and immediate/turn effects. |
 | `government-effects` | rule | partial | Audit all six government effect sets, transitions and interaction with support, economy, happiness and diplomacy. |
 | `wonder-effects` | rule | partial | Audit all 21 wonder effects by owner/scope, expiry, capture/destruction and global interactions. |
 | `wonder-competition` | rule | partial | Restore uniqueness, competing production, cancellation and completion/expiry notifications. |
@@ -149,7 +149,7 @@ Dependencies: cities, diplomacy.
 | `global-warming` | rule | missing | Restore global pollution threshold, warming probability, map conversion and feedback. |
 | `world-events` | rule | unresearched | Enumerate all remaining reachable global/city event branches and implement their actual conditions and effects. |
 | `technology-effects` | rule | partial | Audit all advance effects beyond prerequisites, including bridges, railroad, governments and global obsolescence. |
-| `screen-government` | screen | missing | Restore revolution confirmation and government selection with original timing and feedback. |
+| `screen-government` | screen | partial | Restore revolution confirmation and government selection with original timing and feedback. |
 | `screen-rates` | screen | partial | Restore original tax/luxury/science controls, constraints, figures and keyboard behavior. |
 | `screen-wonder` | screen | missing | Restore wonder construction/completion, native presentation and expiry notices. |
 | `screen-global-events` | screen | missing | Restore pollution, meltdown, warming and other verified global-event presentations. |
@@ -179,7 +179,7 @@ Dependencies: cities, diplomacy, endgame.
 
 | ID | Kind | Status | Acceptance / remaining comparison |
 | --- | --- | --- | --- |
-| `screen-game-menu` | screen | missing | Restore complete original Game menu, options, save/load, retirement and quit confirmations. |
+| `screen-game-menu` | screen | partial | Restore complete original Game menu, options, save/load, retirement and quit confirmations. |
 | `screen-advisors` | screen | partial | Restore original domestic/city, military, intelligence, trade and science advisors with correct shortcut bindings. |
 | `screen-world-menu` | screen | missing | Restore original world reports, demographics, graphs, wonders, top cities and spaceship navigation. |
 | `screen-civilopedia` | screen | missing | Restore every original Civilopedia category, item page, prerequisites, stats, artwork and cross-navigation. |
@@ -242,7 +242,7 @@ Dependencies: endgame, presentation.
 | CleanPollution | partial | `settler-work` |
 | Research | partial | `research-offers` |
 | TradeRates | partial | `city-trade` |
-| Government | missing | `government-transition` |
+| Government | partial | `government-transition` |
 | BuyProduction | partial | `city-buy` |
 | SellBuilding | partial | `city-sell` |
 | Railroad | partial | `settler-work` |

@@ -847,7 +847,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
     civilization_=civ;difficulty_=level;leader_=name;
     competition_=count;participants_=generated && !rules_.competition.slots.empty() ?
         generated->civilizations : std::vector<StartingCivilization>{};
-    government_=rules_.defaultGovernment;pendingGovernment_.clear();anarchyTurns_=futureTechnologies_=freeAdvances_=0;
+    government_=rules_.defaultGovernment;revolutionActive_=governmentChoice_=false;futureTechnologies_=freeAdvances_=0;
     capital_=0;spaceship_={};launched_=arrived_=false;arrivalTurn_=0;
     foreignTreasuries_.clear();foreignEconomies_.clear();foreignResearch_.clear();conquestOwner_=-1;
     if (rules_.financePolicy.initialEnabled) for (const auto& player:participants_) if (player.owner) {
@@ -945,6 +945,7 @@ bool Game::apply(const Command& command, std::string& message) {
     noticeArguments_.clear();
     auto fail = [&](const char* reason) { message = reason; return false; };
     if (tiles_.empty()) return fail("notice.no_game");
+    if (governmentChoice_ && command.order!=Order::Government) return fail("notice.choose_government");
     if (command.order==Order::Audience) return diplomaticAudience(command,message);
     if (audience_.owner>=0) return fail("notice.finish_audience");
     if (conquestChoice()) {
@@ -956,6 +957,7 @@ bool Game::apply(const Command& command, std::string& message) {
         *this=std::move(next);
         noticeArguments_={{"technology",command.name}};message="notice.technology_discovered";return true;
     }
+    if (command.order==Order::Government) return changeGovernment(command,message);
     if (command.order == Order::EndTurn) {
         if (turn_ == std::numeric_limits<uint64_t>::max() || !Limits::allows(limits_.turns, turn_ + 1)) return fail("notice.turn_limit");
         // Publish a whole turn only after all city/counter updates succeed.
@@ -964,6 +966,7 @@ bool Game::apply(const Command& command, std::string& message) {
             next.advanceCities();
             next.advanceRivalBudgets();
             next.advanceRivalSettlers();next.advanceRivalLand();++next.turn_;
+            next.advanceGovernment();
             next.advanceUnits();
             next.advanceWork();
             next.advanceEnvironment();
@@ -1199,6 +1202,10 @@ scrp::JsonValue Game::snapshot() const {
     put(world,"climate",num(worldSettings_.climate));put(world,"age",num(worldSettings_.age));
     put(setup,"world",std::move(world));put(root,"setup",std::move(setup));
     put(root,"government",text(government_));put(root,"year",year_<0 ? num(double(year_)) : scrp::Json::uint64Value(uint64_t(year_)));
+    if (revolutionActive_) {
+        auto transition=object();put(transition,"ready",boolean(governmentChoice_));
+        put(root,"government_transition",std::move(transition));
+    }
     put(root,"capital",scrp::Json::uint64Value(capital_));put(root,"future_technologies",scrp::Json::uint64Value(futureTechnologies_));
     put(root,"free_advances",scrp::Json::uint64Value(freeAdvances_));
     put(root,"random_state",num(double(randomCounter_)));put(root,"research_catchup",num(researchCatchup_));
@@ -1355,9 +1362,11 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             savedRules.object.emplace_back("rival_attacks",rules_.source["rival_attacks"]);
         if (!savedRules.contains("diplomacy") && rules_.source.contains("diplomacy"))
             savedRules.object.emplace_back("diplomacy",rules_.source["diplomacy"]);
+        if (!savedRules.contains("government_transition") && rules_.source.contains("government_transition"))
+            savedRules.object.emplace_back("government_transition",rules_.source["government_transition"]);
         // Restore suffix policies from right to left, after all older migrations.
         for (auto it=rules_.source.object.rbegin();it!=rules_.source.object.rend();++it) {
-            if (it->first!="rival_expansion" && it->first!="rival_land" && it->first!="rival_attacks" && it->first!="diplomacy") continue;
+            if (it->first!="rival_expansion" && it->first!="rival_land" && it->first!="rival_attacks" && it->first!="diplomacy" && it->first!="government_transition") continue;
             const auto* name=it->first.c_str();if (!savedRules.contains(name)) continue;
             auto policy=savedRules[name];eraseField(savedRules,name);
             auto position=savedRules.object.end();bool following=false;
@@ -1466,6 +1475,13 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         if (root.contains("government")) {
             if (root["government"].type!=J::Type::String || rules_.government(root["government"].str)<0) throw std::runtime_error("Invalid saved government");
             next.government_=root["government"].str;
+        }
+        if (root.contains("government_transition")) {
+            const auto& transition=root["government_transition"];
+            if (!transition.isObject() || transition.object.size()!=1 || transition.object.front().first!="ready" ||
+                transition["ready"].type!=J::Type::Bool || !rules_.governmentTransition.enabled || next.government_!=rules_.governmentTransition.anarchy)
+                throw std::runtime_error("Invalid saved government transition");
+            next.revolutionActive_=true;next.governmentChoice_=transition["ready"].boolean;
         }
         if (root.contains("year")) {
             const auto& year=root["year"];
@@ -1775,6 +1791,9 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         }
         next.updateVision();
         if (next.audience_.owner>=0 && !next.canMeet(next.audience_.owner)) throw std::runtime_error("Unavailable saved emissary");
+        if (next.governmentChoice_ && (next.conquestChoice() || next.audience_.owner>=0 || next.governmentChoices().empty() ||
+            (next.turn_%uint64_t(rules_.governmentTransition.period) && !next.avoidsAnarchy())))
+            throw std::runtime_error("Unavailable saved government choice");
         std::unordered_set<size_t> assigned;
         for (const auto& c:next.cities_) for (const auto& p:c.workers)
             if (!next.workable(c,p.first,p.second) || !assigned.insert(size_t(p.second)*next.rules_.width+p.first).second)

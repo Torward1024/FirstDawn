@@ -1,0 +1,322 @@
+[
+  {
+    "turn": 0,
+    "pyramids": false,
+    "ready": false
+  },
+  {
+    "turn": 0,
+    "pyramids": true,
+    "ready": true
+  },
+  {
+    "turn": 1,
+    "pyramids": false,
+    "ready": false
+  },
+  {
+    "turn": 1,
+    "pyramids": true,
+    "ready": true
+  },
+  {
+    "turn": 2,
+    "pyramids": false,
+    "ready": false
+  },
+  {
+    "turn": 2,
+    "pyramids": true,
+    "ready": true
+  },
+  {
+    "turn": 3,
+    "pyramids": false,
+    "ready": true
+  },
+  {
+    "turn": 3,
+    "pyramids": true,
+    "ready": true
+  },
+  {
+    "turn": 4,
+    "pyramids": false,
+    "ready": false
+  },
+  {
+    "turn": 4,
+    "pyramids": true,
+    "ready": true
+  },
+  {
+    "turn": 5,
+    "pyramids": false,
+    "ready": false
+  },
+  {
+    "turn": 5,
+    "pyramids": true,
+    "ready": true
+  },
+  {
+    "turn": 6,
+    "pyramids": false,
+    "ready": false
+  },
+  {
+    "turn": 6,
+    "pyramids": true,
+    "ready": true
+  },
+  {
+    "turn": 7,
+    "pyramids": false,
+    "ready": true
+  },
+  {
+    "turn": 7,
+    "pyramids": true,
+    "ready": true
+  },
+  {
+    "turn": 8,
+    "pyramids": false,
+    "ready": false
+  },
+  {
+    "turn": 8,
+    "pyramids": true,
+    "ready": true
+  },
+  {
+    "turn": 9,
+    "pyramids": false,
+    "ready": false
+  },
+  {
+    "turn": 9,
+    "pyramids": true,
+    "ready": true
+  },
+  {
+    "turn": 10,
+    "pyramids": false,
+    "ready": false
+  },
+  {
+    "turn": 10,
+    "pyramids": true,
+    "ready": true
+  },
+  {
+    "turn": 11,
+    "pyramids": false,
+    "ready": true
+  },
+  {
+    "turn": 11,
+    "pyramids": true,
+    "ready": true
+  },
+  {
+    "turn": 12,
+    "pyramids": false,
+    "ready": false
+  },
+  {
+    "turn": 12,
+    "pyramids": true,
+    "ready": true
+  },
+  {
+    "turn": 13,
+    "pyramids": false,
+    "ready": false
+  },
+  {
+    "turn": 13,
+    "pyramids": true,
+    "ready": true
+  },
+  {
+    "turn": 14,
+    "pyramids": false,
+    "ready": false
+  },
+  {
+    "turn": 14,
+    "pyramids": true,
+    "ready": true
+  },
+  {
+    "turn": 15,
+    "pyramids": false,
+    "ready": true
+  },
+  {
+    "turn": 15,
+    "pyramids": true,
+    "ready": true
+  },
+  {
+    "turn": 16,
+    "pyramids": false,
+    "ready": false
+  },
+  {
+    "turn": 16,
+    "pyramids": true,
+    "ready": true
+  },
+  {
+    "turn": 17,
+    "pyramids": false,
+    "ready": false
+  },
+  {
+    "turn": 17,
+    "pyramids": true,
+    "ready": true
+  },
+  {
+    "turn": 18,
+    "pyramids": false,
+    "ready": false
+  },
+  {
+    "turn": 18,
+    "pyramids": true,
+    "ready": true
+  },
+  {
+    "turn": 19,
+    "pyramids": false,
+    "ready": true
+  },
+  {
+    "turn": 19,
+    "pyramids": true,
+    "ready": true
+  },
+  {
+    "turn": 20,
+    "pyramids": false,
+    "ready": false
+  },
+  {
+    "turn": 20,
+    "pyramids": true,
+    "ready": true
+  },
+  {
+    "turn": 21,
+    "pyramids": false,
+    "ready": false
+  },
+  {
+    "turn": 21,
+    "pyramids": true,
+    "ready": true
+  },
+  {
+    "turn": 22,
+    "pyramids": false,
+    "ready": false
+  },
+  {
+    "turn": 22,
+    "pyramids": true,
+    "ready": true
+  },
+  {
+    "turn": 23,
+    "pyramids": false,
+    "ready": true
+  },
+  {
+    "turn": 23,
+    "pyramids": true,
+    "ready": true
+  },
+  {
+    "turn": 24,
+    "pyramids": false,
+    "ready": false
+  },
+  {
+    "turn": 24,
+    "pyramids": true,
+    "ready": true
+  },
+  {
+    "turn": 25,
+    "pyramids": false,
+    "ready": false
+  },
+  {
+    "turn": 25,
+    "pyramids": true,
+    "ready": true
+  },
+  {
+    "turn": 26,
+    "pyramids": false,
+    "ready": false
+  },
+  {
+    "turn": 26,
+    "pyramids": true,
+    "ready": true
+  },
+  {
+    "turn": 27,
+    "pyramids": false,
+    "ready": true
+  },
+  {
+    "turn": 27,
+    "pyramids": true,
+    "ready": true
+  },
+  {
+    "turn": 28,
+    "pyramids": false,
+    "ready": false
+  },
+  {
+    "turn": 28,
+    "pyramids": true,
+    "ready": true
+  },
+  {
+    "turn": 29,
+    "pyramids": false,
+    "ready": false
+  },
+  {
+    "turn": 29,
+    "pyramids": true,
+    "ready": true
+  },
+  {
+    "turn": 30,
+    "pyramids": false,
+    "ready": false
+  },
+  {
+    "turn": 30,
+    "pyramids": true,
+    "ready": true
+  },
+  {
+    "turn": 31,
+    "pyramids": false,
+    "ready": true
+  },
+  {
+    "turn": 31,
+    "pyramids": true,
+    "ready": true
+  }
+]

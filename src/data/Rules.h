@@ -273,6 +273,11 @@ struct DiplomacyRules {
     bool enabled=false;
     uint64_t contactInterval=16;
 };
+struct GovernmentTransitionRules {
+    bool enabled=false;
+    int period=4;
+    std::string anarchy="anarchy";
+};
 struct Rules {
     scrp::JsonValue source;
     std::string id;
@@ -301,6 +306,7 @@ struct Rules {
     RivalLandRules rivalLand;
     RivalAttackRules rivalAttack;
     DiplomacyRules diplomacy;
+    GovernmentTransitionRules governmentTransition;
     CityGrowthRules cityGrowth;
     RivalProductionRules rivalProduction;
     RivalSelectionRules rivalSelection;

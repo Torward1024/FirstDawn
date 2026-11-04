@@ -48,7 +48,7 @@ void defaultField(J& node,const char* key,J value) {
     if (!node.contains(key)) field(node,key)=std::move(value);
 }
 void applySetup(Game& game,const J& setup,std::string& error) {
-    fields(setup,{"default_terrain","explored","tiles","units","cities","random_state","money","capital","foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","peace_treaties","diplomatic_contacts","audience","known_technologies"});
+    fields(setup,{"default_terrain","explored","tiles","units","cities","random_state","money","capital","government","government_transition","foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","peace_treaties","diplomatic_contacts","audience","known_technologies"});
     auto saved=game.snapshot(); const auto& rules=game.rules();
     auto& tiles=field(saved,"tiles");
     if (tiles.size()!=size_t(rules.width)*size_t(rules.height)) throw std::runtime_error("Scenario setup requires a game in progress");
@@ -121,7 +121,7 @@ void applySetup(Game& game,const J& setup,std::string& error) {
     for (const auto* key:{"random_state","money","capital"}) if (setup.contains(key)) {
         counter(setup,key); field(saved,key)=setup[key];
     }
-    for (const auto* key:{"foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","peace_treaties","diplomatic_contacts","audience"}) if (setup.contains(key)) field(saved,key)=setup[key];
+    for (const auto* key:{"government","government_transition","foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","peace_treaties","diplomatic_contacts","audience"}) if (setup.contains(key)) field(saved,key)=setup[key];
     if (setup.contains("known_technologies")) field(field(saved,"knowledge"),"known")=setup["known_technologies"];
     if (setup.contains("known_technologies") || setup.contains("foreign_knowledge")) {
         auto& initial=field(saved,"starting_knowledge").array;
@@ -155,6 +155,7 @@ bool Game::scenario(const scrp::JsonValue& script,std::string& error) {
             else if (kind=="found_city") {command.order=Order::FoundCity;command.name=node.contains("name") ? string(node,"name") : std::string{};}
             else if (kind=="rename_city") {command.order=Order::RenameCity;command.name=string(node,"name");}
             else if (kind=="audience") {command.order=Order::Audience;command.dx=integer(node,"dx",1,int(rules_.civilizations.size())-1);command.name=string(node,"name");}
+            else if (kind=="government") {command.order=Order::Government;command.name=string(node,"name");}
             else if (kind=="production") {command.order=Order::Production;command.name=string(node,"item");}
             else if (kind=="buy_production") command.order=Order::BuyProduction;
             else if (kind=="sell_building") {command.order=Order::SellBuilding;command.name=string(node,"item");}

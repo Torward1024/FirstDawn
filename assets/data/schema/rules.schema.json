@@ -5953,6 +5953,29 @@
           "maximum": 10000
         }
       }
+    },
+    "government_transition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "period_turns",
+        "anarchy"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "period_turns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "anarchy": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
     }
   },
   "required": [

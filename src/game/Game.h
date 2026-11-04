@@ -106,7 +106,10 @@ public:
     const std::string& government(int owner=0) const;
     uint64_t futureTechnologies() const { return futureTechnologies_; }
     uint64_t freeAdvances() const { return freeAdvances_; }
-    uint64_t anarchyTurns() const { return anarchyTurns_; }
+    uint64_t anarchyTurns() const;
+    bool revolutionActive() const { return revolutionActive_; }
+    bool governmentChoice() const { return governmentChoice_; }
+    std::vector<std::string> governmentChoices() const;
     EntityId capital() const { return capital_; }
     const std::array<uint64_t,6>& spaceship() const { return spaceship_; }
     bool launched() const { return launched_; }
@@ -172,8 +175,9 @@ private:
     WorldSettings worldSettings_;
     std::set<std::string> known_;
     std::array<int,3> tradeRates_{0,4,6};
-    std::string government_, pendingGovernment_;
-    uint64_t futureTechnologies_ = 0, anarchyTurns_ = 0, freeAdvances_ = 0;
+    std::string government_;
+    bool revolutionActive_=false, governmentChoice_=false;
+    uint64_t futureTechnologies_ = 0, freeAdvances_ = 0;
     EntityId capital_ = 0;
     std::array<uint64_t,6> spaceship_{}; // Structural, propulsion, fuel, habitation, life support, solar.
     bool launched_ = false, arrived_ = false;
@@ -220,6 +224,9 @@ private:
     const Unit* strongestDefender(const Unit& attacker,int x,int y) const;
     bool moveRivalUnit(EntityId unit,int dx,int dy,std::string& message);
     bool diplomaticAudience(const Command& command,std::string& message);
+    bool changeGovernment(const Command& command,std::string& message);
+    bool avoidsAnarchy() const;
+    void advanceGovernment();
     bool foundCity(EntityId unit,const std::string& name,std::string& message);
     void advanceResearch();
     void advanceWork();
