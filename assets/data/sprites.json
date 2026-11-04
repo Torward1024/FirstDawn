@@ -518,5 +518,31 @@
       0
     ],
     "fallback": "#88AA44"
+  },
+  "meeting_background": {
+    "file": "BACK0A.PIC",
+    "frame": [
+      320,
+      200
+    ],
+    "columns": 1,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#333333"
+  },
+  "meeting_leader": {
+    "file": "KING00.PIC",
+    "frame": [
+      320,
+      200
+    ],
+    "columns": 1,
+    "pivot": [
+      0,
+      0
+    ],
+    "fallback": "#333333"
   }
 }

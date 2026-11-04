@@ -185,6 +185,18 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             p.enabled=boolean(node,"enabled");p.period=integer(node,"period_turns",1,10000);
             p.anarchy=string(node,"anarchy");
         }
+        if (root.contains("peace_meetings")) {
+            const auto& n=root["peace_meetings"];auto& p=next.peaceMeeting;
+            if(!n.isObject()) throw std::runtime_error("Invalid peace meeting rules");
+            const std::set<std::string> allowed={"enabled","first_contact_divisor","price_divisor","price_unit","maximum_price_steps","normal_mercy","chieftain_mercy","power_ratio","treaty_delay_turns","senate_governments"};
+            std::set<std::string> seen;for(const auto& f:n.object) if(!allowed.count(f.first) || !seen.insert(f.first).second) throw std::runtime_error("Unknown or duplicate peace meeting rule");
+            p.enabled=boolean(n,"enabled");p.treatyDelay=uint64_t(integer(n,"treaty_delay_turns",0,10000));
+            for(const auto& f:std::vector<std::pair<const char*,int*>>{{"first_contact_divisor",&p.firstDivisor},{"price_divisor",&p.priceDivisor},{"price_unit",&p.priceUnit},{"maximum_price_steps",&p.maximumSteps},{"normal_mercy",&p.normalMercy},{"chieftain_mercy",&p.chieftainMercy},{"power_ratio",&p.powerRatio}})
+                *f.second=integer(n,f.first,1,10000);
+            if(!n["senate_governments"].isArray()) throw std::runtime_error("Invalid Senate governments");
+            for(const auto& id:n["senate_governments"].array)
+                if(id.type!=J::Type::String || !p.senate.insert(id.str).second) throw std::runtime_error("Invalid Senate government");
+        }
         if (root.contains("city_growth")) {
             const auto& growth=root["city_growth"];
             if (!growth.isObject()) throw std::runtime_error("Invalid city growth rules");
@@ -272,6 +284,7 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             next.governments.push_back(std::move(g));
         }
         next.defaultGovernment=string(root,"default_government");
+        for(const auto& id:next.peaceMeeting.senate) if(next.government(id)<0) throw std::runtime_error("Unknown Senate government");
         if (root.contains("government_transition") && next.government(next.governmentTransition.anarchy)<0)
             throw std::runtime_error("Unknown anarchy government");
         if (next.governmentTransition.enabled && std::none_of(next.governments.begin(),next.governments.end(),[&](const GovernmentRule& g){

@@ -1,0 +1,185 @@
+{
+  "setup": {
+    "default_terrain": "grassland",
+    "explored": true,
+    "money": 1000,
+    "units": [
+      {
+        "id": 1,
+        "type": "militia",
+        "x": 10,
+        "y": 10
+      },
+      {
+        "id": 2,
+        "type": "armor",
+        "owner": 3,
+        "x": 11,
+        "y": 10
+      },
+      {
+        "id": 3,
+        "type": "armor",
+        "owner": 3,
+        "x": 11,
+        "y": 10
+      },
+      {
+        "id": 4,
+        "type": "armor",
+        "owner": 3,
+        "x": 11,
+        "y": 10
+      },
+      {
+        "id": 5,
+        "type": "armor",
+        "owner": 3,
+        "x": 11,
+        "y": 10
+      },
+      {
+        "id": 6,
+        "type": "armor",
+        "owner": 3,
+        "x": 11,
+        "y": 10
+      },
+      {
+        "id": 7,
+        "type": "armor",
+        "owner": 3,
+        "x": 11,
+        "y": 10
+      },
+      {
+        "id": 8,
+        "type": "armor",
+        "owner": 3,
+        "x": 11,
+        "y": 10
+      },
+      {
+        "id": 9,
+        "type": "armor",
+        "owner": 3,
+        "x": 11,
+        "y": 10
+      },
+      {
+        "id": 10,
+        "type": "armor",
+        "owner": 3,
+        "x": 11,
+        "y": 10
+      },
+      {
+        "id": 11,
+        "type": "armor",
+        "owner": 3,
+        "x": 11,
+        "y": 10
+      },
+      {
+        "id": 12,
+        "type": "armor",
+        "owner": 3,
+        "x": 11,
+        "y": 10
+      },
+      {
+        "id": 13,
+        "type": "armor",
+        "owner": 3,
+        "x": 11,
+        "y": 10
+      },
+      {
+        "id": 14,
+        "type": "armor",
+        "owner": 3,
+        "x": 11,
+        "y": 10
+      },
+      {
+        "id": 15,
+        "type": "armor",
+        "owner": 3,
+        "x": 11,
+        "y": 10
+      },
+      {
+        "id": 16,
+        "type": "armor",
+        "owner": 3,
+        "x": 11,
+        "y": 10
+      },
+      {
+        "id": 17,
+        "type": "armor",
+        "owner": 3,
+        "x": 11,
+        "y": 10
+      },
+      {
+        "id": 18,
+        "type": "armor",
+        "owner": 3,
+        "x": 11,
+        "y": 10
+      },
+      {
+        "id": 19,
+        "type": "armor",
+        "owner": 3,
+        "x": 11,
+        "y": 10
+      },
+      {
+        "id": 20,
+        "type": "armor",
+        "owner": 3,
+        "x": 11,
+        "y": 10
+      },
+      {
+        "id": 21,
+        "type": "armor",
+        "owner": 3,
+        "x": 11,
+        "y": 10
+      }
+    ],
+    "cities": [
+      {
+        "id": 200,
+        "name": "Rome",
+        "owner": 0,
+        "x": 10,
+        "y": 10,
+        "population": 3,
+        "production": "militia"
+      },
+      {
+        "id": 201,
+        "name": "Berlin",
+        "owner": 3,
+        "x": 50,
+        "y": 20,
+        "population": 3,
+        "production": "militia"
+      },
+      {
+        "id": 202,
+        "name": "Leipzig",
+        "owner": 3,
+        "x": 52,
+        "y": 20,
+        "population": 3,
+        "production": "militia"
+      }
+    ]
+  },
+  "commands": []
+}

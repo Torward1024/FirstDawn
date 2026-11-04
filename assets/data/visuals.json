@@ -3214,5 +3214,59 @@
       "edit_border": 11,
       "edit_text": 0
     }
+  },
+  "meeting": {
+    "enabled": true,
+    "background_atlas": "meeting_background",
+    "leader_atlas": "meeting_leader",
+    "modern_technology": "invention",
+    "portrait": [
+      181,
+      67,
+      139,
+      133
+    ],
+    "portraits": {
+      "romans": "KING10.PIC",
+      "babylonians": "KING07.PIC",
+      "germans": "KING12.PIC",
+      "egyptians": "KING01.PIC",
+      "americans": "KING04.PIC",
+      "greeks": "KING13.PIC",
+      "indians": "KING02.PIC",
+      "russians": "KING08.PIC",
+      "zulus": "KING03.PIC",
+      "french": "KING11.PIC",
+      "aztecs": "KING09.PIC",
+      "chinese": "KING06.PIC",
+      "english": "KING00.PIC",
+      "mongols": "KING05.PIC"
+    },
+    "backgrounds": {
+      "anarchy": [
+        "BACK0A.PIC",
+        "BACK0M.PIC"
+      ],
+      "despotism": [
+        "BACK0A.PIC",
+        "BACK0M.PIC"
+      ],
+      "monarchy": [
+        "BACK1A.PIC",
+        "BACK1M.PIC"
+      ],
+      "communism": [
+        "BACK3A.PIC",
+        "BACK3A.PIC"
+      ],
+      "republic": [
+        "BACK2A.PIC",
+        "BACK2M.PIC"
+      ],
+      "democracy": [
+        "BACK2A.PIC",
+        "BACK2M.PIC"
+      ]
+    }
   }
 }

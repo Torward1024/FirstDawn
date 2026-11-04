@@ -2016,6 +2016,64 @@
           }
         }
       }
+    },
+    "meeting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "background_atlas",
+        "leader_atlas",
+        "modern_technology",
+        "portrait",
+        "portraits",
+        "backgrounds"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "background_atlas": {
+          "type": "string",
+          "minLength": 1
+        },
+        "leader_atlas": {
+          "type": "string",
+          "minLength": 1
+        },
+        "modern_technology": {
+          "type": "string",
+          "minLength": 1
+        },
+        "portrait": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "portraits": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "backgrounds": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
     }
   },
   "required": [

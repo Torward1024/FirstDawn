@@ -947,6 +947,7 @@ bool Game::apply(const Command& command, std::string& message) {
     if (tiles_.empty()) return fail("notice.no_game");
     if (governmentChoice_ && command.order!=Order::Government) return fail("notice.choose_government");
     if (command.order==Order::Audience) return diplomaticAudience(command,message);
+    if (command.order==Order::Peace) return peaceResponse(command,message);
     if (audience_.owner>=0) return fail("notice.finish_audience");
     if (conquestChoice()) {
         if (command.order!=Order::Research) return fail("notice.choose_captured_technology");
@@ -1247,12 +1248,15 @@ scrp::JsonValue Game::snapshot() const {
         auto contacts=array();for (const auto& entry:contacts_) {
             auto contact=object();put(contact,"owner",num(entry.first));
             put(contact,"turn",scrp::Json::uint64Value(entry.second.turn));put(contact,"received",boolean(entry.second.received));
+            if(entry.second.defer) put(contact,"defer_turns",scrp::Json::uint64Value(entry.second.defer));
             contacts.array.push_back(std::move(contact));
         }
         put(root,"diplomatic_contacts",std::move(contacts));
     }
     if (audience_.owner>=0) {
         auto pending=object();put(pending,"owner",num(audience_.owner));put(pending,"received",boolean(audience_.received));
+        if(!audience_.offer.empty()) put(pending,"offer",text(audience_.offer));
+        if(audience_.gold) put(pending,"gold",scrp::Json::uint64Value(audience_.gold));
         put(root,"audience",std::move(pending));
     }
     if (!peaceTreaties_.empty()) {
@@ -1364,9 +1368,11 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             savedRules.object.emplace_back("diplomacy",rules_.source["diplomacy"]);
         if (!savedRules.contains("government_transition") && rules_.source.contains("government_transition"))
             savedRules.object.emplace_back("government_transition",rules_.source["government_transition"]);
+        if (!savedRules.contains("peace_meetings") && rules_.source.contains("peace_meetings"))
+            savedRules.object.emplace_back("peace_meetings",rules_.source["peace_meetings"]);
         // Restore suffix policies from right to left, after all older migrations.
         for (auto it=rules_.source.object.rbegin();it!=rules_.source.object.rend();++it) {
-            if (it->first!="rival_expansion" && it->first!="rival_land" && it->first!="rival_attacks" && it->first!="diplomacy" && it->first!="government_transition") continue;
+            if (it->first!="rival_expansion" && it->first!="rival_land" && it->first!="rival_attacks" && it->first!="diplomacy" && it->first!="government_transition" && it->first!="peace_meetings") continue;
             const auto* name=it->first.c_str();if (!savedRules.contains(name)) continue;
             auto policy=savedRules[name];eraseField(savedRules,name);
             auto position=savedRules.object.end();bool following=false;
@@ -1771,23 +1777,42 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 std::set<std::string> fields;
                 if (!entry.isObject()) throw std::runtime_error("Invalid saved diplomatic contact");
                 for (const auto& field:entry.object)
-                    if ((field.first!="owner" && field.first!="turn" && field.first!="received") || !fields.insert(field.first).second)
+                    if ((field.first!="owner" && field.first!="turn" && field.first!="received" && field.first!="defer_turns") || !fields.insert(field.first).second)
                         throw std::runtime_error("Unknown or duplicate saved contact field");
                 const int owner=integer(entry,"owner",1,int(rules_.civilizations.size())-1);uint64_t turn=0;
                 if (!scrp::Json::readUInt64(entry["turn"],turn) || turn>next.turn_ || entry["received"].type!=J::Type::Bool ||
                     !next.contacts_.emplace(owner,DiplomaticContact{turn,entry["received"].boolean}).second)
                     throw std::runtime_error("Invalid saved diplomatic contact");
+                if(entry.contains("defer_turns")) {
+                    uint64_t delay=0;if(!entry["received"].boolean || !scrp::Json::readUInt64(entry["defer_turns"],delay)) throw std::runtime_error("Invalid saved contact deferral");
+                    next.contacts_[owner].defer=delay;
+                }
             }
         }
         if (root.contains("audience")) {
             const auto& pending=root["audience"];std::set<std::string> fields;
             if (!pending.isObject()) throw std::runtime_error("Invalid saved audience");
             for (const auto& field:pending.object)
-                if ((field.first!="owner" && field.first!="received") || !fields.insert(field.first).second)
+                if ((field.first!="owner" && field.first!="received" && field.first!="offer" && field.first!="gold") || !fields.insert(field.first).second)
                     throw std::runtime_error("Unknown or duplicate saved audience field");
             if (!rules_.diplomacy.enabled || pending["received"].type!=J::Type::Bool) throw std::runtime_error("Invalid saved audience");
             next.audience_={integer(pending,"owner",1,int(rules_.civilizations.size())-1),pending["received"].boolean};
-            if (!next.contactDue(next.audience_.owner) || next.conquestChoice()) throw std::runtime_error("Unavailable saved audience");
+            if(pending.contains("offer")) {
+                if(!rules_.peaceMeeting.enabled || !next.audience_.received || pending["offer"].type!=J::Type::String ||
+                    !std::set<std::string>{"peace","tribute","refused","existing","signed","senate"}.count(pending["offer"].str)) throw std::runtime_error("Invalid saved peace offer");
+                next.audience_.offer=pending["offer"].str;
+            }
+            if(pending.contains("gold") && !scrp::Json::readUInt64(pending["gold"],next.audience_.gold)) throw std::runtime_error("Invalid saved tribute");
+            const bool signedTreaty=next.audience_.offer=="signed" || next.audience_.offer=="senate";
+            const bool existing=next.audience_.offer=="existing";
+            const auto history=next.contacts_.find(next.audience_.owner);
+            if((signedTreaty && (history==next.contacts_.end() || !history->second.received || history->second.turn!=next.turn_ || history->second.defer!=rules_.peaceMeeting.treatyDelay)) ||
+                (next.audience_.offer=="senate" && !rules_.peaceMeeting.senate.count(next.government_)) ||
+                ((!next.audience_.offer.empty() && !signedTreaty && !existing) && next.atPeace(0,next.audience_.owner)))
+                throw std::runtime_error("Inconsistent saved peace proposal");
+            if((next.audience_.offer=="tribute" ? !next.audience_.gold || next.audience_.gold>=next.money_ : next.audience_.gold!=0) ||
+                ((signedTreaty || existing) && !next.atPeace(0,next.audience_.owner)) ||
+                ((!signedTreaty && !next.contactDue(next.audience_.owner)) || next.conquestChoice())) throw std::runtime_error("Unavailable saved audience");
         }
         next.updateVision();
         if (next.audience_.owner>=0 && !next.canMeet(next.audience_.owner)) throw std::runtime_error("Unavailable saved emissary");

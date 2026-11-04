@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-11-04
+
+- Add ordinary bilateral peace proposals and regional military-pressure assessment,
+  including nuclear forces, first-contact pricing, mercy and council conditions.
+- Support tribute transfer followed by a separate peace decision, human Senate
+  intervention, signed confirmations and the native extra contact deferral.
+- Save pending quotes, payment/signature stages and contact delays; validate
+  malformed states and balance overflow atomically without repeating decisions.
+- Bind static original leader portraits and government/era backgrounds through
+  JSON, retaining independent portrait/background palettes.
+- Add 192 owned-code assessment cases, six SDL input replays, a synthetic palette
+  regression and a command-line signing/attack-denial scenario. Rival sight-contact
+  scheduling, hidden reserve/ranking inputs, late political branches, technology
+  exchanges, animation and complete native diplomacy remain open.
+
 ## [0.36.0] - 2026-11-04
 
 - Restore voluntary human revolutions, four-turn government eligibility, Pyramids

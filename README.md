@@ -1,6 +1,6 @@
 # FirstDawn (work in progress)
 
-[![SCRP 0.2.0](https://img.shields.io/badge/SCRP-0.2.0-blue)](https://github.com/Torward1024/SCRP/tree/9318872efecd1406c89006ae7a36981a648872df)
+[![SCRP 0.2.0](https://img.shields.io/badge/SCRP-0.2.0-blue)](https://github.com/Torward1024/SCRP/tree/1a839c9ef9c5b9bc099e17ef41c65653979b4f3e)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C)](CMakeLists.txt)
 [![SDL2](https://img.shields.io/badge/SDL-2-194B6A)](https://www.libsdl.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
@@ -20,10 +20,12 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.36.0: revolutions and government choice** is a playable development slice: settlers,
+Version **0.37.0: peace meetings and leader portraits** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
-growth, unit production and saving/loading. A bounded [diplomatic reception](docs/DIPLOMACY.md)
-now interrupts human land encounters before combat; full negotiations remain open.
+growth, unit production and saving/loading. [Diplomatic meetings](docs/DIPLOMACY.md)
+interrupt human land encounters before combat and support ordinary peace proposals,
+tribute, Senate intervention and static original leader portraits. Pending decisions
+survive saving/loading; full negotiations and rival contact scheduling remain open.
 [Revolutions and government choice](docs/GOVERNMENTS.md) are playable through
 GAME, including Anarchy and Pyramids. Full Civ1 reproduction is still ahead.
 
@@ -43,7 +45,7 @@ Military land units now retain city garrisons and send surplus defenders/offensi
 units on local patrols; see [rival land units](docs/RIVAL_LAND.md) for the bounded
 initial patrol path. [Tactical attacks and replay](docs/RIVAL_ATTACKS.md) now add
 favorable adjacent battles, persisted peace pairs and visible opponent actions.
-Long-range targets, rival city occupation and original diplomatic flows remain open.
+Long-range targets, rival city occupation and remaining original diplomatic flows remain open.
 
 - SCRP provides JSON, layered resources/configuration, saves and SDL2 presentation.
 - Original PIC v3/PAL decoding supports X0/X1, LZW, RLE and M0 palettes.

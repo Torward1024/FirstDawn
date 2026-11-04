@@ -26,7 +26,7 @@ $flags = @('-std=c++17', '-Wall', '-Wextra', '-Wpedantic', "-I$EngineDir\include
 if ($Release) { $flags += @('-O2', '-DNDEBUG') } else { $flags += @('-g', '-O0') }
 $core = @('Json.cpp', 'Localization.cpp', 'Vfs.cpp', 'IndexedImage.cpp', 'Config.cpp', 'SaveStore.cpp', 'Rnc.cpp', 'PackWriter.cpp') | ForEach-Object { Join-Path $EngineDir "src\$_" }
 $civ = @(Join-Path $root 'src\core\civ1\PicDecoder.cpp'; Join-Path $root 'src\core\civ1\FontDecoder.cpp'; Join-Path $root 'src\core\civ1\Resources.cpp')
-$game = @('data\Rules.cpp', 'data\Limits.cpp', 'data\Visuals.cpp', 'game\Game.cpp', 'game\WorldGeneration.cpp', 'game\WorldStart.cpp', 'game\StartingBonuses.cpp', 'game\GameProgression.cpp', 'game\GameUnits.cpp', 'game\GameRivals.cpp', 'game\GameLandAI.cpp', 'game\GameActions.cpp', 'game\GameDiplomacy.cpp', 'game\GameGovernment.cpp', 'game\ProductionChoice.cpp', 'game\Finance.cpp', 'game\Research.cpp', 'game\GameCombat.cpp', 'game\GameCapture.cpp', 'game\GameScenario.cpp') | ForEach-Object { Join-Path $root "src\$_" }
+$game = @('data\Rules.cpp', 'data\Limits.cpp', 'data\Visuals.cpp', 'game\Game.cpp', 'game\WorldGeneration.cpp', 'game\WorldStart.cpp', 'game\StartingBonuses.cpp', 'game\GameProgression.cpp', 'game\GameUnits.cpp', 'game\GameRivals.cpp', 'game\GameLandAI.cpp', 'game\GameActions.cpp', 'game\GameDiplomacy.cpp', 'game\GameGovernment.cpp', 'game\PeaceMeeting.cpp', 'game\ProductionChoice.cpp', 'game\Finance.cpp', 'game\Research.cpp', 'game\GameCombat.cpp', 'game\GameCapture.cpp', 'game\GameScenario.cpp') | ForEach-Object { Join-Path $root "src\$_" }
 function Compile([string[]]$sources, [string]$target, [string[]]$extra = @(), [string]$destination = $outputDir) {
     Write-Host "Building $target"
     & $compiler @flags @sources @extra '-o' (Join-Path $destination $target)
@@ -71,33 +71,37 @@ if ($Test) {
     Push-Location $root
     try { & (Join-Path $outputDir 'firstdawn_research_tests.exe') } finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw 'FirstDawn research tests failed' }
-    foreach ($suite in @('combat', 'capture', 'diplomacy', 'government', 'scenarios', 'startup', 'world_generation', 'competition', 'starting_bonuses', 'rival_opening', 'rival_expansion', 'rival_land', 'rival_attacks', 'civilization_state', 'city_growth', 'rival_production', 'production_choice', 'production_completion', 'finance', 'purchase', 'budget_policy', 'rival_research', 'building_sale')) {
+    foreach ($suite in @('combat', 'capture', 'diplomacy', 'government', 'peace', 'scenarios', 'startup', 'world_generation', 'competition', 'starting_bonuses', 'rival_opening', 'rival_expansion', 'rival_land', 'rival_attacks', 'civilization_state', 'city_growth', 'rival_production', 'production_choice', 'production_completion', 'finance', 'purchase', 'budget_policy', 'rival_research', 'building_sale')) {
         Compile ($core + $game + @(Join-Path $root "tests\$suite.cpp")) "firstdawn_${suite}_tests.exe"
         Push-Location $root
         try { & (Join-Path $outputDir "firstdawn_${suite}_tests.exe") } finally { Pop-Location }
         if ($LASTEXITCODE -ne 0) { throw "FirstDawn $suite tests failed" }
     }
-    Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'tests\government_ui.cpp')) 'firstdawn_government_ui_tests.exe' $extra
+    Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'src\game\MeetingArt.cpp'; Join-Path $root 'tests\peace_ui.cpp')) 'firstdawn_peace_ui_tests.exe' $extra
+    Push-Location $root
+    try { & (Join-Path $outputDir 'firstdawn_peace_ui_tests.exe') } finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn peace UI tests failed' }
+    Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'src\game\MeetingArt.cpp'; Join-Path $root 'tests\government_ui.cpp')) 'firstdawn_government_ui_tests.exe' $extra
     Push-Location $root
     try { & (Join-Path $outputDir 'firstdawn_government_ui_tests.exe') } finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw 'FirstDawn government UI tests failed' }
-    Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'tests\diplomacy_ui.cpp')) 'firstdawn_diplomacy_ui_tests.exe' $extra
+    Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'src\game\MeetingArt.cpp'; Join-Path $root 'tests\diplomacy_ui.cpp')) 'firstdawn_diplomacy_ui_tests.exe' $extra
     Push-Location $root
     try { & (Join-Path $outputDir 'firstdawn_diplomacy_ui_tests.exe') } finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw 'FirstDawn diplomacy UI tests failed' }
-    Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'tests\rival_actions_ui.cpp')) 'firstdawn_rival_actions_ui_tests.exe' $extra
+    Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'src\game\MeetingArt.cpp'; Join-Path $root 'tests\rival_actions_ui.cpp')) 'firstdawn_rival_actions_ui_tests.exe' $extra
     Push-Location $root
     try { & (Join-Path $outputDir 'firstdawn_rival_actions_ui_tests.exe') } finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw 'FirstDawn rival action UI tests failed' }
-    Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'tests\sale_ui.cpp')) 'firstdawn_sale_ui_tests.exe' $extra
+    Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'src\game\MeetingArt.cpp'; Join-Path $root 'tests\sale_ui.cpp')) 'firstdawn_sale_ui_tests.exe' $extra
     Push-Location $root
     try { & (Join-Path $outputDir 'firstdawn_sale_ui_tests.exe') } finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw 'FirstDawn building sale UI tests failed' }
-    Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'tests\production_ui.cpp')) 'firstdawn_production_ui_tests.exe' $extra
+    Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'src\game\MeetingArt.cpp'; Join-Path $root 'tests\production_ui.cpp')) 'firstdawn_production_ui_tests.exe' $extra
     Push-Location $root
     try { & (Join-Path $outputDir 'firstdawn_production_ui_tests.exe') } finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw 'FirstDawn production UI tests failed' }
-    Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'tests\city_ui.cpp')) 'firstdawn_city_ui_tests.exe' $extra
+    Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'src\game\MeetingArt.cpp'; Join-Path $root 'tests\city_ui.cpp')) 'firstdawn_city_ui_tests.exe' $extra
     Push-Location $root
     try { & (Join-Path $outputDir 'firstdawn_city_ui_tests.exe') } finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw 'FirstDawn city UI tests failed' }
@@ -118,7 +122,7 @@ if ($Test) {
     if ($LASTEXITCODE -ne 0) { throw 'SCRP bootstrap tests failed' }
     exit 0
 }
-Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'src\main.cpp')) 'firstdawn.exe' $extra $root
+Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'src\game\MeetingArt.cpp'; Join-Path $root 'src\main.cpp')) 'firstdawn.exe' $extra $root
 foreach ($dll in @('SDL2.dll', 'libwinpthread-1.dll')) {
     $sourceDll = Join-Path $sdlRoot "bin\$dll"
     if (-not (Test-Path $sourceDll)) { $sourceDll = Join-Path $toolchainBin $dll }

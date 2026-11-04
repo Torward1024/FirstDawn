@@ -156,6 +156,7 @@ bool Game::scenario(const scrp::JsonValue& script,std::string& error) {
             else if (kind=="rename_city") {command.order=Order::RenameCity;command.name=string(node,"name");}
             else if (kind=="audience") {command.order=Order::Audience;command.dx=integer(node,"dx",1,int(rules_.civilizations.size())-1);command.name=string(node,"name");}
             else if (kind=="government") {command.order=Order::Government;command.name=string(node,"name");}
+            else if (kind=="peace") {command.order=Order::Peace;command.dx=integer(node,"dx",1,int(rules_.civilizations.size())-1);command.name=string(node,"name");}
             else if (kind=="production") {command.order=Order::Production;command.name=string(node,"item");}
             else if (kind=="buy_production") command.order=Order::BuyProduction;
             else if (kind=="sell_building") {command.order=Order::SellBuilding;command.name=string(node,"item");}

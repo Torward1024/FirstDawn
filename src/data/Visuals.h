@@ -43,7 +43,15 @@ struct ImprovementVisual {
     FlatLayer isolatedRoad, isolatedRailroad;
     SpriteLayer irrigation, mine, fortress;
 };
+struct MeetingVisual {
+    bool enabled=false;
+    std::string backgroundAtlas,leaderAtlas,modernTechnology;
+    Rect portrait{181,67,139,133};
+    std::map<std::string,std::string> portraits;
+    std::map<std::string,std::array<std::string,2>> backgrounds;
+};
 struct Visuals {
+    MeetingVisual meeting;
     SpriteLayer dialogPattern;
     SpriteLayer cityPattern;
     std::map<std::string,SpriteLayer> cityResources, buildingIcons;

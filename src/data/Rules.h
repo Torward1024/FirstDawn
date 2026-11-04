@@ -278,6 +278,13 @@ struct GovernmentTransitionRules {
     int period=4;
     std::string anarchy="anarchy";
 };
+struct PeaceMeetingRules {
+    bool enabled=false;
+    int firstDivisor=4, priceDivisor=32, priceUnit=50, maximumSteps=20;
+    int normalMercy=2, chieftainMercy=4, powerRatio=3;
+    uint64_t treatyDelay=16;
+    std::set<std::string> senate;
+};
 struct Rules {
     scrp::JsonValue source;
     std::string id;
@@ -307,6 +314,7 @@ struct Rules {
     RivalAttackRules rivalAttack;
     DiplomacyRules diplomacy;
     GovernmentTransitionRules governmentTransition;
+    PeaceMeetingRules peaceMeeting;
     CityGrowthRules cityGrowth;
     RivalProductionRules rivalProduction;
     RivalSelectionRules rivalSelection;

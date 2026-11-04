@@ -1,0 +1,58 @@
+{
+  "setup": {
+    "default_terrain": "grassland",
+    "explored": false,
+    "units": [
+      {
+        "id": 1,
+        "type": "militia",
+        "x": 10,
+        "y": 10,
+        "moves": 3
+      },
+      {
+        "id": 2,
+        "type": "militia",
+        "owner": 3,
+        "x": 11,
+        "y": 10,
+        "moves": 3
+      }
+    ],
+    "cities": []
+  },
+  "commands": [
+    {
+      "order": "audience",
+      "dx": 3,
+      "name": "request"
+    },
+    {
+      "order": "audience",
+      "dx": 3,
+      "name": "receive"
+    },
+    {
+      "order": "peace",
+      "dx": 3,
+      "name": "accept"
+    },
+    {
+      "order": "audience",
+      "dx": 3,
+      "name": "leave"
+    },
+    {
+      "order": "move",
+      "unit": 1,
+      "dx": 1,
+      "dy": 0,
+      "accepted": false
+    }
+  ],
+  "expect": {
+    "turn": 0,
+    "units": 2,
+    "cities": 0
+  }
+}

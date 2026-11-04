@@ -5976,6 +5976,75 @@
           "minLength": 1
         }
       }
+    },
+    "peace_meetings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "treaty_delay_turns",
+        "senate_governments",
+        "first_contact_divisor",
+        "price_divisor",
+        "price_unit",
+        "maximum_price_steps",
+        "normal_mercy",
+        "chieftain_mercy",
+        "power_ratio"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "treaty_delay_turns": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "senate_governments": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "first_contact_divisor": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "price_divisor": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "price_unit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "maximum_price_steps": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "normal_mercy": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "chieftain_mercy": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "power_ratio": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        }
+      }
     }
   },
   "required": [

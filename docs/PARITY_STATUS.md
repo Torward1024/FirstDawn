@@ -6,7 +6,7 @@ All entries are required for 1.0.0. See [the implementation audit](IMPLEMENTATIO
 Statuses describe complete behavior/presentation, not catalog presence. Broad partial
 items can contain tested subrules. No completion percentage is inferred from this inventory.
 
-Requirements: missing: 43, partial: 74, unresearched: 4, verified: 0.
+Requirements: missing: 41, partial: 76, unresearched: 4, verified: 0.
 See [the extraction strategy](PARITY.md) for evidence and release gates.
 
 ## 1. Startup through the first research decision
@@ -47,7 +47,7 @@ Dependencies: startup.
 | `turn-dispatch` | rule | partial | Restore complete city, unit, civilization and world phase order with interleaved choices and deterministic random draws. |
 | `ai-economy` | rule | partial | Restore AI workers, city production, expansion, rates, research and government decisions by difficulty/personality. |
 | `ai-movement` | rule | partial | Restore AI exploration, settlement, routes, transport, threats, target selection and war operations. |
-| `ai-diplomacy` | rule | missing | Restore AI contact, attitudes, demands and agreements with persistent consequences. |
+| `ai-diplomacy` | rule | partial | Restore AI contact, attitudes, demands and agreements with persistent consequences. |
 | `barbarians` | rule | missing | Restore barbarian creation, leaders, movement, combat, ransom and city behavior. |
 | `huts` | rule | missing | Restore hut placement and all outcomes with eligibility and native random selection. |
 | `calendar` | rule | partial | Compare turn/year progression, milestones and late-game behavior with the original. |
@@ -119,7 +119,7 @@ Dependencies: turns, orders.
 | --- | --- | --- | --- |
 | `contact` | rule | partial | Restore first contact, embassies, attitudes, reputation, leader personalities and communication eligibility. |
 | `treaties` | rule | partial | Restore war/peace, ceasefire if supported, demands, tributes, alliances and all native treaty branches. |
-| `negotiations` | rule | missing | Restore exchange/gifts of advances, money/maps and negotiation acceptance conditions. |
+| `negotiations` | rule | partial | Restore exchange/gifts of advances, money/maps and negotiation acceptance conditions. |
 | `embassy` | rule | missing | Restore diplomat embassy establishment, costs/consumption and information access. |
 | `investigate` | rule | missing | Restore diplomat city investigation, information visibility and unit consumption. |
 | `sabotage` | rule | missing | Restore sabotage targets, outcomes, costs, randomness and diplomatic consequences. |
@@ -259,7 +259,7 @@ Dependencies: endgame, presentation.
 | Bribe | missing | `bribe` |
 | Incite | missing | `incite` |
 | Audience | partial | `contact` |
-| Peace | missing | `treaties` |
+| Peace | partial | `treaties` |
 | ShipPart | missing | `spaceship-assembly` |
 | Launch | missing | `spaceship-launch` |
 

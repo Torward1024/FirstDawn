@@ -38,6 +38,21 @@ std::vector<std::string> ids(const J& node, const Rules& rules) {
 bool Visuals::parse(const J& root, const Rules& rules, std::string& error) {
     try {
         Visuals next;
+        if(root.contains("meeting")) {
+            const auto& node=root["meeting"];auto& m=next.meeting;
+            if(!node.isObject() || node["enabled"].type!=J::Type::Bool) throw std::runtime_error("Invalid meeting visuals");
+            m.enabled=node["enabled"].boolean;m.backgroundAtlas=string(node["background_atlas"]);m.leaderAtlas=string(node["leader_atlas"]);
+            m.modernTechnology=string(node["modern_technology"]);if(rules.technology(m.modernTechnology)<0) throw std::runtime_error("Unknown meeting technology");
+            m.portrait=rect(node["portrait"]);
+            if(!node["portraits"].isObject() || !node["backgrounds"].isObject()) throw std::runtime_error("Invalid meeting bindings");
+            for(const auto& entry:node["portraits"].object)
+                if(rules.civilization(entry.first)<0 || !m.portraits.emplace(entry.first,string(entry.second)).second) throw std::runtime_error("Invalid leader portrait binding");
+            for(const auto& entry:node["backgrounds"].object) {
+                if(rules.government(entry.first)<0 || !entry.second.isArray() || entry.second.size()!=2 ||
+                    !m.backgrounds.emplace(entry.first,std::array<std::string,2>{string(entry.second.at(0)),string(entry.second.at(1))}).second)
+                    throw std::runtime_error("Invalid meeting background binding");
+            }
+        }
         if (!root.isObject() || number(root["schema_version"]) != 1) throw std::runtime_error("Unsupported visual schema");
         next.civilization = string(root["civilization"]);
         if (!root["civilization_colors"].isObject()) throw std::runtime_error("Missing civilization colors");

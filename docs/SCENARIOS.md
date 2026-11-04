@@ -225,6 +225,12 @@ Other commands must succeed. Scenario `road`/`railroad` and `fortify`/`fortress`
 are explicit orders; interactive R/F keys choose the appropriate order for the
 selected unit and tile.
 
+`audience` takes the foreign owner in `dx` and `name: "request"`, `"receive"`,
+`"decline"` or `"leave"`. A received ordinary proposal is answered with
+`peace`, the same `dx`, and `name: "accept"` or `"reject"`. Tribute acceptance
+opens a separate peace proposal; a signed confirmation uses `audience`/`leave`.
+See [DIPLOMACY.md](DIPLOMACY.md) and `tests/scenarios/peace_replay.json`.
+
 `expect` can check the final `turn`, `units` count and `cities` count. For example:
 
 ```json

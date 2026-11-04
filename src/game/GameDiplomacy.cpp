@@ -1,12 +1,17 @@
 #include "Game.h"
+#include "PeaceMeeting.h"
 #include <algorithm>
+#include <stdexcept>
 
 namespace firstdawn {
 bool Game::contactDue(int owner) const {
     if (!rules_.diplomacy.enabled || owner<=0 || size_t(owner)>=rules_.civilizations.size()) return false;
     const auto found=contacts_.find(owner);
     // Subtraction keeps the boundary safe even at the largest turn counter.
-    return found==contacts_.end() || (turn_>=found->second.turn && turn_-found->second.turn>=rules_.diplomacy.contactInterval);
+    if(found==contacts_.end()) return true;
+    const auto& contact=found->second;
+    return turn_>=contact.turn && turn_-contact.turn>=rules_.diplomacy.contactInterval &&
+        turn_-contact.turn-rules_.diplomacy.contactInterval>=contact.defer;
 }
 bool Game::canMeet(int owner) const {
     if (!rules_.diplomacy.enabled || owner<=0 || size_t(owner)>=rules_.civilizations.size()) return false;
@@ -28,13 +33,78 @@ bool Game::diplomaticAudience(const Command& command,std::string& message) {
     }
     if (audience_.owner<0 || command.dx!=audience_.owner) return fail("notice.no_audience");
     if (command.name=="receive" && !audience_.received) {
-        audience_.received=true;message="notice.audience_received";return true;
+        Game next=*this;
+        try {next.audience_.received=true;next.prepareMeeting();}
+        catch(const std::exception&) {return fail("notice.diplomacy_overflow");}
+        *this=std::move(next);message="notice.audience_received";return true;
+    }
+    if(command.name=="leave" && audience_.received && (audience_.offer=="peace" || audience_.offer=="tribute"))
+        return peaceResponse({Order::Peace,0,audience_.owner,0,"reject"},message);
+    if(command.name=="leave" && (audience_.offer=="signed" || audience_.offer=="senate")) {
+        audience_={};message="notice.audience_ended";return true;
     }
     if ((command.name=="decline" && !audience_.received) || (command.name=="leave" && audience_.received)) {
-        auto& contact=contacts_[audience_.owner];contact.turn=turn_;contact.received=contact.received || audience_.received;
+        auto& contact=contacts_[audience_.owner];contact.turn=turn_;contact.received=contact.received || audience_.received;contact.defer=0;
         message=audience_.received ? "notice.audience_ended" : "notice.audience_declined";
         audience_={};return true;
     }
     return fail("notice.invalid_audience_choice");
+}
+void Game::prepareMeeting() {
+    if(!rules_.peaceMeeting.enabled) return;
+    const int owner=audience_.owner;
+    if(atPeace(0,owner)) {audience_.offer="existing";return;}
+    MeetingContext context;context.money=money_;context.difficulty=difficulty_;context.first=!contacts_.count(owner);
+    context.rivalSenate=rules_.peaceMeeting.senate.count(government(owner))!=0;
+    std::vector<int> terrain;for(const auto& cell:tiles_) terrain.push_back(cell.terrain);
+    const auto regions=worldRegions(rules_,terrain);std::map<size_t,MeetingRegion> forces;
+    auto plus=[](uint64_t a,uint64_t b){if(b>uint64_t(INT64_MAX)-a) throw std::overflow_error("Meeting force overflow");return a+b;};
+    for(const auto& unit:units_) if(unit.owner==0 || unit.owner==owner) {
+        const auto& spec=rules_.units[size_t(unit.type)];const bool human=unit.owner==0;
+        auto& power=human ? context.humanPower : context.rivalPower;
+        power=plus(power,uint64_t(spec.attack)+uint64_t(spec.defense));
+        if(spec.ability=="nuclear") ++(human ? context.humanNuclear : context.rivalNuclear);
+        const size_t index=size_t(unit.y)*rules_.width+unit.x;
+        if(rules_.terrains[size_t(terrain[index])].land) {
+            auto& force=human ? forces[regions[index]].human : forces[regions[index]].rival;
+            force.attack=int64_t(plus(uint64_t(force.attack),uint64_t(spec.attack)));
+            force.defense=int64_t(plus(uint64_t(force.defense),uint64_t(spec.defense)));
+        }
+    }
+    for(const auto& city:cities_) if(city.owner==0 || city.owner==owner) {
+        auto& force=city.owner==0 ? forces[regions[size_t(city.y)*rules_.width+city.x]].human : forces[regions[size_t(city.y)*rules_.width+city.x]].rival;
+        ++force.cities;if(city.owner) ++context.rivalCities;
+        else if(cityEffect(city,"peace_offer")) context.forcedPeace=true;
+    }
+    for(const auto& entry:forces) context.regions.push_back(entry.second);
+    const auto assessment=assessMeeting(rules_.peaceMeeting,context);
+    audience_.offer=assessment.hostile ? (money_>assessment.tribute ? "tribute" : "refused") : "peace";
+    audience_.gold=audience_.offer=="tribute" ? assessment.tribute : 0;
+}
+bool Game::peaceResponse(const Command& command,std::string& message) {
+    auto fail=[&](const char* key){message=key;return false;};
+    if(!rules_.peaceMeeting.enabled) return fail("notice.unsupported_order");
+    if(conquestChoice()) return fail("notice.choose_captured_technology");
+    if(!audience_.received || audience_.owner!=command.dx ||
+        (audience_.offer!="peace" && audience_.offer!="tribute")) return fail("notice.no_peace_offer");
+    if(command.name!="accept" && command.name!="reject") return fail("notice.invalid_audience_choice");
+    const bool accepting=command.name=="accept",tribute=audience_.offer=="tribute";
+    const bool senate=!accepting && !tribute && rules_.peaceMeeting.senate.count(government_)!=0;
+    Game next=*this;const int owner=audience_.owner;
+    if(accepting && tribute) {
+        const auto gold=audience_.gold,treasury=money(owner);
+        if(!gold || money_<=gold) return fail("notice.tribute_unavailable");
+        if(gold>UINT64_MAX-treasury || !Limits::allows(limits_.money,treasury+gold)) return fail("notice.money_limit");
+        next.money_-=gold;next.foreignTreasuries_[owner]=treasury+gold;
+        next.audience_.offer="peace";next.audience_.gold=0;message="notice.tribute_paid";
+    } else {
+        auto& contact=next.contacts_[owner];contact.turn=turn_;contact.received=true;contact.defer=0;
+        if(accepting || senate) {
+            next.peaceTreaties_.insert(std::minmax(0,owner));contact.defer=rules_.peaceMeeting.treatyDelay;
+            next.audience_.offer=senate ? "senate" : "signed";next.audience_.gold=0;
+            message=senate ? "notice.senate_peace" : "notice.peace_signed";
+        } else {next.audience_={};message="notice.peace_rejected";}
+    }
+    *this=std::move(next);return true;
 }
 } // namespace firstdawn

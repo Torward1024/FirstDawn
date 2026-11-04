@@ -5592,5 +5592,20 @@
     "enabled": true,
     "period_turns": 4,
     "anarchy": "anarchy"
+  },
+  "peace_meetings": {
+    "enabled": true,
+    "first_contact_divisor": 4,
+    "price_divisor": 32,
+    "price_unit": 50,
+    "maximum_price_steps": 20,
+    "normal_mercy": 2,
+    "chieftain_mercy": 4,
+    "power_ratio": 3,
+    "treaty_delay_turns": 16,
+    "senate_governments": [
+      "republic",
+      "democracy"
+    ]
   }
 }

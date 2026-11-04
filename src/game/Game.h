@@ -76,8 +76,8 @@ struct PopulationSummary {
 };
 enum class Order { Move, FoundCity, RenameCity, Skip, EndTurn, Production, BuyProduction, Sentry, Fortify, Activate, Road, Irrigate, Mine, WorkTile, AutoWorkers, CycleSpecialist, CleanPollution, Research, TradeRates, Government, SellBuilding, Railroad, Fortress, Pillage, Trade, HelpWonder, Embark, Unload, Embassy, Investigate, Sabotage, StealTechnology, Bribe, Incite, Peace, ShipPart, Launch, Audience };
 struct Command { Order order; EntityId unit = 0; int dx = 0, dy = 0; std::string name{}; EntityId city = 0; uint64_t citizen = 0; };
-struct DiplomaticContact { uint64_t turn=0; bool received=false; };
-struct Audience { int owner=-1; bool received=false; };
+struct DiplomaticContact { uint64_t turn=0; bool received=false; uint64_t defer=0; };
+struct Audience { int owner=-1; bool received=false; std::string offer{};uint64_t gold=0; };
 
 class Game {
 public:
@@ -224,6 +224,8 @@ private:
     const Unit* strongestDefender(const Unit& attacker,int x,int y) const;
     bool moveRivalUnit(EntityId unit,int dx,int dy,std::string& message);
     bool diplomaticAudience(const Command& command,std::string& message);
+    bool peaceResponse(const Command& command,std::string& message);
+    void prepareMeeting();
     bool changeGovernment(const Command& command,std::string& message);
     bool avoidsAnarchy() const;
     void advanceGovernment();
