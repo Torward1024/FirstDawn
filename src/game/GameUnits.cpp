@@ -63,7 +63,10 @@ bool Game::moveUnit(const Command& command,std::string& message,bool automated) 
     if (it->owner) {
         revealVision(it->owner,it->x,it->y,spec.sight);
         for (const auto& cargo:units_) if (cargo.transport==it->id) revealVision(cargo.owner,cargo.x,cargo.y,rules_.units[size_t(cargo.type)].sight);
-    } else updateVision();
+    } else {
+        updateVision();
+        if(requestSightContact(*it)) {message="notice.audience_requested";return true;}
+    }
     message="terrain."+terrain.id;return true;
 }
 bool Game::specialOrder(const Command& command,std::string& message) {

@@ -1,7 +1,7 @@
 # Implementation audit: 2026-11-04
 
-Current build: FirstDawn 0.37.0; coverage audited from the published 0.35.0
-baseline (`f4e2ff4`) and updated for government transitions and ordinary peace meetings. This review checks all 121 current
+Current build: FirstDawn 0.38.0; coverage audited from the published 0.35.0
+baseline (`f4e2ff4`) and updated for government transitions, peace meetings and saved sight-contact pauses. This review checks all 121 current
 acceptance descriptions, implementation/test anchors and the major campaign
 blockers. The [roadmap](ROADMAP.md) defines delivery priorities;
 [PARITY_STATUS.md](PARITY_STATUS.md) lists every requirement and its full contract.
@@ -23,8 +23,9 @@ regression/reference evidence:
 | Continued peaceful rival settlement | 136 native score cases; two-owner production, 100-turn synthetic/generated games, saved continuation, fog independence and bounded free-rail movement. | Engineering/strategic/naval paths and full native owner scheduling. |
 | Rival city garrisons and peaceful land patrols | 158 native guard decisions and 256 role-specific scores; multi-owner model and 100-turn generated/save/reload coverage. | Native observer masks, distant targets, full strategy and scheduler. |
 | Favorable adjacent rival attacks and action replay | 192 native estimates and 160 scores; city-destruction/peace/save/overflow checks, three SDL replays and a generated 100-turn game with 16 battles. | Contact/war dialogs, distant targets, rival occupation, full native effects/sound/visibility/phase timing. |
-| Diplomatic reception | 36 native eligibility cases; pre-combat human land reception, saved decisions/stages and six SDL input replays. | Sight/rival-turn contact scheduling, attitudes/reputation and full meeting branches. |
-| Ordinary peace/tribute meetings and static portraits | 192 native assessment cases; peace/Senate/tribute responses, enforced treaties, saved payment/signature/contact delay; six SDL replays and synthetic palette pixels. | Hidden reserves/rankings, late political branches, exchanges, rival contact scheduling, guards/animations/audio and whole-scene comparisons. |
+| Ordinary land sightings and paused rival turns | 36 owned-code domain/terrain cases; 251 model checks, saved RNG/path comparison with an uninterrupted turn, four SDL continuations and CLI replay. | Native owner/city interleaving, observer/domain exceptions, AI-to-AI meetings and complete original timing. |
+| Diplomatic reception | 36 native eligibility cases; pre-combat human land reception, saved decisions/stages and six SDL input replays. | Native sight/domain exceptions, attitudes/reputation and full meeting branches. |
+| Ordinary peace/tribute meetings and static portraits | 192 native assessment cases; peace/Senate/tribute responses, enforced treaties, saved payment/signature/contact delay; six SDL replays and synthetic palette pixels. | Hidden reserves/rankings, late political branches, exchanges, native owner scheduling, guards/animations/audio and whole-scene comparisons. |
 | Voluntary human government changes | 64 native phase decisions, prerequisite/Pyramids choices, effects, saved waiting/mandatory state and seven SDL replays. | Rival choices, coups/discovery offers, exact owner/city scheduling and original revolution presentation. |
 | Existing owner economy/research paths | Separate treasuries, rates, growth/production stores and rival research/budget choices have model/native comparisons and continuation tests. | Full owner scheduling, strategic decisions, transitions and remaining native economic branches. |
 
@@ -61,7 +62,7 @@ Automatic movement/loading foundations are tracked separately from explicit orde
 | --- | --- | --- |
 | P0 | Full rival planning remains incomplete after the settlement delivery. | Continued peaceful land settlement now works through `advanceRivalSettlers()` in [GameRivals.cpp](../src/game/GameRivals.cpp). Engineering priorities, density/join decisions, naval settlement and the full strategy/phase dispatcher remain open. |
 | P0 | Rival military operations are incomplete. | Continued founding, city guards, local patrols and favorable adjacent attacks/replay exist. Distant targets, native per-unit visibility, rival occupation, fleet/air operations and complete phase order remain open. |
-| P0 | Full contact and diplomacy remain incomplete. | Saved human land reception now leads to ordinary peace/tribute/Senate decisions and static native portraits; agreements and contact deferral persist. Sight/rival-turn contacts, remaining negotiations/politics and animated leader scenes remain open. |
+| P0 | Full contact and diplomacy remain incomplete. | Saved human land reception now leads to ordinary peace/tribute/Senate decisions and static native portraits; agreements and contact deferral persist. Ordinary sightings now pause and resume the current rival movement phases. Native sight/domain exceptions, AI-to-AI meetings, full owner scheduling, negotiations/politics and animated scenes remain open. |
 | P1 | Government transitions remain partial. | Voluntary human revolution/choice and existing effects are playable. Rival decisions, coups/discovery offers, native owner/city timing and original revolution scenes remain open. |
 | P0 | A complete game cannot reach original victory/defeat/scoring. | All eight endgame requirements remain missing; elimination/civil war and their consequences also need restoration. |
 | P1 | Important world encounters and unit controls are incomplete. | Grassland/river shield adjustments exist; special resources, huts, barbarians, Goto, home/disband and ZOC still need their missing rules, controls and feedback. |
@@ -74,17 +75,21 @@ occupies the immediate delivery queue unless an observed defect blocks normal pl
 
 ## Validation and audit limits
 
-Current local CTest validation passes **74/74** suites, including model, SDL,
+Current local CTest validation passes **77/77** suites, including model, SDL,
 backlog and Git-bootstrap coverage. The government slice passes 662 model checks
 with 64 native phase cases and seven SDL replays. Older tactical attacks retain
 352 native numeric cases and a 100-turn saved-continuation campaign. Reception
 retains its 272 model checks, 36 native cases and six SDL replays. Peace adds
 288 model checks with 192 native assessments, six SDL replays, synthetic palette
-pixels and a command-line treaty/attack-denial scenario.
+pixels and a command-line treaty/attack-denial scenario. Sight-contact continuation
+adds 251 model checks with 36 native gates, four SDL paths and a two-owner CLI replay.
+UI replay barriers synchronize save/load before the next input; the final full
+CTest run passes all 77 suites.
 
-Required PowerShell test/game builds and final native-art render smoke also
-passed. CI results remain separate from local checks; the
-published 0.36.0 baseline CI41817967612 completed successfully. See
+Required PowerShell coverage passed across the initial model run and the
+resumed final contact/UI/input/bootstrap checks. The standard game build and
+native-art render smoke passed. CI results remain separate from local checks;
+the published 0.37.0 baseline CI run 41828679196 completed successfully. See
 [GOVERNMENTS.md](GOVERNMENTS.md), [DIPLOMACY.md](DIPLOMACY.md) and
 [RIVAL_ATTACKS.md](RIVAL_ATTACKS.md) for bounded scopes and outstanding branches.
 Original catalog fields were checked with the owned executable's local table

@@ -272,7 +272,7 @@ int play(const PlayOptions& options) {
             if (rules.technologies[technologyChoices[i]].id==game.researchTarget()) { technologyIndex=i;break; }
     };
     auto resumeResearchChoice=[&]() {
-        if (game.conquestChoice() || game.freeAdvances() || (game.researchTarget().empty() && game.research()>0)) openResearch();
+        if (!game.turnPending() && game.audience().owner<0 && (game.conquestChoice() || game.freeAdvances() || (game.researchTarget().empty() && game.research()>0))) openResearch();
     };
     resumeResearchChoice();
     std::deque<EntityId> productionAttention;
@@ -281,7 +281,7 @@ int play(const PlayOptions& options) {
         for (const auto& city:game.cities()) if (game.needsProductionChoice(city.id)) productionAttention.push_back(city.id);
     };
     auto showProductionAttention=[&]() {
-        if (replay.active() || pendingTurnUI || game.audience().owner>=0 || game.governmentChoice() || gameMenuOpen || revolutionConfirm) return false;
+        if (game.turnPending() || replay.active() || pendingTurnUI || game.audience().owner>=0 || game.governmentChoice() || gameMenuOpen || revolutionConfirm) return false;
         if (cityOpen || researchOpen || ratesOpen || naming || unitPickerOpen || populationOpen || memorialOpen || startup.open()) return false;
         while (!productionAttention.empty()) {
             const auto id=productionAttention.front();productionAttention.pop_front();
@@ -320,6 +320,7 @@ int play(const PlayOptions& options) {
         return arguments;
     };
     auto finishTurnUI=[&]() {
+        if(game.turnPending() || game.audience().owner>=0) return;
         if (!game.turnEvents().empty()) {const auto& e=game.turnEvents().back();message=locale.text(e.key,translatedArguments(e.arguments));}
         if (game.researchTarget().empty() && game.research()>0)
             for (const auto& t:rules.technologies) if (game.canResearch(t.id)) {openResearch();break;}
@@ -334,7 +335,8 @@ int play(const PlayOptions& options) {
         const Unit before = previous ? *previous : Unit{};
         const auto* destination=command.order==Order::Move ? game.cityAt(before.x+command.dx,before.y+command.dy) : nullptr;
         const EntityId occupiedCity=destination && destination->owner!=0 ? destination->id : 0;
-        const bool hadReadyUnit=game.hasReadyUnit();
+        const bool hadReadyUnit=game.hasReadyUnit(),wasPending=game.turnPending();
+        const auto beforeTurn=game.turn();const auto beforeAudience=game.audience();
         std::string key;
         const bool accepted = game.apply(command, key);
         turnFlow.observe(command.order,accepted,hadReadyUnit,game);
@@ -369,7 +371,7 @@ int play(const PlayOptions& options) {
             }
             if (game.conquestChoice()) openResearch();
             blinkStart = SDL_GetTicks64();
-            if (command.order==Order::EndTurn) {
+            if (command.order==Order::EndTurn || (wasPending && (game.turn()!=beforeTurn || game.audience().owner!=beforeAudience.owner))) {
                 if (!options.smoke) replay.begin(game,SDL_GetTicks64(),moveMs,battleMs,options.reveal);
                 replayShown=std::numeric_limits<size_t>::max();pendingTurnUI=replay.active();
                 if (!pendingTurnUI) finishTurnUI();
@@ -1319,7 +1321,7 @@ int play(const PlayOptions& options) {
             for (size_t i = 0; i < 3; ++i) centered(44 + int(i) * 12, memorialLines[i], {209, 207, 188, 255});
             centered(panelHeight - 12, memorialHint, {165, 164, 148, 255});
         }
-        if (game.audience().owner>=0) {
+        if (game.audience().owner>=0 && !replay.active()) {
             const auto panel=audienceRect();const int x=panel.x,y=panel.y,w=panel.w;
             const auto& audience=game.audience();const bool scene=meetingScene();
             if(scene) {
@@ -1528,7 +1530,13 @@ int play(const PlayOptions& options) {
                 const auto old=game.audience();const bool proposal=old.received && (old.offer=="peace" || old.offer=="tribute");
                 const bool accepted=order({proposal ? Order::Peace : Order::Audience,0,old.owner,0,
                     proposal ? (receive ? "accept" : "reject") : old.received ? "leave" : receive ? "receive" : "decline"});
-                if(accepted && (game.audience().owner<0 || game.audience().offer!=old.offer)) flushConfirmations();
+                if(accepted && (game.audience().owner!=old.owner || game.audience().offer!=old.offer || game.audience().received!=old.received)) {
+                    flushConfirmations();
+                    SDL_FilterEvents([](void*,SDL_Event* queued) {
+                        if(queued->type==SDL_MOUSEBUTTONDOWN && queued->button.button==SDL_BUTTON_LEFT) return 0;
+                        return queued->type==SDL_KEYDOWN && (queued->key.keysym.sym==SDLK_y || queued->key.keysym.sym==SDLK_n) ? 0 : 1;
+                    },nullptr);
+                }
             };
             const bool proposal=game.audience().received && (game.audience().offer=="peace" || game.audience().offer=="tribute");
             if (event.type==SDL_KEYDOWN && !event.key.repeat) {

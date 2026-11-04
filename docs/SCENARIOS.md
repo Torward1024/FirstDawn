@@ -229,7 +229,10 @@ selected unit and tile.
 `"decline"` or `"leave"`. A received ordinary proposal is answered with
 `peace`, the same `dx`, and `name: "accept"` or `"reject"`. Tribute acceptance
 opens a separate peace proposal; a signed confirmation uses `audience`/`leave`.
-See [DIPLOMACY.md](DIPLOMACY.md) and `tests/scenarios/peace_replay.json`.
+See [DIPLOMACY.md](DIPLOMACY.md), `tests/scenarios/peace_replay.json` and
+`tests/scenarios/contact_replay.json`. An `end_turn` can stop at an emissary
+before incrementing the turn counter. Answer the audience and any following
+meetings to complete the saved turn; do not issue a second `end_turn`.
 
 `expect` can check the final `turn`, `units` count and `cities` count. For example:
 

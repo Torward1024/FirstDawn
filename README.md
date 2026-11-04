@@ -20,12 +20,15 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.37.0: peace meetings and leader portraits** is a playable development slice: settlers,
+Version **0.38.0: sight contacts and resumable rival turns** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. [Diplomatic meetings](docs/DIPLOMACY.md)
 interrupt human land encounters before combat and support ordinary peace proposals,
 tribute, Senate intervention and static original leader portraits. Pending decisions
-survive saving/loading; full negotiations and rival contact scheduling remain open.
+survive saving/loading. Ordinary land sightings now interrupt human movement or
+rival settler/military processing; saved continuation resumes without repeating
+city finances, movement or random decisions. Full negotiations and native owner
+phase ordering remain open.
 [Revolutions and government choice](docs/GOVERNMENTS.md) are playable through
 GAME, including Anarchy and Pyramids. Full Civ1 reproduction is still ahead.
 

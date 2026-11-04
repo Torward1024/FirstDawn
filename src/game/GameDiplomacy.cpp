@@ -4,6 +4,32 @@
 #include <stdexcept>
 
 namespace firstdawn {
+bool sightContactEligible(Domain moving,Domain other,bool land,bool otherLand) {
+    return moving==Domain::Land && other!=Domain::Sea && land && otherLand;
+}
+bool Game::requestSightContact(const Unit& moving) {
+    if(!rules_.contactScheduling || !rules_.diplomacy.enabled || moving.transport || audience_.owner>=0 || conquestChoice()) return false;
+    const auto& from=*tile(moving.x,moving.y);
+    if(!rules_.terrains[size_t(from.terrain)].land || rules_.units[size_t(moving.type)].domain!=Domain::Land) return false;
+    for(const auto& d:rules_.rivalOpening.directions) {
+        const int x=wrap(int64_t(moving.x)+d.first),y=moving.y+d.second;
+        const auto* cell=tile(x,y);if(!cell || !rules_.terrains[size_t(cell->terrain)].land) continue;
+        for(const auto& other:units_) {
+            if(other.owner==moving.owner || (moving.owner && other.owner) || other.transport || other.x!=x || other.y!=y ||
+                !sightContactEligible(rules_.units[size_t(moving.type)].domain,rules_.units[size_t(other.type)].domain,true,true)) continue;
+            const int owner=moving.owner ? moving.owner : other.owner;
+            if(!contactDue(owner) || !canMeet(owner)) continue;
+            audience_={owner,false};sightProbe_=moving.id;return true;
+        }
+    }
+    return false;
+}
+void Game::resumeContact() {
+    const auto probe=sightProbe_;sightProbe_=0;
+    if(turnPending()) {
+        worldActions_.clear();continueTurn();
+    } else if(const auto* moving=unit(probe)) requestSightContact(*moving);
+}
 bool Game::contactDue(int owner) const {
     if (!rules_.diplomacy.enabled || owner<=0 || size_t(owner)>=rules_.civilizations.size()) return false;
     const auto found=contacts_.find(owner);

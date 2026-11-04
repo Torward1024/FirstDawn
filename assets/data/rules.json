@@ -5607,5 +5607,8 @@
       "republic",
       "democracy"
     ]
+  },
+  "contact_scheduling": {
+    "enabled": true
   }
 }

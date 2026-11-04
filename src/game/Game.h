@@ -78,6 +78,7 @@ enum class Order { Move, FoundCity, RenameCity, Skip, EndTurn, Production, BuyPr
 struct Command { Order order; EntityId unit = 0; int dx = 0, dy = 0; std::string name{}; EntityId city = 0; uint64_t citizen = 0; };
 struct DiplomaticContact { uint64_t turn=0; bool received=false; uint64_t defer=0; };
 struct Audience { int owner=-1; bool received=false; std::string offer{};uint64_t gold=0; };
+bool sightContactEligible(Domain moving,Domain other,bool land,bool otherLand);
 
 class Game {
 public:
@@ -147,6 +148,7 @@ public:
     const std::map<int,DiplomaticContact>& contacts() const { return contacts_; }
     bool contactDue(int owner) const;
     bool canMeet(int owner) const;
+    bool turnPending() const { return pendingTurn_.stage!=0; }
     uint64_t attackEstimate(const Unit& attacker,const Unit& defender) const;
     bool hasGarrison(const City& city) const;
     const Tile* tile(int x, int y) const;
@@ -197,6 +199,16 @@ private:
     std::set<std::pair<int,int>> peaceTreaties_;
     std::map<int,DiplomaticContact> contacts_;
     Audience audience_;
+    EntityId sightProbe_=0;
+    struct PendingTurn {
+        int stage=0; // 0 idle, 1 settlers, 2 military; economy has already run.
+        std::vector<EntityId> order;
+        size_t cursor=0;
+        bool started=false;
+        bool threat=false;
+        std::set<size_t> visited;
+        std::map<std::pair<int,size_t>,int> postures;
+    } pendingTurn_;
     uint64_t randomCounter_ = 0;
     int researchCatchup_ = 0;
     int64_t year_ = -4000;
@@ -207,7 +219,7 @@ private:
     std::vector<City> cities_;
     std::vector<std::pair<std::string, std::string>> noticeArguments_;
     std::vector<TurnEvent> turnEvents_;
-    std::vector<WorldAction> worldActions_; // Transient presentation of an already atomic turn.
+    std::vector<WorldAction> worldActions_; // Transient presentation of the last committed turn segment.
     std::vector<CityOutput> cityOutputs(bool economy = true) const;
     void advanceCities();
     void advanceRivalBudgets();
@@ -220,6 +232,10 @@ private:
     void resolveCityFood();
     void advanceRivalSettlers();
     void advanceRivalLand();
+    void continueTurn();
+    void finishRivalUnit();
+    bool requestSightContact(const Unit& moving);
+    void resumeContact();
     uint64_t defenderScore(const Unit& unit,const Tile& tile) const;
     const Unit* strongestDefender(const Unit& attacker,int x,int y) const;
     bool moveRivalUnit(EntityId unit,int dx,int dy,std::string& message);

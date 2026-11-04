@@ -286,6 +286,7 @@ struct PeaceMeetingRules {
     std::set<std::string> senate;
 };
 struct Rules {
+    bool contactScheduling=false;
     scrp::JsonValue source;
     std::string id;
     int width = 80, height = 50, startX = 16, startY = 25, citySight = 2;

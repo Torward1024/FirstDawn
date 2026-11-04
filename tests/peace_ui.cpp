@@ -68,20 +68,29 @@ int main(){try{
         if(mode=="tribute") answer(firstdawn::Order::Peace,"accept");
         if(mode=="accept" || mode=="senate" || mode=="tribute") answer(firstdawn::Order::Audience,"leave");
         if(!scrp::Vfs::mountDir(mod.string()))throw std::runtime_error("Cannot mount action UI configuration");
+        bool inputReady=true;
         std::thread input([&](){
             for(int i=0;i<100 && !SDL_WasInit(SDL_INIT_VIDEO);++i)std::this_thread::sleep_for(std::chrono::milliseconds(50));
             std::this_thread::sleep_for(std::chrono::milliseconds(500));
             auto key=[](SDL_Keycode k){SDL_Event e{};e.type=SDL_KEYDOWN;e.key.keysym.sym=k;e.key.keysym.scancode=SDL_GetScancodeFromKey(k);SDL_PushEvent(&e);};
-            auto pause=[](){std::this_thread::sleep_for(std::chrono::milliseconds(120));};
+            auto pause=[](int ms=120){std::this_thread::sleep_for(std::chrono::milliseconds(ms));};
+            auto loaded=[&]() {
+                const auto save=std::filesystem::path(options.saveDirectory)/"first-city.json";
+                auto stamp=[&]() {std::error_code ec;auto t=std::filesystem::last_write_time(save,ec);return ec ? std::filesystem::file_time_type::min() : t;};
+                const auto before=stamp();key(SDLK_F9);
+                for(int i=0;i<100;++i) {key(SDLK_F5);pause(50);if(stamp()!=before)return;}
+                inputReady=false;
+            };
             key(SDLK_y);pause();
             if(mode!="reject" && mode!="senate") key(SDLK_DOWN);
-            key(SDLK_RETURN);pause();key(SDLK_F5);pause();key(SDLK_F9);pause();
+            key(SDLK_RETURN);pause();key(SDLK_F5);pause();loaded();
             if(mode=="tribute") {key(SDLK_DOWN);key(SDLK_RETURN);pause();}
             if(mode=="accept" || mode=="senate" || mode=="tribute") {key(SDLK_RETURN);key(SDLK_RETURN);pause();}
             key(SDLK_F5);pause();
             SDL_Event quit{};quit.type=SDL_QUIT;SDL_PushEvent(&quit);
         });
         int result=1;try{result=firstdawn::play(options);}catch(const std::exception& e){error=e.what();}input.join();
+        if(!inputReady)throw std::runtime_error("Peace UI load barrier timed out");
         if(result)throw std::runtime_error("Peace UI failed: "+mode+" "+error);
         const auto saved=read(options.saveDirectory+"/first-city.json");const auto& payload=saved.contains("payload") ? saved["payload"] : saved;
         firstdawn::Game actual(rules,limits);if(!actual.restore(payload,error))throw std::runtime_error(error);

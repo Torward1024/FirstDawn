@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-11-04
+
+- Detect ordinary adjacent land contacts after human movement and during rival
+  settler/military processing, including multiple emissaries in succession.
+- Suspend and save the current rival phase, unit queue/cursor, movement allowance,
+  visited cells, threat/posture inputs and accumulated turn events. Resume after
+  diplomacy without processing city finances or random decisions again.
+- Replay committed opponent actions before showing a meeting; continue replay
+  after its answer. Defer research/production attention until the turn completes
+  and discard duplicate answers across successive dialogs.
+- Add 36 owned-code domain/terrain cases, saved mid-movement comparison against an
+  uninterrupted turn, malformed-state/ownership checks, four SDL continuations
+  and a command-line two-owner meeting replay. The original owner/city dispatcher,
+  observer masks, all domain exceptions and AI-to-AI diplomacy remain open.
+
 ## [0.37.0] - 2026-11-04
 
 - Add ordinary bilateral peace proposals and regional military-pressure assessment,

@@ -1,15 +1,15 @@
 # Diplomatic meetings
 
-Version 0.37.0 adds ordinary bilateral peace proposals, tribute and static native
-leader scenes to the 0.35 reception path. Full diplomacy remains partial.
+Version 0.38.0 adds ordinary sight contacts and saved rival-turn continuation to
+the 0.37 peace/tribute/leader scenes and the 0.35 reception path. Full diplomacy remains partial.
 SCRP and its pinned revision are unchanged.
 
 ## Playable flow
 
 An eligible human land encounter stops before combat for an emissary's Yes/No
-request. Double-clicking a visible foreign land unit is another entry. No is a
-refusal to receive the emissary; it does not execute the interrupted movement.
-The player retries movement explicitly after the meeting.
+request. Double-clicking a visible foreign land unit is another entry. No refuses
+the emissary. A human pre-combat request does not
+execute the interrupted attack; the player retries it explicitly after the meeting.
 
 Receiving the emissary evaluates the ordinary regional/military pressure branch:
 
@@ -34,6 +34,34 @@ Normal contact eligibility uses 16 elapsed turns. Signing adds the native extra
 16-turn deferral, giving the stock 32-turn automatic-contact interval. Exact
 unsigned subtraction preserves this behavior near the maximum turn counter.
 
+## Sight contacts and turn continuation
+
+Ordinary land movement checks the adjacent directions for an eligible foreign
+unit. A completed human step keeps its position and remaining movement while an
+emissary is answered. Other eligible neighbors are offered in succession; closing
+a meeting does not repeat the human step or imply an attack.
+
+Rival settler and military processing can stop at the current unit, before its
+next decision or after a step reveals a contact with the human. The existing city
+and budget work runs once. Unit order/cursor, initialization, remaining movement,
+visited cells, initial threat, cached regional postures and accumulated events
+survive save/load. A reply resumes that phase; another meeting can interrupt it
+again. The turn counter/calendar, unit refresh, engineering, environment and final
+research step run once after both rival movement phases finish.
+
+Visible actions committed before a meeting replay first. Its reply can produce
+another replay segment. Loading resumes the model checkpoint without replaying
+old actions. Research and production attention wait until the turn finishes;
+queued confirmations and duplicate Yes/No clicks cannot answer the next emissary.
+
+Each exposed segment is transactional. A rejected reply or failed continuation
+keeps its previous checkpoint. Earlier committed city work is retained across a
+meeting. This continues the existing city/budget/settler/military sequence; the
+complete original interleaved owner dispatcher has not been restored. AI-to-AI
+meetings and full per-unit observer masks remain open. The current human-facing
+entry still requires a visible foreign land unit; all airborne, naval and port/cargo
+contact exceptions have not been integrated.
+
 ## Leader artwork and palettes
 
 JSON binds all fourteen civilizations to their owned KINGnn.PIC/KINGnn.PAL files.
@@ -57,13 +85,18 @@ mercy factors, power ratio, treaty deferral and Senate governments; see
 [rules.json](../assets/data/rules.json). These are native demand-formula parameters,
 not treasury caps. Currency/unit/city limits remain in limits.json and default
 to unlimited. Normal texts and scene bindings remain in JSON.
+Optional `contact_scheduling.enabled` enables the automatic sight/phase path;
+older compatible rules adopt it without starting a turn or creating a contact.
 
 `Audience` / scenario `audience` uses `dx` for the foreign owner and `name` for
 `request`, `receive`, `decline` or `leave`. `Peace` / scenario `peace` answers the
 current quote with `name: "accept"` or `"reject"` and the same owner in `dx`.
 It is not yet a complete remote communication or treaty-breaking command.
 
-Schema-3 saves retain the earlier contact/audience fields. Contact history can
+Schema-3 saves retain the earlier contact/audience fields. Automatic meetings add
+`sight_probe`; paused rivals also save `pending_turn` with phase/queue/path/cache
+and events. Restore rejects human units in rival queues, wrong probes/cursors,
+impossible neighbors and malformed paths/events before publishing any state. Contact history can
 add exact `defer_turns`; a received audience can add `offer` and tribute `gold`.
 Offers are immutable through save/load. Validation rejects bad types/owners,
 inconsistent peace/confirmation stages, invalid tribute and impossible pending
@@ -86,6 +119,13 @@ Senate, paid tribute and continuation; the rendering regression checks palette
 isolation. A command-line scenario verifies signing and subsequent attack denial.
 Earlier reception tests retain 36 native gate cases and six SDL paths.
 
+Owned root `0x8BA7..0x8C18` provides the adjacent contact domain/land gate;
+36 isolated cases execute those branches with terrain queries adapted. The
+contact model adds 251 checks including a saved mid-movement RNG comparison with
+an uninterrupted turn, multi-owner pauses and atomic malformed-state rejection.
+Four SDL continuations cover pending/chained/signed states and movement replay;
+a CLI scenario closes two rival meetings and completes exactly one turn.
+
 The numeric oracle covers clean bilateral relations without late hegemonic or
 third-party/grudge flags. The game adapter uses current land components and actual
 unit forces; native hidden city-reserve caches/rankings and full observer masks
@@ -95,5 +135,5 @@ treaty breaking, Chieftain city-stack cleanup and rival government-change effect
 Greeting/animation RNG and full native owner scheduling are not claimed by these
 isolated assessment comparisons.
 
-Next: ordinary sight/rival contact detection with resumable owner phases. Further
-negotiation branches remain in the complete [ROADMAP.md](ROADMAP.md).
+Next: rival targets and owner-aware occupation. Full dispatcher/visibility and
+remaining negotiation branches stay in the complete [ROADMAP.md](ROADMAP.md).

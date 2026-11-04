@@ -71,12 +71,16 @@ if ($Test) {
     Push-Location $root
     try { & (Join-Path $outputDir 'firstdawn_research_tests.exe') } finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw 'FirstDawn research tests failed' }
-    foreach ($suite in @('combat', 'capture', 'diplomacy', 'government', 'peace', 'scenarios', 'startup', 'world_generation', 'competition', 'starting_bonuses', 'rival_opening', 'rival_expansion', 'rival_land', 'rival_attacks', 'civilization_state', 'city_growth', 'rival_production', 'production_choice', 'production_completion', 'finance', 'purchase', 'budget_policy', 'rival_research', 'building_sale')) {
+    foreach ($suite in @('combat', 'capture', 'diplomacy', 'government', 'peace', 'contacts', 'scenarios', 'startup', 'world_generation', 'competition', 'starting_bonuses', 'rival_opening', 'rival_expansion', 'rival_land', 'rival_attacks', 'civilization_state', 'city_growth', 'rival_production', 'production_choice', 'production_completion', 'finance', 'purchase', 'budget_policy', 'rival_research', 'building_sale')) {
         Compile ($core + $game + @(Join-Path $root "tests\$suite.cpp")) "firstdawn_${suite}_tests.exe"
         Push-Location $root
         try { & (Join-Path $outputDir "firstdawn_${suite}_tests.exe") } finally { Pop-Location }
         if ($LASTEXITCODE -ne 0) { throw "FirstDawn $suite tests failed" }
     }
+    Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'src\game\MeetingArt.cpp'; Join-Path $root 'tests\contact_ui.cpp')) 'firstdawn_contact_ui_tests.exe' $extra
+    Push-Location $root
+    try { & (Join-Path $outputDir 'firstdawn_contact_ui_tests.exe') } finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn contact UI tests failed' }
     Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'src\game\MeetingArt.cpp'; Join-Path $root 'tests\peace_ui.cpp')) 'firstdawn_peace_ui_tests.exe' $extra
     Push-Location $root
     try { & (Join-Path $outputDir 'firstdawn_peace_ui_tests.exe') } finally { Pop-Location }

@@ -6045,6 +6045,18 @@
           "maximum": 10000
         }
       }
+    },
+    "contact_scheduling": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      }
     }
   },
   "required": [

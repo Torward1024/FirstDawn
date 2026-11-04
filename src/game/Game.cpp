@@ -855,7 +855,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
         foreignTreasuries_[player.owner]=finance.money;
         foreignEconomies_[player.owner]={rules_.defaultGovernment,finance.rates};
     }
-    builtWonders_.clear();foreignKnowledge_.clear();rivalExploration_.clear();startingKnowledge_.clear();embassies_.clear();peaceTreaties_.clear();worldActions_.clear();contacts_.clear();audience_={};
+    builtWonders_.clear();foreignKnowledge_.clear();rivalExploration_.clear();startingKnowledge_.clear();embassies_.clear();peaceTreaties_.clear();worldActions_.clear();contacts_.clear();audience_={};sightProbe_=0;pendingTurn_={};
     randomCounter_=generated ? (rules_.startingBonuses.enabled ? bonuses.randomState : generated->randomState) : seed;
     year_=rules_.startingYear;researchCatchup_=0;
     const auto& starting=rules_.civilizations[size_t(rules_.civilization(civ))].starting;
@@ -941,13 +941,65 @@ void Game::revealVision(int owner,int cx,int cy,int radius) {
         else {auto& t=tiles_[cell];t.explored=t.visible=true;}
     }
 }
+void Game::finishRivalUnit() {
+    ++pendingTurn_.cursor;pendingTurn_.started=false;pendingTurn_.threat=false;pendingTurn_.visited.clear();
+}
+void Game::continueTurn() {
+    if(pendingTurn_.stage==1) {
+        advanceRivalSettlers();if(audience_.owner>=0) return;
+        pendingTurn_={};pendingTurn_.stage=2;
+    }
+    if(pendingTurn_.stage==2) {
+        advanceRivalLand();if(audience_.owner>=0) return;
+    }
+    pendingTurn_={};
+    ++turn_;
+    advanceGovernment();
+    advanceUnits();
+    advanceWork();
+    advanceEnvironment();
+    int step=1;for (const auto& period:rules_.calendar) if (year_<period.first) {step=period.second;break;}
+    if (launched_ && year_>=1750 && year_<1850) step=1;
+    if (year_>INT64_MAX-step) throw std::runtime_error("Calendar overflow");
+    year_+=step;
+    if (!year_) {
+        year_=1;research_=multiply(research_,2);
+        for (auto& nation:foreignResearch_) nation.second.progress=multiply(nation.second.progress,2);
+    }
+    if (year_==21) year_=20;
+    if (!(turn_%50)) {
+        uint64_t maxCount=researchAdvanceCount();
+        for (const auto& nation:foreignKnowledge_) maxCount=std::max(maxCount,researchAdvanceCount(nation.first));
+        researchCatchup_=year_>=0 && maxCount>turn_/9 ? int(std::min<uint64_t>(6,maxCount-turn_/9)) : 0;
+    }
+    if (!Limits::allows(limits_.money,money_)) throw std::runtime_error("Treasury limit");
+    for (const auto& treasury:foreignTreasuries_)
+        if (!Limits::allows(limits_.money,treasury.second)) throw std::runtime_error("Treasury limit");
+    if (!Limits::allows(limits_.research,research_)) throw ResearchLimitError();
+    for (const auto& nation:foreignResearch_)
+        if (!Limits::allows(limits_.research,nation.second.progress)) throw ResearchLimitError();
+    advanceResearch();
+    updateVision();
+}
 bool Game::apply(const Command& command, std::string& message) {
     noticeArguments_.clear();
     auto fail = [&](const char* reason) { message = reason; return false; };
     if (tiles_.empty()) return fail("notice.no_game");
     if (governmentChoice_ && command.order!=Order::Government) return fail("notice.choose_government");
-    if (command.order==Order::Audience) return diplomaticAudience(command,message);
-    if (command.order==Order::Peace) return peaceResponse(command,message);
+    if(command.order==Order::Audience || command.order==Order::Peace) {
+        Game next=*this;
+        if(!(command.order==Order::Audience ? next.diplomaticAudience(command,message) : next.peaceResponse(command,message))) return false;
+        try {
+            if(next.audience_.owner<0) {
+                next.resumeContact();
+                if(next.turn_!=turn_) message="notice.new_turn";
+                else if(next.audience_.owner>=0) message="notice.audience_requested";
+            }
+        }
+        catch(const ResearchLimitError&) {return fail("notice.research_limit");}
+        catch(const std::exception&) {return fail("notice.economy_overflow");}
+        *this=std::move(next);return true;
+    }
     if (audience_.owner>=0) return fail("notice.finish_audience");
     if (conquestChoice()) {
         if (command.order!=Order::Research) return fail("notice.choose_captured_technology");
@@ -961,42 +1013,23 @@ bool Game::apply(const Command& command, std::string& message) {
     if (command.order==Order::Government) return changeGovernment(command,message);
     if (command.order == Order::EndTurn) {
         if (turn_ == std::numeric_limits<uint64_t>::max() || !Limits::allows(limits_.turns, turn_ + 1)) return fail("notice.turn_limit");
-        // Publish a whole turn only after all city/counter updates succeed.
-        Game next = *this; next.turnEvents_.clear();next.worldActions_.clear();
+        Game next=*this;next.turnEvents_.clear();next.worldActions_.clear();
         try {
-            next.advanceCities();
-            next.advanceRivalBudgets();
-            next.advanceRivalSettlers();next.advanceRivalLand();++next.turn_;
-            next.advanceGovernment();
-            next.advanceUnits();
-            next.advanceWork();
-            next.advanceEnvironment();
-            int step=1;for (const auto& period:rules_.calendar) if (next.year_<period.first) {step=period.second;break;}
-            if (next.launched_ && next.year_>=1750 && next.year_<1850) step=1;
-            if (next.year_>INT64_MAX-step) throw std::runtime_error("Calendar overflow");
-            next.year_+=step;
-            if (!next.year_) {
-                next.year_=1;next.research_=multiply(next.research_,2);
-                for (auto& nation:next.foreignResearch_) nation.second.progress=multiply(nation.second.progress,2);
-            }
-            if (next.year_==21) next.year_=20;
-            if (!(next.turn_%50)) {
-                uint64_t maxCount=next.researchAdvanceCount();
-                for (const auto& nation:next.foreignKnowledge_) maxCount=std::max(maxCount,next.researchAdvanceCount(nation.first));
-                next.researchCatchup_=next.year_>=0 && maxCount>next.turn_/9 ? int(std::min<uint64_t>(6,maxCount-next.turn_/9)) : 0;
-            }
-        }
-        catch (const ResearchLimitError&) { return fail("notice.research_limit"); }
-        catch (const std::exception&) { return fail("notice.economy_overflow"); }
-        if (!Limits::allows(limits_.money,next.money_)) return fail("notice.money_limit");
-        for (const auto& treasury:next.foreignTreasuries_)
-            if (!Limits::allows(limits_.money,treasury.second)) return fail("notice.money_limit");
-        if (!Limits::allows(limits_.research,next.research_)) return fail("notice.research_limit");
-        for (const auto& nation:next.foreignResearch_)
-            if (!Limits::allows(limits_.research,nation.second.progress)) return fail("notice.research_limit");
-        try { next.advanceResearch(); } catch (const std::exception&) { return fail("notice.economy_overflow"); }
-        next.updateVision(); *this = std::move(next); message = "notice.new_turn"; return true;
+            next.advanceCities();next.advanceRivalBudgets();
+            // Every exposed checkpoint must already satisfy the save limits.
+            if(!Limits::allows(limits_.money,next.money_)) return fail("notice.money_limit");
+            for(const auto& balance:next.foreignTreasuries_)
+                if(!Limits::allows(limits_.money,balance.second)) return fail("notice.money_limit");
+            if(!Limits::allows(limits_.research,next.research_)) return fail("notice.research_limit");
+            for(const auto& science:next.foreignResearch_)
+                if(!Limits::allows(limits_.research,science.second.progress)) return fail("notice.research_limit");
+            next.pendingTurn_={};next.pendingTurn_.stage=1;next.continueTurn();
+        } catch(const ResearchLimitError&) {return fail("notice.research_limit");}
+        catch(const std::exception&) {return fail("notice.economy_overflow");}
+        const bool paused=next.turnPending();*this=std::move(next);
+        message=paused ? "notice.audience_requested" : "notice.new_turn";return true;
     }
+
     if (command.order==Order::Research) {
         bool offered=false;
         try {
@@ -1259,6 +1292,23 @@ scrp::JsonValue Game::snapshot() const {
         if(audience_.gold) put(pending,"gold",scrp::Json::uint64Value(audience_.gold));
         put(root,"audience",std::move(pending));
     }
+    if(sightProbe_) put(root,"sight_probe",scrp::Json::uint64Value(sightProbe_));
+    if(turnPending()) {
+        auto phase=object();put(phase,"stage",num(pendingTurn_.stage));put(phase,"cursor",scrp::Json::uint64Value(pendingTurn_.cursor));
+        put(phase,"started",boolean(pendingTurn_.started));put(phase,"threat",boolean(pendingTurn_.threat));auto order=array(),visited=array(),postures=array(),events=array();
+        for(const auto id:pendingTurn_.order) order.array.push_back(scrp::Json::uint64Value(id));
+        for(const auto cell:pendingTurn_.visited) visited.array.push_back(scrp::Json::uint64Value(cell));
+        for(const auto& entry:pendingTurn_.postures) {
+            auto row=array();row.array={num(entry.first.first),scrp::Json::uint64Value(entry.first.second),num(entry.second)};postures.array.push_back(std::move(row));
+        }
+        for(const auto& event:turnEvents_) {
+            auto row=object(),arguments=array();put(row,"key",text(event.key));
+            for(const auto& argument:event.arguments) {auto pair=array();pair.array={text(argument.first),text(argument.second)};arguments.array.push_back(std::move(pair));}
+            put(row,"arguments",std::move(arguments));events.array.push_back(std::move(row));
+        }
+        put(phase,"order",std::move(order));put(phase,"visited",std::move(visited));put(phase,"postures",std::move(postures));put(phase,"events",std::move(events));
+        put(root,"pending_turn",std::move(phase));
+    }
     if (!peaceTreaties_.empty()) {
         auto treaties=array();for (const auto& pair:peaceTreaties_) {auto entry=array();entry.array={num(pair.first),num(pair.second)};treaties.array.push_back(std::move(entry));}
         put(root,"peace_treaties",std::move(treaties));
@@ -1370,9 +1420,11 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             savedRules.object.emplace_back("government_transition",rules_.source["government_transition"]);
         if (!savedRules.contains("peace_meetings") && rules_.source.contains("peace_meetings"))
             savedRules.object.emplace_back("peace_meetings",rules_.source["peace_meetings"]);
+        if (!savedRules.contains("contact_scheduling") && rules_.source.contains("contact_scheduling"))
+            savedRules.object.emplace_back("contact_scheduling",rules_.source["contact_scheduling"]);
         // Restore suffix policies from right to left, after all older migrations.
         for (auto it=rules_.source.object.rbegin();it!=rules_.source.object.rend();++it) {
-            if (it->first!="rival_expansion" && it->first!="rival_land" && it->first!="rival_attacks" && it->first!="diplomacy" && it->first!="government_transition" && it->first!="peace_meetings") continue;
+            if (it->first!="rival_expansion" && it->first!="rival_land" && it->first!="rival_attacks" && it->first!="diplomacy" && it->first!="government_transition" && it->first!="peace_meetings" && it->first!="contact_scheduling") continue;
             const auto* name=it->first.c_str();if (!savedRules.contains(name)) continue;
             auto policy=savedRules[name];eraseField(savedRules,name);
             auto position=savedRules.object.end();bool following=false;
@@ -1814,6 +1866,68 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 ((signedTreaty || existing) && !next.atPeace(0,next.audience_.owner)) ||
                 ((!signedTreaty && !next.contactDue(next.audience_.owner)) || next.conquestChoice())) throw std::runtime_error("Unavailable saved audience");
         }
+        if(root.contains("sight_probe")) {
+            if(!rules_.contactScheduling || !scrp::Json::readUInt64(root["sight_probe"],next.sightProbe_) || !next.sightProbe_ || next.audience_.owner<0)
+                throw std::runtime_error("Invalid saved sight contact");
+            const auto* probe=next.unit(next.sightProbe_);
+            if(!probe || probe->transport || rules_.units[size_t(probe->type)].domain!=Domain::Land || !rules_.terrains[size_t(next.tile(probe->x,probe->y)->terrain)].land ||
+                (probe->owner && probe->owner!=next.audience_.owner)) throw std::runtime_error("Invalid saved contact unit");
+            bool neighbor=false;
+            for(const auto& other:next.units_) {
+                if(other.owner==(probe->owner ? 0 : next.audience_.owner) && !other.transport &&
+                    sightContactEligible(Domain::Land,rules_.units[size_t(other.type)].domain,true,rules_.terrains[size_t(next.tile(other.x,other.y)->terrain)].land))
+                    for(const auto& d:rules_.rivalOpening.directions)
+                        if(next.wrap(int64_t(probe->x)+d.first)==other.x && probe->y+d.second==other.y) neighbor=true;
+            }
+            if(!neighbor) throw std::runtime_error("Unavailable saved contact neighbor");
+        }
+        if(root.contains("pending_turn")) {
+            const auto& phase=root["pending_turn"];auto& p=next.pendingTurn_;std::set<std::string> names;
+            const std::set<std::string> fields={"stage","cursor","started","threat","order","visited","postures","events"};
+            if(!rules_.contactScheduling || !phase.isObject() || !next.sightProbe_ || next.audience_.owner<0 || next.turn_==UINT64_MAX || !Limits::allows(limits_.turns,next.turn_+1))
+                throw std::runtime_error("Unavailable saved turn continuation");
+            for(const auto& field:phase.object) if(!fields.count(field.first) || !names.insert(field.first).second) throw std::runtime_error("Unknown or duplicate turn field");
+            if(names!=fields || phase["started"].type!=J::Type::Bool || phase["threat"].type!=J::Type::Bool || !phase["order"].isArray() || !phase["visited"].isArray() || !phase["postures"].isArray() || !phase["events"].isArray())
+                throw std::runtime_error("Invalid saved turn continuation");
+            p.stage=integer(phase,"stage",1,2);p.started=phase["started"].boolean;p.threat=phase["threat"].boolean;std::set<EntityId> unique;
+            for(const auto& row:phase["order"].array) {
+                EntityId id=0;if(!scrp::Json::readUInt64(row,id) || !id || id>=next.nextId_ || !unique.insert(id).second) throw std::runtime_error("Invalid saved unit order");
+                if(const auto* queued=next.unit(id)) {
+                    const auto role=rules_.rivalSelection.roles.find(rules_.units[size_t(queued->type)].id);
+                    if(!queued->owner || !next.participant(queued->owner) || queued->transport ||
+                        (p.stage==1 && !rules_.units[size_t(queued->type)].foundCity) ||
+                        (p.stage==2 && (rules_.units[size_t(queued->type)].domain!=Domain::Land || role==rules_.rivalSelection.roles.end() || (role->second!=1 && role->second!=2))))
+                        throw std::runtime_error("Invalid saved rival unit queue");
+                }
+                p.order.push_back(id);
+            }
+            if(!rules_.generation.native || (p.stage==1 ? !rules_.rivalOpening.enabled : !rules_.rivalLand.enabled)) throw std::runtime_error("Disabled saved rival phase");
+            uint64_t cursor=0;if(!scrp::Json::readUInt64(phase["cursor"],cursor) || cursor>=p.order.size()) throw std::runtime_error("Invalid saved turn cursor");p.cursor=size_t(cursor);
+            if(p.order[p.cursor]!=next.sightProbe_) throw std::runtime_error("Inconsistent saved turn contact");
+            const auto* active=next.unit(next.sightProbe_);
+            if(!active || !active->owner || !next.participant(active->owner) || (p.stage==1 && !rules_.units[size_t(active->type)].foundCity) ||
+                (p.stage==2 && rules_.units[size_t(active->type)].domain!=Domain::Land)) throw std::runtime_error("Invalid saved active rival");
+            for(const auto& row:phase["visited"].array) {
+                uint64_t cell=0;if(!scrp::Json::readUInt64(row,cell) || cell>=next.tiles_.size() || !p.visited.insert(size_t(cell)).second) throw std::runtime_error("Invalid saved movement path");
+            }
+            if(!p.started && !p.visited.empty()) throw std::runtime_error("Unstarted saved movement path");
+            for(const auto& row:phase["postures"].array) {
+                uint64_t owner=0,region=0,value=0;
+                if(p.stage!=2 || !row.isArray() || row.size()!=3 || !scrp::Json::readUInt64(row.at(0),owner) || !owner || owner>=rules_.civilizations.size() ||
+                    !scrp::Json::readUInt64(row.at(1),region) || region>=next.tiles_.size() || !scrp::Json::readUInt64(row.at(2),value) || value>3 ||
+                    !p.postures.emplace(std::make_pair(int(owner),size_t(region)),int(value)).second) throw std::runtime_error("Invalid saved regional posture");
+            }
+            for(const auto& row:phase["events"].array) {
+                if(!row.isObject() || row.object.size()!=2 || !row["arguments"].isArray() || !row.contains("key")) throw std::runtime_error("Invalid saved turn event");
+                if(row["key"].type!=J::Type::String || row["key"].str.empty()) throw std::runtime_error("Invalid saved event key");
+                TurnEvent event;event.key=row["key"].str;
+                for(const auto& argument:row["arguments"].array) {
+                    if(!argument.isArray() || argument.size()!=2 || argument.at(0).type!=J::Type::String || argument.at(1).type!=J::Type::String) throw std::runtime_error("Invalid saved event argument");
+                    event.arguments.emplace_back(argument.at(0).str,argument.at(1).str);
+                }
+                next.turnEvents_.push_back(std::move(event));
+            }
+        } else if(next.sightProbe_ && next.unit(next.sightProbe_)->owner) throw std::runtime_error("Missing saved rival phase");
         next.updateVision();
         if (next.audience_.owner>=0 && !next.canMeet(next.audience_.owner)) throw std::runtime_error("Unavailable saved emissary");
         if (next.governmentChoice_ && (next.conquestChoice() || next.audience_.owner>=0 || next.governmentChoices().empty() ||

@@ -1,0 +1,35 @@
+{
+  "setup": {
+    "default_terrain": "grassland",
+    "units": [
+      {
+        "id": 1,
+        "type": "militia",
+        "x": 10,
+        "y": 10
+      },
+      {
+        "id": 2,
+        "type": "armor",
+        "owner": 3,
+        "home": 20,
+        "x": 7,
+        "y": 10
+      }
+    ],
+    "cities": [
+      {
+        "id": 20,
+        "owner": 3,
+        "name": "Base",
+        "x": 50,
+        "y": 20,
+        "production": "barracks",
+        "buildings": [
+          "palace"
+        ]
+      }
+    ]
+  },
+  "commands": []
+}

@@ -185,6 +185,12 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             p.enabled=boolean(node,"enabled");p.period=integer(node,"period_turns",1,10000);
             p.anarchy=string(node,"anarchy");
         }
+        if (root.contains("contact_scheduling")) {
+            const auto& policy=root["contact_scheduling"];
+            if(!policy.isObject() || policy.object.size()!=1 || policy.object.front().first!="enabled")
+                throw std::runtime_error("Invalid contact scheduling policy");
+            next.contactScheduling=boolean(policy,"enabled");
+        }
         if (root.contains("peace_meetings")) {
             const auto& n=root["peace_meetings"];auto& p=next.peaceMeeting;
             if(!n.isObject()) throw std::runtime_error("Invalid peace meeting rules");
