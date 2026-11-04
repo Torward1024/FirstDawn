@@ -6,7 +6,7 @@ All entries are required for 1.0.0. See [the implementation audit](IMPLEMENTATIO
 Statuses describe complete behavior/presentation, not catalog presence. Broad partial
 items can contain tested subrules. No completion percentage is inferred from this inventory.
 
-Requirements: missing: 47, partial: 70, unresearched: 4, verified: 0.
+Requirements: missing: 46, partial: 71, unresearched: 4, verified: 0.
 See [the extraction strategy](PARITY.md) for evidence and release gates.
 
 ## 1. Startup through the first research decision
@@ -20,7 +20,7 @@ Dependencies: none.
 | `reference-build` | rule | unresearched | Identify the exact DOS build/localization and establish reproducible original input/save/screen traces. |
 | `startup-settings` | rule | partial | All new-game choices affect saved game state; cancel/back and defaults match original transitions. |
 | `world-generation` | rule | partial | Replace the development generator with native landmass, climate, age, terrain, rivers and coast generation. |
-| `world-specials` | rule | missing | Restore special-resource placement and grassland shield patterns with native yields and artwork. |
+| `world-specials` | rule | partial | Restore special-resource placement and grassland shield patterns with native yields and artwork. |
 | `starting-sites` | rule | partial | Restore continent/site evaluation, rival allocation, spacing and starting units. |
 | `starting-bonuses` | rule | partial | Replace the optional fixed mod bonus with native geographic compensation and its selection sequence. |
 | `civilization-selection` | rule | partial | All fourteen civilizations support native availability, shared slots/colors, rival selection and leader names. |

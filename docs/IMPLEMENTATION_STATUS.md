@@ -1,6 +1,6 @@
 # Implementation audit: 2026-11-04
 
-Baseline: FirstDawn 0.35.0, updating the 0.31.1 audit. This review checks all 121 current
+Baseline: FirstDawn 0.35.0 (`f4e2ff4`), checked against current source and tests. This review checks all 121 current
 acceptance descriptions, implementation/test anchors and the major campaign
 blockers. The [roadmap](ROADMAP.md) defines delivery priorities;
 [PARITY_STATUS.md](PARITY_STATUS.md) lists every requirement and its full contract.
@@ -27,7 +27,7 @@ regression/reference evidence:
 
 These are the useful results already delivered. Fully closing a broad inventory
 requirement requires all its acceptance clauses, original branches and screens.
-The current inventory has **0 verified, 70 partial, 47 missing and 4 unresearched**
+The current inventory has **0 verified, 71 partial, 46 missing and 4 unresearched**
 requirements. These counts describe coverage categories; they are not a game
 completion percentage.
 
@@ -35,7 +35,7 @@ completion percentage.
 
 | Area | Verified | Partial | Missing | Unresearched |
 | --- | --- | --- | --- | --- |
-| Startup through the first research decision | 0 | 13 | 3 | 1 |
+| Startup through the first research decision | 0 | 14 | 2 | 1 |
 | Independent civilizations and rival turns | 0 | 7 | 4 | 0 |
 | Complete cities and the original city screen | 0 | 16 | 1 | 0 |
 | All unit orders and combat outcomes | 0 | 13 | 6 | 0 |
@@ -59,23 +59,32 @@ Automatic movement/loading foundations are tracked separately from explicit orde
 | P0 | Full rival planning remains incomplete after the settlement delivery. | Continued peaceful land settlement now works through `advanceRivalSettlers()` in [GameRivals.cpp](../src/game/GameRivals.cpp). Engineering priorities, density/join decisions, naval settlement and the full strategy/phase dispatcher remain open. |
 | P0 | Rival military operations are incomplete. | Continued founding, city guards, local patrols and favorable adjacent attacks/replay exist. Distant targets, native per-unit visibility, rival occupation, fleet/air operations and complete phase order remain open. |
 | P0 | Full contact and diplomacy remain incomplete. | Human land encounters have a saved Yes/No reception and contact interval; explicit visible-unit reception also works. Native leader scenes, sight/rival-turn contacts, negotiations and agreement commands remain open. Treaty pairs persist and are enforced. |
+| P0 | Government progression is unavailable in ordinary play. | Six government effect sets, prerequisite checks and saved owner governments exist, but the Government command is unsupported. Voluntary revolution, anarchy completion and the human chooser are the next delivery block. |
 | P0 | A complete game cannot reach original victory/defeat/scoring. | All eight endgame requirements remain missing; elimination/civil war and their consequences also need restoration. |
-| P1 | Important world encounters and unit controls are absent. | Specials, huts, barbarians, Goto, home/disband and ZOC need working rules, controls and feedback. |
+| P1 | Important world encounters and unit controls are incomplete. | Grassland/river shield adjustments exist; special resources, huts, barbarians, Goto, home/disband and ZOC still need their missing rules, controls and feedback. |
 | P1 | Full original screens and audio remain open. | MAP/VIEW, menus/reports/Civilopedia, creation/discovery and event/ending screens require restoration. Audio formats need investigation before playback bindings can be completed. |
 | P2 | Existing paths need their remaining detailed comparisons. | Happiness edges, native text editing, graphics/input timing, original-save import, semantic-map coverage and full reference games remain explicit requirements. |
 
-The next six blocks and their exit conditions are in [ROADMAP.md](ROADMAP.md).
+The complete transfer sequence and the active delivery queue are in [ROADMAP.md](ROADMAP.md).
 Remaining city-happiness research is retained in `city-happiness`; it no longer
 occupies the immediate delivery queue unless an observed defect blocks normal play.
 
 ## Validation and audit limits
 
-The complete CTest run passes 67/67 suites, including model and SDL action replays.
-The new model suite passes 1,282 checks: 352 native numeric cases, battle/raze/
-peace/overflow coverage and 100-turn saved continuation. Full rules/game JSON
-schema validation and the backlog checker also pass. Required PowerShell test/game builds, native-art render smoke and the prepared
-scenario also pass. CI status remains separate from these local results.
-See [RIVAL_ATTACKS.md](RIVAL_ATTACKS.md) for the delivered scope and remaining work.
+Baseline validation: all 69 CTest cases passed across the full run and final
+three fixture/report reruns. The required PowerShell test run passed its model,
+SDL and backlog checks; its final seven Git bootstrap tests passed when resumed
+outside the Windows sandbox. The standard game build passed. CI
+[41808469448](https://github.com/Torward1024/FirstDawn/actions/runs/41808469448)
+also completed successfully for `f4e2ff4`.
+
+The latest reception slice has 272 model checks, including 36 native numeric cases,
+and six SDL input replays. Earlier tactical attacks have 352 native numeric cases
+and a 100-turn saved-continuation campaign. These are bounded comparisons, not
+proof of full-game parity. See [DIPLOMACY.md](DIPLOMACY.md) and
+[RIVAL_ATTACKS.md](RIVAL_ATTACKS.md). Original catalog fields were checked again
+with the local table audit. JSON schema/backlog checks remain independent of
+original assets.
 
 The inventory is a structured scope ledger. Exhaustive extraction is still open:
 `native-semantic-map` is unresearched, and `full-games` is missing. Newly discovered

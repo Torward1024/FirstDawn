@@ -1,97 +1,94 @@
-# Roadmap
+# Complete Civilization transfer roadmap
 
-My first goal is complete reproduction of DOS Civilization. Version 1.0.0 requires
-all original gameplay, screens, graphics, input, sound and every victory/defeat
-path, verified against the owned executable. Expansions follow original parity.
-Development versions remain 0.x; their numbers do not measure completeness.
+My target is complete DOS Civilization: gameplay, opponents, every screen,
+graphics, controls, sound and all endings. Version 1.0.0 requires verified
+original parity. Extensions follow that baseline; 0.x versions count releases,
+not the fraction of the original game restored.
 
-## Current checkpoint: 0.35.0, 2026-11-04
+## Baseline and progress
 
-The [implementation audit](IMPLEMENTATION_STATUS.md) separates completed delivery
-slices, partial systems and missing systems. [parity.json](parity.json) remains
-the source of requirement statuses; [PARITY_STATUS.md](PARITY_STATUS.md) lists all
-121 current requirements. This roadmap defines the active delivery order.
+Audit baseline: **0.35.0 / f4e2ff4, 2026-11-04**; published baseline CI passed.
+[IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) records delivered slices and
+validation. [parity.json](parity.json) owns requirement statuses;
+[PARITY_STATUS.md](PARITY_STATUS.md) is the complete generated list of 121 contracts.
 
-Garrisons/patrols now include favorable adjacent land attacks and visible opponent
-action replay. Native comparisons cover 192 estimates and 160 tactical scores.
-A generated 100-turn game with Rome/research reaches 18 cities and 16 battles,
-with periodic saved continuation. See [RIVAL_ATTACKS.md](RIVAL_ATTACKS.md) for the
-bounded path, presentation/input coverage and native-comparison limits.
+There are **71 partial, 46 missing and 4 unresearched** broad requirements; none
+is fully verified yet. Several bounded results are finished and tested. Closing
+a whole original rule also requires its exceptions, owners, transitions, screens
+and feedback. Requirement counts are not a completion percentage.
 
-[Diplomatic reception](DIPLOMACY.md) now interrupts eligible human land encounters
-before combat and saves Yes/No, contact history and return state. This is the
-first slice of block 1. The received-audience page is a development summary.
-Next: native peace/war offers and leader presentation, then sight/rival-turn
-contact scheduling. Distant land targets and rival city occupation follow.
-Remaining city-happiness detail stays in the backlog unless it blocks play.
+| Area | Available in the current build | Still required for original parity |
+| --- | --- | --- |
+| Engine and data | Separate pinned SCRP; JSON rules/limits/localization; image/font decoders; audited catalog fields. | Remaining resource associations, original audio and full original-save import. |
+| New game and world | Expanded maps, generation foundations, civilizations/difficulty/leader choices, sites/bonuses and research offers. | Exact setup/creation screens, remaining generation/start branches and special resources. Grassland/river shield adjustments already exist. |
+| Research and economy | Advance catalog/prerequisites, owner science/treasuries, tax/luxury/science, maintenance, purchases/sales and production availability. | Remaining owner timing, usable government changes, all effects and original discovery/rates/report paths. |
+| Cities | Founding, population/workers/specialists, yields/growth/support/production, completion decisions, native city regions, Rename and HAPPY stages. | Remaining happiness/economy exceptions, native MAP/VIEW, city events and matching whole-city comparisons. |
+| Rivals and phases | Continued settlement, production/research/rates, garrisons/patrols, adjacent attacks, action replay and 100-turn continuation. | Interleaved phases/choices, distant targets, owner-aware occupation, strategy/engineering/naval/air planning and native sight masks. |
+| Units and warfare | Catalog stats, movement, engineering, activities, transport/air foundations, combat and human occupation. | ZOC, Goto, home/disband, domain exceptions, nuclear combat, civil war, elimination/respawn and native combat effects/sound. |
+| Diplomacy and trade | Saved human land reception and contact interval; persisted/enforced peace pairs. | Real peace/war offers and leader scenes, sight/rival contacts, attitudes/reputation/Senate, negotiations, diplomats and caravans. |
+| Governments and global systems | Effect sets/prerequisites, many owner-scoped building/wonder/advance effects, pollution/cleanup foundations. | Revolutions and government changes, rival reactions, remaining wonder interactions, warming and global events. |
+| Interfaces and presentation | Map/minimap navigation, responsive city canvas, pickers/budget controls, native art/fonts and integer scaling. | All menus/advisors/reports/Civilopedia, screen transitions/options, complete animation/palette/input comparisons and audio. |
+| Endings and compatibility | Validated schema-3 saves, migrations and continuation for implemented paths. | Spaceships, victory/defeat/retirement, score/history/hall of fame, original saves, complete native coverage and full reference games. |
+
+## Complete transfer sequence
+
+All stages are required. Behavior ships with its screen/input/save path; the
+presentation stage closes comparisons instead of postponing all graphics.
+
+| Stage | Remaining exit condition | Main backlog anchors |
+| --- | --- | --- |
+| A. Government progression | Revolution, anarchy, eligible government choices and economy/support consequences work and survive saves; follow with rival reactions. | `government-transition`, `government-effects`, `screen-government`, `save-state` |
+| B. Opponent interaction | Real peace/war choices affect relations; sight/rival contacts interrupt and resume correctly. Restore attitude/strength decisions and leader scenes. | `contact`, `treaties`, `ai-diplomacy`, `turn-dispatch`, `screen-diplomacy` |
+| C. Campaign warfare | Distant targets, occupation/rewards/knowledge for every owner, defeat/respawn and civil war. A player can lose territory and a civilization can be defeated. | `ai-movement`, `capture`, `elimination`, `civil-war`, `screen-capture` |
+| D. World and unit actions | Specials, huts, barbarians; ZOC, Goto, home/disband; naval/air/transport and nuclear exceptions, with native feedback. | `world-specials`, `huts`, `barbarians`, `zone-of-control`, `orders-goto`, `orders-home-disband`, `nuclear` |
+| E. Diplomats and commerce | All diplomat/caravan missions have native eligibility, prices, consequences, UI and continuation; finish remaining negotiations. | `embassy`, `investigate`, `sabotage`, `steal-tech`, `bribe`, `incite`, `caravan-trade`, `caravan-wonder`, `negotiations` |
+| F. City and global rules | All happiness/support/growth/trade branches, government/advance/building/wonder effects, competition, pollution, warming and events. | `city-happiness`, `city-support`, `city-building-effects`, `technology-effects`, `wonder-effects`, `global-warming`, `world-events` |
+| G. Every information path | City MAP/VIEW/events, setup/discovery, Game/Orders/World menus, advisors, reports, Civilopedia, help and options; split by screen. | `screen-city`, `screen-city-events`, `screen-main`, `screen-discovery`, `screen-game-menu`, `screen-advisors`, `screen-world-menu`, `screen-civilopedia`, `screen-options` |
+| H. Endings | Spaceship assembly/launch/arrival, conquest/space victory, defeat/retirement/year limit, scoring, history/replay and hall of fame. | `spaceship-assembly`, `spaceship-launch`, `victory`, `defeat-retirement`, `score`, `screen-ending`, `screen-score` |
+| I. Presentation and audio closure | All remaining sprites/layers/palettes/fonts/cursors, animation/modal timing and original sound/music/options. Investigate audio formats early, before dependent blocks. | `graphics-terrain`, `graphics-screens`, `graphics-animation`, `audio-formats`, `audio-playback`, `input-parity`, `viewport-scaling`, `localization` |
+| J. Compatibility and 1.0 gate | Import complete original saves, classify reachable native branches and compare full games across civilizations/difficulties/governments and all endings. | `original-saves`, `native-semantic-map`, `resource-coverage`, `full-games` |
 
 ## Active delivery queue
 
-Each row is a bounded delivery block. Its exit condition includes a usable screen
-path, synthetic regression coverage, original evidence and save/reload continuation.
-The named requirement can remain partial after its narrower block ships.
+Government changes move first because advances currently unlock government
+effects without a playable way to adopt them. This is a campaign gap. Reception
+remains partial; its diplomatic follow-up is retained explicitly below.
 
-| Order | Block | Required result | Backlog anchors |
+| Order | Priority | Bounded block | Required outcome before moving on |
 | --- | --- | --- | --- |
-| 1 | First contact and peace/war | Contact opens the original meeting flow, available choices change persistent relations, and cancellation/return work. Further negotiations follow as separate blocks. | `contact`, `treaties`, `negotiations`, `ai-diplomacy`, `screen-diplomacy` |
-| 2 | Distant land targets and rival occupation | Restore native target selection/continuation and full owner-aware empty-city occupation, spoils and research consequences. Extend the current tactical attacks/replay rather than duplicating combat. | `ai-movement`, `capture`, `movement-cost`, `combat`, `screen-capture` |
-| 3 | World special resources | Restore placement, yields and matching map artwork for original specials and grassland shield patterns. Verify normal and expanded map settings. | `world-specials`, `city-yields`, `graphics-terrain`, `screen-map` |
-| 4 | Native city MAP page | Replace the development overview with the original MAP page, controls and return flow, compared in DOSBox using the same state. | `screen-city`, `graphics-screens`, `input-parity` |
-| 5 | Multi-turn Goto | Restore route selection, continuation, stopping/interruption, cursor/keyboard flow and saved routes. | `orders-goto`, `movement-cost`, `screen-unit-orders`, `save-state` |
-| 6 | Huts and event decisions | Restore native hut outcomes, eligibility and event dialogs with deterministic continuation. | `huts`, `screen-events`, `screen-map`, `save-state` |
+| 1 | P0 | Human revolution and government choice | Confirm/cancel, native voluntary-anarchy eligibility, known/Pyramids choices, saved pending choice and usable UI. Keep rival/coup/full phase timing as explicit follow-up branches. |
+| 2 | P0 | Native peace/war decision | Real original offer/response, persistent consequences and leader presentation for that path. |
+| 3 | P0 | Contact and resumable owner phases | Stop at ordinary sight/rival contact, save pending phase/movement and resume without repeating economy, actions or RNG. |
+| 4 | P0 | Rival targets and owner-aware occupation | Rivals can take undefended cities and receive their own rewards/knowledge; never credit human balances for another owner. |
+| 5 | P0 | Elimination and outcome foundations | Last-city loss, remaining units/contacts, native respawn/civil-war decisions and defeat feedback. |
+| 6 | P1 | World specials | Native placement, yields and art on ordinary/expanded maps; preserve existing shield behavior until compared. |
+| 7 | P1 | Goto and home/disband | Native orders, interruption, consequences, controls and saved routes. |
+| 8 | P1 | City MAP/VIEW and information screens | One complete original screen path per block; detailed city comparisons must not obscure campaign gaps. |
 
-The immediate investigation is native peace-offer evaluation and leader presentation.
-Local founding, garrisons, tactical attacks and action presentation provide
-foundations. Observer masks, distant targeting, occupation, full strategy,
-engineering/naval paths and exact native phase comparisons remain open.
+P0 identifies absent/blocked campaign capabilities; P1 completes original features;
+P2 closes exhaustive comparisons on usable paths. All are required for 1.0.0.
+Observed defects blocking play take precedence. Stages D--J remain scheduled even
+when outside this short queue. Happiness detail stays in the backlog unless it
+blocks a current path.
 
-## Priorities for the remaining scope
+## Transfer and validation process
 
-All priorities are required before 1.0.0. P0 identifies campaign blockers, P1
-completes original functionality and associated screens, and P2 closes exhaustive
-comparisons and presentation details on already usable paths. A defect blocking a
-current path takes precedence regardless of its category.
+1. Select one bounded behavior and stable backlog IDs. State native evidence,
+   playable acceptance and neighboring branches that remain open.
+2. Inspect the owned executable/resources. Reference navigation locates owned
+   code; preserve integer order, RNG, ownership and original consequences.
+3. Put reusable facilities in SCRP; Civ rules/decoders/UI/JSON in FirstDawn.
+   Normal builds use the pinned engine. Resources/research stay ignored.
+   Money/city/unit caps default to unlimited; advanced presets/options remain open.
+4. Deliver rules, UI/art/input, save continuation and applicable feedback together.
+   A catalog entry, enum, parsed field or placeholder does not close a behavior.
+5. Run meaningful independent/native tests, required test/game builds and an
+   integrated campaign/save/reload scenario. Describe sandbox reruns accurately.
+6. Update the source ledger, generated report, release notes and local handoff.
+   Verify a broad requirement only after its entire contract is compared.
+7. Commit/publish the block, check CI and review this queue. Further polishing
+   requires a blocking defect, acceptance dependency or explicit priority change.
 
-| Priority | Scope | Next acceptance checkpoint |
-| --- | --- | --- |
-| P0 | Rival expansion, land decisions and native owner scheduling | A deterministic multi-city scenario continues beyond the opening with independent production, finances and research. The same game survives a mid-turn save/reload. |
-| P0 | Contact, relations, elimination and eventual victory/defeat | Opponents interact persistently; a campaign can ultimately reach original endings. Implement contact before later diplomatic actions and endgame work. |
-| P1 | Specials, huts and barbarians | Restore their separate placement/event/decision paths and original feedback. |
-| P1 | Remaining unit orders, home/disband, ZOC, naval/air rules, diplomats and caravans | Every original unit has usable native abilities, consequences and controls. |
-| P1 | Governments, all building/wonder/advance effects, pollution and global events | Complete rules and transitions with native dialogs, ownership and expiry. |
-| P1 | City MAP/VIEW, city events, main menus, advisors, reports and Civilopedia | Restore each original player path and its artwork; split work by screen/interaction. |
-| P1 | Audio formats and playback foundation | Identify the original formats early enough to add sound/music triggers to delivery blocks. SCRP already supplies audio facilities; Civ resource decoding and bindings belong in FirstDawn. |
-| P1 | Spaceship, scoring, retirement and ending sequences | Complete every original outcome and its saved state, UI and presentation. |
-| P2 | Remaining happiness edge cases, exact text editing, animations, palette/input comparisons | Close bounded native comparisons without extending the current topic indefinitely. Move an item to P0 when it causes an observed campaign defect. |
-| P2 | Original-save import and final full-game validation | Import the supported original state, classify reachable native branches and compare full games across difficulties/civilizations and every ending. |
-
-## Delivery discipline
-
-- Finish one independently reviewable original behavior or screen path per block.
-  Record remaining branches under their stable IDs and move to the next block.
-- Review the queue after each block. Further polishing requires an observed defect,
-  a current acceptance dependency or an explicit change to this queue.
-- Keep graphics, input, feedback and applicable sound triggers with the behavior.
-  A final presentation pass remains necessary for complete comparisons.
-- Maintain an integrated new-game/turn/save/reload scenario alongside isolated
-  native oracles. The first campaign checkpoint targets continued expansion over
-  100 turns; passing it does not establish full-game parity.
-- Package ranks in the parity inventory describe dependency structure. Start a
-  later block once its specific foundations exist and are tested; broad partial
-  packages do not require every edge case to be exhausted first.
-- Generic facilities belong in SCRP. Civ rules, screen flows, original-format
-  decoders and JSON bindings belong in FirstDawn. Normal builds use the pinned
-  engine revision. Original resources and private research stay untracked.
-- JSON money/city/unit caps already default to unlimited. Keep those choices;
-  the advanced-settings UI and original-limit presets remain later work.
-
-## Completion gate
-
-Promote a broad requirement to verified only after every acceptance clause has
-native evidence, regression coverage and a recorded comparison. Complete startup,
-ordinary play, diplomacy, global systems, all interfaces/audio and every ending
-remain required. [PARITY.md](PARITY.md) defines the extraction and release gates.
-
-Historical milestone descriptions are in [DEVELOPMENT_HISTORY.md](DEVELOPMENT_HISTORY.md).
-Release entries are in [CHANGELOG.md](../CHANGELOG.md). These describe delivered
-increments; the active queue above determines the next work.
+Full native extraction is still open; newly discovered branches enter the ledger.
+[PARITY.md](PARITY.md) defines evidence/release gates. Historical deliveries are in
+[DEVELOPMENT_HISTORY.md](DEVELOPMENT_HISTORY.md) and [CHANGELOG.md](../CHANGELOG.md).
