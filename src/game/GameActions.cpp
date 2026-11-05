@@ -20,14 +20,16 @@ bool Game::moveRivalUnit(EntityId id,int dx,int dy,std::string& message) {
     const auto* defender=strongestDefender(*actor,action.x,action.y);
     const bool battle=defender!=nullptr;const auto attackerType=rules_.units[size_t(actor->type)].id;
     const auto defenderType=battle ? rules_.units[size_t(defender->type)].id : std::string{};
-    const bool human=battle && (actor->owner==0 || defender->owner==0);
-    const auto previous=battle ? units_ : std::vector<Unit>{*actor};
-    if (battle) {
-        action.kind=WorldActionKind::Battle;action.visible=action.visible || human;
-        if (const auto* city=cityAt(action.x,action.y)) action.citiesBefore.push_back(*city);
+    const auto* city=cityAt(action.x,action.y);
+    const bool capture=!battle && city && city->owner!=actor->owner;
+    const bool human=battle ? (actor->owner==0 || defender->owner==0) : capture && (actor->owner==0 || city->owner==0);
+    const auto previous=(battle || capture) ? units_ : std::vector<Unit>{*actor};
+    if(battle || capture) {
+        action.kind=battle ? WorldActionKind::Battle : WorldActionKind::Capture;action.visible=action.visible || human;
+        if(city) action.citiesBefore.push_back(*city);
     }
     if (!moveUnit({Order::Move,id,dx,dy},message,true)) return false;
-    if (!battle) {
+    if (!battle && !capture) {
         const auto* after=unit(id);
         if (!after || (previous.front().x==after->x && previous.front().y==after->y)) return true;
         action.before=previous;action.after.push_back(*after);
@@ -43,11 +45,14 @@ bool Game::moveRivalUnit(EntityId id,int dx,int dy,std::string& message) {
                 action.before.push_back(before);if (const auto* after=unit(before.id)) action.after.push_back(*after);
             }
         }
-        action.event={"notice.rival_battle",{{"attacker",attackerType},{"defender",defenderType},{"winner",unit(id) ? attackerType : defenderType}}};
+        action.event=capture ? TurnEvent{"notice.rival_city_captured",noticeArguments_} :
+            TurnEvent{"notice.rival_battle",{{"attacker",attackerType},{"defender",defenderType},{"winner",unit(id) ? attackerType : defenderType}}};
         if (!action.citiesBefore.empty()) {
             if (const auto* city=cityAt(action.x,action.y)) action.citiesAfter.push_back(*city);
-            else {action.event.key="notice.rival_city_destroyed";action.event.arguments.emplace_back("city",action.citiesBefore.front().name);}
+            else {action.event.key=capture ? "notice.rival_city_razed" : "notice.rival_city_destroyed";action.event.arguments.emplace_back("city",action.citiesBefore.front().name);}
         }
+        if(capture && human && std::any_of(action.event.arguments.begin(),action.event.arguments.end(),[](const auto& p){return p.first=="technology";}))
+            action.event.key+="_technology";
         if (human) turnEvents_.push_back(action.event);
     }
     worldActions_.push_back(std::move(action));return true;

@@ -23,7 +23,7 @@ public:
         apply(actions_[index_++]);start(now);return true;
     }
     UnitMotion motion() const {
-        const auto* a=current();return a && a->kind==WorldActionKind::Move ? UnitMotion{a->actor,started_,moveMs_,a->dx,a->dy} : UnitMotion{};
+        const auto* a=current();return a && (a->kind==WorldActionKind::Move || a->kind==WorldActionKind::Capture) ? UnitMotion{a->actor,started_,moveMs_,a->dx,a->dy} : UnitMotion{};
     }
     const std::vector<Unit>& units() const {return displayUnits_;}
     const std::vector<City>& cities() const {return displayCities_;}
@@ -35,7 +35,9 @@ public:
         return std::any_of(displayUnits_.begin(),displayUnits_.end(),[&](const Unit& u){return u.owner==c.owner && u.x==c.x && u.y==c.y && (u.activity==Activity::Sentry || u.activity==Activity::Fortified);});
     }
     bool participant(EntityId id) const {
-        const auto* a=current();return a && std::any_of(a->before.begin(),a->before.end(),[&](const Unit& u){return u.id==id;});
+        const auto* a=current();return a && std::any_of(a->before.begin(),a->before.end(),[&](const Unit& u){
+            return u.id==id && (u.id==a->actor || (u.x==a->x && u.y==a->y));
+        });
     }
     bool flash(uint64_t now,unsigned halfPeriod=75) const {return halfPeriod && active() && current()->kind==WorldActionKind::Battle && ((now-started_)/halfPeriod)%2==0;}
 private:
@@ -67,7 +69,9 @@ private:
         displayUnits_.clear();displayCities_.clear();
         for (const auto& p:units_) displayUnits_.push_back(p.second);
         for (const auto& p:cities_) displayCities_.push_back(p.second);
-        if (active() && current()->kind==WorldActionKind::Move) for (auto& u:displayUnits_) if (u.id==current()->actor && !current()->after.empty()) u=current()->after.front();
+        if(active() && (current()->kind==WorldActionKind::Move || current()->kind==WorldActionKind::Capture))
+            for(auto& u:displayUnits_) if(u.id==current()->actor)
+                for(const auto& after:current()->after) if(after.id==u.id) {u=after;break;}
     }
 };
 }

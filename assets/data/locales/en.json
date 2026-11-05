@@ -609,6 +609,10 @@
     "notice.peace_signed": "Peace treaty signed.",
     "notice.peace_rejected": "The peace proposal was rejected.",
     "notice.senate_peace": "The Senate overrules you. Peace treaty signed.",
-    "notice.diplomacy_overflow": "The meeting cannot be evaluated: a counter exceeds its supported range."
+    "notice.diplomacy_overflow": "The meeting cannot be evaluated: a counter exceeds its supported range.",
+    "notice.rival_city_captured": "The {civilization} capture {city}, taking {gold}$.",
+    "notice.rival_city_razed": "The {civilization} destroy {city}, taking {gold}$.",
+    "notice.rival_city_captured_technology": "The {civilization} capture {city}, taking {gold}$ and knowledge of {technology}.",
+    "notice.rival_city_razed_technology": "The {civilization} destroy {city}, taking {gold}$ and knowledge of {technology}."
   }
 }

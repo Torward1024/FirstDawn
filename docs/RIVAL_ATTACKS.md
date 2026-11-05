@@ -1,5 +1,8 @@
 # Tactical rival land attacks and action replay
 
+Version0.39 extends this tactical slice with [ordinary rival occupation](RIVAL_OCCUPATION.md).
+Distant target assignment and complete native routing remain open.
+
 Version 0.34.0 extends the garrison/patrol slice with favorable adjacent attacks
 for military land roles 1 and 2. City-defense retention still runs first. Eligible
 surplus troops compare adjacent occupied targets, then use the existing combat

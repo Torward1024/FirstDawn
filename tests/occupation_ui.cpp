@@ -1,0 +1,69 @@
+#define SDL_MAIN_HANDLED
+#include "game/Play.h"
+#include "game/Game.h"
+#include "scrp/Json.h"
+#include "scrp/Vfs.h"
+#include <SDL.h>
+#include <chrono>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <stdexcept>
+#include <thread>
+using J=scrp::JsonValue;
+J read(const std::string& path){std::ifstream f(path);J j;if(!f || !scrp::Json::parse(std::string(std::istreambuf_iterator<char>(f),{}),j))throw std::runtime_error("Cannot read occupation UI fixture");return j;}
+J& field(J& j,const char* key){for(auto& p:j.object)if(p.first==key)return p.second;throw std::runtime_error(key);}
+void write(const std::filesystem::path& path,const J& j){std::filesystem::create_directories(path.parent_path());std::string s;if(!scrp::Json::stringify(j,s))throw std::runtime_error("Invalid occupation UI fixture");std::ofstream f(path);f<<s;}
+int main(){try{
+    SDL_SetMainReady();SDL_setenv("SDL_VIDEODRIVER","dummy",1);
+    const auto run=std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
+    for(const std::string mode:{"visible","hidden","disabled"}) {
+        firstdawn::PlayOptions options;options.base=std::filesystem::current_path().u8string();options.resources="unavailable-originals";options.diagnostic=true;
+        options.saveDirectory="build/occupation-ui-"+run+"-"+mode;options.script=options.saveDirectory+"/scenario.json";
+        auto script=read("tests/scenarios/rival_occupation.json");
+        if(mode=="hidden") {
+            auto& setup=field(script,"setup");auto& city=field(setup,"cities").array[0];
+            field(city,"owner").number=2;field(city,"shields").number=0;field(city,"production").str="barracks";field(setup,"capital").number=0;
+            for(auto& u:field(setup,"units").array) if(u["id"].asInt()==7 || u["id"].asInt()==8 || u["id"].asInt()==9) {
+                J owner;owner.type=J::Type::Number;owner.number=2;u.object.emplace_back("owner",owner);
+            }
+            auto copy=field(setup,"foreign_treasuries").array[0];field(copy,"owner").number=2;field(copy,"money").number=1200;field(setup,"foreign_treasuries").array.push_back(copy);
+            copy=field(setup,"foreign_economies").array[0];field(copy,"owner").number=2;field(setup,"foreign_economies").array.push_back(copy);
+            copy=field(setup,"foreign_knowledge").array[0];field(copy,"owner").number=2;J tech;tech.type=J::Type::String;tech.str="physics";field(copy,"known").array.push_back(tech);field(setup,"foreign_knowledge").array.push_back(copy);
+        }
+        write(options.script,script);auto config=read("assets/data/game.json");field(field(config,"turn_flow"),"confirm_end_of_turn").boolean=true;
+        if(mode=="disabled") {field(field(config,"animation"),"unit_move_ms").number=0;field(field(config,"animation"),"battle_ms").number=0;}
+        const auto mod=std::filesystem::path(options.saveDirectory)/"mod";write(mod/"data/game.json",config);
+        scrp::Vfs::unmountAll();scrp::Vfs::mountDir("assets");firstdawn::Rules rules;firstdawn::Limits limits;std::string error;
+        if(!rules.load(error)||!limits.load(error))throw std::runtime_error(error);
+        firstdawn::Game expected(rules,limits);expected.newGame(1);
+        if(!expected.scenario(script,error)||!expected.apply({firstdawn::Order::EndTurn},error))throw std::runtime_error(error);
+        if(!expected.cityAt(10,10) || expected.cityAt(10,10)->owner!=3 || expected.conquestChoice())throw std::runtime_error("Invalid occupation UI result");
+        if(!scrp::Vfs::mountDir(mod.string()))throw std::runtime_error("Cannot mount occupation UI configuration");
+        bool ready=true;
+        std::thread input([&](){
+            for(int i=0;i<100 && !SDL_WasInit(SDL_INIT_VIDEO);++i)std::this_thread::sleep_for(std::chrono::milliseconds(50));
+            auto pause=[](){std::this_thread::sleep_for(std::chrono::milliseconds(50));};
+            auto key=[](SDL_Keycode k){SDL_Event e{};e.type=SDL_KEYDOWN;e.key.keysym.sym=k;e.key.keysym.scancode=SDL_GetScancodeFromKey(k);SDL_PushEvent(&e);};
+            std::this_thread::sleep_for(std::chrono::milliseconds(500));key(SDLK_RETURN);key(SDLK_F5);
+            if(mode=="visible") {key(SDLK_RETURN);key(SDLK_SPACE);}
+            const auto save=std::filesystem::path(options.saveDirectory)/"first-city.json";
+            for(int i=0;i<100 && !std::filesystem::exists(save);++i)pause();
+            if(!std::filesystem::exists(save))ready=false;
+            else {
+                const auto before=std::filesystem::last_write_time(save);key(SDLK_F9);bool loaded=false;
+                for(int i=0;i<100;++i) {key(SDLK_F5);pause();if(std::filesystem::last_write_time(save)!=before){loaded=true;break;}}
+                if(!loaded)ready=false;
+            }
+            SDL_Event quit{};quit.type=SDL_QUIT;SDL_PushEvent(&quit);
+        });
+        int result=1;try{result=firstdawn::play(options);}catch(const std::exception& e){error=e.what();}input.join();
+        if(result || !ready)throw std::runtime_error("Occupation UI failed: "+mode+" "+error);
+        const auto saved=read(options.saveDirectory+"/first-city.json");const auto& payload=saved.contains("payload") ? saved["payload"] : saved;
+        firstdawn::Game actual(rules,limits);if(!actual.restore(payload,error))throw std::runtime_error(error);
+        std::string a,b;scrp::Json::stringify(actual.snapshot(),a);scrp::Json::stringify(expected.snapshot(),b);
+        if(a!=b)throw std::runtime_error("Occupation UI changed state: "+mode);
+    }
+    std::cout<<"Occupation UI: 3 replay/save/load paths passed\n";return 0;
+}catch(const std::exception& e){std::cerr<<"Occupation UI failure: "<<e.what()<<'\n';return 1;}}

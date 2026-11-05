@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-11-05
+
+- Make ordinary occupation use the captor and former owner's city, treasury and
+  knowledge state. Clear a lost human capital and retain home-unit/cargo cleanup,
+  building masks, food preservation, population loss and razing.
+- Add deterministic rival conquest advances with native valuation and descending
+  ID ties, then select production for the new owner. Keep the human chooser.
+- Enable adjacent empty-city priority through JSON; honor recorded peace and
+  keep battle and subsequent entry as distinct actions.
+- Replay occupation movement, city ownership and collateral losses; report human
+  city loss and acquired knowledge, with saved continuation and queued input.
+- Add 96 native advance-selection and 20 priority cases, owner/counter/save
+  regressions, three SDL paths and a CLI replay. Distant targets/routing, capital
+  lifecycle effects, elimination and full original presentation remain open.
+
 ## [0.38.0] - 2026-11-04
 
 - Detect ordinary adjacent land contacts after human movement and during rival

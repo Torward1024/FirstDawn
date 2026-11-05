@@ -14,4 +14,7 @@ RivalScienceResult collectRivalScience(uint64_t progress,uint64_t science,int bo
 // Advances are selected at completion, without the human research-menu filter.
 int selectRivalAdvance(const Rules& rules,const std::set<std::string>& known,
     const std::set<std::string>& human,int personality,int difficulty,uint64_t turn,uint32_t& state);
+// Capture uses deterministic valuation and descending native-ID tie order.
+int selectCapturedAdvance(const Rules& rules,const std::set<std::string>& known,
+    const std::set<std::string>& former,int personality);
 }

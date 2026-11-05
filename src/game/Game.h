@@ -59,7 +59,7 @@ struct CityOutput {
     std::vector<std::pair<int,int>> worked, available;
 };
 struct TurnEvent { std::string key; std::vector<std::pair<std::string,std::string>> arguments; };
-enum class WorldActionKind { Move, Battle, FoundCity };
+enum class WorldActionKind { Move, Battle, FoundCity, Capture };
 struct WorldAction {
     WorldActionKind kind=WorldActionKind::Move;
     EntityId actor=0;

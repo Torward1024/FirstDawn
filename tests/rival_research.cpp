@@ -167,7 +167,7 @@ int main() {
         auto modified=rules.source;field(field(modified,"rival_research"),"cost_factors").array[0].number=0;
         Rules custom;CHECK(!custom.parse(modified,error));
         modified=rules.source;erase(field(field(modified,"rival_research"),"advance_weights"),"alphabet");CHECK(!custom.parse(modified,error));
-        modified=rules.source;erase(modified,"rival_research");CHECK(custom.parse(modified,error));CHECK(!custom.rivalResearch.enabled);
+        modified=rules.source;erase(modified,"rival_research");CHECK(!custom.parse(modified,error));erase(modified,"rival_occupation");CHECK(custom.parse(modified,error));CHECK(!custom.rivalResearch.enabled);
         Game disabled(custom,limits);disabled.newGame(1,"romans",4);CHECK(disabled.scenario(setup,error));turn(disabled);CHECK(disabled.research(1)==0);
         game.newGame(2,"romans",4);CHECK(game.research(1)==0 && game.snapshot()["foreign_research"].array.empty());
         std::cout<<"Rival research: "<<checks<<" checks passed\n";return 0;

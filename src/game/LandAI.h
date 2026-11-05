@@ -21,4 +21,5 @@ struct LandAttack {
     bool city=false;
 };
 int64_t landAttackScore(const RivalAttackRules& rules,const LandAttack& target);
+int64_t landOccupationScore(const RivalOccupationRules& rules,int64_t base,bool city,bool foreign);
 }

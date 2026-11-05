@@ -29,6 +29,9 @@ bool retainGarrison(const RivalLandRules& p,const GarrisonContext& c) {
     if (base>=c.defenders || c.defenders-base<=1) return true;
     return c.bestAfterFortify && c.earlierDefenders<base+1;
 }
+int64_t landOccupationScore(const RivalOccupationRules& p,int64_t base,bool city,bool foreign) {
+    return city && foreign ? p.emptyCityScore : base;
+}
 int64_t landRoamScore(const RivalLandRules& p,const LandRoam& c,int role,int roll,int direction,int heading) {
     if ((role!=1 && role!=2) || roll<0 || roll>=(c.observed ? p.randomBound : p.unseenRandomBound) || c.movement<0 || c.count<0 || c.friendlyAttack<0 || c.friendlyDefense<0 ||
         c.count>=INT64_MAX || c.friendlyAttack>INT64_MAX/10000 || c.friendlyDefense>INT64_MAX/10000)
@@ -132,7 +135,8 @@ void Game::advanceRivalLand() {
                     enemy=strongestDefender(*current,nx,ny);
                     const auto first=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.owner!=current->owner && u.x==nx && u.y==ny;});
                     if (!enemy || atPeace(current->owner,enemy->owner) || (!town && first!=units_.end() && rules_.units[size_t(first->type)].domain==Domain::Air)) continue;
-                } else if (town && town->owner!=current->owner) continue; // Occupation is a separate path.
+                } else if(town && town->owner!=current->owner &&
+                    (!rules_.rivalOccupation.enabled || atPeace(current->owner,town->owner))) continue;
                 c.terrainDefense=rules_.terrains[size_t(target->terrain)].defensePercent/p.terrainDefenseUnit;
                 c.movement=rules_.terrains[size_t(target->terrain)].movement;c.observed=observed;
                 if (c.count) c.friendlyPenalty=rules_.units[size_t(current->type)].defense;
@@ -161,7 +165,8 @@ void Game::advanceRivalLand() {
                     if (bonus<=0) continue;
                     if (score>INT64_MAX-bonus) throw std::overflow_error("Attack preference overflow");
                     score+=bonus;
-                } else if (danger) continue; // Escape/ZOC routing needs the native strategic dispatcher.
+                } else if(town && town->owner!=current->owner) score=landOccupationScore(rules_.rivalOccupation,score,true,true);
+                else if (danger) continue; // Escape/ZOC routing needs the native strategic dispatcher.
                 if (score>best) {best=score;direction=int(i);}
             }
             if (direction<0) break;

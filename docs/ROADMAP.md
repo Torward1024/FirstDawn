@@ -23,18 +23,18 @@ and feedback. Requirement counts are not a completion percentage.
 | New game and world | Expanded maps, generation foundations, civilizations/difficulty/leader choices, sites/bonuses and research offers. | Exact setup/creation screens, remaining generation/start branches and special resources. Grassland/river shield adjustments already exist. |
 | Research and economy | Advance catalog/prerequisites, owner science/treasuries, tax/luxury/science, maintenance, purchases/sales and production availability. | Remaining owner timing, automatic government reactions, all effects and original discovery/rates/report paths. |
 | Cities | Founding, population/workers/specialists, yields/growth/support/production, completion decisions, native city regions, Rename and HAPPY stages. | Remaining happiness/economy exceptions, native MAP/VIEW, city events and matching whole-city comparisons. |
-| Rivals and phases | Continued settlement, production/research/rates, garrisons/patrols, adjacent attacks, replay, saved meeting pauses within movement phases and 100-turn continuation. | Complete original interleaved phases/choices, distant targets, owner-aware occupation, strategy/engineering/naval/air planning and native sight masks. |
-| Units and warfare | Catalog stats, movement, engineering, activities, transport/air foundations, combat and human occupation. | ZOC, Goto, home/disband, domain exceptions, nuclear combat, civil war, elimination/respawn and native combat effects/sound. |
+| Rivals and phases | Continued settlement, production/research/rates, garrisons/patrols, adjacent attacks/empty-city occupation with owner rewards, replay, saved meeting pauses and 100-turn continuation. | Complete original interleaved phases/choices, distant targets/routing, remaining capture/lifecycle effects, strategy/engineering/naval/air planning and native sight masks. |
+| Units and warfare | Catalog stats, movement, engineering, activities, transport/air foundations, combat and ordinary human/rival occupation. | ZOC, Goto, home/disband, domain exceptions, nuclear combat, civil war, elimination/respawn and native combat effects/sound. |
 | Diplomacy and trade | Human land reception and ordinary sightings; saved rival-turn pauses, peace/tribute/Senate responses, treaties/contact delays and static native portraits. | Native observer/domain exceptions, AI-to-AI meetings, hidden force/ranking inputs, late political branches, reputation, remaining negotiations, diplomats/caravans and animated leader scenes. |
 | Governments and global systems | Effect sets/prerequisites, voluntary human revolution/choice, many owner-scoped effects and pollution/cleanup. | Rival government reactions, coups/full phase timing, remaining effects, warming and global events. |
 | Interfaces and presentation | Map/minimap navigation, responsive city canvas, pickers/budget controls, native art/fonts and integer scaling. | All menus/advisors/reports/Civilopedia, screen transitions/options, complete animation/palette/input comparisons and audio. |
 | Endings and compatibility | Validated schema-3 saves, migrations and continuation for implemented paths. | Spaceships, victory/defeat/retirement, score/history/hall of fame, original saves, complete native coverage and full reference games. |
 
-Latest delivery: **0.38.0**, [sight contacts and resumable rival turns](DIPLOMACY.md).
-Human movement and rival settler/military phases can stop for a meeting. Saved
-queues, movement paths, cached inputs/events and the RNG stream continue from
-that point; city finances run once. Earlier peace/tribute and static portraits
-are retained. The full original owner/city dispatcher and observer masks remain open.
+Latest delivery: **0.39.0**, [ordinary rival occupation](RIVAL_OCCUPATION.md).
+Rivals take adjacent empty cities, receive their own plunder/advance and choose
+production. The human can lose territory; city ownership and home/cargo losses
+appear in replay and survive saved continuation. Distant targets/routing and
+capital/lifecycle/full-presentation consequences remain open.
 
 ## Complete transfer sequence
 
@@ -45,7 +45,7 @@ presentation stage closes comparisons instead of postponing all graphics.
 | --- | --- | --- |
 | A. Government progression | Voluntary human path delivered; close rival decisions, forced coups, discovery offers and exact owner/city timing and effect comparisons. | `government-transition`, `government-effects`, `screen-government`, `save-state` |
 | B. Opponent interaction | Ordinary bilateral peace/tribute and saved land-contact pauses delivered; close native observer/domain exceptions, AI-to-AI meetings, owner scheduling, political inputs and animated leader scenes. | `contact`, `treaties`, `ai-diplomacy`, `turn-dispatch`, `screen-diplomacy` |
-| C. Campaign warfare | Distant targets, occupation/rewards/knowledge for every owner, defeat/respawn and civil war. A player can lose territory and a civilization can be defeated. | `ai-movement`, `capture`, `elimination`, `civil-war`, `screen-capture` |
+| C. Campaign warfare | Ordinary adjacent occupation/rewards/knowledge now work for human/rival owners. Close distant targets/routing, remaining occupation effects, defeat/respawn and civil war so a civilization can be defeated. | `ai-movement`, `capture`, `elimination`, `civil-war`, `screen-capture` |
 | D. World and unit actions | Complete generation/starting-site/bonus branches, specials, huts and barbarians; ZOC, Goto, home/disband and domain/nuclear exceptions with native feedback. | `world-generation`, `starting-sites`, `starting-bonuses`, `world-specials`, `huts`, `barbarians`, `zone-of-control`, `orders-goto`, `orders-home-disband`, `nuclear` |
 | E. Diplomats and commerce | All diplomat/caravan missions have native eligibility, prices, consequences, UI and continuation; finish remaining negotiations. | `embassy`, `investigate`, `sabotage`, `steal-tech`, `bribe`, `incite`, `caravan-trade`, `caravan-wonder`, `negotiations` |
 | F. City and global rules | Complete research offers/progression, happiness/support/growth/trade, government/advance/building/wonder effects, competition, pollution, warming and events. | `city-happiness`, `city-support`, `city-building-effects`, `technology-effects`, `wonder-effects`, `global-warming`, `world-events` |
@@ -56,14 +56,14 @@ presentation stage closes comparisons instead of postponing all graphics.
 
 ## Active delivery queue
 
-Voluntary human government changes (0.36), ordinary peace/tribute (0.37) and
-saved ordinary sight/rival contact pauses (0.38) are delivered. Their neighboring
-original branches remain in stages A/B. Next are rival targets and owner-aware
-occupation; the full transfer sequence above stays in scope.
+Voluntary human government changes (0.36), ordinary peace/tribute (0.37), saved
+land-contact pauses (0.38) and ordinary adjacent occupation with owner rewards
+(0.39) are delivered. Next are distant targets and routing. Remaining original
+branches stay in the complete stages A--J and in this queue.
 
 | Order | Priority | Bounded block | Required outcome before moving on |
 | --- | --- | --- | --- |
-| 1 | P0 | Rival targets and owner-aware occupation | Rivals take undefended cities and receive their own rewards/knowledge; never credit human balances for another owner. |
+| 1 | P0 | Distant rival targets and native routing | Assign goals beyond adjacent roaming, approach defended/undefended cities with native eligibility, preserve routes across meetings and retain correct owner rewards. |
 | 2 | P0 | Elimination and outcome foundations | Last-city loss, remaining units/contacts, native respawn/civil-war decisions and defeat feedback. |
 | 3 | P1 | World specials | Native placement, yields and art on ordinary/expanded maps; preserve existing shield behavior until compared. |
 | 4 | P1 | Goto and home/disband | Native orders, interruption, consequences, controls and saved routes. |

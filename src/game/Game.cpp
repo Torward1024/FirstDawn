@@ -1005,7 +1005,7 @@ bool Game::apply(const Command& command, std::string& message) {
         if (command.order!=Order::Research) return fail("notice.choose_captured_technology");
         if (!canTakeTechnology(command.name)) return fail("notice.invalid_research");
         Game next=*this;
-        try {next.discover(command.name);next.refreshProduction();next.conquestOwner_=-1;}
+        try {next.discover(command.name);(void)next.researchAdvanceCount();next.refreshProduction();next.conquestOwner_=-1;}
         catch (const std::exception&) {return fail("notice.economy_overflow");}
         *this=std::move(next);
         noticeArguments_={{"technology",command.name}};message="notice.technology_discovered";return true;
@@ -1422,9 +1422,11 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             savedRules.object.emplace_back("peace_meetings",rules_.source["peace_meetings"]);
         if (!savedRules.contains("contact_scheduling") && rules_.source.contains("contact_scheduling"))
             savedRules.object.emplace_back("contact_scheduling",rules_.source["contact_scheduling"]);
+        if (!savedRules.contains("rival_occupation") && rules_.source.contains("rival_occupation"))
+            savedRules.object.emplace_back("rival_occupation",rules_.source["rival_occupation"]);
         // Restore suffix policies from right to left, after all older migrations.
         for (auto it=rules_.source.object.rbegin();it!=rules_.source.object.rend();++it) {
-            if (it->first!="rival_expansion" && it->first!="rival_land" && it->first!="rival_attacks" && it->first!="diplomacy" && it->first!="government_transition" && it->first!="peace_meetings" && it->first!="contact_scheduling") continue;
+            if (it->first!="rival_expansion" && it->first!="rival_land" && it->first!="rival_attacks" && it->first!="diplomacy" && it->first!="government_transition" && it->first!="peace_meetings" && it->first!="contact_scheduling" && it->first!="rival_occupation") continue;
             const auto* name=it->first.c_str();if (!savedRules.contains(name)) continue;
             auto policy=savedRules[name];eraseField(savedRules,name);
             auto position=savedRules.object.end();bool following=false;

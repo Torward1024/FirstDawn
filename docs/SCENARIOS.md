@@ -234,6 +234,11 @@ See [DIPLOMACY.md](DIPLOMACY.md), `tests/scenarios/peace_replay.json` and
 before incrementing the turn counter. Answer the audience and any following
 meetings to complete the saved turn; do not issue a second `end_turn`.
 
+`tests/scenarios/rival_occupation.json` starts an empty human border city beside
+a rival army; end the turn to observe capture. `occupation_replay.json` includes
+that turn for headless verification. See [RIVAL_OCCUPATION.md](RIVAL_OCCUPATION.md)
+for the implemented ownership, reward, replay and save behavior.
+
 `expect` can check the final `turn`, `units` count and `cities` count. For example:
 
 ```json

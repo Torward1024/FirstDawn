@@ -28,6 +28,7 @@ bool Game::moveUnit(const Command& command,std::string& message,bool automated) 
     const auto* city=cityAt(x,y);
     const bool capture=city && city->owner!=it->owner;
     if (capture) {
+        if(automated && !rules_.rivalOccupation.enabled) return fail("notice.unsupported_order");
         if (atPeace(it->owner,city->owner)) return fail("notice.peace_treaty");
         if (spec.ability=="nuclear") return fail("notice.nuclear_pending");
         if (spec.ability=="diplomat") return fail("notice.diplomacy_pending");

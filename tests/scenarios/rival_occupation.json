@@ -1,0 +1,124 @@
+{
+  "setup": {
+    "default_terrain": "grassland",
+    "explored": false,
+    "money": 1200,
+    "government": "anarchy",
+    "capital": 20,
+    "known_technologies": [
+      "physics"
+    ],
+    "foreign_knowledge": [
+      {
+        "owner": 3,
+        "known": []
+      }
+    ],
+    "foreign_treasuries": [
+      {
+        "owner": 3,
+        "money": 200
+      }
+    ],
+    "foreign_economies": [
+      {
+        "owner": 3,
+        "government": "anarchy",
+        "trade_rates": [
+          0,
+          0,
+          10
+        ]
+      }
+    ],
+    "units": [
+      {
+        "id": 1,
+        "type": "militia",
+        "x": 5,
+        "y": 5
+      },
+      {
+        "id": 7,
+        "type": "militia",
+        "home": 20,
+        "x": 25,
+        "y": 25
+      },
+      {
+        "id": 8,
+        "type": "trireme",
+        "home": 20,
+        "x": 30,
+        "y": 30
+      },
+      {
+        "id": 9,
+        "type": "settlers",
+        "transport": 8,
+        "x": 30,
+        "y": 30
+      },
+      {
+        "id": 30,
+        "type": "armor",
+        "owner": 3,
+        "home": 40,
+        "x": 9,
+        "y": 10
+      },
+      {
+        "id": 31,
+        "type": "militia",
+        "owner": 3,
+        "home": 40,
+        "x": 50,
+        "y": 20
+      }
+    ],
+    "tiles": [
+      {
+        "x": 30,
+        "y": 30,
+        "terrain": "ocean"
+      }
+    ],
+    "cities": [
+      {
+        "id": 20,
+        "name": "Border",
+        "owner": 0,
+        "population": 4,
+        "x": 10,
+        "y": 10,
+        "food": 17,
+        "shields": 29,
+        "production": "barracks",
+        "buildings": [
+          "palace",
+          "granary",
+          "temple",
+          "library"
+        ]
+      },
+      {
+        "id": 40,
+        "name": "Base",
+        "owner": 3,
+        "population": 2,
+        "x": 50,
+        "y": 20,
+        "production": "barracks",
+        "buildings": [
+          "palace"
+        ]
+      }
+    ]
+  },
+  "commands": [
+    {
+      "order": "research",
+      "technology": "bronze_working"
+    }
+  ]
+}

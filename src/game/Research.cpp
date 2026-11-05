@@ -58,6 +58,19 @@ uint64_t Game::research(int owner) const {
     const auto found=foreignResearch_.find(owner);
     return found==foreignResearch_.end() ? 0 : found->second.progress;
 }
+int selectCapturedAdvance(const Rules& rules,const std::set<std::string>& known,
+    const std::set<std::string>& former,int personality) {
+    int winner=-1;int64_t best=-1;
+    for(auto it=rules.research.offerOrder.rbegin();it!=rules.research.offerOrder.rend();++it) {
+        if(*it<0) continue;
+        const auto& tech=rules.technologies.at(size_t(*it));
+        if(tech.repeatable || known.count(tech.id) || !former.count(tech.id)) continue;
+        const auto& weights=rules.rivalResearch.advanceWeights.at(tech.id);
+        const int64_t value=int64_t(weights[0])+int64_t(weights[1])*personality;
+        if(value>best) {best=value;winner=*it;}
+    }
+    return winner;
+}
 void Game::collectRivalResearch(const City& city,uint64_t science) {
     if (!city.owner || !rules_.rivalResearch.enabled) return;
     const bool anarchy=effect(rules_.governments[size_t(rules_.government(government(city.owner)))].effects,"no_economy")!=0;

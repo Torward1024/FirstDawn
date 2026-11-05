@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.38.0: sight contacts and resumable rival turns** is a playable development slice: settlers,
+Version **0.39.0: owner-aware rival city occupation** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. [Diplomatic meetings](docs/DIPLOMACY.md)
 interrupt human land encounters before combat and support ordinary peace proposals,
@@ -29,6 +29,8 @@ survive saving/loading. Ordinary land sightings now interrupt human movement or
 rival settler/military processing; saved continuation resumes without repeating
 city finances, movement or random decisions. Full negotiations and native owner
 phase ordering remain open.
+[Rival occupation](docs/RIVAL_OCCUPATION.md) now takes adjacent empty cities,
+credits the actual captor's treasury/knowledge and replays the change of control.
 [Revolutions and government choice](docs/GOVERNMENTS.md) are playable through
 GAME, including Anarchy and Pyramids. Full Civ1 reproduction is still ahead.
 
@@ -48,7 +50,7 @@ Military land units now retain city garrisons and send surplus defenders/offensi
 units on local patrols; see [rival land units](docs/RIVAL_LAND.md) for the bounded
 initial patrol path. [Tactical attacks and replay](docs/RIVAL_ATTACKS.md) now add
 favorable adjacent battles, persisted peace pairs and visible opponent actions.
-Long-range targets, rival city occupation and remaining original diplomatic flows remain open.
+Long-range targets, remaining occupation/lifecycle branches and original diplomatic flows remain open.
 
 - SCRP provides JSON, layered resources/configuration, saves and SDL2 presentation.
 - Original PIC v3/PAL decoding supports X0/X1, LZW, RLE and M0 palettes.

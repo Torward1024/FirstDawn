@@ -154,6 +154,15 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
                 *field.second=integer(node,field.first,0,10000);
             if (p.wallsReduction>=std::min(p.garrisonDivisor,p.threatDivisor)) throw std::runtime_error("Invalid rival garrison divisor");
         }
+        if(root.contains("rival_occupation")) {
+            const auto& node=root["rival_occupation"];std::set<std::string> seen;
+            if(!node.isObject()) throw std::runtime_error("Invalid rival occupation policy");
+            for(const auto& field:node.object)
+                if((field.first!="enabled" && field.first!="empty_city_score") || !seen.insert(field.first).second)
+                    throw std::runtime_error("Unknown or duplicate occupation policy");
+            next.rivalOccupation.enabled=boolean(node,"enabled");
+            next.rivalOccupation.emptyCityScore=integer(node,"empty_city_score",0,1000000);
+        }
         if (root.contains("rival_attacks")) {
             const auto& n=root["rival_attacks"];auto& p=next.rivalAttack;
             const std::set<std::string> fields={"enabled","minimum_movement_thirds","estimate_scale","cost_unit","threshold","favorable_weight","unfavorable_penalty","city_multiplier","offensive_multiplier","overwhelming_multiplier","force_ratio"};
@@ -1070,6 +1079,8 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
                 if (item.type!=J::Type::String || (item.str!="building" && item.str!="wonder" && item.str!="spaceship") ||
                     !sale.categories.insert(item.str).second) throw std::runtime_error("Invalid building sale category");
         }
+        if(next.rivalOccupation.enabled && (next.rivalResearch.advanceWeights.size()!=next.technologies.size() ||
+            next.rivalResearch.personalities.size()!=next.civilizations.size())) throw std::runtime_error("Occupation requires advance valuation data");
         *this = std::move(next); error.clear(); return true;
     } catch (const std::exception& e) { error = std::string("rules.json: ") + e.what(); return false; }
 }

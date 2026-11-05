@@ -6057,6 +6057,24 @@
           "type": "boolean"
         }
       }
+    },
+    "rival_occupation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "empty_city_score"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "empty_city_score": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        }
+      }
     }
   },
   "required": [

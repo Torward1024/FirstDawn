@@ -305,6 +305,7 @@ int play(const PlayOptions& options) {
     auto translatedArguments = [&](std::vector<std::pair<std::string,std::string>> arguments) {
         for (auto& argument:arguments) {
             if (argument.first=="job") argument.second=dataName("work."+argument.second,argument.second);
+            else if(argument.first=="civilization") argument.second=dataName("civilization."+argument.second,argument.second);
             else if (argument.first=="role") argument.second=dataName("specialist."+argument.second,argument.second);
             else if (argument.first=="item" || argument.first=="attacker" || argument.first=="defender" || argument.first=="winner") {
                 if (const auto* product=rules.product(argument.second))

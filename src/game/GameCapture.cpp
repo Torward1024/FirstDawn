@@ -1,4 +1,5 @@
 #include "Game.h"
+#include "Research.h"
 #include <algorithm>
 #include <stdexcept>
 
@@ -51,24 +52,26 @@ bool Game::occupyCity(EntityId unitId,EntityId cityId,int cost,std::string& mess
     auto city=std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.id==cityId;});
     auto mover=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==unitId;});
     if (city==cities_.end() || mover==units_.end()) throw std::runtime_error("Missing capture participant");
-    const int formerOwner=city->owner;
+    const int formerOwner=city->owner,captor=mover->owner;
+    if(formerOwner==captor) throw std::runtime_error("Friendly city occupation");
     const auto name=city->name;
     uint64_t total=0;
     for (const auto& c:cities_) if (c.owner==formerOwner) total=add(total,c.population);
     const uint64_t denominator=add(total,1),size=city->population;
-    const auto treasury=foreignTreasuries_.find(formerOwner);
-    const uint64_t gold=treasury==foreignTreasuries_.end() ? 0 : treasury->second;
+    const uint64_t gold=money(formerOwner);
     // Preserve the original overflow-avoidance branch and its different rounding.
     // The first product is below the configured threshold; size <= denominator
     // makes the second product no greater than gold.
     const uint64_t plunder=gold<rules_.capture.goldMultiplyThreshold/size ?
         gold*size/denominator : (gold/denominator)*size;
-    const uint64_t money=add(money_,plunder);
-    if (!Limits::allows(limits_.money,money)) {message="notice.money_limit";return false;}
+    const uint64_t balance=add(money(captor),plunder);
+    if (!Limits::allows(limits_.money,balance)) {message="notice.money_limit";return false;}
 
     mover->x=city->x;mover->y=city->y;mover->transport=0;mover->moves=std::max(0,mover->moves-cost);
-    money_=money;
-    if (treasury!=foreignTreasuries_.end()) treasury->second-=plunder;
+    if(captor) foreignTreasuries_[captor]=balance;else money_=balance;
+    if(!formerOwner) money_-=plunder;
+    else if(foreignTreasuries_.count(formerOwner)) foreignTreasuries_[formerOwner]=gold-plunder;
+    if(capital_==cityId) capital_=0;
     city->shields=0;
     const auto& keep=rules_.capture.buildingSurvivalGroups[size_t(random(int(rules_.capture.buildingSurvivalGroups.size())))];
     for (auto it=city->buildings.begin();it!=city->buildings.end();) {
@@ -81,17 +84,33 @@ bool Game::occupyCity(EntityId unitId,EntityId cityId,int cost,std::string& mess
     if (razed) destroyCity(cityId);
     else {
         city->population-=rules_.capture.populationLoss;
-        city->owner=0;
-        city->inheritedProduction=!canProduce(cityId,city->production);
+        city->owner=captor;
+        city->inheritedProduction=!captor && !canProduce(cityId,city->production);
         city->manualWorkers=false;city->workers.clear();city->specialistRoles.clear();city->disorderTurns=0;
         std::set<EntityId> lost;
         for (const auto& u:units_) if (u.owner==formerOwner && u.home==cityId && (u.x!=city->x || u.y!=city->y)) lost.insert(u.id);
         removeUnits(std::move(lost));
     }
-    conquestOwner_=formerOwner;
-    if (std::none_of(rules_.technologies.begin(),rules_.technologies.end(),[&](const TechnologyRule& t){return canTakeTechnology(t.id);})) conquestOwner_=-1;
+    std::string acquired;
+    if(!captor) {
+        conquestOwner_=formerOwner;
+        if(std::none_of(rules_.technologies.begin(),rules_.technologies.end(),[&](const TechnologyRule& t){return canTakeTechnology(t.id);})) conquestOwner_=-1;
+    } else {
+        const auto* player=participant(captor);
+        const int personality=player ? rules_.rivalResearch.personalities.at(player->civilization) : 0;
+        const auto& former=formerOwner ? foreignKnowledge_[formerOwner] : known_;
+        const int choice=selectCapturedAdvance(rules_,foreignKnowledge_[captor],former,personality);
+        if(choice>=0) {acquired=rules_.technologies[size_t(choice)].id;discover(acquired,captor);(void)researchAdvanceCount(captor);}
+        if(!razed) {
+            city=std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.id==cityId;});
+            city->production=rules_.economy.defaultProduction;
+            chooseRivalProduction(*city);
+        }
+    }
     clampMovement();normalizeWorkers();updateVision();
-    noticeArguments_={{"city",name},{"gold",std::to_string(plunder)}};
+    const auto* player=participant(captor);
+    noticeArguments_={{"city",name},{"gold",std::to_string(plunder)},{"civilization",player ? player->civilization : civilization_}};
+    if(!formerOwner && !acquired.empty()) noticeArguments_.emplace_back("technology",acquired);
     message=razed ? "notice.city_razed" : "notice.city_captured";
     return true;
 }

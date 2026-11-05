@@ -135,5 +135,6 @@ treaty breaking, Chieftain city-stack cleanup and rival government-change effect
 Greeting/animation RNG and full native owner scheduling are not claimed by these
 isolated assessment comparisons.
 
-Next: rival targets and owner-aware occupation. Full dispatcher/visibility and
+Ordinary adjacent [rival occupation](RIVAL_OCCUPATION.md) is delivered in0.39.
+Next: distant rival targets and native routing. Full dispatcher/visibility and
 remaining negotiation branches stay in the complete [ROADMAP.md](ROADMAP.md).

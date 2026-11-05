@@ -5610,5 +5610,9 @@
   },
   "contact_scheduling": {
     "enabled": true
+  },
+  "rival_occupation": {
+    "enabled": true,
+    "empty_city_score": 999
   }
 }
