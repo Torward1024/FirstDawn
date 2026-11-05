@@ -1412,6 +1412,8 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             savedRules.object.emplace_back("rival_expansion",rules_.source["rival_expansion"]);
         if (!savedRules.contains("rival_land") && rules_.source.contains("rival_land"))
             savedRules.object.emplace_back("rival_land",rules_.source["rival_land"]);
+        if(savedRules["rival_land"].isObject() && !savedRules["rival_land"].contains("local_navigation") && rules_.source["rival_land"].contains("local_navigation"))
+            for(auto& item:savedRules.object) if(item.first=="rival_land") item.second.object.emplace_back("local_navigation",rules_.source["rival_land"]["local_navigation"]);
         if (!savedRules.contains("rival_attacks") && rules_.source.contains("rival_attacks"))
             savedRules.object.emplace_back("rival_attacks",rules_.source["rival_attacks"]);
         if (!savedRules.contains("diplomacy") && rules_.source.contains("diplomacy"))

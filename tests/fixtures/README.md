@@ -1,5 +1,14 @@
 # Numerical native fixtures
 
+`local_land_routes.json` contains 104 fresh local land searches executed in root
+`0x1F0B3..0x1F5B1`, with adapted map and defender queries. Each row supplies a
+15 by 15 synthetic map centered on `target`, `source`, a `single` base-movement
+flag, neighboring `defenders` keyed by wrapped world coordinates, and the native
+zero-based JSON `direction` (-1 means failure). Map digits are 0 ocean, 1--3 land
+with movement 1--3, 4 ocean city, 5--7 roaded land with movement 1--3, and 8 roaded
+ocean city. Maps use the native 80 by 50 wrapped world. These are cold local
+searches; mission assignment, field caching and coarse navigation are separate.
+
 These files contain numeric expectations from isolated branches of the owned
 DOS executable. CI reads only these numbers and synthetic game state; original
 assets and executable bytes are not required or distributed.

@@ -1171,3 +1171,11 @@ path to the actual captor's city, treasury and knowledge state. The owned advanc
 selector and empty-city priority have 96 and 20 independent native cases.
 Adjacent occupation, action replay and saved contact continuation are integrated;
 distant routing, native cached totals and civilization lifecycle remain open.
+
+## Local land-navigation foundation (unreleased)
+
+Owned root `0x1F0B3..0x1F5B1` supplies a reverse FIFO cost field and next-step
+selection. The independent model compares 104 native answers on synthetic maps,
+including connected roads, terrain costs, water-city passages, wrap/polar edges,
+long detours and defender/distance ties. Native mission assignment, field caching
+and gameplay routing are still open. See [LAND_NAVIGATION.md](LAND_NAVIGATION.md).

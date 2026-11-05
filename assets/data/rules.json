@@ -5569,7 +5569,15 @@
     "peaceful_increase": 1,
     "unseen_random_bound": 3,
     "attack_movement_weight": 2,
-    "defense_terrain_penalty": 1
+    "defense_terrain_penalty": 1,
+    "local_navigation": {
+      "radius": 7,
+      "queue_budget": 225,
+      "cost_limit": 99,
+      "road_cost": 1,
+      "step_cost": 3,
+      "defense_weight": 4
+    }
   },
   "rival_attacks": {
     "enabled": true,

@@ -61,6 +61,10 @@ land-contact pauses (0.38) and ordinary adjacent occupation with owner rewards
 (0.39) are delivered. Next are distant targets and routing. Remaining original
 branches stay in the complete stages A--J and in this queue.
 
+The [local land-search foundation](LAND_NAVIGATION.md) now has 104 native
+comparisons and JSON parameters. It is not connected to rival turns yet; the
+first P0 block remains open for native task assignment and saved route execution.
+
 | Order | Priority | Bounded block | Required outcome before moving on |
 | --- | --- | --- | --- |
 | 1 | P0 | Distant rival targets and native routing | Assign goals beyond adjacent roaming, approach defended/undefended cities with native eligibility, preserve routes across meetings and retain correct owner rewards. |

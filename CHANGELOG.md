@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Add the native local land-route solver, JSON parameters, older-save migration
+  and 104 executable-derived answers on synthetic maps. Strategic mission
+  assignment and gameplay routing integration remain open; current rival
+  movement is unchanged. See [local navigation](docs/LAND_NAVIGATION.md).
+
 ## [0.39.0] - 2026-11-05
 
 - Make ordinary occupation use the captor and former owner's city, treasury and

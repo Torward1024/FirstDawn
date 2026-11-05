@@ -66,6 +66,10 @@ new suffix policies after older optional fields, preserving ordered signatures.
 
 ## Original evidence and tests
 
+The separate [local navigation foundation](LAND_NAVIGATION.md) restores the
+native local cost field and next-step selection. It is not yet called by these
+rival turns; strategic task assignment and route continuation remain open.
+
 Owned root `0x1735F..0x17544` supplies the garrison decision. Root
 `0x189D7..0x19186` supplies role-specific roaming arithmetic and
 `0x19186..0x191EB` supplies strict ties/heading. Executable identity is in

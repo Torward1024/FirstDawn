@@ -139,7 +139,7 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
         }
         if (root.contains("rival_land")) {
             const auto& node=root["rival_land"];auto& p=next.rivalLand;
-            const std::set<std::string> fields={"enabled","lookahead","sector","stack_limit","turn_penalty","empty_sector_bonus","unseen_bonus","occupied_penalty","random_bound","unseen_random_bound","attack_movement_weight","defense_terrain_penalty","terrain_defense_unit","terrain_defense_weight","attack_stack_weight","defense_stack_weight","garrison_divisor","threat_divisor","walls_reduction","peaceful_increase"};
+            const std::set<std::string> fields={"enabled","lookahead","sector","stack_limit","turn_penalty","empty_sector_bonus","unseen_bonus","occupied_penalty","random_bound","unseen_random_bound","attack_movement_weight","defense_terrain_penalty","terrain_defense_unit","terrain_defense_weight","attack_stack_weight","defense_stack_weight","garrison_divisor","threat_divisor","walls_reduction","peaceful_increase","local_navigation"};
             std::set<std::string> seen;
             for (const auto& field:node.object) if (!fields.count(field.first) || !seen.insert(field.first).second) throw std::runtime_error("Unknown or duplicate rival land field");
             p.enabled=boolean(node,"enabled");p.lookahead=integer(node,"lookahead",1,64);p.sector=integer(node,"sector",1,64);
@@ -153,6 +153,15 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
                 {"attack_movement_weight",&p.attackMovementWeight},{"defense_terrain_penalty",&p.defenseTerrainPenalty}})
                 *field.second=integer(node,field.first,0,10000);
             if (p.wallsReduction>=std::min(p.garrisonDivisor,p.threatDivisor)) throw std::runtime_error("Invalid rival garrison divisor");
+            if(node.contains("local_navigation")) {
+                const auto& n=node["local_navigation"];auto& nav=p.navigation;std::set<std::string> keys;
+                if(!n.isObject()) throw std::runtime_error("Invalid local navigation rules");
+                for(const auto& f:n.object) if(!std::set<std::string>{"radius","queue_budget","cost_limit","road_cost","step_cost","defense_weight"}.count(f.first) || !keys.insert(f.first).second)
+                    throw std::runtime_error("Unknown or duplicate local navigation rule");
+                nav.radius=integer(n,"radius",1,31);nav.queueBudget=integer(n,"queue_budget",1,255);
+                nav.costLimit=integer(n,"cost_limit",1,127);nav.roadCost=integer(n,"road_cost",1,127);
+                nav.stepCost=integer(n,"step_cost",1,127);nav.defenseWeight=integer(n,"defense_weight",0,10000);
+            }
         }
         if(root.contains("rival_occupation")) {
             const auto& node=root["rival_occupation"];std::set<std::string> seen;

@@ -182,7 +182,12 @@ struct RivalExpansionRules {
     int lookahead=4, sector=4, turnPenalty=2;
     int emptySectorBonus=8, unseenBonus=2, foodWeight=1, occupiedPenalty=2, stackLimit=2;
 };
+struct LandNavigationRules {
+    int radius=7, queueBudget=225, costLimit=99;
+    int roadCost=1, stepCost=3, defenseWeight=4;
+};
 struct RivalLandRules : RivalExpansionRules {
+    LandNavigationRules navigation;
     int randomBound=5, terrainDefenseUnit=50, terrainDefenseWeight=4;
     int unseenRandomBound=3, attackMovementWeight=2, defenseTerrainPenalty=1;
     int attackStackWeight=4, defenseStackWeight=2;
