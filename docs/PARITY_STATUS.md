@@ -6,7 +6,7 @@ All entries are required for 1.0.0. See [the implementation audit](IMPLEMENTATIO
 Statuses describe complete behavior/presentation, not catalog presence. Broad partial
 items can contain tested subrules. No completion percentage is inferred from this inventory.
 
-Requirements: missing: 40, partial: 77, unresearched: 4, verified: 0.
+Requirements: missing: 39, partial: 79, unresearched: 3, verified: 0.
 See [the extraction strategy](PARITY.md) for evidence and release gates.
 
 ## 1. Startup through the first research decision
@@ -79,7 +79,7 @@ Dependencies: turns.
 | `screen-production` | screen | partial | Restore unit/building/wonder chooser with native icons, costs, prerequisites and help. |
 | `screen-buy-sell` | screen | partial | Restore original purchase/sale confirmations, prices and unavailable-action feedback. |
 | `screen-city-name` | screen | partial | Restore city naming/renaming dialogs, default name sequence and input behavior. |
-| `screen-city-events` | screen | missing | Restore growth, disorder, celebration, starvation and production-completion presentations. |
+| `screen-city-events` | screen | partial | Restore growth, disorder, celebration, starvation and production-completion presentations. |
 
 ## 4. All unit orders and combat outcomes
 
@@ -216,7 +216,7 @@ Dependencies: endgame, presentation.
 | `save-state` | compatibility | partial | Persist all civilizations and every pending choice/phase; verify deterministic continuation and migration/validation failures. |
 | `original-saves` | compatibility | missing | Decode original SVE/MAP world/state formats and import complete supported original games. |
 | `resource-coverage` | compatibility | partial | Verify every required PIC/PAL/CVL/font/text resource association; resolve inherited palettes and unsupported formats. |
-| `native-semantic-map` | compatibility | unresearched | Classify all root/overlay regions and map every reachable gameplay/UI branch to a requirement or justified non-game code. |
+| `native-semantic-map` | compatibility | partial | Classify all root/overlay regions and map every reachable gameplay/UI branch to a requirement or justified non-game code. |
 | `full-games` | compatibility | missing | Compare complete games across difficulties, civilizations, government paths and all endings with recorded DOS evidence. |
 | `screen-save-load` | screen | partial | Restore original save/load file selection, metadata, errors, cancellation and pending-dialog restoration. |
 
@@ -293,14 +293,14 @@ An effect key is not proof that a handler consumes it.
 
 | Module | Status | Inspected anchors |
 | --- | --- | --- |
-| root | partial | 0x558A..0x5B40 (exclusive); 0xC8BA..0xC987 (exclusive); 0xC2B9..0xC3DA (exclusive); 0xD045..0xD077 (exclusive); 0xCA63..0xCADD (exclusive); 0xE55E..0xEBB2 (exclusive); 0x131A4..0x13384 (exclusive); 0xCE0E..0xCFDD (exclusive); 0x125DF..0x12772 (exclusive); 0x1F0B3..0x1F5B2 (exclusive); 0x15FEC..0x16240 (exclusive); 0x167A5..0x16A10 (exclusive); 0x19268..0x1943E (exclusive); 0x1E932..0x1EA07 (exclusive); 0x9821..0x9901 (exclusive) |
+| root | partial | 0x558A..0x5B40 (exclusive); 0xC8BA..0xC987 (exclusive); 0xC2B9..0xC3DA (exclusive); 0xD045..0xD077 (exclusive); 0xCA63..0xCADD (exclusive); 0xE55E..0xEBB2 (exclusive); 0x131A4..0x13384 (exclusive); 0xCE0E..0xCFDD (exclusive); 0x125DF..0x12772 (exclusive); 0x1F0B3..0x1F5B2 (exclusive); 0x15FEC..0x16240 (exclusive); 0x167A5..0x16A10 (exclusive); 0x19268..0x1943E (exclusive); 0x1E932..0x1EA07 (exclusive); 0x9821..0x9901 (exclusive); 0xCA63..0xCADD (exclusive); 0xCEA2..0xCEC3 (exclusive); 0x13B3B..0x13B97 (exclusive) |
 | overlay-01 | unresearched | No reviewed spans indexed |
 | overlay-02 | unresearched | No reviewed spans indexed |
 | overlay-03 | unresearched | No reviewed spans indexed |
 | overlay-04 | unresearched | No reviewed spans indexed |
-| overlay-05 | partial | 0x0000..0x012C (exclusive); 0x0A54..0x0C16 (exclusive); 0x012E..0x01C0 (exclusive); 0x0323..0x0397 (exclusive); 0x09E7..0x0A48 (exclusive); 0x0CB5..0x0D0C (exclusive); 0x0FCF..0x143E (exclusive); 0x0E67..0x0FCF (exclusive); 0x0CB5..0x0D0D (exclusive) |
+| overlay-05 | partial | 0x0000..0x012C (exclusive); 0x0A54..0x0C16 (exclusive); 0x012E..0x01C0 (exclusive); 0x0323..0x0397 (exclusive); 0x09E7..0x0A48 (exclusive); 0x0CB5..0x0D0C (exclusive); 0x0FCF..0x143E (exclusive); 0x0E67..0x0FCF (exclusive); 0x0CB5..0x0D0D (exclusive); 0x094F..0x09BE (exclusive) |
 | overlay-06 | unresearched | No reviewed spans indexed |
-| overlay-07 | unresearched | 0x0A33..0x0DCE (exclusive); 0x0DF0..0x0EC4 (exclusive); 0x0EC4..0x1142 (exclusive) |
+| overlay-07 | partial | 0x0A33..0x0DCE (exclusive); 0x0DF0..0x0EC4 (exclusive); 0x0EC4..0x1142 (exclusive) |
 | overlay-08 | unresearched | No reviewed spans indexed |
 | overlay-09 | unresearched | No reviewed spans indexed |
 | overlay-10 | unresearched | No reviewed spans indexed |

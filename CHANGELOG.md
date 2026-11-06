@@ -4,6 +4,10 @@
 
 ## [0.42.0] - 2026-11-06
 
+- Audit all 121 parity contracts and update the complete roadmap, source ledger and
+  generated report. Recognize existing production-event attention and partial
+  native indexing without declaring any whole contract verified.
+
 - Persist the first post-turn-zero recipient of each advance across research,
   capture, shared discovery, elimination and save/load. Older unknown provenance
   remains unknown rather than inventing a discoverer.

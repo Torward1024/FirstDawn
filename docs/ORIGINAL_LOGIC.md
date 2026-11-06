@@ -1199,3 +1199,18 @@ start.120 gate and16 unit/exploration cleanup cases execute owned instructions.
 [The bounded integration](RIVAL_ELIMINATION.md) persists late military losses and
 defers human cleanup until a captured advance is chosen. Earlier replacement,
 initializer draws, human loss and complete original ending/popup flows stay open.
+
+
+## Discovery origins and replacement knowledge (0.42.0)
+
+Owned root `0xCA63..0xCADD` skips first-owner marking on turn zero or a redundant
+ordinary grant. `0xCEA2..0xCEBE` records the first post-turn-zero recipient while
+retaining an existing origin. Overlay05 `0x094F..0x09BE` visits human-held advances,
+excludes unknown/human-first origins and Future Tech, and grants on `Random(2)==0`.
+The failed initializer resets its research base to zero.64 metadata cases and 64
+complete borrowing loops compare synthetic state and final RNG;3121 model checks
+cover the connected late path, saves/capture choices/GL/legacy and wide rollback.
+Root `0x13B3B..0x13B93` still queries current knowledge in every owner slot for
+wonder expiry; history alone must not obsolete a wonder. Remaining initialization,
+site-search draws, early respawn and ending work stay open. See
+[replacement knowledge](REPLACEMENT_KNOWLEDGE.md).

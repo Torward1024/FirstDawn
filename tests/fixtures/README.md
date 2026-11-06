@@ -109,10 +109,10 @@ and human defeat are not verified by these fixtures.
 
 ## Discovery origins and replacement knowledge
 
-`discovery_origins.json` has64 synthetic grant-metadata cases from owned root
-CA63..CADD/CEA2..CEBE and64 complete borrowing loops from overlay05:094F..09BE.
+`discovery_origins.json` has 64 synthetic grant-metadata cases from owned root
+CA63..CADD/CEA2..CEBE and 64 complete borrowing loops from overlay 05:094F..09BE.
 Grant text/wonder presentation is bypassed; borrowing adapts knowledge/grant
 services and the previously verified Microsoft RNG. Each loop records its exact
-final random state; one covers all67 ordinary advances plus excluded Future Tech.
+final random state; one covers all 67 ordinary advances plus excluded Future Tech.
 No original executable bytes or assets are included. Full initializer/site-search
 random draws and per-owner acquisition-source/status bits remain outside this scope.
