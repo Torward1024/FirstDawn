@@ -16,7 +16,10 @@ The equality turn still belongs to the replacement window. Both values are in
 An eligible rival loses every remaining unit, including homeless settlers,
 ships and cargo. Its treasury, economy, research, knowledge, exploration,
 embassies, contacts, bilateral treaties and cached regional postures are cleared.
-Other civilizations retain their state. Historical participants remain available
+Version 0.42 then applies [replacement knowledge](REPLACEMENT_KNOWLEDGE.md):
+selected human-held advances remain in the eliminated slot with a reset research
+count base. Their normal Great Library effects still apply. Historical origins
+survive independently of current knowledge. Historical participants remain available
 for names and reports. Destroyed or captured wonders retain existing history.
 
 Human capture selects its acquired technology before this cleanup. When the
@@ -54,10 +57,9 @@ Three added SDL cases exercise visible, hidden and zero-duration replay/save/loa
 The independent CLI fixture uses scenario `turn` and `year` setup values to reach
 the late branch without simulating centuries first.
 
-The full native initializer still runs technology borrowing and random candidate
-search before its final refusal. This delivery restores the fixed late outcome
-and cleanup; it does not reproduce those initializer random draws, technology side effects, global discovery ledger
-or caches.
+The native borrowing loop and first-discoverer metadata are now implemented for
+this late path. The initializer's candidate search still consumes additional RNG
+before final refusal; those draws, all remaining reset fields and caches are open.
 Earlier losses, alternate-civilization use and failed replacement searches remain
 on the existing development behavior. Human defeat, capital civil war, colony
 replacement, original notifications and complete ending/score flow remain open.

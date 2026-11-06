@@ -194,6 +194,15 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             auto& p=next.rivalElimination;p.enabled=boolean(node,"enabled");
             p.lastRespawnBase=integer(node,"last_respawn_turn_base",0,1000000);p.difficultyStep=integer(node,"difficulty_step",0,p.lastRespawnBase/4);
         }
+        if(root.contains("replacement_knowledge")) {
+            const auto& node=root["replacement_knowledge"];std::set<std::string> keys;
+            if(!node.isObject()) throw std::runtime_error("Invalid replacement knowledge policy");
+            for(const auto& field:node.object) if(!std::set<std::string>{"enabled","random_range","winning_value","initial_advance_count"}.count(field.first) || !keys.insert(field.first).second)
+                throw std::runtime_error("Unknown or duplicate replacement knowledge rule");
+            auto& p=next.replacementKnowledge;p.enabled=boolean(node,"enabled");
+            p.randomRange=integer(node,"random_range",1,1000000);p.winningValue=integer(node,"winning_value",0,p.randomRange-1);
+            p.initialCount=counter(node,"initial_advance_count");
+        }
         if (root.contains("rival_attacks")) {
             const auto& n=root["rival_attacks"];auto& p=next.rivalAttack;
             const std::set<std::string> fields={"enabled","minimum_movement_thirds","estimate_scale","cost_unit","threshold","favorable_weight","unfavorable_penalty","city_multiplier","offensive_multiplier","overwhelming_multiplier","force_ratio"};

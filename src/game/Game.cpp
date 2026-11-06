@@ -554,7 +554,7 @@ std::vector<size_t> Game::researchChoices() const {
     return result;
 }
 uint64_t Game::researchAdvanceCount(int owner) const {
-    uint64_t count=rules_.research.initialCount;
+    uint64_t count=owner && eliminated(owner) && rules_.replacementKnowledge.enabled ? rules_.replacementKnowledge.initialCount : rules_.research.initialCount;
     const auto foreign=foreignKnowledge_.find(owner),initial=startingKnowledge_.find(owner);
     const auto* known=owner==0 ? &known_ : foreign==foreignKnowledge_.end() ? nullptr : &foreign->second;
     if (known) for (const auto& t:rules_.technologies)
@@ -856,7 +856,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
         foreignEconomies_[player.owner]={rules_.defaultGovernment,finance.rates};
     }
     builtWonders_.clear();foreignKnowledge_.clear();rivalExploration_.clear();startingKnowledge_.clear();embassies_.clear();peaceTreaties_.clear();worldActions_.clear();contacts_.clear();audience_={};sightProbe_=0;pendingTurn_={};
-    eliminations_.clear();pendingElimination_={};
+    eliminations_.clear();pendingElimination_={};discoveryOrigins_.clear();
     randomCounter_=generated ? (rules_.startingBonuses.enabled ? bonuses.randomState : generated->randomState) : seed;
     year_=rules_.startingYear;researchCatchup_=0;
     const auto& starting=rules_.civilizations[size_t(rules_.civilization(civ))].starting;
@@ -1254,6 +1254,7 @@ scrp::JsonValue Game::snapshot() const {
     put(root,"random_state",num(double(randomCounter_)));put(root,"research_catchup",num(researchCatchup_));
     auto ship=array();for (const auto n:spaceship_) ship.array.push_back(scrp::Json::uint64Value(n));put(root,"spaceship",std::move(ship));
     auto wonders=array();for (const auto& id:builtWonders_) wonders.array.push_back(text(id));put(root,"built_wonders",std::move(wonders));
+    auto origins=array();for(const auto& p:discoveryOrigins_) {auto entry=object();put(entry,"technology",text(p.first));put(entry,"owner",p.second<0 ? J{} : num(p.second));origins.array.push_back(std::move(entry));}put(root,"discovery_origins",std::move(origins));
     auto foreign=array();for (const auto& p:foreignKnowledge_) {auto nation=object(),known=array();put(nation,"owner",num(p.first));for (const auto& id:p.second) known.array.push_back(text(id));put(nation,"known",std::move(known));foreign.array.push_back(std::move(nation));}put(root,"foreign_knowledge",std::move(foreign));
     auto starting=array();
     for (const auto& p:startingKnowledge_) {
@@ -1442,9 +1443,10 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             savedRules.object.emplace_back("rival_occupation",rules_.source["rival_occupation"]);
         if(!savedRules.contains("rival_missions") && rules_.source.contains("rival_missions")) savedRules.object.emplace_back("rival_missions",rules_.source["rival_missions"]);
         if(!savedRules.contains("rival_elimination") && rules_.source.contains("rival_elimination")) savedRules.object.emplace_back("rival_elimination",rules_.source["rival_elimination"]);
+        if(!savedRules.contains("replacement_knowledge") && rules_.source.contains("replacement_knowledge")) savedRules.object.emplace_back("replacement_knowledge",rules_.source["replacement_knowledge"]);
         // Restore suffix policies from right to left, after all older migrations.
         for (auto it=rules_.source.object.rbegin();it!=rules_.source.object.rend();++it) {
-            if (it->first!="rival_expansion" && it->first!="rival_land" && it->first!="rival_attacks" && it->first!="diplomacy" && it->first!="government_transition" && it->first!="peace_meetings" && it->first!="contact_scheduling" && it->first!="rival_occupation" && it->first!="rival_missions" && it->first!="rival_elimination") continue;
+            if (it->first!="rival_expansion" && it->first!="rival_land" && it->first!="rival_attacks" && it->first!="diplomacy" && it->first!="government_transition" && it->first!="peace_meetings" && it->first!="contact_scheduling" && it->first!="rival_occupation" && it->first!="rival_missions" && it->first!="rival_elimination" && it->first!="replacement_knowledge") continue;
             const auto* name=it->first.c_str();if (!savedRules.contains(name)) continue;
             auto policy=savedRules[name];eraseField(savedRules,name);
             auto position=savedRules.object.end();bool following=false;
@@ -1605,6 +1607,23 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                         throw std::runtime_error("Invalid starting technology");
                 }
             }
+        }
+        if(root.contains("discovery_origins")) {
+            const auto& origins=root["discovery_origins"];
+            if(!origins.isArray() || origins.size()>rules_.technologies.size()) throw std::runtime_error("Invalid saved discovery origins");
+            for(const auto& row:origins.array) {
+                if(!row.isObject() || row.object.size()!=2 || row["technology"].type!=J::Type::String || !row.contains("owner") || rules_.technology(row["technology"].str)<0)
+                    throw std::runtime_error("Invalid saved discovery origin");
+                const int owner=row["owner"].isNull() ? -1 : integer(row,"owner",0,int(rules_.civilizations.size())-1);
+                if(!next.discoveryOrigins_.emplace(row["technology"].str,owner).second) throw std::runtime_error("Duplicate saved discovery origin");
+            }
+        } else if(next.turn_) {
+            // Old saves cannot identify the first discoverer. Preserve that uncertainty.
+            auto remember=[&](int owner,const auto& known) {
+                const auto starting=next.startingKnowledge_.find(owner);
+                for(const auto& id:known) if(starting==next.startingKnowledge_.end() || !starting->second.count(id)) next.discoveryOrigins_.emplace(id,-1);
+            };
+            remember(0,next.known_);for(const auto& nation:next.foreignKnowledge_) remember(nation.first,nation.second);
         }
         if (root.contains("foreign_treasuries")) {
             if (!root["foreign_treasuries"].isArray()) throw std::runtime_error("Invalid saved foreign treasuries");
@@ -1885,11 +1904,16 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                    !permanentRivalLoss(rules_.rivalElimination,loss.turn,next.difficulty_,false,false,false) ||
                    std::any_of(next.units_.begin(),next.units_.end(),[&](const Unit& u){return u.owner==loss.owner;}) ||
                    std::any_of(next.cities_.begin(),next.cities_.end(),[&](const City& c){return c.owner==loss.owner;}) ||
-                   next.foreignTreasuries_.count(loss.owner) || next.foreignKnowledge_.count(loss.owner) || next.foreignEconomies_.count(loss.owner) || next.foreignResearch_.count(loss.owner) ||
+                   next.foreignTreasuries_.count(loss.owner) || next.foreignEconomies_.count(loss.owner) || next.foreignResearch_.count(loss.owner) ||
                    next.startingKnowledge_.count(loss.owner) || next.rivalExploration_.count(loss.owner) || next.embassies_.count(loss.owner) || next.contacts_.count(loss.owner) || next.conquestOwner_==loss.owner ||
                    std::any_of(next.peaceTreaties_.begin(),next.peaceTreaties_.end(),[&](const auto& pair){return pair.first==loss.owner || pair.second==loss.owner;}))
                     throw std::runtime_error("Inconsistent saved eliminated civilization");
+                const auto borrowed=next.foreignKnowledge_.find(loss.owner);
+                if(borrowed!=next.foreignKnowledge_.end() && (!rules_.replacementKnowledge.enabled || borrowed->second.empty() ||
+                   std::any_of(borrowed->second.begin(),borrowed->second.end(),[&](const auto& id){return !next.replacementKnowledgeEligible(id);})))
+                    throw std::runtime_error("Inconsistent saved replacement knowledge");
                 next.eliminations_.push_back(loss);
+                (void)next.researchAdvanceCount(loss.owner);
             }
         }
         if(root.contains("pending_elimination")) {

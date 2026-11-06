@@ -48,7 +48,7 @@ void defaultField(J& node,const char* key,J value) {
     if (!node.contains(key)) field(node,key)=std::move(value);
 }
 void applySetup(Game& game,const J& setup,std::string& error) {
-    fields(setup,{"default_terrain","explored","tiles","units","cities","random_state","money","capital","government","government_transition","foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","peace_treaties","diplomatic_contacts","audience","known_technologies","turn","year"});
+    fields(setup,{"default_terrain","explored","tiles","units","cities","random_state","money","capital","government","government_transition","foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","peace_treaties","diplomatic_contacts","audience","known_technologies","turn","year","discovery_origins"});
     auto saved=game.snapshot(); const auto& rules=game.rules();
     auto& tiles=field(saved,"tiles");
     if (tiles.size()!=size_t(rules.width)*size_t(rules.height)) throw std::runtime_error("Scenario setup requires a game in progress");
@@ -122,7 +122,7 @@ void applySetup(Game& game,const J& setup,std::string& error) {
         counter(setup,key); field(saved,key)=setup[key];
     }
     if(setup.contains("year")) field(saved,"year")=setup["year"];
-    for (const auto* key:{"government","government_transition","foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","peace_treaties","diplomatic_contacts","audience"}) if (setup.contains(key)) field(saved,key)=setup[key];
+    for (const auto* key:{"government","government_transition","foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","peace_treaties","diplomatic_contacts","audience","discovery_origins"}) if (setup.contains(key)) field(saved,key)=setup[key];
     if (setup.contains("known_technologies")) field(field(saved,"knowledge"),"known")=setup["known_technologies"];
     if (setup.contains("known_technologies") || setup.contains("foreign_knowledge")) {
         auto& initial=field(saved,"starting_knowledge").array;

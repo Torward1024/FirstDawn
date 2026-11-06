@@ -29,6 +29,11 @@ objects. An empty command array prepares a map for interactive play. Commands
 execute in order. Any invalid setup, unexpected command result or failed
 expectation rejects the whole scenario and preserves the previous game state.
 
+Optional setup `discovery_origins` is an array of `technology`/`owner` records.
+Owner 0 is the human; `null` means an unknown first discoverer. An empty array
+clears history. Current knowledge overrides retain history unless this field is
+explicitly supplied. See [replacement knowledge](REPLACEMENT_KNOWLEDGE.md).
+
 `capture.json` places a chariot next to two empty foreign cities with treasury and
 knowledge state. Move east to occupy, select an acquired advance, then inspect the
 city. `capture_replay.json` performs both occupations and choices automatically:

@@ -91,11 +91,30 @@ int Game::random(int max) {
     randomCounter_=uint32_t(uint32_t(randomCounter_)*214013u+2531011u);
     return int(((randomCounter_>>16)&32767u)*uint64_t(max)/32768u);
 }
+std::optional<int> Game::technologyOrigin(const std::string& id) const {
+    const auto found=discoveryOrigins_.find(id);
+    return found==discoveryOrigins_.end() || found->second<0 ? std::nullopt : std::optional<int>{found->second};
+}
+bool Game::replacementKnowledgeEligible(const std::string& id) const {
+    const int index=rules_.technology(id);const auto origin=technologyOrigin(id);
+    return index>=0 && !rules_.technologies[size_t(index)].repeatable && knows(id) && origin && *origin!=0;
+}
+void Game::borrowReplacementKnowledge(int owner) {
+    const auto& p=rules_.replacementKnowledge;
+    if(!p.enabled || !turn_) return;
+    for(const int index:rules_.research.offerOrder) if(index>=0) {
+        const auto& id=rules_.technologies[size_t(index)].id;
+        if(replacementKnowledgeEligible(id) && random(p.randomRange)==p.winningValue) discover(id,owner);
+    }
+}
 void Game::discover(const std::string& id,int owner) {
     const std::string discovered=id;
     const int t=rules_.technology(discovered);if (t<0) throw std::runtime_error("Unknown discovered technology");
     const auto& rule=rules_.technologies[size_t(t)];
     if (!rule.repeatable && knows(discovered,owner)) return;
+    // Native turn-zero grants return before writing the first-discoverer table.
+    // Acquisition/capture/Great Library grants retain an existing first owner.
+    if(turn_) discoveryOrigins_.emplace(discovered,owner);
     if (rule.repeatable) {
         auto& count=owner ? foreignResearch_[owner].future : futureTechnologies_;
         count=plus(count,1);

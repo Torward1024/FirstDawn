@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-11-06
+
+- Persist the first post-turn-zero recipient of each advance across research,
+  capture, shared discovery, elimination and save/load. Older unknown provenance
+  remains unknown rather than inventing a discoverer.
+- Restore native knowledge borrowing and its RNG draws for late permanent rival
+  loss, retain borrowed knowledge in the eliminated slot and reset its research
+  count base. JSON controls the grant policy and wide initial counter.
+- Add 64 native grant-metadata cases, 64 borrowing loops and model/compatibility
+  regressions. Early replacement, candidate-search RNG and the remaining native
+  initializer are still open. See [replacement knowledge](docs/REPLACEMENT_KNOWLEDGE.md).
+
 - Build shared game/codec/runtime/UI libraries once for all CMake executables.
   Windows CI now uses Ninja and the full CTest suite, with separate configure,
   build, test, PowerShell release and game-smoke steps. The standalone PowerShell

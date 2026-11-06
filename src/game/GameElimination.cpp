@@ -32,8 +32,11 @@ void Game::checkRivalLoss(int owner,int captor) {
     for(auto it=pendingTurn_.postures.begin();it!=pendingTurn_.postures.end();) {
         if(it->first.first==owner)it=pendingTurn_.postures.erase(it);else ++it;
     }
+    // Native initialization borrows knowledge before deciding whether to respawn.
+    borrowReplacementKnowledge(owner);
     // Historical participants remain available for saved reports and names.
     eliminations_.push_back({owner,captor,turn_});pendingElimination_={};
+    (void)researchAdvanceCount(owner);
     turnEvents_.push_back({"notice.civilization_eliminated",{{"civilization",participant(owner)->civilization},
         {"captor_civilization",participant(captor) ? participant(captor)->civilization : civilization_}}});
     updateVision();

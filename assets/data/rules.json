@@ -5644,5 +5644,11 @@
     "enabled": true,
     "last_respawn_turn_base": 350,
     "difficulty_step": 50
+  },
+  "replacement_knowledge": {
+    "enabled": true,
+    "random_range": 2,
+    "winning_value": 0,
+    "initial_advance_count": 0
   }
 }

@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.41.0: late rival elimination** is a playable development slice: settlers,
+Version **0.42.0: late rival elimination** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. [Diplomatic meetings](docs/DIPLOMACY.md)
 interrupt human land encounters before combat and support ordinary peace proposals,
@@ -203,6 +203,11 @@ The map interface uses original FONTS.CV fonts; diagnostic mode retains a separa
 fallback font. City walls can be researched, built, saved and rendered, and protect city defenders.
 See the [ranked parity backlog](docs/PARITY_STATUS.md), [extraction strategy](docs/PARITY.md),
 [roadmap](docs/ROADMAP.md) and [behaviour notes](docs/ORIGINAL_LOGIC.md).
+
+Version 0.42 adds [discovery origins and replacement knowledge](docs/REPLACEMENT_KNOWLEDGE.md):
+first-discoverer metadata persists, and late eliminated rivals borrow eligible
+human-held advances using the native loop. Early replacement and candidate-site
+search are still pending.
 
 ## Project layout
 

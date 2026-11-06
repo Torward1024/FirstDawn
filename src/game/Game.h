@@ -130,6 +130,7 @@ public:
     uint64_t researchCost(int owner=0) const;
     uint64_t researchAdvanceCount(int owner=0) const;
     bool knows(const std::string& id,int owner=0) const;
+    std::optional<int> technologyOrigin(const std::string& id) const;
     bool canResearch(const std::string& id) const;
     std::vector<size_t> researchChoices() const;
     bool conquestChoice() const { return conquestOwner_ >= 0; }
@@ -193,6 +194,7 @@ private:
     uint64_t arrivalTurn_ = 0;
     std::set<std::string> builtWonders_;
     std::map<int,std::set<std::string>> foreignKnowledge_;
+    std::map<std::string,int> discoveryOrigins_; // -1 is unknown provenance migrated from an older save.
     std::map<int,std::set<size_t>> rivalExploration_;
     std::map<int,std::set<std::string>> startingKnowledge_;
     std::map<int,uint64_t> foreignTreasuries_;
@@ -265,6 +267,8 @@ private:
     void advanceUnits();
     void clampMovement();
     void discover(const std::string& id,int owner=0);
+    bool replacementKnowledgeEligible(const std::string& id) const;
+    void borrowReplacementKnowledge(int owner);
     void refreshProduction();
     void completeBuilding(City& city,const BuildingRule& building);
     void advanceEnvironment();

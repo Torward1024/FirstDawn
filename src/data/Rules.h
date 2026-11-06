@@ -214,6 +214,11 @@ struct RivalEliminationRules {
     bool enabled=false;
     int lastRespawnBase=350,difficultyStep=50;
 };
+struct ReplacementKnowledgeRules {
+    bool enabled=false;
+    int randomRange=2,winningValue=0;
+    uint64_t initialCount=0;
+};
 struct CityGrowthRules {
     bool enabled=false;
     std::array<int,5> rivalFoodBoxPercent{};
@@ -336,6 +341,7 @@ struct Rules {
     RivalAttackRules rivalAttack;
     RivalOccupationRules rivalOccupation;
     RivalEliminationRules rivalElimination;
+    ReplacementKnowledgeRules replacementKnowledge;
     DiplomacyRules diplomacy;
     GovernmentTransitionRules governmentTransition;
     PeaceMeetingRules peaceMeeting;
