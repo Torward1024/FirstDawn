@@ -5890,7 +5890,7 @@
               "minimum": 1,
               "maximum": 127
             },
-            "defense_weight": {
+            "stack_weight": {
               "type": "integer",
               "minimum": 0,
               "maximum": 10000
@@ -5902,7 +5902,7 @@
             "cost_limit",
             "road_cost",
             "step_cost",
-            "defense_weight"
+            "stack_weight"
           ],
           "additionalProperties": false
         }
@@ -6119,6 +6119,102 @@
           "maximum": 1000000
         }
       }
+    },
+    "rival_missions": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "task_limit": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "units_per_base": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "minimum_base": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "maximum_base": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "assault_priority": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 127
+        },
+        "walled_priority": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 127
+        },
+        "city_period": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "hidden_turns": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "own_defense_priority": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 127
+        },
+        "foreign_defense_priority": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 127
+        },
+        "score_limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000000
+        },
+        "distance_factor": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "route_distance_weight": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "route_turn_weight": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        }
+      },
+      "required": [
+        "enabled",
+        "task_limit",
+        "units_per_base",
+        "minimum_base",
+        "maximum_base",
+        "assault_priority",
+        "walled_priority",
+        "city_period",
+        "hidden_turns",
+        "own_defense_priority",
+        "foreign_defense_priority",
+        "score_limit",
+        "distance_factor",
+        "route_distance_weight",
+        "route_turn_weight"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [

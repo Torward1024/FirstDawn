@@ -184,7 +184,14 @@ struct RivalExpansionRules {
 };
 struct LandNavigationRules {
     int radius=7, queueBudget=225, costLimit=99;
-    int roadCost=1, stepCost=3, defenseWeight=4;
+    int roadCost=1, stepCost=3, stackWeight=4;
+};
+struct RivalMissionRules {
+    bool enabled=false;
+    int taskLimit=32,unitDivisor=8,minimumBase=3,maximumBase=99;
+    int assaultPriority=5,walledPriority=3,cityPeriod=4,hiddenTurns=200;
+    int ownDefensePriority=4,foreignDefensePriority=2;
+    int scoreLimit=9999,distanceFactor=4,routeDistanceWeight=4,routeTurnWeight=1;
 };
 struct RivalLandRules : RivalExpansionRules {
     LandNavigationRules navigation;
@@ -321,6 +328,7 @@ struct Rules {
     RivalOpeningRules rivalOpening;
     RivalExpansionRules rivalExpansion;
     RivalLandRules rivalLand;
+    RivalMissionRules rivalMissions;
     RivalAttackRules rivalAttack;
     RivalOccupationRules rivalOccupation;
     DiplomacyRules diplomacy;

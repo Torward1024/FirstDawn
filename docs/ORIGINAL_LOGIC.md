@@ -1177,5 +1177,15 @@ distant routing, native cached totals and civilization lifecycle remain open.
 Owned root `0x1F0B3..0x1F5B1` supplies a reverse FIFO cost field and next-step
 selection. The independent model compares 104 native answers on synthetic maps,
 including connected roads, terrain costs, water-city passages, wrap/polar edges,
-long detours and defender/distance ties. Native mission assignment, field caching
-and gameplay routing are still open. See [LAND_NAVIGATION.md](LAND_NAVIGATION.md).
+long detours and stack/distance ties. Ordinary mission assignment and saved
+routing are now integrated in0.40; cached/coarse routing remains open. See [LAND_NAVIGATION.md](LAND_NAVIGATION.md).
+
+## Ordinary rival city missions (0.40.0)
+
+[RIVAL_MISSIONS.md](RIVAL_MISSIONS.md) connects city priorities, quota assignment,
+native local search and fallback scores to ordinary land assaults. 384 isolated
+native cases cover priorities/insertion/assignment/fallback. The local query
+mode2 at root0x9821/0x98FA counts stack units, and distance0x1DFE6 uses
+max+min/2; both are corrected before gameplay integration. Saved destinations
+and stable city slots are tested through meetings, capture, razing and founding.
+Full native task sources, cached/coarse navigation and owner timing remain open.

@@ -30,11 +30,11 @@ and feedback. Requirement counts are not a completion percentage.
 | Interfaces and presentation | Map/minimap navigation, responsive city canvas, pickers/budget controls, native art/fonts and integer scaling. | All menus/advisors/reports/Civilopedia, screen transitions/options, complete animation/palette/input comparisons and audio. |
 | Endings and compatibility | Validated schema-3 saves, migrations and continuation for implemented paths. | Spaceships, victory/defeat/retirement, score/history/hall of fame, original saves, complete native coverage and full reference games. |
 
-Latest delivery: **0.39.0**, [ordinary rival occupation](RIVAL_OCCUPATION.md).
-Rivals take adjacent empty cities, receive their own plunder/advance and choose
-production. The human can lose territory; city ownership and home/cargo losses
-appear in replay and survive saved continuation. Distant targets/routing and
-capital/lifecycle/full-presentation consequences remain open.
+Latest delivery: **0.40.0**, [rival city assaults](RIVAL_MISSIONS.md).
+Ordinary land attackers receive city tasks, follow local/fallback routes, fight
+and occupy with owner rewards. Destinations and stable city slots survive saves
+and meetings. Coarse/cached navigation, remaining mission sources and full
+native scheduling stay open, followed by capital/lifecycle/presentation work.
 
 ## Complete transfer sequence
 
@@ -58,17 +58,17 @@ presentation stage closes comparisons instead of postponing all graphics.
 
 Voluntary human government changes (0.36), ordinary peace/tribute (0.37), saved
 land-contact pauses (0.38) and ordinary adjacent occupation with owner rewards
-(0.39) are delivered. Next are distant targets and routing. Remaining original
-branches stay in the complete stages A--J and in this queue.
+(0.39) and ordinary city assaults with saved routes (0.40) are delivered.
+Remaining native routing/mission branches stay in stage C and this queue.
 
-The [local land-search foundation](LAND_NAVIGATION.md) now has 104 native
-comparisons and JSON parameters. It is not connected to rival turns yet; the
-first P0 block remains open for native task assignment and saved route execution.
+The [local land search](LAND_NAVIGATION.md) and ordinary offensive city tasks
+are connected to rival turns with saved destinations. Coarse/cached navigation and remaining native mission branches stay open;
+last-city loss and civilization lifecycle are the next campaign delivery.
 
 | Order | Priority | Bounded block | Required outcome before moving on |
 | --- | --- | --- | --- |
-| 1 | P0 | Distant rival targets and native routing | Assign goals beyond adjacent roaming, approach defended/undefended cities with native eligibility, preserve routes across meetings and retain correct owner rewards. |
-| 2 | P0 | Elimination and outcome foundations | Last-city loss, remaining units/contacts, native respawn/civil-war decisions and defeat feedback. |
+| 1 | P0 | Elimination and outcome foundations | Last-city loss, remaining units/contacts, native respawn/civil-war decisions and defeat feedback. |
+| 2 | P0 | Complete native rival routing and missions | Ordinary city assaults/local/fallback routes now work with saved meetings and owner rewards. Close coarse waypoints/cache, other task sources, defensive/sentry dispatch and full native eligibility. |
 | 3 | P1 | World specials | Native placement, yields and art on ordinary/expanded maps; preserve existing shield behavior until compared. |
 | 4 | P1 | Goto and home/disband | Native orders, interruption, consequences, controls and saved routes. |
 | 5 | P1 | City MAP/VIEW and information screens | One complete original screen path per block; detailed city comparisons must not obscure campaign gaps. |

@@ -243,7 +243,7 @@ int main() {
         // An error after drawing for the first city must also roll its RNG back.
         CHECK(g.scenario(air,error));auto atomic=g.snapshot();auto extra=field(atomic,"cities").array[0];
         field(extra,"id")=scrp::Json::uint64Value(30);field(extra,"x").number=30;
-        field(extra,"shields")=scrp::Json::uint64Value(UINT64_MAX);field(atomic,"cities").array.push_back(extra);
+        field(extra,"shields")=scrp::Json::uint64Value(UINT64_MAX);field(extra,"planning_slot")=scrp::Json::uint64Value(2);field(atomic,"cities").array.push_back(extra);
         CHECK(g.restore(atomic,error));const auto stable=encoded(g.snapshot());
         CHECK(!g.apply({Order::EndTurn},error));CHECK(encoded(g.snapshot())==stable);
 

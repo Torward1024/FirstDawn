@@ -101,7 +101,7 @@ int main() {
 
         // Two cities share a radius, but cannot double-harvest a tile or steal a manual assignment.
         save=fixture(game,rules,2);auto second=field(save,"cities").array[0];field(second,"id")=scrp::Json::uint64Value(3);
-        field(second,"x").number=rules.startX+3;field(save,"cities").array.push_back(second);field(save,"next_id")=scrp::Json::uint64Value(4);
+        field(second,"x").number=rules.startX+3;field(second,"planning_slot")=scrp::Json::uint64Value(1);field(save,"cities").array.push_back(second);field(save,"next_id")=scrp::Json::uint64Value(4);
         CHECK(game.restore(save,error));CHECK(game.population().citizens==4 && game.population().inhabitants==60000);
         removeWorkers(game,rules);CHECK(game.apply({Order::WorkTile,0,1,0,{},2},error));
         CHECK(!game.apply({Order::WorkTile,0,-2,0,{},3},error));CHECK(error=="notice.tile_unavailable");

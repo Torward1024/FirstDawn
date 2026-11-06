@@ -5576,7 +5576,7 @@
       "cost_limit": 99,
       "road_cost": 1,
       "step_cost": 3,
-      "defense_weight": 4
+      "stack_weight": 4
     }
   },
   "rival_attacks": {
@@ -5622,5 +5622,22 @@
   "rival_occupation": {
     "enabled": true,
     "empty_city_score": 999
+  },
+  "rival_missions": {
+    "enabled": true,
+    "task_limit": 32,
+    "units_per_base": 8,
+    "minimum_base": 3,
+    "maximum_base": 99,
+    "assault_priority": 5,
+    "walled_priority": 3,
+    "city_period": 4,
+    "hidden_turns": 200,
+    "own_defense_priority": 4,
+    "foreign_defense_priority": 2,
+    "score_limit": 9999,
+    "distance_factor": 4,
+    "route_distance_weight": 4,
+    "route_turn_weight": 1
   }
 }

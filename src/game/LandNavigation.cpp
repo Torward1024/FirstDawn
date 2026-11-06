@@ -10,7 +10,7 @@ int localLandRoute(const LandNavigationRules& p,const std::vector<std::pair<int,
                    bool singleMove,const std::function<LandRouteCell(int,int)>& cell) {
     if(width<1 || height<1 || x<0 || x>=width || y<0 || y>=height || targetX<0 || targetX>=width || targetY<0 || targetY>=height ||
        p.radius<1 || p.radius>31 || p.queueBudget<1 || p.queueBudget>255 || p.costLimit<1 || p.costLimit>127 ||
-       p.roadCost<1 || p.stepCost<1 || p.roadCost>127 || p.stepCost>127 || p.defenseWeight<0 || directions.size()!=8)
+       p.roadCost<1 || p.stepCost<1 || p.roadCost>127 || p.stepCost>127 || p.stackWeight<0 || directions.size()!=8)
         throw std::invalid_argument("Invalid local land navigation input");
     for(const auto& d:directions) if(d.first<-1 || d.first>1 || d.second<-1 || d.second>1 || (!d.first && !d.second) ||
         std::count(directions.begin(),directions.end(),d)!=1) throw std::invalid_argument("Invalid navigation directions");
@@ -58,9 +58,10 @@ int localLandRoute(const LandNavigationRules& p,const std::vector<std::pair<int,
         if(!inside(nx,ny)) continue;
         const auto to=probe(nx,ny);if(!to.valid || (!to.land && !to.city)) continue;
         const int cost=costs[index(nx,ny)];if(!cost || cost>best) continue;
-        if(to.defense<0 || (p.defenseWeight && to.defense>(INT64_MAX-width-height)/p.defenseWeight))
-            throw std::overflow_error("Local route defense estimate overflow");
-        const int64_t tie=int64_t(p.defenseWeight)*to.defense+std::max(int64_t(delta(int(wrapped(nx)),targetX)),std::abs(ny-targetY));
+        if(to.stackCount<0 || (p.stackWeight && to.stackCount>(INT64_MAX-width-height)/p.stackWeight))
+            throw std::overflow_error("Local route stack count overflow");
+        const auto dx=int64_t(delta(int(wrapped(nx)),targetX)),dy=std::abs(ny-targetY);
+        const int64_t tie=int64_t(p.stackWeight)*to.stackCount+std::max(dx,dy)+std::min(dx,dy)/2;
         if(cost<best || tie<bestTie) {direction=int(i);best=cost;bestTie=tie;}
     }
     return direction;

@@ -27,9 +27,11 @@ struct Unit {
     EntityId transport = 0;
     int settlementHeading=-1;
     int landHeading=-1;
+    int landTargetX=-1,landTargetY=-1;
 };
 struct City {
     EntityId id = 0; int x = 0, y = 0; uint64_t population = 1;
+    uint64_t planningSlot=UINT64_MAX;
     std::string name; bool walls = false;
     uint64_t food = 0, shields = 0;
     uint64_t foodDeficit = 0; // Magnitude of a negative store, resolved next city phase.
@@ -232,6 +234,10 @@ private:
     void resolveCityFood();
     void advanceRivalSettlers();
     void advanceRivalLand();
+    void assignRivalMissions(const WorldSites& sites);
+    int rivalRouteDirection(const Unit& unit,int posture) const;
+    bool rivalRouteStep(const Unit& unit,int direction,int posture) const;
+    int64_t rivalAttackBonus(const Unit& unit,const Unit& enemy,int posture) const;
     void continueTurn();
     void finishRivalUnit();
     bool requestSightContact(const Unit& moving);

@@ -136,5 +136,6 @@ Greeting/animation RNG and full native owner scheduling are not claimed by these
 isolated assessment comparisons.
 
 Ordinary adjacent [rival occupation](RIVAL_OCCUPATION.md) is delivered in0.39.
-Next: distant rival targets and native routing. Full dispatcher/visibility and
+Ordinary city targets and saved local/fallback routes are integrated in0.40.
+Remaining coarse/cached routing and task sources stay scheduled. Full dispatcher/visibility and
 remaining negotiation branches stay in the complete [ROADMAP.md](ROADMAP.md).

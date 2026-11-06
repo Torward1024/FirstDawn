@@ -156,12 +156,26 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             if(node.contains("local_navigation")) {
                 const auto& n=node["local_navigation"];auto& nav=p.navigation;std::set<std::string> keys;
                 if(!n.isObject()) throw std::runtime_error("Invalid local navigation rules");
-                for(const auto& f:n.object) if(!std::set<std::string>{"radius","queue_budget","cost_limit","road_cost","step_cost","defense_weight"}.count(f.first) || !keys.insert(f.first).second)
+                for(const auto& f:n.object) if(!std::set<std::string>{"radius","queue_budget","cost_limit","road_cost","step_cost","stack_weight","defense_weight"}.count(f.first) || !keys.insert(f.first).second)
                     throw std::runtime_error("Unknown or duplicate local navigation rule");
                 nav.radius=integer(n,"radius",1,31);nav.queueBudget=integer(n,"queue_budget",1,255);
                 nav.costLimit=integer(n,"cost_limit",1,127);nav.roadCost=integer(n,"road_cost",1,127);
-                nav.stepCost=integer(n,"step_cost",1,127);nav.defenseWeight=integer(n,"defense_weight",0,10000);
+                if(n.contains("stack_weight") && n.contains("defense_weight")) throw std::runtime_error("Duplicate navigation stack weight");
+                nav.stepCost=integer(n,"step_cost",1,127);nav.stackWeight=integer(n,n.contains("stack_weight") ? "stack_weight" : "defense_weight",0,10000);
             }
+        }
+        if(root.contains("rival_missions")) {
+            const auto& node=root["rival_missions"];auto& p=next.rivalMissions;std::set<std::string> keys;
+            const std::set<std::string> allowed={"enabled","task_limit","units_per_base","minimum_base","maximum_base","assault_priority","walled_priority","city_period","hidden_turns","own_defense_priority","foreign_defense_priority","score_limit","distance_factor","route_distance_weight","route_turn_weight"};
+            if(!node.isObject()) throw std::runtime_error("Invalid rival mission policy");
+            for(const auto& f:node.object) if(!allowed.count(f.first) || !keys.insert(f.first).second) throw std::runtime_error("Unknown or duplicate rival mission rule");
+            p.enabled=boolean(node,"enabled");p.taskLimit=integer(node,"task_limit",0,1000000);
+            p.unitDivisor=integer(node,"units_per_base",1,1000000);p.minimumBase=integer(node,"minimum_base",1,1000000);p.maximumBase=integer(node,"maximum_base",p.minimumBase,1000000);
+            p.assaultPriority=integer(node,"assault_priority",1,127);p.walledPriority=integer(node,"walled_priority",1,127);
+            p.cityPeriod=integer(node,"city_period",1,1000000);p.hiddenTurns=integer(node,"hidden_turns",0,1000000);
+            p.ownDefensePriority=integer(node,"own_defense_priority",1,127);p.foreignDefensePriority=integer(node,"foreign_defense_priority",1,127);
+            p.scoreLimit=integer(node,"score_limit",1,1000000000);p.distanceFactor=integer(node,"distance_factor",1,1000000);
+            p.routeDistanceWeight=integer(node,"route_distance_weight",0,1000000);p.routeTurnWeight=integer(node,"route_turn_weight",0,1000000);
         }
         if(root.contains("rival_occupation")) {
             const auto& node=root["rival_occupation"];std::set<std::string> seen;

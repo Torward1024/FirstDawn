@@ -26,7 +26,7 @@ $flags = @('-std=c++17', '-Wall', '-Wextra', '-Wpedantic', "-I$EngineDir\include
 if ($Release) { $flags += @('-O2', '-DNDEBUG') } else { $flags += @('-g', '-O0') }
 $core = @('Json.cpp', 'Localization.cpp', 'Vfs.cpp', 'IndexedImage.cpp', 'Config.cpp', 'SaveStore.cpp', 'Rnc.cpp', 'PackWriter.cpp') | ForEach-Object { Join-Path $EngineDir "src\$_" }
 $civ = @(Join-Path $root 'src\core\civ1\PicDecoder.cpp'; Join-Path $root 'src\core\civ1\FontDecoder.cpp'; Join-Path $root 'src\core\civ1\Resources.cpp')
-$game = @('data\Rules.cpp', 'data\Limits.cpp', 'data\Visuals.cpp', 'game\Game.cpp', 'game\WorldGeneration.cpp', 'game\WorldStart.cpp', 'game\StartingBonuses.cpp', 'game\GameProgression.cpp', 'game\GameUnits.cpp', 'game\GameRivals.cpp', 'game\GameLandAI.cpp', 'game\LandNavigation.cpp', 'game\GameActions.cpp', 'game\GameDiplomacy.cpp', 'game\GameGovernment.cpp', 'game\PeaceMeeting.cpp', 'game\ProductionChoice.cpp', 'game\Finance.cpp', 'game\Research.cpp', 'game\GameCombat.cpp', 'game\GameCapture.cpp', 'game\GameScenario.cpp') | ForEach-Object { Join-Path $root "src\$_" }
+$game = @('data\Rules.cpp', 'data\Limits.cpp', 'data\Visuals.cpp', 'game\Game.cpp', 'game\WorldGeneration.cpp', 'game\WorldStart.cpp', 'game\StartingBonuses.cpp', 'game\GameProgression.cpp', 'game\GameUnits.cpp', 'game\GameRivals.cpp', 'game\GameLandAI.cpp', 'game\LandNavigation.cpp', 'game\LandMissions.cpp', 'game\GameMissions.cpp', 'game\GameActions.cpp', 'game\GameDiplomacy.cpp', 'game\GameGovernment.cpp', 'game\PeaceMeeting.cpp', 'game\ProductionChoice.cpp', 'game\Finance.cpp', 'game\Research.cpp', 'game\GameCombat.cpp', 'game\GameCapture.cpp', 'game\GameScenario.cpp') | ForEach-Object { Join-Path $root "src\$_" }
 function Compile([string[]]$sources, [string]$target, [string[]]$extra = @(), [string]$destination = $outputDir) {
     Write-Host "Building $target"
     & $compiler @flags @sources @extra '-o' (Join-Path $destination $target)
@@ -71,7 +71,7 @@ if ($Test) {
     Push-Location $root
     try { & (Join-Path $outputDir 'firstdawn_research_tests.exe') } finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw 'FirstDawn research tests failed' }
-    foreach ($suite in @('combat', 'capture', 'occupation', 'diplomacy', 'government', 'peace', 'contacts', 'scenarios', 'startup', 'world_generation', 'competition', 'starting_bonuses', 'rival_opening', 'rival_expansion', 'rival_land', 'land_navigation', 'rival_attacks', 'civilization_state', 'city_growth', 'rival_production', 'production_choice', 'production_completion', 'finance', 'purchase', 'budget_policy', 'rival_research', 'building_sale')) {
+    foreach ($suite in @('combat', 'capture', 'occupation', 'diplomacy', 'government', 'peace', 'contacts', 'scenarios', 'startup', 'world_generation', 'competition', 'starting_bonuses', 'rival_opening', 'rival_expansion', 'rival_land', 'land_navigation', 'land_missions', 'rival_attacks', 'civilization_state', 'city_growth', 'rival_production', 'production_choice', 'production_completion', 'finance', 'purchase', 'budget_policy', 'rival_research', 'building_sale')) {
         Compile ($core + $game + @(Join-Path $root "tests\$suite.cpp")) "firstdawn_${suite}_tests.exe"
         Push-Location $root
         try { & (Join-Path $outputDir "firstdawn_${suite}_tests.exe") } finally { Pop-Location }

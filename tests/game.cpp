@@ -146,7 +146,7 @@ int main() {
         for (auto& node : field(snapshot, "tiles").array) node.array[0].str = "grassland";
         const auto city = field(snapshot, "cities").array.front(); field(snapshot, "cities").array.clear();
         field(snapshot, "next_id") = scrp::Json::uint64Value(1001);
-        for (int n = 0; n < 300; ++n) { auto c = city; field(c, "id") = scrp::Json::uint64Value(n + 1); field(c, "x").number = n % rules.width; field(c, "y").number = 1 + n / rules.width; field(snapshot, "cities").array.push_back(std::move(c)); }
+        for (int n = 0; n < 300; ++n) { auto c = city; field(c, "planning_slot") = scrp::Json::uint64Value(n); field(c, "id") = scrp::Json::uint64Value(n + 1); field(c, "x").number = n % rules.width; field(c, "y").number = 1 + n / rules.width; field(snapshot, "cities").array.push_back(std::move(c)); }
         CHECK(game.restore(snapshot, error)); CHECK(game.cities().size() == 300);
         restricted = limits; restricted.cities = 256; Game cappedCities(rules, restricted); CHECK(!cappedCities.restore(snapshot, error));
         // Garrison and walls are independent saved state, not inferred from population.

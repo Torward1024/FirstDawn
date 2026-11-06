@@ -53,7 +53,7 @@ int main() {
         // Two cities competing for one wonder retain both orders. Only one wins.
         auto saved=initial;auto& cities=field(saved,"cities").array;
         auto second=cities[0];field(second,"id")=scrp::Json::uint64Value(20);field(second,"x").number=30;
-        cities.push_back(second);field(saved,"next_id")=scrp::Json::uint64Value(21);
+        field(second,"planning_slot")=scrp::Json::uint64Value(1);cities.push_back(second);field(saved,"next_id")=scrp::Json::uint64Value(21);
         for (auto& city:cities) {field(city,"production").str="pyramids";field(city,"shields")=scrp::Json::uint64Value(1000);}
         CHECK(game.restore(saved,error));turn(game);
         CHECK(completions(game)==1 && game.needsProductionChoice(10) && game.needsProductionChoice(20));

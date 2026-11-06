@@ -147,7 +147,7 @@ int main() {
         fixture(game,rules,1,"militia",1000);save=game.snapshot();
         auto second=field(save,"cities").array.front();field(second,"id")=scrp::Json::uint64Value(20);
         field(second,"x").number=40;field(second,"shields")=scrp::Json::uint64Value(UINT64_MAX);
-        field(save,"cities").array.push_back(second);field(save,"next_id")=scrp::Json::uint64Value(21);
+        field(second,"planning_slot")=scrp::Json::uint64Value(1);field(save,"cities").array.push_back(second);field(save,"next_id")=scrp::Json::uint64Value(21);
         restore(game,save);CHECK(game.cityOutput(20).shields>0);const auto before=encoded(game.snapshot());
         CHECK(!game.apply({Order::EndTurn},error));CHECK(encoded(game.snapshot())==before);
         std::cout<<"Rival production: "<<checks<<" checks passed\n";return 0;

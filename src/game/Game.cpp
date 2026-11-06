@@ -1200,6 +1200,8 @@ bool Game::foundCity(EntityId id,const std::string& requestedName,std::string& m
     if (!Limits::allows(limits_.cities, uint64_t(cities_.size()) + 1) || !Limits::allows(limits_.population, 1)) return fail("notice.city_limit");
     if (nextId_ == std::numeric_limits<EntityId>::max()) return fail("notice.id_overflow");
     City city; city.owner=it->owner; city.id=nextId_++; city.x=it->x; city.y=it->y; city.name=name; city.production=rules_.economy.defaultProduction;
+    std::set<uint64_t> slots;for(const auto& c:cities_) slots.insert(c.planningSlot);
+    city.planningSlot=0;while(slots.count(city.planningSlot)) ++city.planningSlot;
     if (std::none_of(cities_.begin(),cities_.end(),[&](const City& c){return c.owner==it->owner;})) {
         city.buildings.insert("palace");if (!it->owner) capital_=city.id;
     }
@@ -1331,6 +1333,7 @@ scrp::JsonValue Game::snapshot() const {
         put(node,"veteran",num(u.veteran ? 1 : 0));put(node,"fuel",num(u.fuel));put(node,"owner",num(u.owner));put(node,"transport",scrp::Json::uint64Value(u.transport));
         if (u.settlementHeading>=0) put(node,"settlement_heading",num(u.settlementHeading));
         if (u.landHeading>=0) put(node,"land_heading",num(u.landHeading));
+        if(u.landTargetX>=0) {auto target=object();put(target,"x",num(u.landTargetX));put(target,"y",num(u.landTargetY));put(node,"land_destination",std::move(target));}
         put(node, "activity", text(u.activity == Activity::Sentry ? "sentry" : u.activity == Activity::Fortified ? "fortified" : u.activity==Activity::Working ? "working" : "active"));
         if (u.activity==Activity::Working) {
             auto task=object();put(task,"kind",text(workName(u.work)));put(task,"remaining",scrp::Json::uint64Value(u.workRemaining));
@@ -1343,6 +1346,7 @@ scrp::JsonValue Game::snapshot() const {
     for (const auto& c : cities_) {
         auto node = object(); put(node, "id", scrp::Json::uint64Value(c.id)); put(node, "x", num(c.x)); put(node, "y", num(c.y));
         put(node, "population", scrp::Json::uint64Value(c.population)); put(node, "name", text(c.name));
+        put(node,"planning_slot",scrp::Json::uint64Value(c.planningSlot));
         J walls; walls.type = J::Type::Bool; walls.boolean = c.walls; put(node, "walls", walls); cities.array.push_back(std::move(node));
         auto& saved = cities.array.back();
         put(saved,"food",scrp::Json::uint64Value(c.food)); put(saved,"shields",scrp::Json::uint64Value(c.shields)); put(saved,"production",text(c.production));
@@ -1414,6 +1418,9 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             savedRules.object.emplace_back("rival_land",rules_.source["rival_land"]);
         if(savedRules["rival_land"].isObject() && !savedRules["rival_land"].contains("local_navigation") && rules_.source["rival_land"].contains("local_navigation"))
             for(auto& item:savedRules.object) if(item.first=="rival_land") item.second.object.emplace_back("local_navigation",rules_.source["rival_land"]["local_navigation"]);
+        if(rules_.source["rival_land"]["local_navigation"].contains("stack_weight"))
+            for(auto& item:savedRules.object) if(item.first=="rival_land") for(auto& nav:item.second.object) if(nav.first=="local_navigation" && !nav.second.contains("stack_weight"))
+                for(auto& weight:nav.second.object) if(weight.first=="defense_weight") weight.first="stack_weight";
         if (!savedRules.contains("rival_attacks") && rules_.source.contains("rival_attacks"))
             savedRules.object.emplace_back("rival_attacks",rules_.source["rival_attacks"]);
         if (!savedRules.contains("diplomacy") && rules_.source.contains("diplomacy"))
@@ -1426,9 +1433,10 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             savedRules.object.emplace_back("contact_scheduling",rules_.source["contact_scheduling"]);
         if (!savedRules.contains("rival_occupation") && rules_.source.contains("rival_occupation"))
             savedRules.object.emplace_back("rival_occupation",rules_.source["rival_occupation"]);
+        if(!savedRules.contains("rival_missions") && rules_.source.contains("rival_missions")) savedRules.object.emplace_back("rival_missions",rules_.source["rival_missions"]);
         // Restore suffix policies from right to left, after all older migrations.
         for (auto it=rules_.source.object.rbegin();it!=rules_.source.object.rend();++it) {
-            if (it->first!="rival_expansion" && it->first!="rival_land" && it->first!="rival_attacks" && it->first!="diplomacy" && it->first!="government_transition" && it->first!="peace_meetings" && it->first!="contact_scheduling" && it->first!="rival_occupation") continue;
+            if (it->first!="rival_expansion" && it->first!="rival_land" && it->first!="rival_attacks" && it->first!="diplomacy" && it->first!="government_transition" && it->first!="peace_meetings" && it->first!="contact_scheduling" && it->first!="rival_occupation" && it->first!="rival_missions") continue;
             const auto* name=it->first.c_str();if (!savedRules.contains(name)) continue;
             auto policy=savedRules[name];eraseField(savedRules,name);
             auto position=savedRules.object.end();bool following=false;
@@ -1682,6 +1690,14 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             if (node.contains("settlement_heading")) u.settlementHeading=integer(node,"settlement_heading",0,7);
             if (node.contains("land_heading")) u.landHeading=integer(node,"land_heading",0,7);
             if (node.contains("transport") && !scrp::Json::readUInt64(node["transport"],u.transport)) throw std::runtime_error("Invalid saved transport");
+            if(node.contains("land_destination")) {
+                const auto& destination=node["land_destination"];const auto& spec=rules_.units[size_t(u.type)];const auto role=rules_.rivalSelection.roles.find(spec.id);
+                if(!rules_.rivalMissions.enabled || !rules_.rivalLand.enabled || !rules_.generation.native || !u.owner || u.transport || spec.domain!=Domain::Land ||
+                   role==rules_.rivalSelection.roles.end() || role->second!=1 || (u.activity!=Activity::Active && u.activity!=Activity::Fortified) ||
+                   !destination.isObject() || destination.object.size()!=2 || !destination.contains("x") || !destination.contains("y")) throw std::runtime_error("Invalid saved land destination");
+                u.landTargetX=integer(destination,"x",0,rules_.width-1);u.landTargetY=integer(destination,"y",0,rules_.height-1);
+                if(!rules_.terrains[size_t(next.tile(u.landTargetX,u.landTargetY)->terrain)].land) throw std::runtime_error("Land destination is on water");
+            }
             if (u.activity==Activity::Working) {
                 const auto& task=node["work"];u.work=workKind(task["kind"].asString());
                 u.workTerrain=rules_.terrain(task["terrain"].asString());
@@ -1697,8 +1713,14 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             if (node.contains("home") && !scrp::Json::readUInt64(node["home"],u.home)) throw std::runtime_error("Invalid saved home city");
             next.units_.push_back(u);
         }
+        std::set<uint64_t> planningSlots;
+        for(const auto& node:root["cities"].array) if(node.contains("planning_slot")) {
+            uint64_t slot=0;if(!scrp::Json::readUInt64(node["planning_slot"],slot) || slot==UINT64_MAX || !planningSlots.insert(slot).second) throw std::runtime_error("Invalid saved city planning slot");
+        }
         for (const auto& node : root["cities"].array) {
             City c; position(node, c.id, c.x, c.y);
+            if(node.contains("planning_slot")) scrp::Json::readUInt64(node["planning_slot"],c.planningSlot);
+            else {c.planningSlot=0;while(planningSlots.count(c.planningSlot)) ++c.planningSlot;planningSlots.insert(c.planningSlot);}
             if (!rules_.terrains[size_t(next.tile(c.x,c.y)->terrain)].land) throw std::runtime_error("City is not on land");
             if (node.contains("owner")) c.owner=integer(node,"owner",0,int(rules_.civilizations.size())-1);
             if (node.contains("sold_turn") && !scrp::Json::readUInt64(node["sold_turn"],c.soldTurn)) throw std::runtime_error("Invalid saved building sale turn");

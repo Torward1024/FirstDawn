@@ -2,10 +2,20 @@
 
 ## [Unreleased]
 
-- Add the native local land-route solver, JSON parameters, older-save migration
-  and 104 executable-derived answers on synthetic maps. Strategic mission
-  assignment and gameplay routing integration remain open; current rival
-  movement is unchanged. See [local navigation](docs/LAND_NAVIGATION.md).
+## [0.40.0] - 2026-11-06
+
+- Dispatch ordinary rival land attackers to city tasks using native city
+  priorities, schedule/visibility gates, task insertion and quota scoring.
+- Connect local land searches and fallback route scores to movement, favorable
+  battles and owner-aware occupation. Persist destinations across meeting pauses.
+- Persist stable city planning slots through capture, reuse freed slots on
+  founding, and migrate older rules/saves without restoring native global limits.
+- Correct local distance and stack-count interpretation before gameplay use;
+  retain migration from the earlier `defense_weight` configuration name.
+- Compare 384 native mission/fallback cases and 104 local searches, with campaign,
+  save, wrap/obstacle regressions and three additional SDL route replays.
+  Coarse/cached navigation and full mission/owner dispatch remain open. See
+  [rival missions](docs/RIVAL_MISSIONS.md).
 
 ## [0.39.0] - 2026-11-05
 

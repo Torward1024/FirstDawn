@@ -6,10 +6,10 @@ namespace firstdawn {
 struct LandRouteCell {
     bool valid=false, land=false, city=false, road=false;
     int movement=1;
-    int64_t defense=0;
+    int64_t stackCount=0;
 };
-// The callback receives wrapped world coordinates. Defense is the native
-// local defender estimate, not a terrain percentage or an attack probability.
+// The callback receives wrapped world coordinates. Stack count is supplied by the
+// game adapter; it is not a terrain bonus or a combat strength.
 // Returns a zero-based JSON direction, or -1 when the local search fails.
 int localLandRoute(const LandNavigationRules& rules,
                    const std::vector<std::pair<int,int>>& directions,

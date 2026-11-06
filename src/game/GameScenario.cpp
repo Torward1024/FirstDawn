@@ -85,7 +85,7 @@ void applySetup(Game& game,const J& setup,std::string& error) {
         if (!setup["units"].isArray()) throw std::runtime_error("Scenario units must be an array");
         auto units=array();
         for (auto node:setup["units"].array) {
-            fields(node,{"id","type","x","y","owner","moves","activity","veteran","fuel","home","transport"});
+            fields(node,{"id","type","x","y","owner","moves","activity","veteran","fuel","home","transport","land_destination"});
             const int type=rules.unit(string(node,"type"));
             if (type<0) throw std::runtime_error("Unknown scenario unit type");
             defaultField(node,"owner",number(0));
@@ -101,7 +101,7 @@ void applySetup(Game& game,const J& setup,std::string& error) {
         if (!setup["cities"].isArray()) throw std::runtime_error("Scenario cities must be an array");
         auto cities=array();
         for (auto node:setup["cities"].array) {
-            fields(node,{"id","x","y","name","owner","population","food","food_deficit","shields","production","buildings","walls"});
+            fields(node,{"id","x","y","name","owner","population","food","food_deficit","shields","production","buildings","walls","planning_slot"});
             defaultField(node,"owner",number(0));
             defaultField(node,"population",scrp::Json::uint64Value(1));
             defaultField(node,"buildings",array());

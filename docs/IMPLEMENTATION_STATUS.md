@@ -1,7 +1,7 @@
 # Implementation audit: 2026-11-04
 
-Current build: FirstDawn 0.39.0; coverage audited from the published 0.35.0
-baseline (`f4e2ff4`) and updated for government transitions, peace meetings and saved sight-contact pauses and ordinary rival occupation (updated 2026-11-05). This review checks all 121 current
+Current build: FirstDawn 0.40.0; coverage audited from the published 0.35.0
+baseline (`f4e2ff4`) and updated for government transitions, peace meetings and saved sight-contact pauses and ordinary rival occupation and ordinary city missions/routes (updated 2026-11-06). This review checks all 121 current
 acceptance descriptions, implementation/test anchors and the major campaign
 blockers. The [roadmap](ROADMAP.md) defines delivery priorities;
 [PARITY_STATUS.md](PARITY_STATUS.md) lists every requirement and its full contract.
@@ -24,7 +24,7 @@ regression/reference evidence:
 | Rival city garrisons and peaceful land patrols | 158 native guard decisions and 256 role-specific scores; multi-owner model and 100-turn generated/save/reload coverage. | Native observer masks, distant targets, full strategy and scheduler. |
 | Favorable adjacent rival attacks and action replay | 192 native estimates and 160 scores; city-destruction/peace/save/overflow checks, three SDL replays and a generated 100-turn game with 16 battles. | Remaining diplomatic branches, distant targets, full native effects/sound/visibility/phase timing. |
 | Ordinary rival city occupation | 908 model checks; 96 native advance selections and 20 empty-city scores; owner treasury/knowledge, capital/home/cargo, replay and saved contact continuation; three SDL paths and CLI replay. | Distant targets/routing, native cached totals, remaining production/mission branches, capital/lifecycle effects and full conquest presentation. |
-| Local land navigation foundation | 104 native fresh-field searches on synthetic maps, JSON parameters and older-save migration. | Gameplay integration, strategic tasks, cached fields, coarse navigation and saved routes remain open. |
+| Ordinary city missions and routes | 384 native priority/assignment/insertion/fallback cases and104 corrected cold searches; city-slot/destination persistence, model assaults, saved meetings and3 additional SDL paths. | Coarse waypoints, cache reuse, other task sources/roles, native slots/reserves and complete owner scheduling. |
 | Ordinary land sightings and paused rival turns | 36 owned-code domain/terrain cases; 251 model checks, saved RNG/path comparison with an uninterrupted turn, four SDL continuations and CLI replay. | Native owner/city interleaving, observer/domain exceptions, AI-to-AI meetings and complete original timing. |
 | Diplomatic reception | 36 native eligibility cases; pre-combat human land reception, saved decisions/stages and six SDL input replays. | Native sight/domain exceptions, attitudes/reputation and full meeting branches. |
 | Ordinary peace/tribute meetings and static portraits | 192 native assessment cases; peace/Senate/tribute responses, enforced treaties, saved payment/signature/contact delay; six SDL replays and synthetic palette pixels. | Hidden reserves/rankings, late political branches, exchanges, native owner scheduling, guards/animations/audio and whole-scene comparisons. |
@@ -63,7 +63,7 @@ Automatic movement/loading foundations are tracked separately from explicit orde
 | Priority | Finding | Implementation evidence / remaining outcome |
 | --- | --- | --- |
 | P0 | Full rival planning remains incomplete after the settlement delivery. | Continued peaceful land settlement now works through `advanceRivalSettlers()` in [GameRivals.cpp](../src/game/GameRivals.cpp). Engineering priorities, density/join decisions, naval settlement and the full strategy/phase dispatcher remain open. |
-| P0 | Rival military operations are incomplete. | Continued founding, city guards, local patrols and favorable adjacent attacks/replay exist. Adjacent empty-city occupation now transfers control and rewards to the correct owner. Distant targets, native per-unit visibility, fleet/air operations, remaining capture/lifecycle effects and complete phase order remain open. |
+| P0 | Rival military operations are incomplete. | Continued founding, city guards, local patrols and favorable adjacent attacks/replay exist. Adjacent empty-city occupation now transfers control and rewards to the correct owner. Remaining routing/task branches, native per-unit visibility, fleet/air operations, remaining capture/lifecycle effects and complete phase order remain open. |
 | P0 | Full contact and diplomacy remain incomplete. | Saved human land reception now leads to ordinary peace/tribute/Senate decisions and static native portraits; agreements and contact deferral persist. Ordinary sightings now pause and resume the current rival movement phases. Native sight/domain exceptions, AI-to-AI meetings, full owner scheduling, negotiations/politics and animated scenes remain open. |
 | P1 | Government transitions remain partial. | Voluntary human revolution/choice and existing effects are playable. Rival decisions, coups/discovery offers, native owner/city timing and original revolution scenes remain open. |
 | P0 | A complete game cannot reach original victory/defeat/scoring. | All eight endgame requirements remain missing; elimination/civil war and their consequences also need restoration. |

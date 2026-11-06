@@ -45,6 +45,21 @@ int64_t landRoamScore(const RivalLandRules& p,const LandRoam& c,int role,int rol
     return base+settlementRoamScore(p,common,direction,heading);
 }
 
+int64_t Game::rivalAttackBonus(const Unit& attacker,const Unit& enemy,int posture) const {
+    LandAttack target;const auto& policy=rules_.rivalAttack;
+    target.estimate=attackEstimate(attacker,enemy);target.attackerCost=std::max<uint64_t>(1,rules_.units[size_t(attacker.type)].cost/uint64_t(policy.costUnit));
+    target.attack=rules_.units[size_t(attacker.type)].attack;target.role=rules_.rivalSelection.roles.at(rules_.units[size_t(attacker.type)].id);target.posture=posture;target.city=cityAt(enemy.x,enemy.y)!=nullptr;
+    for (const auto& u:units_) {
+        if (u.owner==enemy.owner && u.x==enemy.x && u.y==enemy.y) {
+            const auto cost=std::max<uint64_t>(1,rules_.units[size_t(u.type)].cost/uint64_t(policy.costUnit));
+            if (cost>uint64_t(INT64_MAX)-target.stackCost) throw std::overflow_error("Attack stack cost overflow");
+            target.stackCost+=cost;
+        }
+        if (u.owner==attacker.owner && u.x==attacker.x && u.y==attacker.y) target.force+=uint64_t(rules_.units[size_t(u.type)].attack);
+    }
+    return landAttackScore(policy,target);
+}
+
 void Game::advanceRivalLand() {
     const auto& p=rules_.rivalLand;
     if (!p.enabled || !rules_.generation.native) return;
@@ -81,6 +96,7 @@ void Game::advanceRivalLand() {
     };
     auto& order=pendingTurn_.order;
     if(order.empty()) {
+        assignRivalMissions(sites);
         for(const auto& player:participants_) if(player.owner) for(const auto& u:units_) if(u.owner==player.owner && eligible(u)) order.push_back(u.id);
         std::sort(order.begin(),order.end(),[&](EntityId a,EntityId b){const auto* x=unit(a);const auto* y=unit(b);
             return std::make_pair(participant(x->owner)->slot,a)<std::make_pair(participant(y->owner)->slot,b);});
@@ -113,13 +129,19 @@ void Game::advanceRivalLand() {
             visited.insert(size_t(current->y)*rules_.width+current->x);
         }
         for (;;) {
+            if(current->landTargetX>=0 && current->x==current->landTargetX && current->y==current->landTargetY) {current->landTargetX=current->landTargetY=-1;break;}
             if(requestSightContact(*current)) return;
             if(current->moves<=0 || (!rules_.rivalAttack.enabled && threatened(*current))) break;
             const int x=current->x,y=current->y;
             const size_t position=size_t(y)*rules_.width+x;bool observed=tiles_[position].explored;
             for (const auto& memory:rivalExploration_) if (memory.first!=current->owner && memory.second.count(position)) observed=true;
             int direction=-1;int64_t best=INT64_MIN;
-            for (size_t i=0;i<rules_.rivalOpening.directions.size();++i) {
+            if(current->landTargetX>=0) {
+                const auto* goal=cityAt(current->landTargetX,current->landTargetY);
+                if(!goal || goal->owner==current->owner || atPeace(current->owner,goal->owner)) {current->landTargetX=current->landTargetY=-1;break;}
+                direction=rivalRouteDirection(*current,posture(*current));
+                if(direction==-2) current->landTargetX=current->landTargetY=-1;
+            } else for (size_t i=0;i<rules_.rivalOpening.directions.size();++i) {
                 const auto d=rules_.rivalOpening.directions[i];const int nx=wrap(int64_t(x)+d.first),ny=y+d.second;const auto* target=tile(nx,ny);
                 if (!target || !rules_.terrains[size_t(target->terrain)].land) continue;
                 const auto* town=cityAt(nx,ny);
@@ -150,18 +172,7 @@ void Game::advanceRivalLand() {
                 }
                 auto score=landRoamScore(p,c,role(*current),random(observed ? p.randomBound : p.unseenRandomBound),int(i),current->landHeading);
                 if (enemy) {
-                    LandAttack target;const auto& policy=rules_.rivalAttack;
-                    target.estimate=attackEstimate(*current,*enemy);target.attackerCost=std::max<uint64_t>(1,rules_.units[size_t(current->type)].cost/uint64_t(policy.costUnit));
-                    target.attack=rules_.units[size_t(current->type)].attack;target.role=role(*current);target.posture=posture(*current);target.city=town!=nullptr;
-                    for (const auto& u:units_) {
-                        if (u.owner==enemy->owner && u.x==nx && u.y==ny) {
-                            const auto cost=std::max<uint64_t>(1,rules_.units[size_t(u.type)].cost/uint64_t(policy.costUnit));
-                            if (cost>uint64_t(INT64_MAX)-target.stackCost) throw std::overflow_error("Attack stack cost overflow");
-                            target.stackCost+=cost;
-                        }
-                        if (u.owner==current->owner && u.x==x && u.y==y) target.force+=uint64_t(rules_.units[size_t(u.type)].attack);
-                    }
-                    const auto bonus=landAttackScore(policy,target);
+                    const auto bonus=rivalAttackBonus(*current,*enemy,posture(*current));
                     if (bonus<=0) continue;
                     if (score>INT64_MAX-bonus) throw std::overflow_error("Attack preference overflow");
                     score+=bonus;

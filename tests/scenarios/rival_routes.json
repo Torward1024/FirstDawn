@@ -1,0 +1,92 @@
+{
+  "commands": [
+    {
+      "order": "research",
+      "technology": "bronze_working"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "end_turn"
+    }
+  ],
+  "setup": {
+    "default_terrain": "grassland",
+    "explored": false,
+    "government": "anarchy",
+    "money": 500,
+    "foreign_economies": [
+      {
+        "owner": 3,
+        "government": "anarchy",
+        "trade_rates": [
+          0,
+          0,
+          10
+        ]
+      }
+    ],
+    "foreign_treasuries": [
+      {
+        "owner": 3,
+        "money": 100
+      }
+    ],
+    "foreign_exploration": [
+      {
+        "owner": 3,
+        "cells": [
+          812
+        ]
+      }
+    ],
+    "units": [
+      {
+        "id": 1,
+        "type": "militia",
+        "x": 70,
+        "y": 40
+      },
+      {
+        "id": 30,
+        "type": "armor",
+        "owner": 3,
+        "home": 40,
+        "x": 3,
+        "y": 10
+      }
+    ],
+    "cities": [
+      {
+        "id": 20,
+        "planning_slot": 1,
+        "name": "Target",
+        "x": 12,
+        "y": 10,
+        "population": 3,
+        "shields": 0,
+        "production": "barracks"
+      },
+      {
+        "id": 40,
+        "planning_slot": 0,
+        "name": "Base",
+        "owner": 3,
+        "x": 3,
+        "y": 10,
+        "population": 2,
+        "shields": 0,
+        "production": "barracks"
+      }
+    ]
+  },
+  "expect": {
+    "turn": 3,
+    "cities": 2,
+    "units": 2
+  }
+}

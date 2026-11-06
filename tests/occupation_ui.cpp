@@ -4,6 +4,7 @@
 #include "scrp/Json.h"
 #include "scrp/Vfs.h"
 #include <SDL.h>
+#include <algorithm>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
@@ -18,10 +19,13 @@ void write(const std::filesystem::path& path,const J& j){std::filesystem::create
 int main(){try{
     SDL_SetMainReady();SDL_setenv("SDL_VIDEODRIVER","dummy",1);
     const auto run=std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
-    for(const std::string mode:{"visible","hidden","disabled"}) {
+    for(const std::string mode:{"visible","hidden","disabled","route_visible","route_hidden","route_disabled"}) {
         firstdawn::PlayOptions options;options.base=std::filesystem::current_path().u8string();options.resources="unavailable-originals";options.diagnostic=true;
         options.saveDirectory="build/occupation-ui-"+run+"-"+mode;options.script=options.saveDirectory+"/scenario.json";
-        auto script=read("tests/scenarios/rival_occupation.json");
+        const bool route=mode.find("route_")==0;
+        options.reveal=mode=="route_visible";
+        auto script=read(route ? "tests/scenarios/rival_routes.json" : "tests/scenarios/rival_occupation.json");
+        if(route) {auto& commands=field(script,"commands").array;commands.erase(commands.begin()+1,commands.end());script.object.erase(std::remove_if(script.object.begin(),script.object.end(),[](const auto& p){return p.first=="expect";}),script.object.end());}
         if(mode=="hidden") {
             auto& setup=field(script,"setup");auto& city=field(setup,"cities").array[0];
             field(city,"owner").number=2;field(city,"shields").number=0;field(city,"production").str="barracks";field(setup,"capital").number=0;
@@ -33,13 +37,13 @@ int main(){try{
             copy=field(setup,"foreign_knowledge").array[0];field(copy,"owner").number=2;J tech;tech.type=J::Type::String;tech.str="physics";field(copy,"known").array.push_back(tech);field(setup,"foreign_knowledge").array.push_back(copy);
         }
         write(options.script,script);auto config=read("assets/data/game.json");field(field(config,"turn_flow"),"confirm_end_of_turn").boolean=true;
-        if(mode=="disabled") {field(field(config,"animation"),"unit_move_ms").number=0;field(field(config,"animation"),"battle_ms").number=0;}
+        if(mode=="disabled" || mode=="route_disabled") {field(field(config,"animation"),"unit_move_ms").number=0;field(field(config,"animation"),"battle_ms").number=0;}
         const auto mod=std::filesystem::path(options.saveDirectory)/"mod";write(mod/"data/game.json",config);
         scrp::Vfs::unmountAll();scrp::Vfs::mountDir("assets");firstdawn::Rules rules;firstdawn::Limits limits;std::string error;
         if(!rules.load(error)||!limits.load(error))throw std::runtime_error(error);
         firstdawn::Game expected(rules,limits);expected.newGame(1);
         if(!expected.scenario(script,error)||!expected.apply({firstdawn::Order::EndTurn},error))throw std::runtime_error(error);
-        if(!expected.cityAt(10,10) || expected.cityAt(10,10)->owner!=3 || expected.conquestChoice())throw std::runtime_error("Invalid occupation UI result");
+        if(route ? !expected.unit(30) || expected.unit(30)->landTargetX!=12 : !expected.cityAt(10,10) || expected.cityAt(10,10)->owner!=3 || expected.conquestChoice())throw std::runtime_error("Invalid occupation UI result");
         if(!scrp::Vfs::mountDir(mod.string()))throw std::runtime_error("Cannot mount occupation UI configuration");
         bool ready=true;
         std::thread input([&](){
@@ -65,5 +69,5 @@ int main(){try{
         std::string a,b;scrp::Json::stringify(actual.snapshot(),a);scrp::Json::stringify(expected.snapshot(),b);
         if(a!=b)throw std::runtime_error("Occupation UI changed state: "+mode);
     }
-    std::cout<<"Occupation UI: 3 replay/save/load paths passed\n";return 0;
+    std::cout<<"Occupation UI: 6 capture/route replay/save/load paths passed\n";return 0;
 }catch(const std::exception& e){std::cerr<<"Occupation UI failure: "<<e.what()<<'\n';return 1;}}

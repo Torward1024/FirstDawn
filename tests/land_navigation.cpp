@@ -27,7 +27,7 @@ int main(){try{
             c.land=code!=0 && code!=4 && code!=8;c.city=code==4 || code==8;c.road=code>=5;
             c.movement=c.land ? (code-1)%4%3+1 : 1;
             const auto key=std::to_string(x)+","+std::to_string(y);
-            if(row["defenders"].contains(key.c_str()))c.defense=row["defenders"][key.c_str()].asInt();
+            if(row["stacks"].contains(key.c_str()))c.stackCount=row["stacks"][key.c_str()].asInt();
             return c;
         };
         CHECK(localLandRoute(p,directions,80,50,true,row["source"].at(0).asInt(),row["source"].at(1).asInt(),tx,ty,row["single"].boolean,cell)==row["direction"].asInt());
@@ -44,7 +44,7 @@ int main(){try{
     bool rejected=false;try{localLandRoute(altered,directions,80,50,true,10,10,13,10,true,land);}catch(const std::invalid_argument&){rejected=true;}CHECK(rejected);
     auto duplicate=directions;duplicate[1]=duplicate[0];rejected=false;
     try{localLandRoute(p,duplicate,80,50,true,10,10,13,10,true,land);}catch(const std::invalid_argument&){rejected=true;}CHECK(rejected);
-    auto enormous=[](int,int){LandRouteCell c;c.valid=c.land=true;c.defense=INT64_MAX;return c;};rejected=false;
+    auto enormous=[](int,int){LandRouteCell c;c.valid=c.land=true;c.stackCount=INT64_MAX;return c;};rejected=false;
     try{localLandRoute(p,directions,80,50,true,10,10,13,10,true,enormous);}catch(const std::overflow_error&){rejected=true;}CHECK(rejected);
     for(const auto& key:{"radius","queue_budget","cost_limit","road_cost","step_cost"}) {
         auto source=rules.source;field(field(field(source,"rival_land"),"local_navigation"),key).number=0;Rules bad;CHECK(!bad.parse(source,error));

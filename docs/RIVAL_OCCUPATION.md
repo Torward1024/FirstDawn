@@ -11,7 +11,8 @@ After the existing garrison decision, eligible rival military land units evaluat
 neighboring empty foreign cities. The stock preference replaces the ordinary
 roaming score with 999. Recorded peace prevents entry. A city with defenders
 still requires combat; winning does not enter its tile. A later movement action
-occupies it when movement remains. Distant target assignment/routing is still open.
+occupies it when movement remains. [Ordinary city missions](RIVAL_MISSIONS.md) now connect offensive land targets
+and saved local/fallback routes; remaining native routing branches stay open.
 
 Ordinary entry reuses the existing land movement charge. Occupation transfers the
 surviving city to the moving unit's owner, reduces population by one, clears its
@@ -92,5 +93,5 @@ CI fixtures contain no original assets.
 Capital civil war/replacement palaces, spaceship resets, elimination/respawn,
 barbarians, complete contact/reputation effects, native observer masks, all
 movement exceptions and full conquest presentation remain open. Next are distant
-rival targets and native routing, followed by civilization lifecycle work in the
+remaining native routing/task branches and civilization lifecycle work in the
 complete [roadmap](ROADMAP.md).

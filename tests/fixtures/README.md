@@ -1,13 +1,26 @@
 # Numerical native fixtures
 
 `local_land_routes.json` contains 104 fresh local land searches executed in root
-`0x1F0B3..0x1F5B1`, with adapted map and defender queries. Each row supplies a
+`0x1F0B3..0x1F5B1`, with adapted map and stack queries. Each row supplies a
 15 by 15 synthetic map centered on `target`, `source`, a `single` base-movement
-flag, neighboring `defenders` keyed by wrapped world coordinates, and the native
+flag, neighboring `stacks` keyed by wrapped world coordinates, and the native
 zero-based JSON `direction` (-1 means failure). Map digits are 0 ocean, 1--3 land
 with movement 1--3, 4 ocean city, 5--7 roaded land with movement 1--3, and 8 roaded
 ocean city. Maps use the native 80 by 50 wrapped world. These are cold local
-searches; mission assignment, field caching and coarse navigation are separate.
+searches. The native distance helper now executes directly; its metric is
+max(absdx,absdy)+min(absdx,absdy)/2. The supplied stack scalar is the query mode2
+count (root0x9821/0x98FA), rather than a defensive-strength estimate. Field caching
+and coarse navigation remain separate.
+
+`land_missions.json` contains 96 city-priority cases (root0x161C5..0x16240),
+128 ordinary assignment decisions (0x167A5..0x169C6),64 complete task insertions
+(0x19268..0x1943E), and96 fallback scores (0x1E932..0x1E9ED). All execute owned
+instructions with synthetic tables/maps and adapted external services. Priority
+rows contain turn,difficulty,city-slot,human,known,peace,walls,result. Assignment
+rows supply base,x,y,region,role,sleeping,in-city and tasks with
+x,y,region,role,priority,assigned-count. Insertions preserve ordered task lists;
+route scores use remaining dx/dy,movement,roads,single-move,direction,heading.
+These are bounded comparisons, not full mission or scheduler verification.
 
 These files contain numeric expectations from isolated branches of the owned
 DOS executable. CI reads only these numbers and synthetic game state; original
