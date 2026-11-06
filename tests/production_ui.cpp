@@ -17,7 +17,7 @@
 using J=scrp::JsonValue;
 J read(const std::string& path) {
     std::ifstream file(path);J value;
-    if (!file || !scrp::Json::parse(std::string(std::istreambuf_iterator<char>(file),{}),value)) throw std::runtime_error("Cannot read UI fixture");
+    if (!file || !scrp::Json::parse(std::string(std::istreambuf_iterator<char>(file),{}),value)) throw std::runtime_error("Cannot read UI fixture: "+path);
     return value;
 }
 J& field(J& value,const std::string& key) {
@@ -108,14 +108,30 @@ int main() {
             if (choices.size()<2 || choices[0]!="settlers" || ((mode=="page" || mode=="last_row") && choices.size()<=17)) throw std::runtime_error("Invalid production UI fixture");
             const auto selected=(mode=="cancel" || mode=="help_cancel" || mode=="help_mouse") ? "settlers" : mode=="page" ? choices[17] : mode=="last_row" ? choices[16] : choices[1];
             if (mode!="page" && mode!="last_row" && choices[1]!="militia") throw std::runtime_error("Early city unexpectedly offers an advanced unit");
+            std::string inputError;
             std::thread input([&]() {
+                try {
                 for (int i=0;i<100 && !SDL_WasInit(SDL_INIT_VIDEO);++i) std::this_thread::sleep_for(std::chrono::milliseconds(50));
-                std::this_thread::sleep_for(std::chrono::milliseconds(500));
+                if(!SDL_WasInit(SDL_INIT_VIDEO)) throw std::runtime_error("Production UI video initialization timed out");
+                const auto eventType=SDL_RegisterEvents(1);
+                if(eventType==Uint32(-1)) throw std::runtime_error(SDL_GetError());
+                auto barrier=[&]() {
+                    SDL_Event event{};event.type=eventType;
+                    if(SDL_PushEvent(&event)!=1) throw std::runtime_error("Cannot queue production UI barrier");
+                    const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(10);
+                    while(SDL_HasEvent(eventType)) {
+                        if(std::chrono::steady_clock::now()>=deadline) throw std::runtime_error("Production UI event processing timed out");
+                        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+                    }
+                };
+                barrier();
                 auto key=[](SDL_Keycode value) {SDL_Event e{};e.type=SDL_KEYDOWN;e.key.keysym.sym=value;e.key.keysym.scancode=SDL_GetScancodeFromKey(value);SDL_PushEvent(&e);};
                 auto click=[](int x,int y) {SDL_Event e{};e.type=SDL_MOUSEBUTTONDOWN;e.button.button=SDL_BUTTON_LEFT;e.button.x=x;e.button.y=y;SDL_PushEvent(&e);};
                 if (completion) {
                     key(SDLK_SPACE); // End turn directly, or automatically after the last unit waits.
-                    if (mode=="completion_auto") std::this_thread::sleep_for(std::chrono::milliseconds(300));
+                    // These fixtures have no replay actions. Submit the production
+                    // choice after the turn boundary has consumed old confirmations.
+                    barrier();
                     key(SDLK_c);key(SDLK_HOME);key(SDLK_DOWN);
                     key(mode=="completion_cancel" ? SDLK_ESCAPE : SDLK_RETURN);
                     key(SDLK_ESCAPE);
@@ -134,9 +150,10 @@ int main() {
                 else if (mode=="last_row") click(250,173); // Last row must not overlap the help hit area.
                 else {key(SDLK_HOME);key(SDLK_DOWN);key(mode=="cancel" ? SDLK_ESCAPE : SDLK_RETURN);}
                 key(SDLK_ESCAPE);key(SDLK_F5);SDL_Event quit{};quit.type=SDL_QUIT;SDL_PushEvent(&quit);
+                } catch(const std::exception& e) {inputError=e.what();SDL_Event quit{};quit.type=SDL_QUIT;SDL_PushEvent(&quit);}
             });
             int result=1;try {result=firstdawn::play(options);} catch (const std::exception& e) {error=e.what();}
-            input.join();if (result) throw std::runtime_error("Production UI failed: "+mode+" "+error);
+            input.join();if (result || !inputError.empty()) throw std::runtime_error("Production UI failed: "+mode+" "+(inputError.empty() ? error : inputError));
             const auto saved=read(options.saveDirectory+"/first-city.json");const auto& game=saved.contains("payload") ? saved["payload"] : saved;
             if (completion) {
                 firstdawn::Game resultGame(rules,limits);if (!resultGame.restore(game,error)) throw std::runtime_error(error);

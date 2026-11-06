@@ -8,6 +8,10 @@
   test command now delegates to the same incremental graph, preserves offline
   and development-engine options, and limits parallel compilation to two jobs
   by default (`-Jobs` overrides it).
+- Discard queued end-turn confirmations at manual as well as automatic turn
+  boundaries, so a fast or disabled replay cannot accidentally advance twice.
+  Occupation UI tests now synchronize initialization/load through events and
+  verify committed save content instead of relying on timestamps.
 
 ## [0.41.0] - 2026-11-06
 

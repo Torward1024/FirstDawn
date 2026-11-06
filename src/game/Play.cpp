@@ -330,6 +330,15 @@ int play(const PlayOptions& options) {
         }
         queueProductionAttention();showProductionAttention();
     };
+    auto discardTurnConfirmations=[&]() {
+        SDL_FilterEvents([](void* context,SDL_Event* event) {
+            if(event->type!=SDL_KEYDOWN) return 1;
+            const auto& bindings=*static_cast<scrp::KeyBindings<Action>*>(context);
+            const auto key=event->key.keysym.scancode;
+            return (bindings.isBound(Action::Continue,key) || bindings.isBound(Action::End,key) ||
+                    bindings.isBound(Action::Skip,key)) ? 0 : 1;
+        },&keys);
+    };
     auto order = [&](Command command) {
         command.unit = selected;
         const auto* previous = game.unit(selected);
@@ -340,6 +349,9 @@ int play(const PlayOptions& options) {
         const auto beforeTurn=game.turn();const auto beforeAudience=game.audience();
         std::string key;
         const bool accepted = game.apply(command, key);
+        // Queued confirmations belong to the displayed turn, including manual
+        // boundaries whose replay is too short to consume those events itself.
+        if(accepted && game.turn()!=beforeTurn) discardTurnConfirmations();
         turnFlow.observe(command.order,accepted,hadReadyUnit,game);
         message = locale.text(key, translatedArguments(game.noticeArguments()));
         if (key.rfind("terrain.", 0) == 0) {
@@ -383,17 +395,7 @@ int play(const PlayOptions& options) {
     auto advanceIfReady = [&]() {
         const bool busy=motion.active(SDL_GetTicks64()) || replay.active() || pendingTurnUI || game.audience().owner>=0 || game.governmentChoice() || gameMenuOpen || revolutionConfirm || naming || cityOpen || unitPickerOpen || memorialOpen || populationOpen || researchOpen || ratesOpen || startup.open();
         if (!turnFlow.shouldAdvance(game,busy)) return false;
-        const auto previousTurn=game.turn(); order({Order::EndTurn});
-        if (game.turn()!=previousTurn) {
-            // Cover confirmations still in SDL's queue at the animation boundary too.
-            SDL_FilterEvents([](void* context,SDL_Event* event) {
-                if (event->type!=SDL_KEYDOWN) return 1;
-                const auto& bindings=*static_cast<scrp::KeyBindings<Action>*>(context);
-                const auto key=event->key.keysym.scancode;
-                return (bindings.isBound(Action::Continue,key) || bindings.isBound(Action::End,key) ||
-                        bindings.isBound(Action::Skip,key)) ? 0 : 1;
-            },&keys);
-        }
+        order({Order::EndTurn});
         return true;
     };
     center();

@@ -88,6 +88,8 @@ and cargo cleanup, peace, disabled policy, wide-counter rollback, separate comba
 and entry actions, saved post-capture contact continuation and old-rule migration.
 Three independent SDL paths cover visible, hidden and disabled-animation replay
 with queued input and F5/F9. A CLI scenario exercises one complete capture turn.
+A zero-duration replay case verifies that queued Return/Space confirmations do
+not advance a second turn. Save/load barriers observe events and full saved state.
 CI fixtures contain no original assets.
 
 Capital civil war/replacement palaces, spaceship resets, elimination/respawn,
