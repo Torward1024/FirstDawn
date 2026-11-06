@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- Build shared game/codec/runtime/UI libraries once for all CMake executables.
+  Windows CI now uses Ninja and the full CTest suite, with separate configure,
+  build, test, PowerShell release and game-smoke steps. The standalone PowerShell
+  test command now delegates to the same incremental graph, preserves offline
+  and development-engine options, and limits parallel compilation to two jobs
+  by default (`-Jobs` overrides it).
+
 ## [0.41.0] - 2026-11-06
 
 - Permanently remove an active rival after military loss of its final city when

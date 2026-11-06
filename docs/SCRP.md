@@ -41,6 +41,12 @@ python tools/sync_engine.py --update
 Commit the tested lock update. Games may adopt revisions independently; builds
 never silently fetch a moving main branch or modify a sibling working checkout.
 
+`build.ps1 -Test` uses the same CMake dependency graph, with CMake/Ninja required
+for tests. `-Offline` is forwarded as `SCRP_OFFLINE`; explicit `-EngineDir` is
+forwarded as `SCRP_ENGINE_DIR`. Direct CMake builds can select these cache options
+too. Common engine/game/UI sources compile once and are reused across test
+executables. The engine lock and source/header dependencies still control rebuilds.
+
 ## JSON boundary
 
 Scrapheart uses `scrapheart.json` for mount order and `assets/data/engine.json` for

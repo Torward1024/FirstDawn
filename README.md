@@ -233,6 +233,8 @@ build/ dist/        Build output and future packages, ignored
 
 Use MSYS2 **UCRT64**, GCC, SDL2, Git and Python 3. SDL2 can come from MSYS2,
 `libs/SDL2`, or a directory selected through `SDL2_DIR`. SDL2_mixer is not required.
+Tests also need CMake and Ninja, available as MSYS2 UCRT64 packages or portable
+tools in `libs/cmake/<version>/bin/` and `libs/ninja/`.
 
 ```powershell
 .\build.ps1
@@ -244,6 +246,14 @@ Use MSYS2 **UCRT64**, GCC, SDL2, Git and Python 3. SDL2 can come from MSYS2,
 The executable and runtime DLLs are placed in the project root, as in Scrapheart.
 Normal builds fetch the pinned engine into `engine/SCRP`. An already cached commit
 can be used offline with `-Offline`.
+
+`-Test` configures the CMake/Ninja graph in `build/cmake`, builds shared libraries
+once and runs the full CTest suite. Unchanged sources are reused on later runs;
+headers, compiler flags and the selected engine remain dependency inputs.
+Compilation defaults to two jobs; use `-Jobs 4` to change it. Tests run sequentially.
+`-Release`, `-Offline` and explicit `-EngineDir` also apply to test builds.
+Windows CI uses the same graph with separate configure/build/test steps and keeps
+an independent PowerShell release build and game smoke check.
 
 For local engine development, explicitly select the shared checkout:
 

@@ -1,6 +1,7 @@
-param([switch]$Release, [switch]$Test, [switch]$Run, [switch]$Offline, [string]$EngineDir = '')
+param([switch]$Release, [switch]$Test, [switch]$Run, [switch]$Offline, [string]$EngineDir = '', [ValidateRange(1,64)][int]$Jobs = 2)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
+$developmentEngine = [bool]$EngineDir
 $syncArgs = @((Join-Path $root 'tools\sync_engine.py'), '--project', $root, '--ensure', '--print-path')
 if ($EngineDir) { $syncArgs += @('--engine-dir', $EngineDir) }
 if ($Offline) { $syncArgs += '--offline' }
@@ -49,87 +50,32 @@ $env:PATH = (Join-Path $sdlRoot 'bin') + ';' + $env:PATH
 $extra = @("-I$sdlInclude", "-L$sdlRoot\lib", '-lSDL2', '-static-libgcc', '-static-libstdc++')
 $presentation = @('PixelWindow', 'Assets', 'Gfx', 'MicroFont', 'BitmapFont', 'Window') | ForEach-Object { Join-Path $EngineDir "src\$_.cpp" }
 if ($Test) {
-    Compile ($core + @(Join-Path $EngineDir 'tests\main.cpp')) 'scrp_tests.exe'
-    & (Join-Path $outputDir 'scrp_tests.exe')
-    if ($LASTEXITCODE -ne 0) { throw 'SCRP tests failed' }
-    Compile ($core + $civ + @(Join-Path $root 'tests\main.cpp')) 'firstdawn_tests.exe'
-    & (Join-Path $outputDir 'firstdawn_tests.exe')
-    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn tests failed' }
-    Compile ($core + $game + @(Join-Path $root 'tests\game.cpp')) 'firstdawn_game_tests.exe'
-    Push-Location $root
-    try { & (Join-Path $outputDir 'firstdawn_game_tests.exe') } finally { Pop-Location }
-    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn game tests failed' }
-    Compile ($core + $game + @(Join-Path $root 'tests\improvements.cpp')) 'firstdawn_improvement_tests.exe'
-    Push-Location $root
-    try { & (Join-Path $outputDir 'firstdawn_improvement_tests.exe') } finally { Pop-Location }
-    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn improvement tests failed' }
-    Compile ($core + $game + @(Join-Path $root 'tests\population.cpp')) 'firstdawn_population_tests.exe'
-    Push-Location $root
-    try { & (Join-Path $outputDir 'firstdawn_population_tests.exe') } finally { Pop-Location }
-    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn population tests failed' }
-    Compile ($core + $game + @(Join-Path $root 'tests\research.cpp')) 'firstdawn_research_tests.exe'
-    Push-Location $root
-    try { & (Join-Path $outputDir 'firstdawn_research_tests.exe') } finally { Pop-Location }
-    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn research tests failed' }
-    foreach ($suite in @('combat', 'capture', 'occupation', 'elimination', 'diplomacy', 'government', 'peace', 'contacts', 'scenarios', 'startup', 'world_generation', 'competition', 'starting_bonuses', 'rival_opening', 'rival_expansion', 'rival_land', 'land_navigation', 'land_missions', 'rival_attacks', 'civilization_state', 'city_growth', 'rival_production', 'production_choice', 'production_completion', 'finance', 'purchase', 'budget_policy', 'rival_research', 'building_sale')) {
-        Compile ($core + $game + @(Join-Path $root "tests\$suite.cpp")) "firstdawn_${suite}_tests.exe"
-        Push-Location $root
-        try { & (Join-Path $outputDir "firstdawn_${suite}_tests.exe") } finally { Pop-Location }
-        if ($LASTEXITCODE -ne 0) { throw "FirstDawn $suite tests failed" }
+    $cmakeCommand = Get-Command cmake -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    $cmake = if ($cmakeCommand) { $cmakeCommand.Source } else {
+        Get-ChildItem (Join-Path $root 'libs\cmake\*\bin\cmake.exe') -File -ErrorAction SilentlyContinue |
+            Select-Object -First 1 -ExpandProperty FullName
     }
-    Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'src\game\MeetingArt.cpp'; Join-Path $root 'tests\occupation_ui.cpp')) 'firstdawn_occupation_ui_tests.exe' $extra
-    Push-Location $root
-    try { & (Join-Path $outputDir 'firstdawn_occupation_ui_tests.exe') } finally { Pop-Location }
-    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn occupation UI tests failed' }
-    Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'src\game\MeetingArt.cpp'; Join-Path $root 'tests\contact_ui.cpp')) 'firstdawn_contact_ui_tests.exe' $extra
-    Push-Location $root
-    try { & (Join-Path $outputDir 'firstdawn_contact_ui_tests.exe') } finally { Pop-Location }
-    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn contact UI tests failed' }
-    Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'src\game\MeetingArt.cpp'; Join-Path $root 'tests\peace_ui.cpp')) 'firstdawn_peace_ui_tests.exe' $extra
-    Push-Location $root
-    try { & (Join-Path $outputDir 'firstdawn_peace_ui_tests.exe') } finally { Pop-Location }
-    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn peace UI tests failed' }
-    Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'src\game\MeetingArt.cpp'; Join-Path $root 'tests\government_ui.cpp')) 'firstdawn_government_ui_tests.exe' $extra
-    Push-Location $root
-    try { & (Join-Path $outputDir 'firstdawn_government_ui_tests.exe') } finally { Pop-Location }
-    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn government UI tests failed' }
-    Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'src\game\MeetingArt.cpp'; Join-Path $root 'tests\diplomacy_ui.cpp')) 'firstdawn_diplomacy_ui_tests.exe' $extra
-    Push-Location $root
-    try { & (Join-Path $outputDir 'firstdawn_diplomacy_ui_tests.exe') } finally { Pop-Location }
-    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn diplomacy UI tests failed' }
-    Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'src\game\MeetingArt.cpp'; Join-Path $root 'tests\rival_actions_ui.cpp')) 'firstdawn_rival_actions_ui_tests.exe' $extra
-    Push-Location $root
-    try { & (Join-Path $outputDir 'firstdawn_rival_actions_ui_tests.exe') } finally { Pop-Location }
-    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn rival action UI tests failed' }
-    Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'src\game\MeetingArt.cpp'; Join-Path $root 'tests\sale_ui.cpp')) 'firstdawn_sale_ui_tests.exe' $extra
-    Push-Location $root
-    try { & (Join-Path $outputDir 'firstdawn_sale_ui_tests.exe') } finally { Pop-Location }
-    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn building sale UI tests failed' }
-    Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'src\game\MeetingArt.cpp'; Join-Path $root 'tests\production_ui.cpp')) 'firstdawn_production_ui_tests.exe' $extra
-    Push-Location $root
-    try { & (Join-Path $outputDir 'firstdawn_production_ui_tests.exe') } finally { Pop-Location }
-    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn production UI tests failed' }
-    Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'src\game\MeetingArt.cpp'; Join-Path $root 'tests\city_ui.cpp')) 'firstdawn_city_ui_tests.exe' $extra
-    Push-Location $root
-    try { & (Join-Path $outputDir 'firstdawn_city_ui_tests.exe') } finally { Pop-Location }
-    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn city UI tests failed' }
-    & python (Join-Path $root 'tests\civ1_tables.py')
-    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn catalog reader tests failed' }
-    & python (Join-Path $root 'tools\check_parity.py')
-    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn parity inventory failed' }
-    & python (Join-Path $root 'tests\parity.py')
-    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn parity checks failed' }
-    Compile ($core + $presentation + @(Join-Path $root 'tests\input.cpp')) 'firstdawn_input_tests.exe' $extra
-    $previousVideoDriver = $env:SDL_VIDEODRIVER
-    try {
-        $env:SDL_VIDEODRIVER = 'dummy'
-        & (Join-Path $outputDir 'firstdawn_input_tests.exe')
-        if ($LASTEXITCODE -ne 0) { throw 'FirstDawn SDL input tests failed' }
-    } finally { $env:SDL_VIDEODRIVER = $previousVideoDriver }
-    & python '-m' 'unittest' 'discover' '-s' (Join-Path $root 'tests') '-p' 'test_sync_engine.py'
-    if ($LASTEXITCODE -ne 0) { throw 'SCRP bootstrap tests failed' }
+    if (-not $cmake) { throw 'CMake not found. Install MSYS2 UCRT64 CMake or provide libs/cmake/<version>/bin/cmake.exe.' }
+    $ctest = Join-Path (Split-Path $cmake) 'ctest.exe'
+    if (-not (Test-Path -LiteralPath $ctest)) { throw 'CTest not found beside CMake.' }
+    $ninjaCommand = Get-Command ninja -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    $ninja = if ($ninjaCommand) { $ninjaCommand.Source } else { Join-Path $root 'libs\ninja\ninja.exe' }
+    if (-not (Test-Path -LiteralPath $ninja)) { throw 'Ninja not found. Install MSYS2 UCRT64 Ninja or provide libs/ninja/ninja.exe.' }
+    $python = (Get-Command python -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+    $configuration = if ($Release) { 'Release' } else { 'Debug' }
+    $cmakeBuildDir = Join-Path $outputDir 'cmake'
+    $cmakeEngineDir = if ($developmentEngine) { $EngineDir } else { '' }
+    & $cmake '-S' $root '-B' $cmakeBuildDir '-G' 'Ninja' "-DCMAKE_BUILD_TYPE=$configuration" `
+        "-DCMAKE_CXX_COMPILER=$compiler" "-DCMAKE_MAKE_PROGRAM=$ninja" "-DCMAKE_PREFIX_PATH=$sdlRoot" `
+        "-DPython3_EXECUTABLE=$python" "-DSCRP_ENGINE_DIR=$cmakeEngineDir" "-DSCRP_OFFLINE=$($Offline.IsPresent)" '-DBUILD_TESTING=ON'
+    if ($LASTEXITCODE -ne 0) { throw 'CMake configuration failed' }
+    & $cmake '--build' $cmakeBuildDir '--parallel' $Jobs
+    if ($LASTEXITCODE -ne 0) { throw 'CMake build failed' }
+    & $ctest '--test-dir' $cmakeBuildDir '--parallel' '1' '--output-on-failure'
+    if ($LASTEXITCODE -ne 0) { throw 'FirstDawn tests failed' }
     exit 0
 }
+
 Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'src\game\MeetingArt.cpp'; Join-Path $root 'src\main.cpp')) 'firstdawn.exe' $extra $root
 foreach ($dll in @('SDL2.dll', 'libwinpthread-1.dll')) {
     $sourceDll = Join-Path $sdlRoot "bin\$dll"

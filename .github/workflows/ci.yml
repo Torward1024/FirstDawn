@@ -40,14 +40,37 @@ jobs:
             git
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-SDL2
-      - name: Build and test
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+      - name: Configure
         shell: pwsh
         env:
           MSYS2_ROOT: ${{ steps.msys2.outputs.msys2-location }}
           SDL2_DIR: ${{ steps.msys2.outputs.msys2-location }}/ucrt64
         run: |
-          ./build.ps1 -Test
+          $toolchain = "$env:MSYS2_ROOT/ucrt64/bin"
+          $toolchain >> $env:GITHUB_PATH
+          $env:PATH = "$toolchain;$env:PATH"
+          cmake -S . -B build/cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++ "-DCMAKE_PREFIX_PATH=$env:SDL2_DIR"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build
+        shell: pwsh
+        run: cmake --build build/cmake --parallel 2
+      - name: Test
+        shell: pwsh
+        run: ctest --test-dir build/cmake --parallel 1 --output-on-failure
+      - name: PowerShell release build
+        shell: pwsh
+        env:
+          MSYS2_ROOT: ${{ steps.msys2.outputs.msys2-location }}
+          SDL2_DIR: ${{ steps.msys2.outputs.msys2-location }}/ucrt64
+        run: |
           ./build.ps1 -Release
+      - name: Game smoke
+        shell: pwsh
+        env:
+          SDL_VIDEODRIVER: dummy
+        run: |
           ./firstdawn.exe --simulate tests/scenarios/first_city.json
-          $env:SDL_VIDEODRIVER = 'dummy'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./firstdawn.exe --diagnostic --smoke-test --script tests/scenarios/first_city.json
