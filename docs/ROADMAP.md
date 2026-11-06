@@ -12,7 +12,7 @@ Audit baseline: **0.35.0 / f4e2ff4, 2026-11-04**; published baseline CI passed.
 validation. [parity.json](parity.json) owns requirement statuses;
 [PARITY_STATUS.md](PARITY_STATUS.md) is the complete generated list of 121 contracts.
 
-There are **76 partial, 41 missing and 4 unresearched** broad requirements; none
+There are **77 partial, 40 missing and 4 unresearched** broad requirements; none
 is fully verified yet. Several bounded results are finished and tested. Closing
 a whole original rule also requires its exceptions, owners, transitions, screens
 and feedback. Requirement counts are not a completion percentage.
@@ -30,11 +30,12 @@ and feedback. Requirement counts are not a completion percentage.
 | Interfaces and presentation | Map/minimap navigation, responsive city canvas, pickers/budget controls, native art/fonts and integer scaling. | All menus/advisors/reports/Civilopedia, screen transitions/options, complete animation/palette/input comparisons and audio. |
 | Endings and compatibility | Validated schema-3 saves, migrations and continuation for implemented paths. | Spaceships, victory/defeat/retirement, score/history/hall of fame, original saves, complete native coverage and full reference games. |
 
-Latest delivery: **0.40.0**, [rival city assaults](RIVAL_MISSIONS.md).
-Ordinary land attackers receive city tasks, follow local/fallback routes, fight
-and occupy with owner rewards. Destinations and stable city slots survive saves
-and meetings. Coarse/cached navigation, remaining mission sources and full
-native scheduling stay open, followed by capital/lifecycle/presentation work.
+Latest delivery: **0.41.0**, [late rival elimination](RIVAL_ELIMINATION.md).
+Military last-city loss permanently clears a rival after the native replacement
+window, with saved history and captured-technology/contact continuation. Earlier
+replacement, human defeat, capital civil war and ending/score flow remain open.
+The delivered ordinary city routes and their remaining coarse/cache/task branches
+stay in stage C; no complete lifecycle or military parity is claimed.
 
 ## Complete transfer sequence
 
@@ -63,11 +64,11 @@ Remaining native routing/mission branches stay in stage C and this queue.
 
 The [local land search](LAND_NAVIGATION.md) and ordinary offensive city tasks
 are connected to rival turns with saved destinations. Coarse/cached navigation and remaining native mission branches stay open;
-last-city loss and civilization lifecycle are the next campaign delivery.
+early replacement, human loss and the remaining lifecycle branches are next.
 
 | Order | Priority | Bounded block | Required outcome before moving on |
 | --- | --- | --- | --- |
-| 1 | P0 | Elimination and outcome foundations | Last-city loss, remaining units/contacts, native respawn/civil-war decisions and defeat feedback. |
+| 1 | P0 | Complete lifecycle and outcome foundations | Late rival military elimination is delivered. Close early replacement/initializer draws, human loss, non-military city loss, capital civil war and original ending/score feedback. |
 | 2 | P0 | Complete native rival routing and missions | Ordinary city assaults/local/fallback routes now work with saved meetings and owner rewards. Close coarse waypoints/cache, other task sources, defensive/sentry dispatch and full native eligibility. |
 | 3 | P1 | World specials | Native placement, yields and art on ordinary/expanded maps; preserve existing shield behavior until compared. |
 | 4 | P1 | Goto and home/disband | Native orders, interruption, consequences, controls and saved routes. |

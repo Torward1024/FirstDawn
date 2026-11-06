@@ -1,6 +1,6 @@
 # Implementation audit: 2026-11-04
 
-Current build: FirstDawn 0.40.0; coverage audited from the published 0.35.0
+Current build: FirstDawn 0.41.0; coverage audited from the published 0.35.0
 baseline (`f4e2ff4`) and updated for government transitions, peace meetings and saved sight-contact pauses and ordinary rival occupation and ordinary city missions/routes (updated 2026-11-06). This review checks all 121 current
 acceptance descriptions, implementation/test anchors and the major campaign
 blockers. The [roadmap](ROADMAP.md) defines delivery priorities;
@@ -25,6 +25,7 @@ regression/reference evidence:
 | Favorable adjacent rival attacks and action replay | 192 native estimates and 160 scores; city-destruction/peace/save/overflow checks, three SDL replays and a generated 100-turn game with 16 battles. | Remaining diplomatic branches, distant targets, full native effects/sound/visibility/phase timing. |
 | Ordinary rival city occupation | 908 model checks; 96 native advance selections and 20 empty-city scores; owner treasury/knowledge, capital/home/cargo, replay and saved contact continuation; three SDL paths and CLI replay. | Distant targets/routing, native cached totals, remaining production/mission branches, capital/lifecycle effects and full conquest presentation. |
 | Ordinary city missions and routes | 384 native priority/assignment/insertion/fallback cases and104 corrected cold searches; city-slot/destination persistence, model assaults, saved meetings and3 additional SDL paths. | Coarse waypoints, cache reuse, other task sources/roles, native slots/reserves and complete owner scheduling. |
+| Late rival military elimination | 120 native gates and16 unit/exploration cleanup cases; saved history/technology choice/contact continuation and3 additional SDL paths. | Earlier replacement/initializer RNG, non-military loss, human defeat, civil war and original ending/score/popup flow. |
 | Ordinary land sightings and paused rival turns | 36 owned-code domain/terrain cases; 251 model checks, saved RNG/path comparison with an uninterrupted turn, four SDL continuations and CLI replay. | Native owner/city interleaving, observer/domain exceptions, AI-to-AI meetings and complete original timing. |
 | Diplomatic reception | 36 native eligibility cases; pre-combat human land reception, saved decisions/stages and six SDL input replays. | Native sight/domain exceptions, attitudes/reputation and full meeting branches. |
 | Ordinary peace/tribute meetings and static portraits | 192 native assessment cases; peace/Senate/tribute responses, enforced treaties, saved payment/signature/contact delay; six SDL replays and synthetic palette pixels. | Hidden reserves/rankings, late political branches, exchanges, native owner scheduling, guards/animations/audio and whole-scene comparisons. |
@@ -33,7 +34,7 @@ regression/reference evidence:
 
 These are the useful results already delivered. Fully closing a broad inventory
 requirement requires all its acceptance clauses, original branches and screens.
-The current inventory has **0 verified, 76 partial, 41 missing and 4 unresearched**
+The current inventory has **0 verified, 77 partial, 40 missing and 4 unresearched**
 requirements. These counts describe coverage categories; they are not a game
 completion percentage.
 

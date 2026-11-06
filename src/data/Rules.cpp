@@ -186,6 +186,14 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             next.rivalOccupation.enabled=boolean(node,"enabled");
             next.rivalOccupation.emptyCityScore=integer(node,"empty_city_score",0,1000000);
         }
+        if(root.contains("rival_elimination")) {
+            const auto& node=root["rival_elimination"];std::set<std::string> keys;
+            if(!node.isObject()) throw std::runtime_error("Invalid rival elimination policy");
+            for(const auto& field:node.object) if(!std::set<std::string>{"enabled","last_respawn_turn_base","difficulty_step"}.count(field.first) || !keys.insert(field.first).second)
+                throw std::runtime_error("Unknown or duplicate rival elimination rule");
+            auto& p=next.rivalElimination;p.enabled=boolean(node,"enabled");
+            p.lastRespawnBase=integer(node,"last_respawn_turn_base",0,1000000);p.difficultyStep=integer(node,"difficulty_step",0,p.lastRespawnBase/4);
+        }
         if (root.contains("rival_attacks")) {
             const auto& n=root["rival_attacks"];auto& p=next.rivalAttack;
             const std::set<std::string> fields={"enabled","minimum_movement_thirds","estimate_scale","cost_unit","threshold","favorable_weight","unfavorable_penalty","city_multiplier","offensive_multiplier","overwhelming_multiplier","force_ratio"};

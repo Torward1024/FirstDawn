@@ -6,7 +6,7 @@ All entries are required for 1.0.0. See [the implementation audit](IMPLEMENTATIO
 Statuses describe complete behavior/presentation, not catalog presence. Broad partial
 items can contain tested subrules. No completion percentage is inferred from this inventory.
 
-Requirements: missing: 41, partial: 76, unresearched: 4, verified: 0.
+Requirements: missing: 40, partial: 77, unresearched: 4, verified: 0.
 See [the extraction strategy](PARITY.md) for evidence and release gates.
 
 ## 1. Startup through the first research decision
@@ -103,7 +103,7 @@ Dependencies: turns, cities.
 | `combat` | rule | partial | Compare defender selection, strengths, randomness, promotion, stack loss and every sea/air/city exception. |
 | `capture` | rule | partial | Complete native spoils ordering, post-capture production, ownership effects, capitals and full turn comparisons. |
 | `civil-war` | rule | missing | Restore capital-loss civil-war conditions, city/unit split and successor civilizations. |
-| `elimination` | rule | missing | Restore civilization defeat, respawn conditions, remaining units and contacts. |
+| `elimination` | rule | partial | Restore civilization defeat, respawn conditions, remaining units and contacts. |
 | `nuclear` | rule | missing | Restore nuclear targeting/interception, blast effects, population/building/unit loss and pollution. |
 | `screen-unit-orders` | screen | partial | Restore original Orders menu, unit stack picker, goto cursor and ability-dependent keyboard bindings. |
 | `screen-combat` | screen | partial | Restore combat animation, loss/promotion messages and sound with correct modal timing. |
@@ -298,7 +298,7 @@ An effect key is not proof that a handler consumes it.
 | overlay-02 | unresearched | No reviewed spans indexed |
 | overlay-03 | unresearched | No reviewed spans indexed |
 | overlay-04 | unresearched | No reviewed spans indexed |
-| overlay-05 | partial | 0x0000..0x012C (exclusive); 0x0A54..0x0C16 (exclusive); 0x012E..0x01C0 (exclusive); 0x0323..0x0397 (exclusive); 0x09E7..0x0A48 (exclusive); 0x0CB5..0x0D0C (exclusive); 0x0FCF..0x143E (exclusive) |
+| overlay-05 | partial | 0x0000..0x012C (exclusive); 0x0A54..0x0C16 (exclusive); 0x012E..0x01C0 (exclusive); 0x0323..0x0397 (exclusive); 0x09E7..0x0A48 (exclusive); 0x0CB5..0x0D0C (exclusive); 0x0FCF..0x143E (exclusive); 0x0E67..0x0FCF (exclusive); 0x0CB5..0x0D0D (exclusive) |
 | overlay-06 | unresearched | No reviewed spans indexed |
 | overlay-07 | unresearched | 0x0A33..0x0DCE (exclusive); 0x0DF0..0x0EC4 (exclusive); 0x0EC4..0x1142 (exclusive) |
 | overlay-08 | unresearched | No reviewed spans indexed |

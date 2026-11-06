@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-11-06
+
+- Permanently remove an active rival after military loss of its final city when
+  the native difficulty/turn replacement window is closed. Clear remaining units,
+  diplomacy, exploration and economic/research state, retaining historical identity.
+- Save elimination history and defer cleanup until a human's captured advance
+  is chosen. Preserve military/contact continuation and show a localized status
+  summary after replay.
+- Add 120 native gate and 16 cleanup cases, model/save regressions, three SDL paths
+  and a late-clock CLI fixture. Earlier replacement, human defeat, initializer RNG
+  and original ending/popup presentation remain open. See
+  [late rival elimination](docs/RIVAL_ELIMINATION.md).
+- Synchronize peace UI input with event processing instead of timed keystrokes
+  and save timestamps, fixing a Windows CI race between modal confirmation and
+  loading. Keep actual/expected snapshots on a state mismatch.
+
 ## [0.40.0] - 2026-11-06
 
 - Dispatch ordinary rival land attackers to city tasks using native city

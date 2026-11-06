@@ -103,16 +103,16 @@ bool Game::attackUnit(EntityId attackerId,int x,int y,std::string& message) {
         attacker->moves=a.attackExhaustsMovement ? 0 : std::max(0,attacker->moves-rules_.combat.movementCost);
     } else lost.insert(attacker->id);
     std::string destroyedCity;
-    EntityId razed=0;
+    EntityId razed=0;int destroyedOwner=0;const int captor=attacker->owner;
     if (won && city && !city->walls && rules_.terrains[size_t(tile(attacker->x,attacker->y)->terrain)].land &&
         (city->owner!=0 || difficulty_!=0)) {
         auto damaged=std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.id==city->id;});
         --damaged->population;
-        if (!damaged->population) {razed=damaged->id;destroyedCity=damaged->name;}
+        if (!damaged->population) {razed=damaged->id;destroyedCity=damaged->name;destroyedOwner=damaged->owner;}
     }
     const size_t before=units_.size();
     removeUnits(std::move(lost));
-    if (razed) destroyCity(razed);
+    if (razed) {destroyCity(razed);checkRivalLoss(destroyedOwner,captor);}
     normalizeWorkers();updateVision();
     noticeArguments_={{"item",loserType},{"count",std::to_string(before-units_.size())}};
     message=won ? "notice.battle_won" : "notice.battle_lost";

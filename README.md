@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.40.0: rival city assaults and saved routes** is a playable development slice: settlers,
+Version **0.41.0: late rival elimination** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. [Diplomatic meetings](docs/DIPLOMACY.md)
 interrupt human land encounters before combat and support ordinary peace proposals,
@@ -34,6 +34,10 @@ credits the actual captor's treasury/knowledge and replays the change of control
 [City missions](docs/RIVAL_MISSIONS.md) now send ordinary land attackers toward
 foreign towns and preserve their destinations across saved meetings. Coarse
 navigation, remaining mission sources and the full native dispatcher remain open.
+[Late rival elimination](docs/RIVAL_ELIMINATION.md) clears an opponent after its
+last military city loss when the original replacement window is closed, with
+saved history and deferred captured-technology selection. Earlier replacement,
+human defeat and the original ending/score screens remain open.
 [Revolutions and government choice](docs/GOVERNMENTS.md) are playable through
 GAME, including Anarchy and Pyramids. Full Civ1 reproduction is still ahead.
 

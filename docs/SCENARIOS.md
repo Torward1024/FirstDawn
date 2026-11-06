@@ -252,3 +252,7 @@ for the implemented ownership, reward, replay and save behavior.
   "expect": {"turn": 0, "units": 0, "cities": 1}
 }
 ```
+
+`late_elimination.json` enters the post-replacement military loss branch using
+optional setup `turn` and `year` values. Both pass the normal save validators;
+they are development-fixture clock inputs, not calendar conversion rules.

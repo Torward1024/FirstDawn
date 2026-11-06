@@ -613,6 +613,7 @@
     "notice.rival_city_captured": "The {civilization} capture {city}, taking {gold}$.",
     "notice.rival_city_razed": "The {civilization} destroy {city}, taking {gold}$.",
     "notice.rival_city_captured_technology": "The {civilization} capture {city}, taking {gold}$ and knowledge of {technology}.",
-    "notice.rival_city_razed_technology": "The {civilization} destroy {city}, taking {gold}$ and knowledge of {technology}."
+    "notice.rival_city_razed_technology": "The {civilization} destroy {city}, taking {gold}$ and knowledge of {technology}.",
+    "notice.civilization_eliminated": "{civilization} destroyed by {captor_civilization}."
   }
 }

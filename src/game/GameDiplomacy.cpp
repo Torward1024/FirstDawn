@@ -40,6 +40,7 @@ bool Game::contactDue(int owner) const {
         turn_-contact.turn-rules_.diplomacy.contactInterval>=contact.defer;
 }
 bool Game::canMeet(int owner) const {
+    if(eliminated(owner)) return false;
     if (!rules_.diplomacy.enabled || owner<=0 || size_t(owner)>=rules_.civilizations.size()) return false;
     return std::any_of(units_.begin(),units_.end(),[&](const Unit& unit) {
         const auto* cell=tile(unit.x,unit.y);

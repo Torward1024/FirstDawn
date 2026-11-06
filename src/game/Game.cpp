@@ -856,6 +856,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
         foreignEconomies_[player.owner]={rules_.defaultGovernment,finance.rates};
     }
     builtWonders_.clear();foreignKnowledge_.clear();rivalExploration_.clear();startingKnowledge_.clear();embassies_.clear();peaceTreaties_.clear();worldActions_.clear();contacts_.clear();audience_={};sightProbe_=0;pendingTurn_={};
+    eliminations_.clear();pendingElimination_={};
     randomCounter_=generated ? (rules_.startingBonuses.enabled ? bonuses.randomState : generated->randomState) : seed;
     year_=rules_.startingYear;researchCatchup_=0;
     const auto& starting=rules_.civilizations[size_t(rules_.civilization(civ))].starting;
@@ -1005,7 +1006,8 @@ bool Game::apply(const Command& command, std::string& message) {
         if (command.order!=Order::Research) return fail("notice.choose_captured_technology");
         if (!canTakeTechnology(command.name)) return fail("notice.invalid_research");
         Game next=*this;
-        try {next.discover(command.name);(void)next.researchAdvanceCount();next.refreshProduction();next.conquestOwner_=-1;}
+        try {next.discover(command.name);(void)next.researchAdvanceCount();next.refreshProduction();next.conquestOwner_=-1;
+            if(next.pendingElimination_.owner) next.checkRivalLoss(next.pendingElimination_.owner,next.pendingElimination_.captor);}
         catch (const std::exception&) {return fail("notice.economy_overflow");}
         *this=std::move(next);
         noticeArguments_={{"technology",command.name}};message="notice.technology_discovered";return true;
@@ -1233,6 +1235,11 @@ scrp::JsonValue Game::snapshot() const {
         players.array.push_back(std::move(node));
     }
     put(setup,"participants",std::move(players));
+    if(!eliminations_.empty()) {
+        auto losses=array();for(const auto& loss:eliminations_) {auto entry=object();put(entry,"owner",num(loss.owner));put(entry,"captor",num(loss.captor));put(entry,"turn",scrp::Json::uint64Value(loss.turn));losses.array.push_back(std::move(entry));}
+        put(root,"eliminations",std::move(losses));
+    }
+    if(pendingElimination_.owner) {auto pending=object();put(pending,"owner",num(pendingElimination_.owner));put(pending,"captor",num(pendingElimination_.captor));put(root,"pending_elimination",std::move(pending));}
     auto world=object();put(world,"width",num(rules_.width));put(world,"height",num(rules_.height));
     put(world,"land_mass",num(worldSettings_.landMass));put(world,"temperature",num(worldSettings_.temperature));
     put(world,"climate",num(worldSettings_.climate));put(world,"age",num(worldSettings_.age));
@@ -1434,9 +1441,10 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         if (!savedRules.contains("rival_occupation") && rules_.source.contains("rival_occupation"))
             savedRules.object.emplace_back("rival_occupation",rules_.source["rival_occupation"]);
         if(!savedRules.contains("rival_missions") && rules_.source.contains("rival_missions")) savedRules.object.emplace_back("rival_missions",rules_.source["rival_missions"]);
+        if(!savedRules.contains("rival_elimination") && rules_.source.contains("rival_elimination")) savedRules.object.emplace_back("rival_elimination",rules_.source["rival_elimination"]);
         // Restore suffix policies from right to left, after all older migrations.
         for (auto it=rules_.source.object.rbegin();it!=rules_.source.object.rend();++it) {
-            if (it->first!="rival_expansion" && it->first!="rival_land" && it->first!="rival_attacks" && it->first!="diplomacy" && it->first!="government_transition" && it->first!="peace_meetings" && it->first!="contact_scheduling" && it->first!="rival_occupation" && it->first!="rival_missions") continue;
+            if (it->first!="rival_expansion" && it->first!="rival_land" && it->first!="rival_attacks" && it->first!="diplomacy" && it->first!="government_transition" && it->first!="peace_meetings" && it->first!="contact_scheduling" && it->first!="rival_occupation" && it->first!="rival_missions" && it->first!="rival_elimination") continue;
             const auto* name=it->first.c_str();if (!savedRules.contains(name)) continue;
             auto policy=savedRules[name];eraseField(savedRules,name);
             auto position=savedRules.object.end();bool following=false;
@@ -1867,6 +1875,32 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 }
             }
         }
+        if(root.contains("eliminations")) {
+            if(!rules_.rivalElimination.enabled || !rules_.generation.native || !root["eliminations"].isArray() || root["eliminations"].size()>next.participants_.size()) throw std::runtime_error("Invalid saved eliminations");
+            for(const auto& row:root["eliminations"].array) {
+                CivilizationLoss loss;
+                if(!row.isObject() || row.object.size()!=3) throw std::runtime_error("Invalid saved elimination entry");
+                loss.owner=integer(row,"owner",1,int(rules_.civilizations.size())-1);loss.captor=integer(row,"captor",0,int(rules_.civilizations.size())-1);
+                if(!scrp::Json::readUInt64(row["turn"],loss.turn) || loss.turn>next.turn_ || (!next.eliminations_.empty() && loss.turn<next.eliminations_.back().turn) || loss.owner==loss.captor || !next.participant(loss.owner) || !next.participant(loss.captor) || next.eliminated(loss.owner) || next.eliminated(loss.captor) ||
+                   !permanentRivalLoss(rules_.rivalElimination,loss.turn,next.difficulty_,false,false,false) ||
+                   std::any_of(next.units_.begin(),next.units_.end(),[&](const Unit& u){return u.owner==loss.owner;}) ||
+                   std::any_of(next.cities_.begin(),next.cities_.end(),[&](const City& c){return c.owner==loss.owner;}) ||
+                   next.foreignTreasuries_.count(loss.owner) || next.foreignKnowledge_.count(loss.owner) || next.foreignEconomies_.count(loss.owner) || next.foreignResearch_.count(loss.owner) ||
+                   next.startingKnowledge_.count(loss.owner) || next.rivalExploration_.count(loss.owner) || next.embassies_.count(loss.owner) || next.contacts_.count(loss.owner) || next.conquestOwner_==loss.owner ||
+                   std::any_of(next.peaceTreaties_.begin(),next.peaceTreaties_.end(),[&](const auto& pair){return pair.first==loss.owner || pair.second==loss.owner;}))
+                    throw std::runtime_error("Inconsistent saved eliminated civilization");
+                next.eliminations_.push_back(loss);
+            }
+        }
+        if(root.contains("pending_elimination")) {
+            const auto& row=root["pending_elimination"];auto& pending=next.pendingElimination_;
+            if(!row.isObject() || row.object.size()!=2) throw std::runtime_error("Invalid saved pending elimination");
+            pending.owner=integer(row,"owner",1,int(rules_.civilizations.size())-1);pending.captor=integer(row,"captor",0,0);
+            if(!rules_.rivalElimination.enabled || !rules_.generation.native || !next.participant(pending.owner) || next.eliminated(pending.owner) ||
+               next.conquestOwner_!=pending.owner || !next.conquestChoice() || !permanentRivalLoss(rules_.rivalElimination,next.turn_,next.difficulty_,false,false,
+                    std::any_of(next.cities_.begin(),next.cities_.end(),[&](const City& c){return c.owner==pending.owner;})))
+                throw std::runtime_error("Unavailable saved pending elimination");
+        }
         if (root.contains("audience")) {
             const auto& pending=root["audience"];std::set<std::string> fields;
             if (!pending.isObject()) throw std::runtime_error("Invalid saved audience");
@@ -1939,7 +1973,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             if(!p.started && !p.visited.empty()) throw std::runtime_error("Unstarted saved movement path");
             for(const auto& row:phase["postures"].array) {
                 uint64_t owner=0,region=0,value=0;
-                if(p.stage!=2 || !row.isArray() || row.size()!=3 || !scrp::Json::readUInt64(row.at(0),owner) || !owner || owner>=rules_.civilizations.size() ||
+                if(p.stage!=2 || !row.isArray() || row.size()!=3 || !scrp::Json::readUInt64(row.at(0),owner) || !owner || owner>=rules_.civilizations.size() || next.eliminated(int(owner)) ||
                     !scrp::Json::readUInt64(row.at(1),region) || region>=next.tiles_.size() || !scrp::Json::readUInt64(row.at(2),value) || value>3 ||
                     !p.postures.emplace(std::make_pair(int(owner),size_t(region)),int(value)).second) throw std::runtime_error("Invalid saved regional posture");
             }

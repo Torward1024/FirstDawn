@@ -210,6 +210,10 @@ struct RivalOccupationRules {
     bool enabled=false;
     int emptyCityScore=999;
 };
+struct RivalEliminationRules {
+    bool enabled=false;
+    int lastRespawnBase=350,difficultyStep=50;
+};
 struct CityGrowthRules {
     bool enabled=false;
     std::array<int,5> rivalFoodBoxPercent{};
@@ -331,6 +335,7 @@ struct Rules {
     RivalMissionRules rivalMissions;
     RivalAttackRules rivalAttack;
     RivalOccupationRules rivalOccupation;
+    RivalEliminationRules rivalElimination;
     DiplomacyRules diplomacy;
     GovernmentTransitionRules governmentTransition;
     PeaceMeetingRules peaceMeeting;

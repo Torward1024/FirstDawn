@@ -5639,5 +5639,10 @@
     "distance_factor": 4,
     "route_distance_weight": 4,
     "route_turn_weight": 1
+  },
+  "rival_elimination": {
+    "enabled": true,
+    "last_respawn_turn_base": 350,
+    "difficulty_step": 50
   }
 }

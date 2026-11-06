@@ -305,7 +305,7 @@ int play(const PlayOptions& options) {
     auto translatedArguments = [&](std::vector<std::pair<std::string,std::string>> arguments) {
         for (auto& argument:arguments) {
             if (argument.first=="job") argument.second=dataName("work."+argument.second,argument.second);
-            else if(argument.first=="civilization") argument.second=dataName("civilization."+argument.second,argument.second);
+            else if(argument.first=="civilization" || argument.first=="captor_civilization") argument.second=dataName("civilization."+argument.second,argument.second);
             else if (argument.first=="role") argument.second=dataName("specialist."+argument.second,argument.second);
             else if (argument.first=="item" || argument.first=="attacker" || argument.first=="defender" || argument.first=="winner") {
                 if (const auto* product=rules.product(argument.second))
@@ -1424,7 +1424,13 @@ int play(const PlayOptions& options) {
     if (!cityOpen) {queueProductionAttention();showProductionAttention();}
     draw();
     if (options.smoke) { std::cout << "Game render smoke test passed\n"; return 0; }
+    size_t shownEliminations=0;
     while (running) {
+        if(!replay.active() && !motion.active(SDL_GetTicks64()) && game.eliminations().size()!=shownEliminations) {
+            shownEliminations=game.eliminations().size();
+            if(shownEliminations) {const auto& loss=game.eliminations().back();const auto* victim=game.participant(loss.owner);const auto* captor=game.participant(loss.captor);
+                if(victim && captor) message=locale.text("notice.civilization_eliminated",translatedArguments({{"civilization",victim->civilization},{"captor_civilization",captor->civilization}}));}
+        }
         SDL_Event event;
         if (showProductionAttention()) draw();
         if (replay.active() || (motion.unit && !motion.active(SDL_GetTicks64()))) draw();

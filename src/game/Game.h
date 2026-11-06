@@ -61,6 +61,8 @@ struct CityOutput {
     std::vector<std::pair<int,int>> worked, available;
 };
 struct TurnEvent { std::string key; std::vector<std::pair<std::string,std::string>> arguments; };
+struct CivilizationLoss { int owner=0,captor=0;uint64_t turn=0; };
+bool permanentRivalLoss(const RivalEliminationRules&,uint64_t turn,int difficulty,bool human,bool barbarian,bool hasCity);
 enum class WorldActionKind { Move, Battle, FoundCity, Capture };
 struct WorldAction {
     WorldActionKind kind=WorldActionKind::Move;
@@ -101,6 +103,9 @@ public:
     int difficulty() const { return difficulty_; }
     int competition() const { return competition_; }
     const std::vector<StartingCivilization>& participants() const { return participants_; }
+    const std::vector<CivilizationLoss>& eliminations() const { return eliminations_; }
+    bool eliminated(int owner) const;
+    bool conquestReady() const; // Ending eligibility; score/retirement presentation is separate.
     const StartingCivilization* participant(int owner) const {
         for (const auto& player:participants_) if (player.owner==owner) return &player;
         return nullptr;
@@ -201,6 +206,9 @@ private:
     std::set<std::pair<int,int>> peaceTreaties_;
     std::map<int,DiplomaticContact> contacts_;
     Audience audience_;
+    std::vector<CivilizationLoss> eliminations_;
+    struct PendingElimination { int owner=0,captor=0; } pendingElimination_;
+    void checkRivalLoss(int owner,int captor);
     EntityId sightProbe_=0;
     struct PendingTurn {
         int stage=0; // 0 idle, 1 settlers, 2 military; economy has already run.

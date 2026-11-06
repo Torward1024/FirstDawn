@@ -8,10 +8,12 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <initializer_list>
 #include <iostream>
 #include <iterator>
 #include <stdexcept>
 #include <thread>
+#include <vector>
 using J=scrp::JsonValue;
 J read(const std::string& path){std::ifstream f(path);J j;if(!f || !scrp::Json::parse(std::string(std::istreambuf_iterator<char>(f),{}),j))throw std::runtime_error("Cannot read peace UI fixture");return j;}
 J& field(J& j,const char* key){for(auto& p:j.object)if(p.first==key)return p.second;throw std::runtime_error(key);}
@@ -68,34 +70,54 @@ int main(){try{
         if(mode=="tribute") answer(firstdawn::Order::Peace,"accept");
         if(mode=="accept" || mode=="senate" || mode=="tribute") answer(firstdawn::Order::Audience,"leave");
         if(!scrp::Vfs::mountDir(mod.string()))throw std::runtime_error("Cannot mount action UI configuration");
-        bool inputReady=true;
+        std::string inputError;
         std::thread input([&](){
-            for(int i=0;i<100 && !SDL_WasInit(SDL_INIT_VIDEO);++i)std::this_thread::sleep_for(std::chrono::milliseconds(50));
-            std::this_thread::sleep_for(std::chrono::milliseconds(500));
-            auto key=[](SDL_Keycode k){SDL_Event e{};e.type=SDL_KEYDOWN;e.key.keysym.sym=k;e.key.keysym.scancode=SDL_GetScancodeFromKey(k);SDL_PushEvent(&e);};
-            auto pause=[](int ms=120){std::this_thread::sleep_for(std::chrono::milliseconds(ms));};
-            auto loaded=[&]() {
-                const auto save=std::filesystem::path(options.saveDirectory)/"first-city.json";
-                auto stamp=[&]() {std::error_code ec;auto t=std::filesystem::last_write_time(save,ec);return ec ? std::filesystem::file_time_type::min() : t;};
-                const auto before=stamp();key(SDLK_F9);
-                for(int i=0;i<100;++i) {key(SDLK_F5);pause(50);if(stamp()!=before)return;}
-                inputReady=false;
-            };
-            key(SDLK_y);pause();
-            if(mode!="reject" && mode!="senate") key(SDLK_DOWN);
-            key(SDLK_RETURN);pause();key(SDLK_F5);pause();loaded();
-            if(mode=="tribute") {key(SDLK_DOWN);key(SDLK_RETURN);pause();}
-            if(mode=="accept" || mode=="senate" || mode=="tribute") {key(SDLK_RETURN);key(SDLK_RETURN);pause();}
-            key(SDLK_F5);pause();
+            try {
+                auto wait=[&](auto ready,const char* stage) {
+                    const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(10);
+                    while(!ready()) {
+                        if(std::chrono::steady_clock::now()>=deadline)throw std::runtime_error(std::string("Peace UI input timed out: ")+stage);
+                        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+                    }
+                };
+                wait([](){return SDL_WasInit(SDL_INIT_VIDEO)!=0;},"video initialization");
+                const auto fence=SDL_RegisterEvents(1);
+                if(fence==Uint32(-1))throw std::runtime_error(SDL_GetError());
+                auto keys=[&](std::initializer_list<SDL_Keycode> batch) {
+                    std::vector<SDL_Event> events;
+                    for(const auto key:batch) {SDL_Event event{};event.type=SDL_KEYDOWN;event.key.keysym.sym=key;event.key.keysym.scancode=SDL_GetScancodeFromKey(key);events.push_back(event);}
+                    // These scenes have no deferred movement. The main loop consumes
+                    // this event after the keys, including synchronous save/load and
+                    // modal input flushing. File timestamps cannot establish that order.
+                    SDL_Event event{};event.type=fence;events.push_back(event);
+                    // Queue a repeated confirmation atomically so its flush cannot
+                    // race a second key being inserted by this input thread.
+                    if(SDL_PeepEvents(events.data(),int(events.size()),SDL_ADDEVENT,0,0)!=int(events.size()))throw std::runtime_error("Cannot queue peace UI input");
+                    wait([&](){return !SDL_HasEvent(fence);},"event processing");
+                };
+                keys({}); // Wait for initialization and the first modal to finish drawing.
+                keys({SDLK_y});
+                if(mode!="reject" && mode!="senate") keys({SDLK_DOWN,SDLK_RETURN});
+                else keys({SDLK_RETURN});
+                keys({SDLK_F5});keys({SDLK_F9});
+                if(mode=="tribute") keys({SDLK_DOWN,SDLK_RETURN});
+                // A second queued confirmation must be discarded by the modal.
+                if(mode=="accept" || mode=="senate" || mode=="tribute") keys({SDLK_RETURN,SDLK_RETURN});
+                keys({SDLK_F5});
+            } catch(const std::exception& e) {inputError=e.what();}
             SDL_Event quit{};quit.type=SDL_QUIT;SDL_PushEvent(&quit);
         });
         int result=1;try{result=firstdawn::play(options);}catch(const std::exception& e){error=e.what();}input.join();
-        if(!inputReady)throw std::runtime_error("Peace UI load barrier timed out");
+        if(!inputError.empty())throw std::runtime_error(inputError+": "+mode);
         if(result)throw std::runtime_error("Peace UI failed: "+mode+" "+error);
         const auto saved=read(options.saveDirectory+"/first-city.json");const auto& payload=saved.contains("payload") ? saved["payload"] : saved;
         firstdawn::Game actual(rules,limits);if(!actual.restore(payload,error))throw std::runtime_error(error);
         std::string a,b;scrp::Json::stringify(actual.snapshot(),a);scrp::Json::stringify(expected.snapshot(),b);
-        if(a!=b)throw std::runtime_error("Peace UI changed state: "+mode);
+        if(a!=b) {
+            write(std::filesystem::path(options.saveDirectory)/"actual.json",actual.snapshot());
+            write(std::filesystem::path(options.saveDirectory)/"expected.json",expected.snapshot());
+            throw std::runtime_error("Peace UI changed state: "+mode+" (snapshots in "+options.saveDirectory+")");
+        }
     }
     std::cout<<"Peace UI: palette isolation and 6 input replays passed\n";return 0;
 }catch(const std::exception& e){std::cerr<<"Peace UI failure: "<<e.what()<<'\n';return 1;}}

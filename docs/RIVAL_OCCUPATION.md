@@ -95,3 +95,6 @@ barbarians, complete contact/reputation effects, native observer masks, all
 movement exceptions and full conquest presentation remain open. Next are distant
 remaining native routing/task branches and civilization lifecycle work in the
 complete [roadmap](ROADMAP.md).
+
+Version0.41 adds [late military rival elimination](RIVAL_ELIMINATION.md). Earlier
+replacement, initializer effects and the original human/ending branches remain open.

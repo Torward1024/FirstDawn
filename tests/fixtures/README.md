@@ -97,3 +97,12 @@ The 160 cases execute root 0x18C88..0x18E3F with adapted queries. Costs are nati
 cost units. The denominator is the attacker's cost, not the selected defender's.
 They cover integer ordering, threshold and favorable/unfavorable branches. Rare
 bribery/forced attacks and the full strategic dispatcher are separate open work.
+
+`elimination.json` contains120 native gates: turn,difficulty,native victim
+(0barbarian,1human,2rival),remaining city count,result. Overlay05 executes the
+last-city gate0x0E67, then the age decision0x0CB5 with an available first candidate;
+0x0CCE is permanent refusal,0x0D0D permits replacement. Sixteen cleanup cases
+execute0x0E67..0x0FC0 with adapted text/display/unit-deletion services. They
+record every deleted unit slot and confirm clearing the victim exploration bit
+on all4000 cells while preserving other bits. Replacement search/technology RNG
+and human defeat are not verified by these fixtures.

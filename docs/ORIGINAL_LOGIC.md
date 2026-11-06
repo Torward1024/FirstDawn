@@ -1189,3 +1189,13 @@ mode2 at root0x9821/0x98FA counts stack units, and distance0x1DFE6 uses
 max+min/2; both are corrected before gameplay integration. Saved destinations
 and stable city slots are tested through meetings, capture, razing and founding.
 Full native task sources, cached/coarse navigation and owner timing remain open.
+
+## Late rival elimination (0.41.0)
+
+Owned overlay05 `0x0E67..0x0FCE` removes a rival without cities, excluding human
+and barbarian victims. Its initializer has the late replacement gate at
+`0x0CB5..0x0D0D`: turn strictly greater than350-50*difficulty refuses another
+start.120 gate and16 unit/exploration cleanup cases execute owned instructions.
+[The bounded integration](RIVAL_ELIMINATION.md) persists late military losses and
+defers human cleanup until a captured advance is chosen. Earlier replacement,
+initializer draws, human loss and complete original ending/popup flows stay open.

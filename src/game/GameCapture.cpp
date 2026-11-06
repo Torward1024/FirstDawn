@@ -107,6 +107,7 @@ bool Game::occupyCity(EntityId unitId,EntityId cityId,int cost,std::string& mess
             chooseRivalProduction(*city);
         }
     }
+    checkRivalLoss(formerOwner,captor);
     clampMovement();normalizeWorkers();updateVision();
     const auto* player=participant(captor);
     noticeArguments_={{"city",name},{"gold",std::to_string(plunder)},{"civilization",player ? player->civilization : civilization_}};

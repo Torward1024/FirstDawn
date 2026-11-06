@@ -6215,6 +6215,30 @@
         "route_turn_weight"
       ],
       "additionalProperties": false
+    },
+    "rival_elimination": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "last_respawn_turn_base": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "difficulty_step": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 250000
+        }
+      },
+      "required": [
+        "enabled",
+        "last_respawn_turn_base",
+        "difficulty_step"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
