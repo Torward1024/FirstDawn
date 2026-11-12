@@ -116,3 +116,14 @@ services and the previously verified Microsoft RNG. Each loop records its exact
 final random state; one covers all 67 ordinary advances plus excluded Future Tech.
 No original executable bytes or assets are included. Full initializer/site-search
 random draws and per-owner acquisition-source/status bits remain outside this scope.
+
+## Military replacement search
+
+`replacement_search.json` has 41 synthetic cases executed from owned overlay05
+0A4A..0D0D. Native distance and hut code execute; nearest-city, cached quality,
+terrain, regions and RNG services are adapted. It records candidate coordinates,
+attempts, final random state, paired identity and success/refusal. Cases include
+BC/AD occupied continents, both identity halves, reused variants, late cutoffs,
+exhaustion and suitable attempt2000 refusal. It contains no executable bytes.
+The borrowing fixtures above intentionally disable the later search phase to
+retain an independent check of its own random draws.

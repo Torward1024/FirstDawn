@@ -1214,3 +1214,16 @@ Root `0x13B3B..0x13B93` still queries current knowledge in every owner slot for
 wonder expiry; history alone must not obsolete a wonder. Remaining initialization,
 site-search draws, early respawn and ending work stay open. See
 [replacement knowledge](REPLACEMENT_KNOWLEDGE.md).
+
+## Ordinary military replacement (0.43)
+
+Overlay05 0A4A..0D0D toggles the paired identity, runs candidate search and then
+checks identity reuse/age. C140 is the year, not a replacement counter: after
+AD0, reject regions with any cities (per-owner region table6B16). Search uses
+12-attempt/32 quality, 10-attempt/64 distance and
+32-attempt/64-turn/16 eligible-site thresholds. Failed searches still consume
+candidate2001; attempt2000 acceptance is refused. Late/used-variant refusal
+also occurs after these draws. Success0D0D..0E30 creates the settler and resets
+the discovery counter to1, retaining borrowed advances as initial knowledge.
+The public41-case fixture executes this bounded search/gate; see
+[RIVAL_REPLACEMENT.md](RIVAL_REPLACEMENT.md) for adapters and remaining scope.

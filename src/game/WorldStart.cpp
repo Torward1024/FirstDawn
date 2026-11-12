@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <limits>
+#include <set>
 #include <stdexcept>
 
 namespace firstdawn {
@@ -157,10 +158,50 @@ GeneratedWorld prepareCivilizations(const Rules& rules,uint32_t seed,GeneratedWo
             place(slot,competition.slots[size_t(slot-1)][size_t(identity/stride)],false);
         }
     }
-    world.regions=std::move(sites.region);
+    world.regions=sites.region;
     world.regionSizes.assign(sites.siteCounts.size(),0);
     for (size_t region:world.regions) ++world.regionSizes[region];
+    world.sites=std::move(sites);
     return world;
+}
+ReplacementSite findReplacementSite(const Rules& rules,uint32_t seed,const std::vector<int>& terrain,
+    const WorldSites& sites,const std::vector<std::array<int,2>>& cities,uint64_t turn,int64_t year,uint32_t& state) {
+    validateMap(rules,terrain);
+    if(sites.quality.size()!=terrain.size() || sites.region.size()!=terrain.size() || sites.siteCounts.empty())
+        throw std::runtime_error("Invalid replacement site cache");
+    for(size_t r:sites.region) if(r>=sites.siteCounts.size()) throw std::runtime_error("Invalid replacement region");
+    const int w=rules.width,h=rules.height;
+    const auto& p=rules.generation.start;const auto& c=rules.competition;
+    const int mx=std::min(p.marginX,(w-1)/2),my=std::min(p.marginY,(h-1)/2);
+    std::set<size_t> occupied;
+    for(const auto& city:cities) {
+        if(city[0]<0 || city[0]>=w || city[1]<0 || city[1]>=h) throw std::runtime_error("Invalid replacement city");
+        occupied.insert(sites.region[size_t(city[1])*w+city[0]]);
+    }
+    ReplacementSite result;
+    for(int64_t attempt=1;attempt<=int64_t(c.rivalAttempts)+1;++attempt) {
+        result={random(state,w-2*mx)+mx,random(state,h-2*my)+my,uint64_t(attempt),false};
+        // Even failed and late searches consume the final coordinate pair.
+        if(attempt>c.rivalAttempts) return result;
+        const size_t cell=size_t(result.y)*w+result.x,region=sites.region[cell];
+        if(!rules.terrains[size_t(terrain[cell])].land) continue;
+        int64_t distance=30;
+        for(const auto& city:cities) {
+            int64_t dx=std::abs(int64_t(result.x)-city[0]),dy=std::abs(int64_t(result.y)-city[1]);
+            if(rules.wrapX) dx=std::min(dx,int64_t(w)-dx);
+            distance=std::min(distance,std::max(dx,dy)+std::min(dx,dy)/2);
+        }
+        // Saturate only after the threshold is nonpositive; large turns must not wrap.
+        const auto age=std::min<uint64_t>(turn/uint64_t(rules.replacementSearch.turnRelaxation),uint64_t(p.minimumSites));
+        const int64_t needed=int64_t(p.minimumSites)-attempt/p.sitesRelaxation-int64_t(age);
+        if(sites.quality[cell]<p.minimumQuality-attempt/p.qualityRelaxation ||
+           distance<int64_t(c.minimumDistance)-attempt/c.distanceRelaxation ||
+           (needed>0 && sites.siteCounts[region]<uint64_t(needed)) ||
+           (year>rules.replacementSearch.emptyContinentAfterYear && occupied.count(region)) ||
+           pattern(seed,result.x,result.y,h,true)) continue;
+        result.found=attempt<c.rivalAttempts;return result;
+    }
+    return result;
 }
 GeneratedWorld prepareWorldStart(const Rules& rules,uint32_t seed,GeneratedWorld world) {
     return prepareCivilizations(rules,seed,std::move(world),rules.defaultCivilization,1);

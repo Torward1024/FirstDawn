@@ -57,10 +57,10 @@ Three added SDL cases exercise visible, hidden and zero-duration replay/save/loa
 The independent CLI fixture uses scenario `turn` and `year` setup values to reach
 the late branch without simulating centuries first.
 
-The native borrowing loop and first-discoverer metadata are now implemented for
-this late path. The initializer's candidate search still consumes additional RNG
-before final refusal; those draws, all remaining reset fields and caches are open.
-Earlier losses, alternate-civilization use and failed replacement searches remain
-on the existing development behavior. Human defeat, capital civil war, colony
-replacement, original notifications and complete ending/score flow remain open.
+Version 0.43 connects [military rival replacement](RIVAL_REPLACEMENT.md): early
+ordinary military loss now searches for a new start and may introduce the paired
+civilization. The candidate loop also consumes its native draws before late
+refusal. Successful/failed replacement state and replay are covered separately.
+Remaining status fields, barbarian cleanup, non-military loss, human defeat,
+capital civil war, original notifications and ending/score flow remain open.
 The complete original lifecycle is still required for version 1.0.0.

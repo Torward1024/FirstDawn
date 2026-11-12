@@ -6240,6 +6240,20 @@
       ],
       "additionalProperties": false
     },
+    "replacement_search": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "turn_relaxation": { "type": "integer", "minimum": 1, "maximum": 1000000 },
+        "empty_continent_after_year": { "type": "integer", "minimum": -1000000, "maximum": 1000000 },
+        "money": { "oneOf": [
+          { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          { "type": "string", "pattern": "^(0|[1-9][0-9]*)$" }
+        ] }
+      },
+      "required": ["enabled", "turn_relaxation", "empty_continent_after_year", "money"],
+      "additionalProperties": false
+    },
     "replacement_knowledge": {
       "type": "object",
       "properties": {

@@ -261,3 +261,7 @@ for the implemented ownership, reward, replay and save behavior.
 `late_elimination.json` enters the post-replacement military loss branch using
 optional setup `turn` and `year` values. Both pass the normal save validators;
 they are development-fixture clock inputs, not calendar conversion rules.
+
+Explicit `default_terrain` or `tiles` setup rebuilds the replacement site cache for
+the synthetic map. Other setup changes preserve it. Ordinary save/load retains
+its original quality, eligible counts and regions; see [rival replacement](RIVAL_REPLACEMENT.md).

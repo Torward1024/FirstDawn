@@ -219,6 +219,12 @@ struct ReplacementKnowledgeRules {
     int randomRange=2,winningValue=0;
     uint64_t initialCount=0;
 };
+struct ReplacementSearchRules {
+    bool enabled=false;
+    int turnRelaxation=16;
+    int64_t emptyContinentAfterYear=0;
+    uint64_t money=0;
+};
 struct CityGrowthRules {
     bool enabled=false;
     std::array<int,5> rivalFoodBoxPercent{};
@@ -342,6 +348,7 @@ struct Rules {
     RivalOccupationRules rivalOccupation;
     RivalEliminationRules rivalElimination;
     ReplacementKnowledgeRules replacementKnowledge;
+    ReplacementSearchRules replacementSearch;
     DiplomacyRules diplomacy;
     GovernmentTransitionRules governmentTransition;
     PeaceMeetingRules peaceMeeting;

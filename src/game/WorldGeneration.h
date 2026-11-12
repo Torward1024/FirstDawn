@@ -8,12 +8,18 @@ struct StartingCivilization {
     int owner=0, slot=0, x=0, y=0;
     std::string civilization;
 };
+struct WorldSites {
+    std::vector<int> quality;
+    std::vector<size_t> region;
+    std::vector<size_t> siteCounts;
+};
 struct GeneratedWorld {
     std::vector<int> terrain{};
     uint32_t randomState=0;
     int startX=-1, startY=-1;
     std::vector<StartingCivilization> civilizations{};
     std::vector<size_t> regions{}, regionSizes{}; // Pre-polar geography used by compensation.
+    WorldSites sites{};
 };
 struct StartingPackage {
     int owner=0, score=0, settlers=1;
@@ -23,11 +29,9 @@ struct StartingBonuses {
     uint32_t randomState=0;
     std::vector<StartingPackage> packages;
 };
-struct WorldSites {
-    std::vector<int> quality;
-    std::vector<size_t> region;
-    std::vector<size_t> siteCounts;
-};
+struct ReplacementSite { int x=0,y=0;uint64_t attempts=0;bool found=false; };
+ReplacementSite findReplacementSite(const Rules&,uint32_t seed,const std::vector<int>& terrain,
+    const WorldSites&,const std::vector<std::array<int,2>>& cities,uint64_t turn,int64_t year,uint32_t& randomState);
 // Terrain stages and subsequent first-player setup are independently verifiable.
 GeneratedWorld generateWorld(const Rules& rules, uint32_t seed, const WorldSettings& settings);
 WorldSites evaluateWorldSites(const Rules& rules, uint32_t seed, const std::vector<int>& terrain);

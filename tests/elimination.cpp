@@ -15,6 +15,8 @@ std::string encoded(const J& j){std::string s;CHECK(scrp::Json::stringify(j,s));
 const J* ownerEntry(const J& j,int owner){for(const auto& row:j.array)if(row["owner"].asInt()==owner)return &row;return nullptr;}
 int main(){try{
     CHECK(scrp::Vfs::mountDir("assets"));Rules rules;Limits limits;std::string error;CHECK(rules.load(error));CHECK(limits.load(error));
+    // These fixtures isolate the pre-search permanent-loss and knowledge phases.
+    rules.replacementSearch.enabled=false;field(field(rules.source,"replacement_search"),"enabled").boolean=false;
     std::ifstream f("tests/fixtures/elimination.json");J fixture;CHECK(scrp::Json::parse(std::string(std::istreambuf_iterator<char>(f),{}),fixture));
     for(const auto& row:fixture["gate"].array) CHECK(permanentRivalLoss(rules.rivalElimination,row.at(0).asInt(),row.at(1).asInt(),row.at(2).asInt()==1,row.at(2).asInt()==0,row.at(3).asInt()!=0)==row.at(4).boolean);
     CHECK(permanentRivalLoss(rules.rivalElimination,UINT64_MAX,4,false,false,false));

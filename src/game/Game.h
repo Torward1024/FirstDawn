@@ -61,7 +61,11 @@ struct CityOutput {
     std::vector<std::pair<int,int>> worked, available;
 };
 struct TurnEvent { std::string key; std::vector<std::pair<std::string,std::string>> arguments; };
-struct CivilizationLoss { int owner=0,captor=0;uint64_t turn=0; };
+struct CivilizationLoss { int owner=0,captor=0;uint64_t turn=0;std::string reason; };
+struct CivilizationReplacement {
+    int owner=0,captor=0,x=0,y=0;uint64_t turn=0;
+    std::string previous,civilization;
+};
 bool permanentRivalLoss(const RivalEliminationRules&,uint64_t turn,int difficulty,bool human,bool barbarian,bool hasCity);
 enum class WorldActionKind { Move, Battle, FoundCity, Capture };
 struct WorldAction {
@@ -209,6 +213,10 @@ private:
     std::map<int,DiplomaticContact> contacts_;
     Audience audience_;
     std::vector<CivilizationLoss> eliminations_;
+    std::vector<CivilizationReplacement> replacements_;
+    WorldSites replacementSites_;
+    void writeReplacementState(scrp::JsonValue&) const;
+    void readReplacementState(const scrp::JsonValue&);
     struct PendingElimination { int owner=0,captor=0; } pendingElimination_;
     void checkRivalLoss(int owner,int captor);
     EntityId sightProbe_=0;

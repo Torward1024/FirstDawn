@@ -1,9 +1,9 @@
 # Implementation audit: 2026-11-06
 
-Current build: FirstDawn **0.42.0**, feature commit `e8a3dde`. This audit reviews
+Current build: FirstDawn **0.43.0**. The full 0.42 scope audit reviewed
 all 121 acceptance descriptions, current source/test anchors, all 38 commands,
 173 catalog entries, 52 effect keys and 24 native-module records. It updates the
-older 0.35 baseline audit against the current delivered slices. This is a scope
+older 0.35 baseline audit; the 0.43 update adds ordinary military replacement. This is a scope
 and evidence audit; it is not an exhaustive new DOS comparison of every rule.
 The [roadmap](ROADMAP.md) owns delivery priorities; [parity.json](parity.json)
 owns statuses and [PARITY_STATUS.md](PARITY_STATUS.md) is generated from it.
@@ -27,9 +27,10 @@ regression/reference evidence:
 | Favorable adjacent rival attacks and action replay | 192 native estimates and 160 scores; city-destruction/peace/save/overflow checks, three SDL replays and a generated 100-turn game with 16 battles. | Remaining diplomatic branches, distant targets, full native effects/sound/visibility/phase timing. |
 | Ordinary rival city occupation | 908 model checks; 96 native advance selections and 20 empty-city scores; owner treasury/knowledge, capital/home/cargo, replay and saved contact continuation; three SDL paths and CLI replay. | Coarse/cached routing, remaining task/production branches, native cached totals, capital/lifecycle effects and full conquest presentation. |
 | Ordinary city missions and routes | 384 native priority/assignment/insertion/fallback cases and104 corrected cold searches; city-slot/destination persistence, model assaults, saved meetings and3 additional SDL paths. | Coarse waypoints, cache reuse, other task sources/roles, native slots/reserves and complete owner scheduling. |
-| Late rival military elimination | 120 native gates and16 unit/exploration cleanup cases; saved history/technology choice/contact continuation and3 additional SDL paths. | Candidate-search RNG, alternate identities and other reset fields; early replacement, non-military loss, human defeat, civil war and original ending/score/popup flow. |
-| Discovery origins and late replacement knowledge | 3121 checks,64 native grant-metadata cases and 64 complete borrowing loops; exact borrowing RNG, dead-slot count reset, saved capture choice, legacy unknowns, Great Library effects, wide counters and rollback. | Full initializer/search RNG, early replacement, per-owner acquisition-source/status fields and original discovery presentation. |
-| Incremental test builds and queued-confirmation guard | Shared CMake libraries, full 86-test suite, cached no-work rebuild; deterministic zero-replay regression and10 occupation/13 production UI cases. | Complete original input/modal/sound timing and general Help/options remain open. |
+| Late rival military elimination | 120 native gates and16 unit/exploration cleanup cases; saved history/technology choice/contact continuation and3 additional SDL paths. | Remaining initializer/status/observer exceptions, barbarian cleanup, non-military loss, human defeat, civil war and original ending/score/popup flow. |
+| Discovery origins and late replacement knowledge | 3121 checks,64 native grant-metadata cases and 64 complete borrowing loops; exact borrowing RNG, dead-slot count reset, saved capture choice, legacy unknowns, Great Library effects, wide counters and rollback. | Other initializer exceptions, per-owner acquisition-source/status fields and original discovery presentation. |
+| Ordinary early military replacement | 41 native candidate-search/refusal fixtures; paired identities, new settlers, cached sites, success/no-site/reused/late outcomes, saved choices/contacts and three SDL replay paths. | Barbarian cleanup, native status/source/observer exceptions, non-military loss, human outcomes and original ending presentation. |
+| Incremental test builds and queued-confirmation guard | Shared CMake libraries, full 87-test suite, cached no-work rebuild; deterministic zero-replay regression and10 occupation/13 production UI cases. | Complete original input/modal/sound timing and general Help/options remain open. |
 | Ordinary land sightings and paused rival turns | 36 owned-code domain/terrain cases; 251 model checks, saved RNG/path comparison with an uninterrupted turn, four SDL continuations and CLI replay. | Native owner/city interleaving, observer/domain exceptions, AI-to-AI meetings and complete original timing. |
 | Diplomatic reception | 36 native eligibility cases; pre-combat human land reception, saved decisions/stages and six SDL input replays. | Native sight/domain exceptions, attitudes/reputation and full meeting branches. |
 | Ordinary peace/tribute meetings and static portraits | 192 native assessment cases; peace/Senate/tribute responses, enforced treaties, saved payment/signature/contact delay; six SDL replays and synthetic palette pixels. | Hidden reserves/rankings, late political branches, exchanges, native owner scheduling, guards/animations/audio and whole-scene comparisons. |
@@ -74,7 +75,8 @@ Automatic movement/loading foundations are tracked separately from explicit orde
 - Overlay07's module status now reflects its existing inspected/compared spans.
 - Ordinary city routes and late elimination are already delivered slices; their
   remaining branches are listed specifically rather than declaring all routing or
-  elimination absent.0.42 adds knowledge reinitialization, not actual early respawn.
+  elimination absent. Version0.42 added knowledge reinitialization;0.43 now adds
+  ordinary early military respawn, with other lifecycle callers still open.
 - The exact DOS release/localization baseline, remaining global events and audio
   formats remain unresearched. Generic original Help remains missing despite
   production-only facts/help. No requirement was promoted to verified.
@@ -85,7 +87,7 @@ These are corrections to scope accounting, not two newly completed game systems.
 
 | Priority | Finding | Implementation evidence / remaining outcome |
 | --- | --- | --- |
-| P0 | Finish civilization lifecycle. | Late military NPC loss and its knowledge borrowing work. Close candidate placement/RNG, alternate identity, all resets, early/no-site/used-variant outcomes, human/non-military losses and civil war. |
+| P0 | Finish civilization lifecycle. | Ordinary early/late military NPC loss, candidate RNG, paired settlers and failed replacement outcomes work. Close human/non-military losses, civil war, remaining native status/observer exceptions and barbarian cleanup. |
 | P0 | Make a campaign finish correctly. | All 8 endgame requirements remain missing. Restore conquest/human defeat/retirement/year-limit decisions, ending transitions and scoring; spaceship victory is a separate required path. `conquestReady()` is eligibility only. |
 | P0 | Close remaining campaign AI/phase branches. | Ordinary local/fallback city assaults are integrated. Coarse/cache/task roles, engineering/naval/air planning, owner/city interleaving and observer masks remain open. |
 | P1 | Complete world encounters and controls. | Specials, huts/barbarians, ZOC, Goto, home/disband and complete domain/nuclear exceptions remain. Existing shields/movement foundations do not close these contracts. |
@@ -101,20 +103,21 @@ occupies the immediate delivery queue unless an observed defect blocks normal pl
 
 ## Validation and audit limits
 
-Local 0.42 validation: required `build.ps1 -Test -Offline` **86/86 PASS**, including
-3121 discovery-origin checks, native fixture comparisons, all existing model/SDL
-paths and dependency bootstrap. Release game build, native-art late-elimination
-smoke and original resource verification pass:116/116 images, 38 palettes, 9 font
-sets, 0 errors; 10 inherited palettes still lack full association verification.
-The owned executable SHA256 matches the supported fingerprint; its table audit
-again matches 68 advances, 28 units, 45 products and 14 civilizations.
+Local0.43 validation: required `build.ps1 -Test -Offline` **87/87 PASS**
+(219.61s test execution). The new replacement suite has4547 checks and41 native
+search/refusal fixtures; occupation UI covers13 replay/save/load paths, including
+three replacement cases. Independent Release game build and original-art early
+replacement simulation/render smoke pass (turn101,3 units,3 cities). Original
+resource verification passes116/116 images,38 palettes,9 font sets,0 errors;
+10 inherited palettes still lack full association verification. The owned table
+audit matches68 advances,28 units,45 products and14 civilizations.
 
 Backlog/schema integrity checks validate all current IDs/anchors. Generated scope
 and reference evidence are linked per requirement. These checks establish the
 recorded bounded paths; they do not certify every original branch or whole screen.
-The previous published 55dd67f CI passed Windows in14m47s and Linux in7m04s.
-The 0.42 remote result is independent of these local results and must be checked
-on its published commit; this document does not assume future CI success.
+Published0.42 commit2b8d842 CI42284686062 passed Windows in12m49s and Linux
+in7m28s. The0.43 remote result is independent and must be checked on its published
+commit; this document does not assume future CI success.
 
 Broad systems remain open. Full original games have not been compared and none
 of the121 whole contracts is verified. The partial native span index is not a

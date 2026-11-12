@@ -1,0 +1,89 @@
+#include "Game.h"
+#include <algorithm>
+#include <stdexcept>
+
+namespace firstdawn {
+namespace {
+using J=scrp::JsonValue;
+J array() {J j;j.type=J::Type::Array;return j;}
+J object() {J j;j.type=J::Type::Object;return j;}
+J number(size_t n) {J j;j.type=J::Type::Number;j.number=double(n);return j;}
+J text(const std::string& s) {J j;j.type=J::Type::String;j.str=s;return j;}
+size_t bounded(const J& j,size_t maximum) {
+    uint64_t n=0;
+    if(j.type!=J::Type::Number || !scrp::Json::readUInt64(j,n) || n>maximum) throw std::runtime_error("Invalid saved replacement integer");
+    return size_t(n);
+}
+}
+void Game::writeReplacementState(J& root) const {
+    if(!rules_.replacementSearch.enabled || !rules_.generation.native) return;
+    auto sites=array();
+    for(size_t i=0;i<replacementSites_.quality.size();++i) {
+        auto cell=array();cell.array={number(size_t(replacementSites_.quality[i])),number(replacementSites_.region.at(i))};
+        sites.array.push_back(std::move(cell));
+    }
+    auto cache=object(),counts=array();
+    for(size_t n:replacementSites_.siteCounts) counts.array.push_back(number(n));
+    cache.object.emplace_back("cells",std::move(sites));cache.object.emplace_back("site_counts",std::move(counts));
+    root.object.emplace_back("replacement_sites",std::move(cache));
+    if(replacements_.empty()) return;
+    auto history=array();
+    for(const auto& r:replacements_) {
+        auto entry=object();entry.object={{"owner",number(r.owner)},{"captor",number(r.captor)},
+            {"x",number(r.x)},{"y",number(r.y)},{"turn",scrp::Json::uint64Value(r.turn)},
+            {"previous",text(r.previous)},{"civilization",text(r.civilization)}};
+        history.array.push_back(std::move(entry));
+    }
+    root.object.emplace_back("replacements",std::move(history));
+}
+void Game::readReplacementState(const J& root) {
+    replacementSites_={};replacements_.clear();
+    if(!rules_.replacementSearch.enabled || !rules_.generation.native) {
+        if(root.contains("replacement_sites") || root.contains("replacements")) throw std::runtime_error("Unavailable saved replacement state");
+        return;
+    }
+    if(!root.contains("replacement_sites")) {
+        // Legacy saves have no pre-polar cache. Migrate once from their current map.
+        std::vector<int> terrain;for(const auto& t:tiles_) terrain.push_back(t.terrain);
+        replacementSites_=evaluateWorldSites(rules_,seed_,terrain);
+    } else {
+        const auto& cache=root["replacement_sites"];const auto& cells=cache["cells"];const auto& counts=cache["site_counts"];
+        if(!cache.isObject() || cache.object.size()!=2 || !cells.isArray() || cells.size()!=tiles_.size() ||
+           !counts.isArray() || counts.array.empty() || counts.size()>tiles_.size()) throw std::runtime_error("Invalid saved replacement site cache");
+        for(const auto& n:counts.array) replacementSites_.siteCounts.push_back(bounded(n,tiles_.size()));
+        const size_t regions=counts.size();
+        const auto& s=rules_.generation.start;
+        const size_t maxQuality=size_t(s.scoreMaximum/s.qualityDivisor+s.qualityBase);
+        for(const auto& cell:cells.array) {
+            if(!cell.isArray() || cell.size()!=2) throw std::runtime_error("Invalid saved replacement site");
+            replacementSites_.quality.push_back(int(bounded(cell.at(0),maxQuality)));
+            replacementSites_.region.push_back(bounded(cell.at(1),regions-1));
+        }
+        std::vector<size_t> area(regions,0);
+        for(size_t i=0;i<tiles_.size();++i) {
+            ++area[replacementSites_.region[i]];
+        }
+        for(size_t r=0;r<regions;++r) if(!area[r] || replacementSites_.siteCounts[r]>area[r]) throw std::runtime_error("Invalid saved replacement region size");
+    }
+    if(!root.contains("replacements")) return;
+    const auto& history=root["replacements"];
+    if(!history.isArray() || history.size()>participants_.size()) throw std::runtime_error("Invalid saved replacements");
+    std::set<int> owners;
+    for(const auto& entry:history.array) {
+        if(!entry.isObject() || entry.object.size()!=7) throw std::runtime_error("Invalid saved replacement entry");
+        CivilizationReplacement r;
+        r.owner=int(bounded(entry["owner"],rules_.civilizations.size()-1));r.captor=int(bounded(entry["captor"],rules_.civilizations.size()-1));
+        r.x=int(bounded(entry["x"],size_t(rules_.width-1)));r.y=int(bounded(entry["y"],size_t(rules_.height-1)));
+        r.previous=entry["previous"].asString();r.civilization=entry["civilization"].asString();
+        const auto* player=participant(r.owner);
+        if(!r.owner || !player || !participant(r.captor) || r.owner==r.captor || !owners.insert(r.owner).second ||
+           !scrp::Json::readUInt64(entry["turn"],r.turn) || !r.turn || r.turn>turn_ ||
+           permanentRivalLoss(rules_.rivalElimination,r.turn,difficulty_,false,false,false) ||
+           (!replacements_.empty() && r.turn<replacements_.back().turn) ||
+           r.civilization!=player->civilization || r.previous==r.civilization ||
+           rules_.competition.slot(r.previous)!=player->slot || player->x!=r.x || player->y!=r.y)
+            throw std::runtime_error("Inconsistent saved replacement identity");
+        replacements_.push_back(std::move(r));
+    }
+}
+}

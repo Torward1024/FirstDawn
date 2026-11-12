@@ -110,11 +110,12 @@ bool Game::attackUnit(EntityId attackerId,int x,int y,std::string& message) {
         --damaged->population;
         if (!damaged->population) {razed=damaged->id;destroyedCity=damaged->name;destroyedOwner=damaged->owner;}
     }
-    const size_t before=units_.size();
+    std::set<EntityId> before;for(const auto& u:units_) before.insert(u.id);
     removeUnits(std::move(lost));
     if (razed) {destroyCity(razed);checkRivalLoss(destroyedOwner,captor);}
     normalizeWorkers();updateVision();
-    noticeArguments_={{"item",loserType},{"count",std::to_string(before-units_.size())}};
+    for(const auto& u:units_) before.erase(u.id);
+    noticeArguments_={{"item",loserType},{"count",std::to_string(before.size())}};
     message=won ? "notice.battle_won" : "notice.battle_lost";
     if (!destroyedCity.empty()) {message="notice.battle_city_destroyed";noticeArguments_.emplace_back("city",destroyedCity);}
     return true;

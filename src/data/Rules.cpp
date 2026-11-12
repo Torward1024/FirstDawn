@@ -203,6 +203,16 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             p.randomRange=integer(node,"random_range",1,1000000);p.winningValue=integer(node,"winning_value",0,p.randomRange-1);
             p.initialCount=counter(node,"initial_advance_count");
         }
+        if(root.contains("replacement_search")) {
+            const auto& node=root["replacement_search"];std::set<std::string> keys;
+            if(!node.isObject()) throw std::runtime_error("Invalid replacement search policy");
+            for(const auto& field:node.object) if(!std::set<std::string>{"enabled","turn_relaxation","empty_continent_after_year","money"}.count(field.first) || !keys.insert(field.first).second)
+                throw std::runtime_error("Unknown or duplicate replacement search rule");
+            auto& p=next.replacementSearch;p.enabled=boolean(node,"enabled");
+            p.turnRelaxation=integer(node,"turn_relaxation",1,1000000);
+            p.emptyContinentAfterYear=integer(node,"empty_continent_after_year",-1000000,1000000);
+            p.money=counter(node,"money");
+        }
         if (root.contains("rival_attacks")) {
             const auto& n=root["rival_attacks"];auto& p=next.rivalAttack;
             const std::set<std::string> fields={"enabled","minimum_movement_thirds","estimate_scale","cost_unit","threshold","favorable_weight","unfavorable_penalty","city_multiplier","offensive_multiplier","overwhelming_multiplier","force_ratio"};

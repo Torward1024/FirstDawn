@@ -2,7 +2,8 @@
 
 Version 0.42.0 adds persistent first-discoverer information and the knowledge
 part of native civilization reinitialization. It is connected to the existing
-late permanent military-loss path. Earlier replacement, new-start placement,
+late permanent military-loss path. Version 0.43 adds ordinary early military
+replacement and new-start placement. Other initializer exceptions,
 human defeat and complete initialization are still open.
 
 ## First discoverer
@@ -70,7 +71,9 @@ verified RNG. Model tests cover all 67 eligible ordinary advances, Future Tech
 exclusion, save/load, capture-choice continuation, the Great Library, malformed
 history, legacy migration, wide counters and rollback on overflow.
 
-This restores the borrowing loop and its draws, not the entire initializer.
-Candidate-site search, its RNG draws even on late refusal, alternate identities,
-all reset fields, early replacement, non-military loss, human defeat, civil war
-and ending screens remain required for version 1.0.0.
+Version 0.43 connects the same borrowing loop to [early military replacement](RIVAL_REPLACEMENT.md).
+Candidate search, late-refusal draws and paired identities are now delivered.
+Successful spawning retains borrowed knowledge as a count-exempt starting package
+and resets the default research count to one. Remaining status/source fields,
+barbarian cleanup, non-military loss, human defeat, civil war and ending screens
+remain required for version 1.0.0.

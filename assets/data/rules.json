@@ -5650,5 +5650,11 @@
     "random_range": 2,
     "winning_value": 0,
     "initial_advance_count": 0
+  },
+  "replacement_search": {
+    "enabled": true,
+    "turn_relaxation": 16,
+    "empty_continent_after_year": 0,
+    "money": 0
   }
 }

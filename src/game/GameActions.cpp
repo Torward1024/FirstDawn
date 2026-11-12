@@ -38,6 +38,10 @@ bool Game::moveRivalUnit(EntityId id,int dx,int dy,std::string& message) {
             const auto* after=unit(before.id);
             if (!after || !sameVisual(before,*after)) {action.before.push_back(before);if (after) action.after.push_back(*after);}
         }
+        // A last-city loss may create a replacement settler. Include additions
+        // in this same atomic delta so replay cannot show it before the loss.
+        std::set<EntityId> previousIds;for(const auto& u:previous) previousIds.insert(u.id);
+        for(const auto& after:units_) if(!previousIds.count(after.id)) action.after.push_back(after);
         // Both opponents must be present while the battle is shown, even if one
         // survived without a visual change (for example, an existing veteran).
         for (const auto& before:previous) if (before.id==id || (before.x==action.x && before.y==action.y)) {

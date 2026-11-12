@@ -19,6 +19,8 @@ void roundTrip(const Game& g,const Rules& r,const Limits& l){Game next(r,l);std:
 void capture(Game& g){std::string error;CHECK(g.apply({Order::Move,1,1,0},error));}
 int main(){try{
     CHECK(scrp::Vfs::mountDir("assets"));Rules rules;Limits limits;std::string error;CHECK(rules.load(error));CHECK(limits.load(error));
+    // Keep the native borrowing oracle independent of the subsequent site search.
+    rules.replacementSearch.enabled=false;field(field(rules.source,"replacement_search"),"enabled").boolean=false;
     std::ifstream input("tests/fixtures/discovery_origins.json");J fixture;CHECK(scrp::Json::parse(std::string(std::istreambuf_iterator<char>(input),{}),fixture));
     auto dev=rules;useDevelopmentWorld(dev);Game prototype(dev,limits);prototype.newGame(1,"romans",0);
     auto base=prototype.snapshot();field(base,"units").array.clear();field(base,"cities").array.clear();field(base,"capital")=scrp::Json::uint64Value(0);

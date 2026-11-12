@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-11-12
+
+- Restore ordinary military rival replacement: native candidate search and RNG,
+  AD continent occupancy, paired civilization use, new settlers and explicit
+  no-site/reused-variant outcomes. Search also runs before late refusal.
+- Persist pre-polar site caches and replacement identities; retain borrowed
+  starting knowledge with the successful research-count reset. Resume captured
+  technology choices and rival contacts without repeating initialization.
+- Include newly created units at the correct replay boundary and count battle
+  losses independently of replacement additions. Add 41 native search/gate
+  fixtures, model regressions and three SDL replay/save/load paths.
+- Update the roadmap to prioritize human/non-military loss and civil war, then
+  finishable campaigns/scoring. Shared SCRP is unchanged. Remaining initializer
+  exceptions, barbarian cleanup and original endings are still open; see
+  [military rival replacement](docs/RIVAL_REPLACEMENT.md).
+
 ## [0.42.0] - 2026-11-06
 
 - Audit all 121 parity contracts and update the complete roadmap, source ledger and

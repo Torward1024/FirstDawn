@@ -1,0 +1,1180 @@
+[
+  {
+    "seed": 13,
+    "state": 2557891634,
+    "turn": 1,
+    "year": -1000,
+    "difficulty": 0,
+    "quality": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "cities": [],
+    "land": "none",
+    "identity": 10,
+    "used": true,
+    "expected": {
+      "x": 48,
+      "y": 38,
+      "attempts": 2001,
+      "state": 4074899164,
+      "success": false,
+      "identity": 10
+    }
+  },
+  {
+    "seed": 732,
+    "state": 2576980377,
+    "turn": 150,
+    "year": 0,
+    "difficulty": 1,
+    "quality": 8,
+    "counts": [
+      0,
+      0
+    ],
+    "cities": [],
+    "land": "all",
+    "identity": 2,
+    "used": false,
+    "expected": {
+      "x": 47,
+      "y": 13,
+      "attempts": 1472,
+      "state": 359778073,
+      "success": true,
+      "identity": 10
+    }
+  },
+  {
+    "seed": 1451,
+    "state": 2596069120,
+    "turn": 151,
+    "year": 1,
+    "difficulty": 2,
+    "quality": 12,
+    "counts": [
+      0,
+      0
+    ],
+    "cities": [
+      [
+        0,
+        20
+      ]
+    ],
+    "land": "all",
+    "identity": 10,
+    "used": false,
+    "expected": {
+      "x": 55,
+      "y": 25,
+      "attempts": 1474,
+      "state": 1085747012,
+      "success": true,
+      "identity": 2
+    }
+  },
+  {
+    "seed": 2170,
+    "state": 2615157863,
+    "turn": 250,
+    "year": 1800,
+    "difficulty": 3,
+    "quality": 15,
+    "counts": [
+      0,
+      0
+    ],
+    "cities": [
+      [
+        0,
+        20
+      ]
+    ],
+    "land": "all",
+    "identity": 2,
+    "used": false,
+    "expected": {
+      "x": 65,
+      "y": 11,
+      "attempts": 1088,
+      "state": 2389518055,
+      "success": false,
+      "identity": 2
+    }
+  },
+  {
+    "seed": 2889,
+    "state": 2634246606,
+    "turn": 350,
+    "year": -1000,
+    "difficulty": 4,
+    "quality": 0,
+    "counts": [
+      16,
+      32
+    ],
+    "cities": [
+      [
+        39,
+        25
+      ]
+    ],
+    "land": "all",
+    "identity": 10,
+    "used": false,
+    "expected": {
+      "x": 65,
+      "y": 37,
+      "attempts": 384,
+      "state": 1864699086,
+      "success": false,
+      "identity": 10
+    }
+  },
+  {
+    "seed": 3608,
+    "state": 2653335349,
+    "turn": 351,
+    "year": 0,
+    "difficulty": 0,
+    "quality": 8,
+    "counts": [
+      16,
+      32
+    ],
+    "cities": [
+      [
+        39,
+        25
+      ]
+    ],
+    "land": "all",
+    "identity": 2,
+    "used": false,
+    "expected": {
+      "x": 26,
+      "y": 31,
+      "attempts": 128,
+      "state": 3647650869,
+      "success": false,
+      "identity": 2
+    }
+  },
+  {
+    "seed": 4327,
+    "state": 2672424092,
+    "turn": 401,
+    "year": 1,
+    "difficulty": 1,
+    "quality": 12,
+    "counts": [
+      16,
+      32
+    ],
+    "cities": [
+      [
+        2,
+        12
+      ],
+      [
+        78,
+        12
+      ]
+    ],
+    "land": "all",
+    "identity": 10,
+    "used": false,
+    "expected": {
+      "x": 13,
+      "y": 28,
+      "attempts": 2001,
+      "state": 1302298518,
+      "success": false,
+      "identity": 10
+    }
+  },
+  {
+    "seed": 5046,
+    "state": 2691512835,
+    "turn": 200,
+    "year": 1800,
+    "difficulty": 2,
+    "quality": 15,
+    "counts": [
+      16,
+      32
+    ],
+    "cities": [
+      [
+        2,
+        12
+      ],
+      [
+        78,
+        12
+      ]
+    ],
+    "land": "all",
+    "identity": 2,
+    "used": true,
+    "expected": {
+      "x": 18,
+      "y": 32,
+      "attempts": 2001,
+      "state": 1556026293,
+      "success": false,
+      "identity": 2
+    }
+  },
+  {
+    "seed": 5765,
+    "state": 2710601578,
+    "turn": 1,
+    "year": -1000,
+    "difficulty": 3,
+    "quality": 0,
+    "counts": [
+      80,
+      80
+    ],
+    "cities": [],
+    "land": "all",
+    "identity": 10,
+    "used": false,
+    "expected": {
+      "x": 52,
+      "y": 39,
+      "attempts": 384,
+      "state": 4144771690,
+      "success": true,
+      "identity": 2
+    }
+  },
+  {
+    "seed": 6484,
+    "state": 2729690321,
+    "turn": 150,
+    "year": 0,
+    "difficulty": 4,
+    "quality": 8,
+    "counts": [
+      80,
+      80
+    ],
+    "cities": [],
+    "land": "all",
+    "identity": 2,
+    "used": false,
+    "expected": {
+      "x": 33,
+      "y": 8,
+      "attempts": 128,
+      "state": 33587665,
+      "success": true,
+      "identity": 10
+    }
+  },
+  {
+    "seed": 7203,
+    "state": 2748779064,
+    "turn": 151,
+    "year": 1,
+    "difficulty": 0,
+    "quality": 12,
+    "counts": [
+      80,
+      80
+    ],
+    "cities": [
+      [
+        0,
+        20
+      ]
+    ],
+    "land": "all",
+    "identity": 10,
+    "used": false,
+    "expected": {
+      "x": 49,
+      "y": 26,
+      "attempts": 1,
+      "state": 1140697714,
+      "success": true,
+      "identity": 2
+    }
+  },
+  {
+    "seed": 7922,
+    "state": 2767867807,
+    "turn": 250,
+    "year": 1800,
+    "difficulty": 1,
+    "quality": 15,
+    "counts": [
+      80,
+      80
+    ],
+    "cities": [
+      [
+        0,
+        20
+      ]
+    ],
+    "land": "none",
+    "identity": 2,
+    "used": false,
+    "expected": {
+      "x": 37,
+      "y": 14,
+      "attempts": 2001,
+      "state": 2570937393,
+      "success": false,
+      "identity": 2
+    }
+  },
+  {
+    "seed": 8641,
+    "state": 2786956550,
+    "turn": 350,
+    "year": -1000,
+    "difficulty": 2,
+    "quality": 0,
+    "counts": [
+      1000,
+      1000
+    ],
+    "cities": [
+      [
+        39,
+        25
+      ]
+    ],
+    "land": "all",
+    "identity": 10,
+    "used": false,
+    "expected": {
+      "x": 39,
+      "y": 41,
+      "attempts": 384,
+      "state": 2129876998,
+      "success": false,
+      "identity": 10
+    }
+  },
+  {
+    "seed": 9360,
+    "state": 2806045293,
+    "turn": 351,
+    "year": 0,
+    "difficulty": 3,
+    "quality": 8,
+    "counts": [
+      1000,
+      1000
+    ],
+    "cities": [
+      [
+        39,
+        25
+      ]
+    ],
+    "land": "all",
+    "identity": 2,
+    "used": false,
+    "expected": {
+      "x": 40,
+      "y": 37,
+      "attempts": 129,
+      "state": 4005583183,
+      "success": false,
+      "identity": 2
+    }
+  },
+  {
+    "seed": 10079,
+    "state": 2825134036,
+    "turn": 401,
+    "year": 1,
+    "difficulty": 4,
+    "quality": 12,
+    "counts": [
+      1000,
+      1000
+    ],
+    "cities": [
+      [
+        2,
+        12
+      ],
+      [
+        78,
+        12
+      ]
+    ],
+    "land": "all",
+    "identity": 10,
+    "used": true,
+    "expected": {
+      "x": 51,
+      "y": 26,
+      "attempts": 2001,
+      "state": 3332120718,
+      "success": false,
+      "identity": 10
+    }
+  },
+  {
+    "seed": 10798,
+    "state": 2844222779,
+    "turn": 200,
+    "year": 1800,
+    "difficulty": 0,
+    "quality": 15,
+    "counts": [
+      1000,
+      1000
+    ],
+    "cities": [
+      [
+        2,
+        12
+      ],
+      [
+        78,
+        12
+      ]
+    ],
+    "land": "all",
+    "identity": 2,
+    "used": false,
+    "expected": {
+      "x": 56,
+      "y": 30,
+      "attempts": 2001,
+      "state": 3585848493,
+      "success": false,
+      "identity": 2
+    }
+  },
+  {
+    "seed": 11517,
+    "state": 2863311522,
+    "turn": 1,
+    "year": -1000,
+    "difficulty": 1,
+    "quality": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "cities": [],
+    "land": "all",
+    "identity": 10,
+    "used": false,
+    "expected": {
+      "x": 60,
+      "y": 34,
+      "attempts": 2001,
+      "state": 3839576268,
+      "success": false,
+      "identity": 10
+    }
+  },
+  {
+    "seed": 12236,
+    "state": 2882400265,
+    "turn": 150,
+    "year": 0,
+    "difficulty": 2,
+    "quality": 8,
+    "counts": [
+      0,
+      0
+    ],
+    "cities": [],
+    "land": "all",
+    "identity": 2,
+    "used": false,
+    "expected": {
+      "x": 44,
+      "y": 20,
+      "attempts": 1472,
+      "state": 2966797705,
+      "success": true,
+      "identity": 10
+    }
+  },
+  {
+    "seed": 12955,
+    "state": 2901489008,
+    "turn": 151,
+    "year": 1,
+    "difficulty": 3,
+    "quality": 12,
+    "counts": [
+      0,
+      0
+    ],
+    "cities": [
+      [
+        0,
+        20
+      ]
+    ],
+    "land": "all",
+    "identity": 10,
+    "used": false,
+    "expected": {
+      "x": 51,
+      "y": 31,
+      "attempts": 1473,
+      "state": 3625251562,
+      "success": true,
+      "identity": 2
+    }
+  },
+  {
+    "seed": 13674,
+    "state": 2920577751,
+    "turn": 250,
+    "year": 1800,
+    "difficulty": 4,
+    "quality": 15,
+    "counts": [
+      0,
+      0
+    ],
+    "cities": [
+      [
+        0,
+        20
+      ]
+    ],
+    "land": "all",
+    "identity": 2,
+    "used": false,
+    "expected": {
+      "x": 46,
+      "y": 9,
+      "attempts": 1088,
+      "state": 2246630743,
+      "success": false,
+      "identity": 2
+    }
+  },
+  {
+    "seed": 14393,
+    "state": 2939666494,
+    "turn": 350,
+    "year": -1000,
+    "difficulty": 0,
+    "quality": 0,
+    "counts": [
+      16,
+      32
+    ],
+    "cities": [
+      [
+        39,
+        25
+      ]
+    ],
+    "land": "all",
+    "identity": 10,
+    "used": false,
+    "expected": {
+      "x": 13,
+      "y": 11,
+      "attempts": 384,
+      "state": 2395054910,
+      "success": true,
+      "identity": 2
+    }
+  },
+  {
+    "seed": 15112,
+    "state": 2958755237,
+    "turn": 351,
+    "year": 0,
+    "difficulty": 1,
+    "quality": 8,
+    "counts": [
+      16,
+      32
+    ],
+    "cities": [
+      [
+        39,
+        25
+      ]
+    ],
+    "land": "all",
+    "identity": 2,
+    "used": true,
+    "expected": {
+      "x": 52,
+      "y": 40,
+      "attempts": 128,
+      "state": 2076299941,
+      "success": false,
+      "identity": 2
+    }
+  },
+  {
+    "seed": 15831,
+    "state": 2977843980,
+    "turn": 401,
+    "year": 1,
+    "difficulty": 2,
+    "quality": 12,
+    "counts": [
+      16,
+      32
+    ],
+    "cities": [
+      [
+        2,
+        12
+      ],
+      [
+        78,
+        12
+      ]
+    ],
+    "land": "none",
+    "identity": 10,
+    "used": false,
+    "expected": {
+      "x": 25,
+      "y": 24,
+      "attempts": 2001,
+      "state": 1066975622,
+      "success": false,
+      "identity": 10
+    }
+  },
+  {
+    "seed": 16550,
+    "state": 2996932723,
+    "turn": 200,
+    "year": 1800,
+    "difficulty": 3,
+    "quality": 15,
+    "counts": [
+      16,
+      32
+    ],
+    "cities": [
+      [
+        2,
+        12
+      ],
+      [
+        78,
+        12
+      ]
+    ],
+    "land": "all",
+    "identity": 2,
+    "used": false,
+    "expected": {
+      "x": 30,
+      "y": 28,
+      "attempts": 2001,
+      "state": 1320703397,
+      "success": false,
+      "identity": 2
+    }
+  },
+  {
+    "seed": 17269,
+    "state": 3016021466,
+    "turn": 1,
+    "year": -1000,
+    "difficulty": 4,
+    "quality": 0,
+    "counts": [
+      80,
+      80
+    ],
+    "cities": [],
+    "land": "all",
+    "identity": 10,
+    "used": false,
+    "expected": {
+      "x": 64,
+      "y": 14,
+      "attempts": 384,
+      "state": 380160218,
+      "success": true,
+      "identity": 2
+    }
+  },
+  {
+    "seed": 17988,
+    "state": 3035110209,
+    "turn": 150,
+    "year": 0,
+    "difficulty": 0,
+    "quality": 8,
+    "counts": [
+      80,
+      80
+    ],
+    "cities": [],
+    "land": "all",
+    "identity": 2,
+    "used": false,
+    "expected": {
+      "x": 58,
+      "y": 17,
+      "attempts": 128,
+      "state": 2757204033,
+      "success": true,
+      "identity": 10
+    }
+  },
+  {
+    "seed": 18707,
+    "state": 3054198952,
+    "turn": 151,
+    "year": 1,
+    "difficulty": 1,
+    "quality": 12,
+    "counts": [
+      80,
+      80
+    ],
+    "cities": [
+      [
+        0,
+        20
+      ]
+    ],
+    "land": "all",
+    "identity": 10,
+    "used": false,
+    "expected": {
+      "x": 55,
+      "y": 8,
+      "attempts": 2,
+      "state": 2158704108,
+      "success": true,
+      "identity": 2
+    }
+  },
+  {
+    "seed": 19426,
+    "state": 3073287695,
+    "turn": 250,
+    "year": 1800,
+    "difficulty": 2,
+    "quality": 15,
+    "counts": [
+      80,
+      80
+    ],
+    "cities": [
+      [
+        0,
+        20
+      ]
+    ],
+    "land": "all",
+    "identity": 2,
+    "used": false,
+    "expected": {
+      "x": 46,
+      "y": 37,
+      "attempts": 2,
+      "state": 4011678595,
+      "success": true,
+      "identity": 10
+    }
+  },
+  {
+    "seed": 20145,
+    "state": 3092376438,
+    "turn": 350,
+    "year": -1000,
+    "difficulty": 3,
+    "quality": 0,
+    "counts": [
+      1000,
+      1000
+    ],
+    "cities": [
+      [
+        39,
+        25
+      ]
+    ],
+    "land": "all",
+    "identity": 10,
+    "used": true,
+    "expected": {
+      "x": 51,
+      "y": 16,
+      "attempts": 384,
+      "state": 2660232822,
+      "success": false,
+      "identity": 10
+    }
+  },
+  {
+    "seed": 20864,
+    "state": 3111465181,
+    "turn": 351,
+    "year": 0,
+    "difficulty": 4,
+    "quality": 8,
+    "counts": [
+      1000,
+      1000
+    ],
+    "cities": [
+      [
+        39,
+        25
+      ]
+    ],
+    "land": "all",
+    "identity": 2,
+    "used": false,
+    "expected": {
+      "x": 64,
+      "y": 28,
+      "attempts": 128,
+      "state": 3438108125,
+      "success": false,
+      "identity": 2
+    }
+  },
+  {
+    "seed": 21583,
+    "state": 3130553924,
+    "turn": 401,
+    "year": 1,
+    "difficulty": 0,
+    "quality": 12,
+    "counts": [
+      1000,
+      1000
+    ],
+    "cities": [
+      [
+        2,
+        12
+      ],
+      [
+        78,
+        12
+      ]
+    ],
+    "land": "all",
+    "identity": 10,
+    "used": false,
+    "expected": {
+      "x": 63,
+      "y": 23,
+      "attempts": 2001,
+      "state": 3096797822,
+      "success": false,
+      "identity": 10
+    }
+  },
+  {
+    "seed": 22302,
+    "state": 3149642667,
+    "turn": 200,
+    "year": 1800,
+    "difficulty": 1,
+    "quality": 15,
+    "counts": [
+      1000,
+      1000
+    ],
+    "cities": [
+      [
+        2,
+        12
+      ],
+      [
+        78,
+        12
+      ]
+    ],
+    "land": "all",
+    "identity": 2,
+    "used": false,
+    "expected": {
+      "x": 68,
+      "y": 27,
+      "attempts": 2001,
+      "state": 3350525597,
+      "success": false,
+      "identity": 2
+    }
+  },
+  {
+    "seed": 23021,
+    "state": 3168731410,
+    "turn": 1,
+    "year": -1000,
+    "difficulty": 2,
+    "quality": 0,
+    "counts": [
+      0,
+      0
+    ],
+    "cities": [],
+    "land": "all",
+    "identity": 10,
+    "used": false,
+    "expected": {
+      "x": 9,
+      "y": 31,
+      "attempts": 2001,
+      "state": 3604253372,
+      "success": false,
+      "identity": 10
+    }
+  },
+  {
+    "seed": 23740,
+    "state": 3187820153,
+    "turn": 150,
+    "year": 0,
+    "difficulty": 3,
+    "quality": 8,
+    "counts": [
+      0,
+      0
+    ],
+    "cities": [],
+    "land": "none",
+    "identity": 2,
+    "used": false,
+    "expected": {
+      "x": 13,
+      "y": 35,
+      "attempts": 2001,
+      "state": 3857981147,
+      "success": false,
+      "identity": 2
+    }
+  },
+  {
+    "seed": 24459,
+    "state": 3206908896,
+    "turn": 151,
+    "year": 1,
+    "difficulty": 4,
+    "quality": 12,
+    "counts": [
+      0,
+      0
+    ],
+    "cities": [
+      [
+        0,
+        20
+      ]
+    ],
+    "land": "all",
+    "identity": 10,
+    "used": false,
+    "expected": {
+      "x": 66,
+      "y": 38,
+      "attempts": 1473,
+      "state": 1895177434,
+      "success": false,
+      "identity": 10
+    }
+  },
+  {
+    "seed": 25178,
+    "state": 3225997639,
+    "turn": 250,
+    "year": 1800,
+    "difficulty": 0,
+    "quality": 15,
+    "counts": [
+      0,
+      0
+    ],
+    "cities": [
+      [
+        0,
+        20
+      ]
+    ],
+    "land": "all",
+    "identity": 2,
+    "used": true,
+    "expected": {
+      "x": 69,
+      "y": 23,
+      "attempts": 1089,
+      "state": 966629497,
+      "success": false,
+      "identity": 2
+    }
+  },
+  {
+    "seed": 25897,
+    "state": 3245086382,
+    "turn": 350,
+    "year": -1000,
+    "difficulty": 1,
+    "quality": 0,
+    "counts": [
+      16,
+      32
+    ],
+    "cities": [
+      [
+        39,
+        25
+      ]
+    ],
+    "land": "all",
+    "identity": 10,
+    "used": false,
+    "expected": {
+      "x": 25,
+      "y": 20,
+      "attempts": 384,
+      "state": 2925410734,
+      "success": false,
+      "identity": 10
+    }
+  },
+  {
+    "seed": 26616,
+    "state": 3264175125,
+    "turn": 351,
+    "year": 0,
+    "difficulty": 2,
+    "quality": 8,
+    "counts": [
+      16,
+      32
+    ],
+    "cities": [
+      [
+        39,
+        25
+      ]
+    ],
+    "land": "all",
+    "identity": 2,
+    "used": false,
+    "expected": {
+      "x": 13,
+      "y": 15,
+      "attempts": 128,
+      "state": 504949013,
+      "success": false,
+      "identity": 2
+    }
+  },
+  {
+    "seed": 27335,
+    "state": 3283263868,
+    "turn": 401,
+    "year": 1,
+    "difficulty": 3,
+    "quality": 12,
+    "counts": [
+      16,
+      32
+    ],
+    "cities": [
+      [
+        2,
+        12
+      ],
+      [
+        78,
+        12
+      ]
+    ],
+    "land": "all",
+    "identity": 10,
+    "used": false,
+    "expected": {
+      "x": 37,
+      "y": 21,
+      "attempts": 2001,
+      "state": 831652726,
+      "success": false,
+      "identity": 10
+    }
+  },
+  {
+    "seed": 28054,
+    "state": 3302352611,
+    "turn": 200,
+    "year": 1800,
+    "difficulty": 4,
+    "quality": 15,
+    "counts": [
+      16,
+      32
+    ],
+    "cities": [
+      [
+        2,
+        12
+      ],
+      [
+        78,
+        12
+      ]
+    ],
+    "land": "all",
+    "identity": 2,
+    "used": false,
+    "expected": {
+      "x": 42,
+      "y": 25,
+      "attempts": 2001,
+      "state": 1085380501,
+      "success": false,
+      "identity": 2
+    }
+  },
+  {
+    "seed": 13,
+    "state": 1,
+    "turn": 1,
+    "year": -1000,
+    "difficulty": 0,
+    "quality": 15,
+    "counts": [
+      80,
+      80
+    ],
+    "cities": [],
+    "land": "point",
+    "point": [
+      50,
+      38
+    ],
+    "identity": 2,
+    "used": false,
+    "expected": {
+      "x": 50,
+      "y": 38,
+      "attempts": 2000,
+      "state": 4059998497,
+      "success": false,
+      "identity": 2
+    }
+  }
+]

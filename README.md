@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.42.0: late rival elimination** is a playable development slice: settlers,
+Version **0.43.0: military rival replacement** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. [Diplomatic meetings](docs/DIPLOMACY.md)
 interrupt human land encounters before combat and support ordinary peace proposals,
@@ -36,8 +36,9 @@ foreign towns and preserve their destinations across saved meetings. Coarse
 navigation, remaining mission sources and the full native dispatcher remain open.
 [Late rival elimination](docs/RIVAL_ELIMINATION.md) clears an opponent after its
 last military city loss when the original replacement window is closed, with
-saved history and deferred captured-technology selection. Earlier replacement,
-human defeat and the original ending/score screens remain open.
+saved history and deferred captured-technology selection. Ordinary early losses
+now support [paired rival replacement](docs/RIVAL_REPLACEMENT.md). Human and
+non-military loss, civil war and original ending/score screens remain open.
 [Revolutions and government choice](docs/GOVERNMENTS.md) are playable through
 GAME, including Anarchy and Pyramids. Full Civ1 reproduction is still ahead.
 
@@ -204,10 +205,11 @@ fallback font. City walls can be researched, built, saved and rendered, and prot
 See the [ranked parity backlog](docs/PARITY_STATUS.md), [extraction strategy](docs/PARITY.md),
 [roadmap](docs/ROADMAP.md) and [behaviour notes](docs/ORIGINAL_LOGIC.md).
 
-Version 0.42 adds [discovery origins and replacement knowledge](docs/REPLACEMENT_KNOWLEDGE.md):
-first-discoverer metadata persists, and late eliminated rivals borrow eligible
-human-held advances using the native loop. Early replacement and candidate-site
-search are still pending.
+Version 0.43 adds [military rival replacement](docs/RIVAL_REPLACEMENT.md):
+ordinary early last-city losses can introduce the paired civilization with new
+settlers. Native candidate-search RNG, saved identities/site caches and failed
+replacement outcomes extend the existing discovery-origin/knowledge initializer.
+Human/non-military losses, civil war and original ending/score flow remain open.
 
 ## Project layout
 
