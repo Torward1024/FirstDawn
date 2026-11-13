@@ -20,9 +20,10 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.44.0: starvation and human defeat** is a playable development slice: settlers,
-eight-direction movement, exploration, founding cities, worked tiles, food and
-growth, unit production and saving/loading. [Diplomatic meetings](docs/DIPLOMACY.md)
+Version **0.45.0** uses saved power standings to adjust rival city growth and production. The
+playable development slice includes settlers, eight-direction movement,
+exploration, founding cities, worked tiles, food and growth, unit production
+and saving/loading. [Diplomatic meetings](docs/DIPLOMACY.md)
 interrupt human land encounters before combat and support ordinary peace proposals,
 tribute, Senate intervention and static original leader portraits. Pending decisions
 survive saving/loading. Ordinary land sightings now interrupt human movement or
@@ -206,13 +207,12 @@ fallback font. City walls can be researched, built, saved and rendered, and prot
 See the [ranked parity backlog](docs/PARITY_STATUS.md), [extraction strategy](docs/PARITY.md),
 [roadmap](docs/ROADMAP.md) and [behaviour notes](docs/ORIGINAL_LOGIC.md).
 
-Version0.44 adds [starvation loss and human defeat](docs/CIVILIZATION_LIFECYCLE.md).
-Rivals can collapse or restart after losing their last city to hunger. Human
-survival without cities requires a living settler, including a sleeping/carried
-one. Defeat saves a frozen outcome and presents new-game/load/exit actions after
-replay. The existing [military replacement](docs/RIVAL_REPLACEMENT.md) continues
-to handle paired civilizations and native candidate-search RNG. Capital civil war,
-other outcomes, original ending artwork and scoring remain open.
+In AD years on Prince and above, rival cities need less food to grow and
+fewer shields for units and ordinary buildings when the human leads the power
+standings. A model query now calculates
+the rebel cities and palace sites for an eligible capital capture. Creating the
+successor and transferring its cities and units during play remain open.
+[Power standings and capital capture](docs/POWER_AND_CIVIL_WAR.md)
 
 ## Project layout
 

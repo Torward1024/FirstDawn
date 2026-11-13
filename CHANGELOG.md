@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-11-13
+
+- Save physical-slot power ranks at the end of each completed turn. Older saves
+  acquire ranks on the next turn. On Prince and above from year zero, rival
+  cities receive the original food and shield cost reduction when the human leads.
+- Add a read-only capital civil war preview that selects the rebel slot, cities
+  and palace sites. Applying the split, initializing the successor and moving
+  units during capture remain open.
+- Add numeric reference cases for 40 standings, 96 capture gates, 40 city
+  partitions with palace choices and 90 difficulty/year/rank cost factors.
+
 ## [0.44.0] - 2026-11-13
 
 - Connect starvation and settler-abandonment callers to rival last-city cleanup,

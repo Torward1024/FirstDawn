@@ -6,7 +6,7 @@ All entries are required for 1.0.0. See [the implementation audit](IMPLEMENTATIO
 Statuses describe complete behavior/presentation, not catalog presence. Broad partial
 items can contain tested subrules. No completion percentage is inferred from this inventory.
 
-Requirements: missing: 37, partial: 81, unresearched: 3, verified: 0.
+Requirements: missing: 36, partial: 82, unresearched: 3, verified: 0.
 See [the extraction strategy](PARITY.md) for evidence and release gates.
 
 ## 1. Startup through the first research decision
@@ -102,7 +102,7 @@ Dependencies: turns, cities.
 | `trireme-loss` | rule | partial | Compare coast safety, wonder exemptions, native random draws and loss timing. |
 | `combat` | rule | partial | Compare defender selection, strengths, randomness, promotion, stack loss and every sea/air/city exception. |
 | `capture` | rule | partial | Complete native spoils ordering, post-capture production, ownership effects, capitals and full turn comparisons. |
-| `civil-war` | rule | missing | Restore capital-loss civil-war conditions, city/unit split and successor civilizations. |
+| `civil-war` | rule | partial | Restore capital-loss civil-war conditions, city/unit split and successor civilizations. |
 | `elimination` | rule | partial | Restore civilization defeat, respawn conditions, remaining units and contacts. |
 | `nuclear` | rule | missing | Restore nuclear targeting/interception, blast effects, population/building/unit loss and pollution. |
 | `screen-unit-orders` | screen | partial | Restore original Orders menu, unit stack picker, goto cursor and ability-dependent keyboard bindings. |
@@ -293,7 +293,7 @@ An effect key is not proof that a handler consumes it.
 
 | Module | Status | Inspected anchors |
 | --- | --- | --- |
-| root | partial | 0x558A..0x5B40 (exclusive); 0xC8BA..0xC987 (exclusive); 0xC2B9..0xC3DA (exclusive); 0xD045..0xD077 (exclusive); 0xCA63..0xCADD (exclusive); 0xE55E..0xEBB2 (exclusive); 0x131A4..0x13384 (exclusive); 0xCE0E..0xCFDD (exclusive); 0x125DF..0x12772 (exclusive); 0x1F0B3..0x1F5B2 (exclusive); 0x15FEC..0x16240 (exclusive); 0x167A5..0x16A10 (exclusive); 0x19268..0x1943E (exclusive); 0x1E932..0x1EA07 (exclusive); 0x9821..0x9901 (exclusive); 0xCA63..0xCADD (exclusive); 0xCEA2..0xCEC3 (exclusive); 0x13B3B..0x13B97 (exclusive) |
+| root | partial | 0x558A..0x5B40 (exclusive); 0xC8BA..0xC987 (exclusive); 0xC2B9..0xC3DA (exclusive); 0xD045..0xD077 (exclusive); 0xCA63..0xCADD (exclusive); 0xE55E..0xEBB2 (exclusive); 0x131A4..0x13384 (exclusive); 0xCE0E..0xCFDD (exclusive); 0x125DF..0x12772 (exclusive); 0x1F0B3..0x1F5B2 (exclusive); 0x15FEC..0x16240 (exclusive); 0x167A5..0x16A10 (exclusive); 0x19268..0x1943E (exclusive); 0x1E932..0x1EA07 (exclusive); 0x9821..0x9901 (exclusive); 0xCA63..0xCADD (exclusive); 0xCEA2..0xCEC3 (exclusive); 0x13B3B..0x13B97 (exclusive); 0x310D..0x32C8 (exclusive); 0xD453..0xD494 (exclusive); 0x143D2..0x14459 (exclusive) |
 | overlay-01 | unresearched | No reviewed spans indexed |
 | overlay-02 | unresearched | No reviewed spans indexed |
 | overlay-03 | unresearched | No reviewed spans indexed |
@@ -308,7 +308,7 @@ An effect key is not proof that a handler consumes it.
 | overlay-12 | unresearched | No reviewed spans indexed |
 | overlay-13 | unresearched | No reviewed spans indexed |
 | overlay-14 | unresearched | No reviewed spans indexed |
-| overlay-15 | unresearched | No reviewed spans indexed |
+| overlay-15 | partial | 0x003F..0x0105 (exclusive); 0x0316..0x0498 (exclusive); 0x08BA..0x0979 (exclusive) |
 | overlay-16 | unresearched | No reviewed spans indexed |
 | overlay-17 | unresearched | No reviewed spans indexed |
 | overlay-18 | unresearched | No reviewed spans indexed |

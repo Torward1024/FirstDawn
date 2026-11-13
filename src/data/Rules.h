@@ -228,6 +228,15 @@ struct ReplacementSearchRules {
 struct CivilizationLifecycleRules {
     bool nonMilitaryLoss=false,humanDefeat=false;
 };
+struct PowerStandingRules {
+    bool enabled=false;
+    uint64_t moneyDivisor=32,populationWeight=8,advanceWeight=1,unitCostDivisor=10;
+    int costReduction=20,minimumDifficulty=2,fromYear=0;
+};
+struct CivilWarPlanningRules {
+    int minimumCities=5,regionBalanceMultiplier=2,transferNumerator=9;
+    int denominatorBase=3,populationAdjustment=0,minimumDistance=1;
+};
 struct CityGrowthRules {
     bool enabled=false;
     std::array<int,5> rivalFoodBoxPercent{};
@@ -353,6 +362,8 @@ struct Rules {
     ReplacementKnowledgeRules replacementKnowledge;
     ReplacementSearchRules replacementSearch;
     CivilizationLifecycleRules civilizationLifecycle;
+    PowerStandingRules powerStandings;
+    CivilWarPlanningRules civilWarPlanning;
     DiplomacyRules diplomacy;
     GovernmentTransitionRules governmentTransition;
     PeaceMeetingRules peaceMeeting;

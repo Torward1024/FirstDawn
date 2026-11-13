@@ -72,11 +72,9 @@ from complete original-game requirements. Package ranks in the generated backlog
 record dependency structure; a broad partial package can support later delivery
 blocks once their specific prerequisites exist and are tested.
 
-The current focus is first contact, then distant land targets and rival occupation.
-Continued founding, city guards, local patrols, favorable adjacent battles and
-action replay provide tested foundations. Startup, city interfaces and remaining
-rules retain their full acceptance contracts. Review the queue after each block
-and record unfinished branches rather than extending one topic indefinitely.
+Review the active queue after each block and record unfinished branches. Startup,
+city interfaces and remaining rules retain their full acceptance contracts.
+[Current delivery priorities](ROADMAP.md#active-delivery-queue)
 
 Screen work accompanies every package. The final presentation package closes
 remaining comparisons and shared input/audio gaps; it is not permission to defer

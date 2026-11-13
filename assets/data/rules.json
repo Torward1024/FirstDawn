@@ -5660,5 +5660,23 @@
   "civilization_lifecycle": {
     "non_military_loss": true,
     "human_defeat": true
+  },
+  "power_standings": {
+    "enabled": true,
+    "money_divisor": 32,
+    "population_weight": 8,
+    "advance_weight": 1,
+    "unit_cost_divisor": 10,
+    "rival_cost_reduction_percent": 20,
+    "minimum_difficulty": 2,
+    "from_year": 0
+  },
+  "civil_war_planning": {
+    "minimum_cities": 5,
+    "region_balance_multiplier": 2,
+    "transfer_numerator": 9,
+    "denominator_base": 3,
+    "population_adjustment": 0,
+    "minimum_distance": 1
   }
 }

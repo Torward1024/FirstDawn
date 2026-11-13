@@ -34,6 +34,11 @@ Owner 0 is the human; `null` means an unknown first discoverer. An empty array
 clears history. Current knowledge overrides retain history unless this field is
 explicitly supplied. See [replacement knowledge](REPLACEMENT_KNOWLEDGE.md).
 
+Optional setup `power_rankings` supplies the last completed standings under
+native rules. Give one rank per physical civilization slot, in slot order.
+Stock ranks form a permutation of 1 through 7, with 7 strongest. An all-zero
+array represents unknown standings. [Power standings](POWER_AND_CIVIL_WAR.md)
+
 `capture.json` places a chariot next to two empty foreign cities with treasury and
 knowledge state. Move east to occupy, select an acquired advance, then inspect the
 city. `capture_replay.json` performs both occupations and choices automatically:

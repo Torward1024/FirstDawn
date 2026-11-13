@@ -81,7 +81,8 @@ contacts/results, legacy migration, malformed data and exact wide counters. Five
 added SDL paths cover early/late starvation and replay/zero-duration/reloaded
 defeat, including new-game cancellation and repeated confirmations.
 
-Remaining original lifecycle work includes capital civil war, full owner/city
-phase interleaving, barbarian cleanup, other status/observer exceptions, conquest,
-retirement/year-limit/space outcomes, scores/history and original ending screens.
-This does not complete the original campaign lifecycle or full Civ1 parity.
+Version 0.45 adds a read-only preview of the city partition and palace sites
+after an eligible capital capture. Applying the split during occupation,
+precise owner/city phase interleaving, barbarian cleanup, status/observer
+exceptions, other outcomes, scores and original ending screens remain open.
+[Capital capture](POWER_AND_CIVIL_WAR.md)

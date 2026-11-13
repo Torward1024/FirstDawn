@@ -1,0 +1,89 @@
+#include "Game.h"
+#include <algorithm>
+#include <stdexcept>
+
+namespace firstdawn {
+int Game::powerRanking(int owner) const {
+    const auto* player = participant(owner);
+    if (!player || player->slot <= 0 || size_t(player->slot) > powerRankings_.size()) return 0;
+    return powerRankings_[size_t(player->slot - 1)];
+}
+
+void Game::refreshPowerStandings() {
+    if (!rules_.powerStandings.enabled || !rules_.generation.native || participants_.empty()) return;
+    std::vector<PowerCensus> census(rules_.competition.slots.size());
+    for (auto& entry : census) entry.units.resize(rules_.units.size());
+    for (const auto& player : participants_) {
+        if (eliminated(player.owner)) continue;
+        auto& entry = census.at(size_t(player.slot - 1));
+        entry.active = true;
+        entry.money = money(player.owner);
+        entry.advances = researchAdvanceCount(player.owner);
+        for (const auto& city : cities_) {
+            if (city.owner != player.owner) continue;
+            if (city.population > UINT64_MAX - entry.population) {
+                powerRankings_.assign(census.size(), 0);
+                return;
+            }
+            entry.population += city.population;
+        }
+        for (const auto& unit : units_) {
+            if (unit.owner == player.owner) ++entry.units.at(size_t(unit.type));
+        }
+    }
+    auto standings = calculatePowerStandings(rules_, census);
+    if (standings) powerRankings_ = std::move(standings->ranks);
+    else powerRankings_.assign(census.size(), 0);
+}
+
+std::optional<CivilWarPlan> Game::civilWarPlan(EntityId id) const {
+    if (!rules_.powerStandings.enabled || !rules_.generation.native) return std::nullopt;
+    const auto capital = std::find_if(cities_.begin(), cities_.end(), [&](const auto& city) { return city.id == id; });
+    if (capital == cities_.end()) return std::nullopt;
+    const int owner = capital->owner;
+    const auto* victim = participant(owner);
+    if (!victim) return std::nullopt;
+    const auto count = std::count_if(cities_.begin(), cities_.end(), [&](const auto& city) { return city.owner == owner; });
+    if (!civilWarCaptureEligible(rules_.civilWarPlanning, owner == 0, capital->buildings.count("palace") != 0,
+                                 uint64_t(count), powerRanking(), powerRanking(owner))) return std::nullopt;
+
+    // The native allocator checks city and ordinary-unit counts, including inactive slots.
+    std::vector<bool> occupied(rules_.competition.slots.size(), false);
+    for (const auto& city : cities_) {
+        if (const auto* player = participant(city.owner)) occupied.at(size_t(player->slot - 1)) = true;
+    }
+    for (const auto& unit : units_) {
+        const auto& type = rules_.units.at(size_t(unit.type));
+        if (!type.foundCity && type.ability != "nuclear") {
+            if (const auto* player = participant(unit.owner)) occupied.at(size_t(player->slot - 1)) = true;
+        }
+    }
+    const auto free = std::find(occupied.begin(), occupied.end(), false);
+    if (free == occupied.end()) return std::nullopt;
+    const int slot = int(free - occupied.begin()) + 1;
+    const auto* human = participant(0);
+    if (turn_ && human && slot == human->slot) return std::nullopt;
+
+    std::vector<size_t> fallback;
+    if (replacementSites_.region.size() != tiles_.size()) {
+        std::vector<int> terrain;
+        terrain.reserve(tiles_.size());
+        for (const auto& tile : tiles_) terrain.push_back(tile.terrain);
+        fallback = worldRegions(rules_, terrain);
+    }
+    const auto& regions = fallback.empty() ? replacementSites_.region : fallback;
+    std::vector<CivilWarCity> cities;
+    for (const auto& city : cities_) {
+        if (city.owner != owner) continue;
+        const auto region = regions.at(size_t(city.y) * rules_.width + city.x);
+        cities.push_back({city.id, city.planningSlot, city.population, city.x, city.y, region, city.buildings.count("palace") != 0});
+    }
+    try {
+        auto plan = planCivilWar(rules_, std::move(cities), victim->x);
+        if (plan) plan->rebelSlot = slot;
+        return plan;
+    } catch (const std::overflow_error&) {
+        return std::nullopt;
+    }
+}
+} // namespace firstdawn

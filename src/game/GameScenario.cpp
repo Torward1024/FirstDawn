@@ -48,7 +48,7 @@ void defaultField(J& node,const char* key,J value) {
     if (!node.contains(key)) field(node,key)=std::move(value);
 }
 void applySetup(Game& game,const J& setup,std::string& error) {
-    fields(setup,{"default_terrain","explored","tiles","units","cities","random_state","money","capital","government","government_transition","foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","peace_treaties","diplomatic_contacts","audience","known_technologies","turn","year","discovery_origins"});
+    fields(setup,{"default_terrain","explored","tiles","units","cities","random_state","money","capital","government","government_transition","foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","peace_treaties","diplomatic_contacts","audience","known_technologies","turn","year","discovery_origins","power_rankings"});
     auto saved=game.snapshot(); const auto& rules=game.rules();
     if(setup.contains("default_terrain") || setup.contains("tiles"))
         saved.object.erase(std::remove_if(saved.object.begin(),saved.object.end(),[](const auto& p){return p.first=="replacement_sites";}),saved.object.end());
@@ -124,6 +124,7 @@ void applySetup(Game& game,const J& setup,std::string& error) {
         counter(setup,key); field(saved,key)=setup[key];
     }
     if(setup.contains("year")) field(saved,"year")=setup["year"];
+    if(setup.contains("power_rankings"))field(saved,"power_rankings")=setup["power_rankings"];
     for (const auto* key:{"government","government_transition","foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","peace_treaties","diplomatic_contacts","audience","discovery_origins"}) if (setup.contains(key)) field(saved,key)=setup[key];
     if (setup.contains("known_technologies")) field(field(saved,"knowledge"),"known")=setup["known_technologies"];
     if (setup.contains("known_technologies") || setup.contains("foreign_knowledge")) {

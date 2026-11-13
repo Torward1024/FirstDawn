@@ -1,10 +1,10 @@
 # Implementation audit: 2026-11-06
 
-Current build: FirstDawn **0.44.0**. The full 0.42 scope audit reviewed
+FirstDawn **0.45.0** updates the full 0.42 scope audit, which reviewed
 all 121 acceptance descriptions, current source/test anchors, all 38 commands,
-173 catalog entries, 52 effect keys and 24 native-module records. It updates the
-older 0.35 baseline audit; the 0.43/0.44 updates add military replacement and starvation/human outcomes. This is a scope
-and evidence audit; it is not an exhaustive new DOS comparison of every rule.
+173 catalog entries, 52 effect keys and 24 native-module records. Subsequent
+deliveries cover military replacement, starvation, human defeat, power standings
+and capital partition planning.
 The [roadmap](ROADMAP.md) owns delivery priorities; [parity.json](parity.json)
 owns statuses and [PARITY_STATUS.md](PARITY_STATUS.md) is generated from it.
 
@@ -31,6 +31,7 @@ regression/reference evidence:
 | Discovery origins and late replacement knowledge | 3121 checks,64 native grant-metadata cases and 64 complete borrowing loops; exact borrowing RNG, dead-slot count reset, saved capture choice, legacy unknowns, Great Library effects, wide counters and rollback. | Other initializer exceptions, per-owner acquisition-source/status fields and original discovery presentation. |
 | Ordinary early military replacement | 41 native candidate-search/refusal fixtures; paired identities, new settlers, cached sites, success/no-site/reused/late outcomes, saved choices/contacts and three SDL replay paths. | Barbarian cleanup, native status/source/observer exceptions, non-military loss, human outcomes and original ending presentation. |
 | Starvation and human defeat | 90 native settler-census/defeat cases and18 starvation callbacks; nullable loss attribution, frozen/saved human result, carried/sleeping founders, saved contacts and5 additional SDL paths. | Capital civil war, original ending artwork/score/continuation and exact owner/city phase interleaving. |
+| Power standings and capital partition planning | 40 standings, 90 cost factors, 96 capture gates and 40 partitions with palace choices. Saved ranks adjust rival food and shield costs in play. | Creating the successor, transferring cities and units, applying palace choices and presenting the result during capture. |
 | Incremental test builds and queued-confirmation guard | Shared CMake libraries, full 88-test suite, cached no-work rebuild; deterministic zero-replay regression and10 occupation/13 production UI cases. | Complete original input/modal/sound timing and general Help/options remain open. |
 | Ordinary land sightings and paused rival turns | 36 owned-code domain/terrain cases; 251 model checks, saved RNG/path comparison with an uninterrupted turn, four SDL continuations and CLI replay. | Native owner/city interleaving, observer/domain exceptions, AI-to-AI meetings and complete original timing. |
 | Diplomatic reception | 36 native eligibility cases; pre-combat human land reception, saved decisions/stages and six SDL input replays. | Native sight/domain exceptions, attitudes/reputation and full meeting branches. |
@@ -40,7 +41,7 @@ regression/reference evidence:
 
 These are the useful results already delivered. Fully closing a broad inventory
 requirement requires all its acceptance clauses, original branches and screens.
-The current inventory has **0 verified, 81 partial, 37 missing and 3 unresearched**
+The current inventory has **0 verified, 82 partial, 36 missing and 3 unresearched**
 requirements. These counts describe coverage categories; they are not a game
 completion percentage.
 
@@ -51,7 +52,7 @@ completion percentage.
 | Startup through the first research decision | 0 | 14 | 2 | 1 |
 | Independent civilizations and rival turns | 0 | 8 | 3 | 0 |
 | Complete cities and the original city screen | 0 | 17 | 0 | 0 |
-| All unit orders and combat outcomes | 0 | 14 | 5 | 0 |
+| All unit orders and combat outcomes | 0 | 15 | 4 | 0 |
 | Diplomacy, espionage and caravan trade | 0 | 4 | 11 | 0 |
 | Governments, wonders and global events | 0 | 8 | 3 | 1 |
 | Spaceships and every ending | 0 | 2 | 6 | 0 |
@@ -71,8 +72,10 @@ Automatic movement/loading foundations are tracked separately from explicit orde
   city decisions and flashes CHANGE; original growth/disorder/celebration/starvation
   dialogs and complete completion presentation remain open.
 - `native-semantic-map`: unresearched to partial. The manual span index and local
-  export exist; they classify only inspected pieces. Root/overlays 05/07 are partial,
-  with 21 other modules unresearched. `semantic_extraction_complete` remains false.
+  export exist. The index now includes the root and overlays 05, 07 and 15,
+  with 20 other modules unclassified. `semantic_extraction_complete` remains false.
+- `civil-war` moved from missing to partial in 0.45. The model can calculate
+  a split and both palaces. Occupation still needs to execute the split.
 - Overlay07's module status now reflects its existing inspected/compared spans.
 - Ordinary city routes and late elimination are already delivered slices; their
   remaining branches are listed specifically rather than declaring all routing or
@@ -82,13 +85,11 @@ Automatic movement/loading foundations are tracked separately from explicit orde
   formats remain unresearched. Generic original Help remains missing despite
   production-only facts/help. No requirement was promoted to verified.
 
-These are corrections to scope accounting, not two newly completed game systems.
-
 ## Current campaign blockers
 
 | Priority | Finding | Implementation evidence / remaining outcome |
 | --- | --- | --- |
-| P0 | Finish civilization lifecycle. | Ordinary early/late military NPC loss, candidate RNG, paired settlers and failed replacement outcomes work. Starvation/non-military callbacks and the human cities/settlers defeat path now work. Close civil war, remaining native status/observer exceptions, exact interleaving and barbarian cleanup. |
+| P0 | Finish civilization lifecycle. | Ordinary military and starvation loss, early replacement and human defeat work. Capital civil war has a read-only plan. Next apply successor initialization, treasury/research inheritance, ownership and unit transfers, the palace fallback and notifications. Phase timing and barbarian cleanup also remain open. |
 | P0 | Make a campaign finish correctly. | Six of8 endgame requirements remain missing; defeat/retirement and ending-screen contracts are partial. Human defeat now freezes/saves and presents a functional summary. Restore conquest/retirement/year-limit decisions, native ending transitions and scoring; spaceship victory is a separate required path. `conquestReady()` is eligibility only. |
 | P0 | Close remaining campaign AI/phase branches. | Ordinary local/fallback city assaults are integrated. Coarse/cache/task roles, engineering/naval/air planning, owner/city interleaving and observer masks remain open. |
 | P1 | Complete world encounters and controls. | Specials, huts/barbarians, ZOC, Goto, home/disband and complete domain/nuclear exceptions remain. Existing shields/movement foundations do not close these contracts. |
@@ -104,6 +105,10 @@ occupies the immediate delivery queue unless an observed defect blocks normal pl
 
 ## Validation and audit limits
 
+The 0.45 Windows build passed all 90 CTest cases, including 266 numeric
+comparisons with DOS routines. The state tests cover save migration, replay,
+rank-based food and production costs, and read-only capital partition queries.
+
 Local0.44 validation: required `build.ps1 -Test -Offline` **88/88 PASS**
 (284.68s test execution). The lifecycle suite has1809 checks,90 native census/
 defeat cases and18 starvation callbacks. Occupation UI covers18 replay/save/load
@@ -117,9 +122,6 @@ pass. These validate bounded paths, not the whole original ending sequence.
 Backlog/schema integrity checks validate all current IDs/anchors. Generated scope
 and reference evidence are linked per requirement. These checks establish the
 recorded bounded paths; they do not certify every original branch or whole screen.
-Published0.43 commitbd9460e CI43275831643 passed Windows in9m17s and Linux
-in5m10s. The0.44 remote result is independent and must be checked on its published
-commit; this document does not assume future CI success.
 
 Broad systems remain open. Full original games have not been compared and none
 of the121 whole contracts is verified. The partial native span index is not a

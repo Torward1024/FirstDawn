@@ -221,6 +221,38 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             next.civilizationLifecycle.nonMilitaryLoss=boolean(node,"non_military_loss");
             next.civilizationLifecycle.humanDefeat=boolean(node,"human_defeat");
         }
+        if (root.contains("power_standings")) {
+            const auto& node = root["power_standings"];
+            std::set<std::string> fields = {"enabled", "money_divisor", "population_weight", "advance_weight",
+                "unit_cost_divisor", "rival_cost_reduction_percent", "minimum_difficulty", "from_year"};
+            if (!node.isObject()) throw std::runtime_error("Invalid power standings policy");
+            for (const auto& field : node.object)
+                if (!fields.erase(field.first)) throw std::runtime_error("Unknown or duplicate power standings rule");
+            auto& policy = next.powerStandings;
+            policy.enabled = boolean(node, "enabled");
+            policy.moneyDivisor = counter(node, "money_divisor", 1);
+            policy.populationWeight = counter(node, "population_weight");
+            policy.advanceWeight = counter(node, "advance_weight");
+            policy.unitCostDivisor = counter(node, "unit_cost_divisor", 1);
+            policy.costReduction = integer(node, "rival_cost_reduction_percent", 0, 10000);
+            policy.minimumDifficulty = integer(node, "minimum_difficulty", 0, 4);
+            policy.fromYear = integer(node, "from_year", -1000000, 1000000);
+        }
+        if (root.contains("civil_war_planning")) {
+            const auto& node = root["civil_war_planning"];
+            std::set<std::string> fields = {"minimum_cities", "region_balance_multiplier", "transfer_numerator",
+                "denominator_base", "population_adjustment", "minimum_distance"};
+            if (!node.isObject()) throw std::runtime_error("Invalid civil war planning policy");
+            for (const auto& field : node.object)
+                if (!fields.erase(field.first)) throw std::runtime_error("Unknown or duplicate civil war planning rule");
+            auto& policy = next.civilWarPlanning;
+            policy.minimumCities = integer(node, "minimum_cities", 2, 1000000);
+            policy.regionBalanceMultiplier = integer(node, "region_balance_multiplier", 1, 1000000);
+            policy.transferNumerator = integer(node, "transfer_numerator", 1, 1000000);
+            policy.denominatorBase = integer(node, "denominator_base", 1, policy.transferNumerator);
+            policy.populationAdjustment = integer(node, "population_adjustment", 0, policy.transferNumerator - policy.denominatorBase);
+            policy.minimumDistance = integer(node, "minimum_distance", 0, 1000000);
+        }
         if (root.contains("rival_attacks")) {
             const auto& n=root["rival_attacks"];auto& p=next.rivalAttack;
             const std::set<std::string> fields={"enabled","minimum_movement_thirds","estimate_scale","cost_unit","threshold","favorable_weight","unfavorable_penalty","city_multiplier","offensive_multiplier","overwhelming_multiplier","force_ratio"};

@@ -1,5 +1,6 @@
 #pragma once
 #include "WorldGeneration.h"
+#include "CivilWar.h"
 #include "Finance.h"
 #include "Happiness.h"
 #include "data/Rules.h"
@@ -113,6 +114,8 @@ public:
     bool conquestReady() const; // Ending eligibility; score/retirement presentation is separate.
     bool humanDefeatReady() const;
     bool defeated() const {return defeated_;}
+    int powerRanking(int owner=0) const;
+    std::optional<CivilWarPlan> civilWarPlan(EntityId capital) const;
     const StartingCivilization* participant(int owner) const {
         for (const auto& player:participants_) if (player.owner==owner) return &player;
         return nullptr;
@@ -184,6 +187,8 @@ private:
     Limits limits_;
     uint64_t turn_ = 0, money_ = 0, research_ = 0;
     bool defeated_=false;
+    std::vector<int> powerRankings_;
+    void refreshPowerStandings();
     std::string researchTarget_;
     std::string civilization_;
     std::string leader_;
@@ -253,6 +258,7 @@ private:
     void chooseRivalProduction(City& city);
     void createProducedUnit(const City& city,int type);
     uint64_t cityFoodBox(const City& city) const;
+    uint64_t rivalCityCost(uint64_t base, int percent) const;
     void resolveCityFood();
     void advanceRivalSettlers();
     void advanceRivalLand();

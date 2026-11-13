@@ -203,7 +203,9 @@ Owned root `0xE5A6..0xE60E` compares and subtracts the unit's catalog cost times
 the city cost factor. The base factor is 10 for the human and 16/14/12/10/8 for
 rivals across the five difficulties. JSON `rival_production.cost_percent` expresses
 those rival prices relative to human shield prices as 160/140/120/100/80.
-The later ranking discount described below is still not integrated.
+Unit and ordinary building shield thresholds at `0xE5BA` and `0xEBCF` read the
+same factor as rival food boxes. Version 0.45 applies the ranking adjustment
+to both kinds of production.
 
 `0xE636..0xE65E` passes owner, unit type and city coordinates to allocation;
 `0xE6C0..0xE6F3` applies the barracks veteran flag. The allocation routine at
@@ -265,10 +267,12 @@ the new block without changing their current population, stores or terrain.
 
 Native food phases also allow growth from previously sufficient stores during
 disorder. New yields and worker assignments use the resulting population. Worker
-ranking and general yield formulas remain provisional. A native additional cost
-discount after BC years when the human ranking value is seven was verified in the
-isolated factor branch but is not integrated: the corresponding ranking state is
-not implemented. Celebration growth, exact per-owner/city interleaving, native
+ranking and general yield formulas remain provisional. From year zero, when the
+human leads the standings on difficulty 2 or higher, rival food boxes use a
+factor two points lower. Version 0.45 implements this branch with saved ranks.
+[Power standings and capital capture](POWER_AND_CIVIL_WAR.md)
+
+Celebration growth, exact per-owner/city interleaving, native
 starvation dialogs, rival queue decisions, finances and research remain pending.
 Ordinary rival unit completion was added in 0.19.0 as described above.
 

@@ -37,7 +37,7 @@ int main() {
         // Isolate growth/production from the later military movement phase.
         rules.rivalLand.enabled=false;field(field(rules.source,"rival_land"),"enabled").boolean=false;useDevelopmentWorld(rules);
         // Isolated owned-code food phases, before their subsequent food income.
-        // Native ranking discounts after AD 1 are not integrated in game state yet.
+        // The development world uses the base factors without native standings.
         struct Case {int population,food,nextPopulation,nextFood;bool granary=false,aqueduct=false;};
         for (int owner:{0,1}) for (const Case c:std::vector<Case>{
             {1,19,1,19},{1,20,2,0},{1,25,2,0},{2,30,3,0},

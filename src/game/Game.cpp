@@ -635,9 +635,18 @@ void Game::advanceResearch() {
 }
 uint64_t Game::cityFoodBox(const City& c) const {
     const auto base=add(rules_.economy.foodBoxBase,multiply(c.population,rules_.economy.foodBoxPerCitizen));
-    // Native base difficulty factors; the later ranking-based discount is pending.
-    return c.owner && rules_.cityGrowth.enabled ?
-        std::max<uint64_t>(1,fraction(base,uint64_t(rules_.cityGrowth.rivalFoodBoxPercent[size_t(difficulty_)]),100)) : base;
+    if(!c.owner || !rules_.cityGrowth.enabled)return base;
+    return rivalCityCost(base, rules_.cityGrowth.rivalFoodBoxPercent[size_t(difficulty_)]);
+}
+uint64_t Game::rivalCityCost(uint64_t base, int percent) const {
+    const auto& policy = rules_.powerStandings;
+    const int humanRank = powerRanking();
+    if (policy.enabled && rules_.generation.native && year_ >= policy.fromYear &&
+        difficulty_ >= policy.minimumDifficulty && humanRank > 0 &&
+        size_t(humanRank) == rules_.competition.slots.size()) {
+        percent = std::max(0, percent - policy.costReduction);
+    }
+    return std::max<uint64_t>(1,fraction(base,uint64_t(percent),100));
 }
 void Game::resolveCityFood() {
     std::vector<EntityId> destroyed,grown;
@@ -698,8 +707,7 @@ bool Game::advanceRivalProduction(City& c) {
     if (building>=0 && rules_.buildings[size_t(building)].category=="building" && canProduce(c.id,c.production)) {
         const auto& spec=rules_.buildings[size_t(building)];
         if (effect(spec.effects,"free_advances")) return false;
-        const auto cost=std::max<uint64_t>(1,fraction(spec.cost,
-            uint64_t(rules_.rivalProduction.costPercent[size_t(difficulty_)]),100));
+        const auto cost=rivalCityCost(spec.cost,rules_.rivalProduction.costPercent[size_t(difficulty_)]);
         if (c.shields>=cost) {completeBuilding(c,spec);c.shields=0;chooseRivalProduction(c);}
         return false;
     }
@@ -708,8 +716,7 @@ bool Game::advanceRivalProduction(City& c) {
     const auto& spec=rules_.units[size_t(type)];
     const bool founder=rules_.rivalSelection.enabled && spec.foundCity && spec.ability=="settler";
     if (!founder && (spec.ability!="none" || spec.foundCity || spec.populationCost)) return false;
-    const auto cost=std::max<uint64_t>(1,fraction(spec.cost,
-        uint64_t(rules_.rivalProduction.costPercent[size_t(difficulty_)]),100));
+    const auto cost=rivalCityCost(spec.cost,rules_.rivalProduction.costPercent[size_t(difficulty_)]);
     if (c.shields<cost || !Limits::allows(limits_.units,uint64_t(units_.size())+1)) return false;
     bool abandon=false,spareLastCitizen=false;
     if (founder && c.population<=spec.populationCost) {
@@ -859,7 +866,8 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
         foreignEconomies_[player.owner]={rules_.defaultGovernment,finance.rates};
     }
     builtWonders_.clear();foreignKnowledge_.clear();rivalExploration_.clear();startingKnowledge_.clear();embassies_.clear();peaceTreaties_.clear();worldActions_.clear();contacts_.clear();audience_={};sightProbe_=0;pendingTurn_={};
-    defeated_=false;eliminations_.clear();replacements_.clear();replacementSites_=generated ? generated->sites : WorldSites{};
+    defeated_=false;powerRankings_.assign(rules_.competition.slots.size(),0);
+    eliminations_.clear();replacements_.clear();replacementSites_=generated ? generated->sites : WorldSites{};
     pendingElimination_={};discoveryOrigins_.clear();
     randomCounter_=generated ? (rules_.startingBonuses.enabled ? bonuses.randomState : generated->randomState) : seed;
     year_=rules_.startingYear;researchCatchup_=0;
@@ -990,6 +998,7 @@ void Game::continueTurn() {
     if(rules_.civilizationLifecycle.humanDefeat && rules_.generation.native && humanDefeatReady()) {
         defeated_=true;turnEvents_.push_back({"notice.game_over",{}});
     }
+    if(!defeated_)refreshPowerStandings();
 }
 bool Game::apply(const Command& command, std::string& message) {
     noticeArguments_.clear();
@@ -1381,6 +1390,11 @@ scrp::JsonValue Game::snapshot() const {
     }
     put(root, "cities", std::move(cities));writeReplacementState(root);
     if(defeated_) {auto result=object();put(result,"kind",text("defeat"));put(result,"turn",scrp::Json::uint64Value(turn_));put(root,"outcome",std::move(result));}
+    if (rules_.powerStandings.enabled && rules_.generation.native) {
+        auto ranks = array();
+        for (int rank : powerRankings_) ranks.array.push_back(num(rank));
+        put(root, "power_rankings", std::move(ranks));
+    }
     return root;
 }
 bool Game::restore(const scrp::JsonValue& root, std::string& error) {
@@ -1459,9 +1473,11 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         if(!savedRules.contains("replacement_knowledge") && rules_.source.contains("replacement_knowledge")) savedRules.object.emplace_back("replacement_knowledge",rules_.source["replacement_knowledge"]);
         if(!savedRules.contains("replacement_search") && rules_.source.contains("replacement_search")) savedRules.object.emplace_back("replacement_search",rules_.source["replacement_search"]);
         if(!savedRules.contains("civilization_lifecycle") && rules_.source.contains("civilization_lifecycle")) savedRules.object.emplace_back("civilization_lifecycle",rules_.source["civilization_lifecycle"]);
+        if(!savedRules.contains("power_standings") && rules_.source.contains("power_standings")) savedRules.object.emplace_back("power_standings",rules_.source["power_standings"]);
+        if(!savedRules.contains("civil_war_planning") && rules_.source.contains("civil_war_planning")) savedRules.object.emplace_back("civil_war_planning",rules_.source["civil_war_planning"]);
         // Restore suffix policies from right to left, after all older migrations.
         for (auto it=rules_.source.object.rbegin();it!=rules_.source.object.rend();++it) {
-            if (it->first!="rival_expansion" && it->first!="rival_land" && it->first!="rival_attacks" && it->first!="diplomacy" && it->first!="government_transition" && it->first!="peace_meetings" && it->first!="contact_scheduling" && it->first!="rival_occupation" && it->first!="rival_missions" && it->first!="rival_elimination" && it->first!="replacement_knowledge" && it->first!="replacement_search" && it->first!="civilization_lifecycle") continue;
+            if (it->first!="rival_expansion" && it->first!="rival_land" && it->first!="rival_attacks" && it->first!="diplomacy" && it->first!="government_transition" && it->first!="peace_meetings" && it->first!="contact_scheduling" && it->first!="rival_occupation" && it->first!="rival_missions" && it->first!="rival_elimination" && it->first!="replacement_knowledge" && it->first!="replacement_search" && it->first!="civilization_lifecycle" && it->first!="power_standings" && it->first!="civil_war_planning") continue;
             const auto* name=it->first.c_str();if (!savedRules.contains(name)) continue;
             auto policy=savedRules[name];eraseField(savedRules,name);
             auto position=savedRules.object.end();bool following=false;
@@ -1908,6 +1924,26 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                     next.contacts_[owner].defer=delay;
                 }
             }
+        }
+        next.powerRankings_.assign(rules_.competition.slots.size(), 0);
+        if (root.contains("power_rankings")) {
+            const auto& ranks = root["power_rankings"];
+            const auto count = next.powerRankings_.size();
+            if (!rules_.powerStandings.enabled || !rules_.generation.native || !ranks.isArray() || ranks.size() != count)
+                throw std::runtime_error("Invalid saved power rankings");
+            std::set<int> assigned;
+            for (size_t i = 0; i < count; ++i) {
+                const auto& value = ranks.at(i);
+                uint64_t rank = 0;
+                if (value.type != J::Type::Number || !scrp::Json::readUInt64(value, rank) || rank > count)
+                    throw std::runtime_error("Invalid saved power rank");
+                next.powerRankings_[i] = int(rank);
+                if (rank && !assigned.insert(int(rank)).second) throw std::runtime_error("Duplicate saved power rank");
+            }
+            if (!assigned.empty() && assigned.size() != count)
+                throw std::runtime_error("Inconsistent saved power rankings");
+            // Pre-roster saves cannot associate a valid physical rank with an owner.
+            if (next.participants_.empty()) std::fill(next.powerRankings_.begin(), next.powerRankings_.end(), 0);
         }
         next.readReplacementState(root);
         if(root.contains("eliminations")) {
