@@ -614,6 +614,13 @@
     "notice.rival_city_razed": "The {civilization} destroy {city}, taking {gold}$.",
     "notice.rival_city_captured_technology": "The {civilization} capture {city}, taking {gold}$ and knowledge of {technology}.",
     "notice.rival_city_razed_technology": "The {civilization} destroy {city}, taking {gold}$ and knowledge of {technology}.",
-    "notice.civilization_eliminated": "{civilization} destroyed by {captor_civilization}."
+    "notice.civilization_eliminated": "{civilization} destroyed by {captor_civilization}.",
+    "notice.civilization_collapsed": "The {civilization} civilization has perished.",
+    "notice.game_over": "Our civilization has been destroyed.",
+    "defeat.title": "CIVILIZATION DESTROYED",
+    "defeat.description": "No cities or settlers remain. Our civilization cannot recover.",
+    "defeat.new_game": "{key}: NEW GAME",
+    "defeat.load": "{key}: LOAD GAME",
+    "defeat.quit": "{key}: EXIT"
   }
 }

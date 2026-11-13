@@ -61,6 +61,7 @@ Version 0.43 connects [military rival replacement](RIVAL_REPLACEMENT.md): early
 ordinary military loss now searches for a new start and may introduce the paired
 civilization. The candidate loop also consumes its native draws before late
 refusal. Successful/failed replacement state and replay are covered separately.
-Remaining status fields, barbarian cleanup, non-military loss, human defeat,
-capital civil war, original notifications and ending/score flow remain open.
+Version0.44 adds [starvation loss and human defeat](CIVILIZATION_LIFECYCLE.md).
+Remaining status fields, barbarian cleanup, precise phase interleaving, capital
+civil war, original notifications and ending/score flow remain open.
 The complete original lifecycle is still required for version 1.0.0.

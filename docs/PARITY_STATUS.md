@@ -6,7 +6,7 @@ All entries are required for 1.0.0. See [the implementation audit](IMPLEMENTATIO
 Statuses describe complete behavior/presentation, not catalog presence. Broad partial
 items can contain tested subrules. No completion percentage is inferred from this inventory.
 
-Requirements: missing: 39, partial: 79, unresearched: 3, verified: 0.
+Requirements: missing: 37, partial: 81, unresearched: 3, verified: 0.
 See [the extraction strategy](PARITY.md) for evidence and release gates.
 
 ## 1. Startup through the first research decision
@@ -165,10 +165,10 @@ Dependencies: orders, global.
 | `spaceship-assembly` | rule | missing | Enable native structural/components/modules production, placement, limits and statistics. |
 | `spaceship-launch` | rule | missing | Restore launch eligibility, flight time, arrival probability and capital-loss effects. |
 | `victory` | rule | missing | Restore conquest/space victory triggers and ordering relative to other civilization phases. |
-| `defeat-retirement` | rule | missing | Restore elimination defeat, retirement/year-limit flow and continuation choices. |
+| `defeat-retirement` | rule | partial | Restore elimination defeat, retirement/year-limit flow and continuation choices. |
 | `score` | rule | missing | Restore scoring components, difficulty modifiers, ranking, history and persistent hall of fame. |
 | `screen-spaceship` | screen | missing | Restore ship view, assembly controls, stats, launch/arrival presentation and all unavailable states. |
-| `screen-ending` | screen | missing | Restore victory, defeat, retirement, ending artwork, animations and continuation. |
+| `screen-ending` | screen | partial | Restore victory, defeat, retirement, ending artwork, animations and continuation. |
 | `screen-score` | screen | missing | Restore score, historical ranking, hall of fame, replay and endgame statistics. |
 
 ## 8. Advisors, reports and Civilopedia

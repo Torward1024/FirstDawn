@@ -17,6 +17,8 @@ J fixture(const char* name){std::ifstream f(name);CHECK(bool(f));return parsed(s
 int main(){try{
     CHECK(scrp::Vfs::mountDir("assets"));Rules rules;Limits limits;std::string error;
     CHECK(rules.load(error));CHECK(limits.load(error));
+    // Isolated army fixtures intentionally omit a viable human civilization.
+    rules.civilizationLifecycle.humanDefeat=false;field(field(rules.source,"civilization_lifecycle"),"human_defeat").boolean=false;
     rules.rivalAttack.enabled=false;field(field(rules.source,"rival_attacks"),"enabled").boolean=false;
     for(const auto& row:fixture("tests/fixtures/land_garrison.json").array) {
         GarrisonContext c;c.home=row.at(0).asInt();c.defense=row.at(1).asInt();c.otherDefense=row.at(2).asInt();

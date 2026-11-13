@@ -1,0 +1,16 @@
+{
+  "setup": {
+    "default_terrain": "grassland",
+    "turn": 100,
+    "year": -1000,
+    "known_technologies": [],
+    "units": [{"id": 1, "type": "militia", "x": 30, "y": 20}],
+    "cities": []
+  },
+  "commands": [
+    {"order": "research", "technology": "bronze_working"},
+    {"order": "end_turn"},
+    {"order": "end_turn", "accepted": false}
+  ],
+  "expect": {"turn": 101, "units": 1, "cities": 0}
+}

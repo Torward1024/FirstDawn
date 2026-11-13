@@ -225,6 +225,9 @@ struct ReplacementSearchRules {
     int64_t emptyContinentAfterYear=0;
     uint64_t money=0;
 };
+struct CivilizationLifecycleRules {
+    bool nonMilitaryLoss=false,humanDefeat=false;
+};
 struct CityGrowthRules {
     bool enabled=false;
     std::array<int,5> rivalFoodBoxPercent{};
@@ -349,6 +352,7 @@ struct Rules {
     RivalEliminationRules rivalElimination;
     ReplacementKnowledgeRules replacementKnowledge;
     ReplacementSearchRules replacementSearch;
+    CivilizationLifecycleRules civilizationLifecycle;
     DiplomacyRules diplomacy;
     GovernmentTransitionRules governmentTransition;
     PeaceMeetingRules peaceMeeting;

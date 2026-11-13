@@ -7,15 +7,17 @@ not the fraction of the original game restored.
 
 ## Baseline and progress
 
-Current delivery: **0.43.0, 2026-11-12**. The full scope audit remains the
-0.42.0 review of 2026-11-06; this update records the military replacement block.
-Local87/87, independent Release and original-art replacement smoke pass.
-Published0.42 CI passed Windows/Linux;0.43 remote CI is checked separately.
+Current delivery: **0.44.0, 2026-11-13**. The full scope audit remains the
+0.42 review of 2026-11-06; subsequent delivery updates record military replacement,
+starvation loss and the human defeat path. Local88/88 and Windows-render smoke
+pass; independent Release/native-art render also pass. Remote results are checked
+on the published commit.
+Published0.43 CI passed Windows9m17s/Linux5m10s;0.44 remote is checked separately.
 [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) records delivered slices and
 validation. [parity.json](parity.json) owns requirement statuses;
 [PARITY_STATUS.md](PARITY_STATUS.md) is the complete generated list of 121 contracts.
 
-There are **79 partial, 39 missing and 3 unresearched** broad requirements; none
+There are **81 partial, 37 missing and 3 unresearched** broad requirements; none
 is fully verified yet. Several bounded results are finished and tested. Closing
 a whole original rule also requires its exceptions, owners, transitions, screens
 and feedback. Requirement counts are not a completion percentage.
@@ -26,20 +28,19 @@ and feedback. Requirement counts are not a completion percentage.
 | New game and world | Expanded maps, generation foundations, civilizations/difficulty/leader choices, sites/bonuses and research offers. | Exact setup/creation screens, remaining generation/start branches and special resources. Grassland/river shield adjustments already exist. |
 | Research and economy | Advance catalog/prerequisites, owner science/treasuries, tax/luxury/science, maintenance, purchases/sales and production availability. | First-recipient provenance and late replacement borrowing now persist. Remaining owner timing, automatic government reactions, all effects and original discovery/rates/report paths stay open. |
 | Cities | Founding, population/workers/specialists, yields/growth/support/production, completion decisions, native city regions, Rename and HAPPY stages. | Remaining happiness/economy exceptions, native MAP/VIEW, city events and matching whole-city comparisons. |
-| Rivals and phases | Settlement, production/research/rates, garrisons/patrols, ordinary routed city assaults/occupation, late military elimination, early paired replacement, replay, saved meetings and100-turn continuation. | Complete interleaved phases, coarse/cache/other route tasks, remaining lifecycle, engineering/naval/air planning and native sight masks. |
-| Units and warfare | Catalog stats, movement, engineering, activities, transport/air foundations, combat and ordinary human/rival occupation. | ZOC, Goto, home/disband, domain exceptions, nuclear combat, civil war, remaining initializer exceptions, human/non-military lifecycle and native combat effects/sound. |
+| Rivals and phases | Settlement, production/research/rates, garrisons/patrols, ordinary routed city assaults/occupation, late military elimination, early paired replacement, starvation cleanup, replay, saved meetings and100-turn continuation. | Complete interleaved phases, coarse/cache/other route tasks, remaining lifecycle, engineering/naval/air planning and native sight masks. |
+| Units and warfare | Catalog stats, movement, engineering, activities, transport/air foundations, combat and ordinary human/rival occupation. | ZOC, Goto, home/disband, domain exceptions, nuclear combat, remaining initializer/phase exceptions, civil war and native combat effects/sound. |
 | Diplomacy and trade | Human land reception and ordinary sightings; saved rival-turn pauses, peace/tribute/Senate responses, treaties/contact delays and static native portraits. | Native observer/domain exceptions, AI-to-AI meetings, hidden force/ranking inputs, late political branches, reputation, remaining negotiations, diplomats/caravans and animated leader scenes. |
 | Governments and global systems | Effect sets/prerequisites, voluntary human revolution/choice, many owner-scoped effects and pollution/cleanup. | Rival government reactions, coups/full phase timing, remaining effects, warming and global events. |
 | Interfaces and presentation | Map/minimap navigation, responsive city canvas, pickers/budget controls, native art/fonts and integer scaling. | All menus/advisors/reports/Civilopedia, screen transitions/options, complete animation/palette/input comparisons and audio. |
-| Endings and compatibility | Validated schema-3 saves, migrations and continuation for implemented paths. | Spaceships, victory/defeat/retirement, score/history/hall of fame, original saves, complete native coverage and full reference games. |
+| Endings and compatibility | Validated schema-3 saves/migrations, human defeat result/freeze and functional summary controls. | Spaceships, victory/retirement/year limit, native defeat presentation, score/history/hall of fame, original saves, complete native coverage and full reference games. |
 
-Latest delivery: **0.42.0**, [replacement knowledge](REPLACEMENT_KNOWLEDGE.md).
-First post-turn-zero recipients persist. Late eliminated slots borrow eligible
-human-held knowledge with native draws and research-count reset. Candidate-search
-RNG/placement, alternate identity, other resets, early replacement and all human/
-non-military/civil-war/ending paths remain open. This is not a complete respawn.
-The audit also recognizes existing production-event attention and partial native
-indexing; neither accounting change closes a whole original requirement.
+Latest delivery: **0.44.0**, [civilization lifecycle](CIVILIZATION_LIFECYCLE.md).
+Starvation invokes rival cleanup/replacement without attributing it to the human.
+The human cities/settlers defeat condition now commits a frozen saved result and
+functional summary after replay. Ordinary military replacement/site-search RNG
+and discovery provenance remain delivered. Capital civil war, native phase/status
+exceptions and original ending/score presentation are still required.
 
 ## Complete transfer sequence
 
@@ -64,12 +65,13 @@ presentation stage closes comparisons instead of postponing all graphics.
 Voluntary human government changes (0.36), ordinary peace/tribute (0.37), saved
 land contacts (0.38), adjacent occupation (0.39), ordinary city missions/routes (0.40),
 late military elimination (0.41), its knowledge initializer (0.42) and ordinary
-early military replacement (0.43) are bounded completed deliveries. They remain parts of broader partial contracts.
+early military replacement (0.43), starvation loss and the functional human defeat
+path (0.44) are bounded completed deliveries. They remain parts of broader partial contracts.
 
 | Order | Priority | Next bounded block | Acceptance / unresolved work |
 | --- | --- | --- | --- |
-| 1 | P0 | Human/non-military loss and capital civil war | Establish actual human defeat/survival conditions, other city-loss callers, capital consequences and successor ownership/units/UI. Do not assume any last-city loss means human game over. |
-| 2 | P0 | Finishable campaign and score | Conquest/human defeat/retirement/year-limit ordering, ending/continuation and scoring/history. Eligibility getters and removed NPCs do not implement these flows. |
+| 1 | P0 | Capital civil war and remaining lifecycle exceptions | Human cities/settlers defeat and starvation/abandonment callbacks are connected. Restore capital split decisions, successor ownership/units/UI, observer/status exceptions and precise owner/city interleaving. |
+| 2 | P0 | Finishable campaign and score | Conquest/retirement/year-limit ordering, remaining defeat/ending presentation, continuation and scoring/history. Eligibility getters and removed NPCs do not implement these flows. |
 | 3 | P0 | Remaining rival war planning and dispatcher | Coarse/cache/other task roles, owner/city scheduling and sight masks. Ordinary city routes remain delivered; naval/air/engineering roles remain required. |
 | 4 | P1 | World specials, encounters and unit orders | Specials/yields/art, huts/barbarians, ZOC, Goto, home/disband and domain/nuclear exceptions. Preserve existing shield behavior until compared. |
 | 5 | P1 | Complete original city/information paths | City MAP/VIEW/events then menus/advisors/reports/Civilopedia/Help/options; one original screen path with matching state per block. |

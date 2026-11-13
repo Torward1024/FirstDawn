@@ -200,7 +200,7 @@ const Unit* Game::unit(EntityId id) const {
     return nullptr;
 }
 bool Game::hasReadyUnit() const {
-    return std::any_of(units_.begin(),units_.end(),[](const Unit& unit) {
+    return !defeated_ && std::any_of(units_.begin(),units_.end(),[](const Unit& unit) {
         return unit.owner==0 && !unit.transport && unit.activity==Activity::Active && unit.moves>0;
     });
 }
@@ -671,7 +671,10 @@ void Game::resolveCityFood() {
             ++c.population;grown.push_back(c.id);event("notice.city_growth",c);
         }
     }
-    for (const auto id:destroyed) destroyCity(id);
+    for (const auto id:destroyed) {
+        const auto city=std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.id==id;});
+        const int owner=city->owner;destroyCity(id);checkRivalLoss(owner,-1);
+    }
     normalizeWorkers();
     for (auto& c:cities_) if (c.manualWorkers && std::find(grown.begin(),grown.end(),c.id)!=grown.end()) {
         const auto available=cityOutput(c.id,false).available;
@@ -763,7 +766,7 @@ void Game::advanceCities() {
         if (c.owner) {
             c.disorderTurns=out.disorder ? add(c.disorderTurns,1) : 0;
             if (!out.disorder) c.shields=add(c.shields,out.shields);
-            if (advanceRivalProduction(c)) {const auto id=c.id;destroyCity(id);--i;}
+            if (advanceRivalProduction(c)) {const auto id=c.id;const int owner=c.owner;destroyCity(id);checkRivalLoss(owner,-1);--i;}
             else payCityFinances(c);
             // Full strategic choices and native owner-phase interleaving remain pending.
             continue;
@@ -856,7 +859,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
         foreignEconomies_[player.owner]={rules_.defaultGovernment,finance.rates};
     }
     builtWonders_.clear();foreignKnowledge_.clear();rivalExploration_.clear();startingKnowledge_.clear();embassies_.clear();peaceTreaties_.clear();worldActions_.clear();contacts_.clear();audience_={};sightProbe_=0;pendingTurn_={};
-    eliminations_.clear();replacements_.clear();replacementSites_=generated ? generated->sites : WorldSites{};
+    defeated_=false;eliminations_.clear();replacements_.clear();replacementSites_=generated ? generated->sites : WorldSites{};
     pendingElimination_={};discoveryOrigins_.clear();
     randomCounter_=generated ? (rules_.startingBonuses.enabled ? bonuses.randomState : generated->randomState) : seed;
     year_=rules_.startingYear;researchCatchup_=0;
@@ -982,10 +985,16 @@ void Game::continueTurn() {
         if (!Limits::allows(limits_.research,nation.second.progress)) throw ResearchLimitError();
     advanceResearch();
     updateVision();
+    // Native 02569..02583 checks cities and the live settler census at human
+    // admission, not at the instant a city falls. Military units do not count.
+    if(rules_.civilizationLifecycle.humanDefeat && rules_.generation.native && humanDefeatReady()) {
+        defeated_=true;turnEvents_.push_back({"notice.game_over",{}});
+    }
 }
 bool Game::apply(const Command& command, std::string& message) {
     noticeArguments_.clear();
     auto fail = [&](const char* reason) { message = reason; return false; };
+    if(defeated_) return fail("notice.game_over");
     if (tiles_.empty()) return fail("notice.no_game");
     if (governmentChoice_ && command.order!=Order::Government) return fail("notice.choose_government");
     if(command.order==Order::Audience || command.order==Order::Peace) {
@@ -994,7 +1003,8 @@ bool Game::apply(const Command& command, std::string& message) {
         try {
             if(next.audience_.owner<0) {
                 next.resumeContact();
-                if(next.turn_!=turn_) message="notice.new_turn";
+                if(next.defeated_) message="notice.game_over";
+                else if(next.turn_!=turn_) message="notice.new_turn";
                 else if(next.audience_.owner>=0) message="notice.audience_requested";
             }
         }
@@ -1030,7 +1040,7 @@ bool Game::apply(const Command& command, std::string& message) {
         } catch(const ResearchLimitError&) {return fail("notice.research_limit");}
         catch(const std::exception&) {return fail("notice.economy_overflow");}
         const bool paused=next.turnPending();*this=std::move(next);
-        message=paused ? "notice.audience_requested" : "notice.new_turn";return true;
+        message=paused ? "notice.audience_requested" : defeated_ ? "notice.game_over" : "notice.new_turn";return true;
     }
 
     if (command.order==Order::Research) {
@@ -1237,7 +1247,7 @@ scrp::JsonValue Game::snapshot() const {
     }
     put(setup,"participants",std::move(players));
     if(!eliminations_.empty()) {
-        auto losses=array();for(const auto& loss:eliminations_) {auto entry=object();put(entry,"owner",num(loss.owner));put(entry,"captor",num(loss.captor));put(entry,"turn",scrp::Json::uint64Value(loss.turn));if(!loss.reason.empty())put(entry,"reason",text(loss.reason));losses.array.push_back(std::move(entry));}
+        auto losses=array();for(const auto& loss:eliminations_) {auto entry=object();put(entry,"owner",num(loss.owner));put(entry,"captor",loss.captor<0 ? J{} : num(loss.captor));put(entry,"turn",scrp::Json::uint64Value(loss.turn));if(!loss.reason.empty())put(entry,"reason",text(loss.reason));losses.array.push_back(std::move(entry));}
         put(root,"eliminations",std::move(losses));
     }
     if(pendingElimination_.owner) {auto pending=object();put(pending,"owner",num(pendingElimination_.owner));put(pending,"captor",num(pendingElimination_.captor));put(root,"pending_elimination",std::move(pending));}
@@ -1369,7 +1379,9 @@ scrp::JsonValue Game::snapshot() const {
         for (const auto& p:c.specialistRoles) { auto entry=object();put(entry,"index",scrp::Json::uint64Value(p.first));put(entry,"type",text(specialistName(p.second)));specialists.array.push_back(std::move(entry)); }
         put(labor,"tiles",std::move(workers));put(labor,"specialists",std::move(specialists));put(saved,"labor",std::move(labor));
     }
-    put(root, "cities", std::move(cities));writeReplacementState(root);return root;
+    put(root, "cities", std::move(cities));writeReplacementState(root);
+    if(defeated_) {auto result=object();put(result,"kind",text("defeat"));put(result,"turn",scrp::Json::uint64Value(turn_));put(root,"outcome",std::move(result));}
+    return root;
 }
 bool Game::restore(const scrp::JsonValue& root, std::string& error) {
     try {
@@ -1446,9 +1458,10 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         if(!savedRules.contains("rival_elimination") && rules_.source.contains("rival_elimination")) savedRules.object.emplace_back("rival_elimination",rules_.source["rival_elimination"]);
         if(!savedRules.contains("replacement_knowledge") && rules_.source.contains("replacement_knowledge")) savedRules.object.emplace_back("replacement_knowledge",rules_.source["replacement_knowledge"]);
         if(!savedRules.contains("replacement_search") && rules_.source.contains("replacement_search")) savedRules.object.emplace_back("replacement_search",rules_.source["replacement_search"]);
+        if(!savedRules.contains("civilization_lifecycle") && rules_.source.contains("civilization_lifecycle")) savedRules.object.emplace_back("civilization_lifecycle",rules_.source["civilization_lifecycle"]);
         // Restore suffix policies from right to left, after all older migrations.
         for (auto it=rules_.source.object.rbegin();it!=rules_.source.object.rend();++it) {
-            if (it->first!="rival_expansion" && it->first!="rival_land" && it->first!="rival_attacks" && it->first!="diplomacy" && it->first!="government_transition" && it->first!="peace_meetings" && it->first!="contact_scheduling" && it->first!="rival_occupation" && it->first!="rival_missions" && it->first!="rival_elimination" && it->first!="replacement_knowledge" && it->first!="replacement_search") continue;
+            if (it->first!="rival_expansion" && it->first!="rival_land" && it->first!="rival_attacks" && it->first!="diplomacy" && it->first!="government_transition" && it->first!="peace_meetings" && it->first!="contact_scheduling" && it->first!="rival_occupation" && it->first!="rival_missions" && it->first!="rival_elimination" && it->first!="replacement_knowledge" && it->first!="replacement_search" && it->first!="civilization_lifecycle") continue;
             const auto* name=it->first.c_str();if (!savedRules.contains(name)) continue;
             auto policy=savedRules[name];eraseField(savedRules,name);
             auto position=savedRules.object.end();bool following=false;
@@ -1902,13 +1915,15 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             for(const auto& row:root["eliminations"].array) {
                 CivilizationLoss loss;
                 if(!row.isObject() || row.object.size()!=(row.contains("reason") ? 4u : 3u)) throw std::runtime_error("Invalid saved elimination entry");
-                loss.owner=integer(row,"owner",1,int(rules_.civilizations.size())-1);loss.captor=integer(row,"captor",0,int(rules_.civilizations.size())-1);
+                loss.owner=integer(row,"owner",1,int(rules_.civilizations.size())-1);
+                loss.captor=row.contains("captor") && row["captor"].type==J::Type::Null ? -1 : integer(row,"captor",0,int(rules_.civilizations.size())-1);
+                if(loss.captor<0 && !rules_.civilizationLifecycle.nonMilitaryLoss) throw std::runtime_error("Unavailable saved unattributed loss");
                 if(row.contains("reason")) {
                     loss.reason=row["reason"].asString();
                     if(!rules_.replacementSearch.enabled || (loss.reason!="no_site" && loss.reason!="variant_used")) throw std::runtime_error("Invalid saved elimination reason");
                     if(loss.reason=="variant_used" && std::none_of(next.replacements_.begin(),next.replacements_.end(),[&](const auto& r){return r.owner==loss.owner;})) throw std::runtime_error("Missing saved prior replacement");
                 }
-                if(!scrp::Json::readUInt64(row["turn"],loss.turn) || loss.turn>next.turn_ || (!next.eliminations_.empty() && loss.turn<next.eliminations_.back().turn) || loss.owner==loss.captor || !next.participant(loss.owner) || !next.participant(loss.captor) || next.eliminated(loss.owner) || next.eliminated(loss.captor) ||
+                if(!scrp::Json::readUInt64(row["turn"],loss.turn) || loss.turn>next.turn_ || (!next.eliminations_.empty() && loss.turn<next.eliminations_.back().turn) || loss.owner==loss.captor || !next.participant(loss.owner) || (loss.captor>=0 && !next.participant(loss.captor)) || next.eliminated(loss.owner) || next.eliminated(loss.captor) ||
                    (loss.reason.empty() && !permanentRivalLoss(rules_.rivalElimination,loss.turn,next.difficulty_,false,false,false)) ||
                    std::any_of(next.replacements_.begin(),next.replacements_.end(),[&](const auto& r){return r.owner==loss.owner && r.turn>loss.turn;}) ||
                    std::any_of(next.units_.begin(),next.units_.end(),[&](const Unit& u){return u.owner==loss.owner;}) ||
@@ -2022,6 +2037,14 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 next.turnEvents_.push_back(std::move(event));
             }
         } else if(next.sightProbe_ && next.unit(next.sightProbe_)->owner) throw std::runtime_error("Missing saved rival phase");
+        if(root.contains("outcome")) {
+            const auto& result=root["outcome"];uint64_t ended=0;
+            if(!result.isObject() || result.object.size()!=2 || result["kind"].asString()!="defeat" ||
+               !scrp::Json::readUInt64(result["turn"],ended) || !ended || ended!=next.turn_ ||
+               !rules_.civilizationLifecycle.humanDefeat || !rules_.generation.native || !next.humanDefeatReady() ||
+               next.turnPending() || next.audience_.owner>=0 || next.conquestChoice()) throw std::runtime_error("Invalid saved defeat outcome");
+            next.defeated_=true;
+        }
         next.updateVision();
         if (next.audience_.owner>=0 && !next.canMeet(next.audience_.owner)) throw std::runtime_error("Unavailable saved emissary");
         if (next.governmentChoice_ && (next.conquestChoice() || next.audience_.owner>=0 || next.governmentChoices().empty() ||

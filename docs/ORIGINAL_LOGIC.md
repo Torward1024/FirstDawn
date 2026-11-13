@@ -1227,3 +1227,15 @@ also occurs after these draws. Success0D0D..0E30 creates the settler and resets
 the discovery counter to1, retaining borrowed advances as initial knowledge.
 The public41-case fixture executes this bounded search/gate; see
 [RIVAL_REPLACEMENT.md](RIVAL_REPLACEMENT.md) for adapters and remaining scope.
+
+## Starvation and human outcome (0.44)
+
+Root15E13..15F98 counts live type0 settlers in7FE8, independently of activity;
+other military units do not increment it. Human admission02558..02597 requires
+both city6AE6 and settler7FE8 counts to be0 before overlay02:1523 and EB68=-1.
+RootD865..D8C1 starvation removes a supported settler before reducing population;
+zero population destroys the city and calls05:0E67(owner,0). E797 is the corresponding
+settler-production caller, with a last-city guard atE715..E72E. Owner0 in the native
+callback is unattributed/barbarian, not FirstDawn's normalized human owner0.
+See [civilization lifecycle](CIVILIZATION_LIFECYCLE.md) for90/18 native fixtures,
+service adapters, saved outcomes, current model phase boundaries and remaining scope.

@@ -1,0 +1,25 @@
+{
+  "setup": {
+    "default_terrain": "grassland",
+    "turn": 401,
+    "year": 1800,
+    "money": 100,
+    "government": "anarchy",
+    "known_technologies": [],
+    "foreign_knowledge": [{"owner": 3, "known": ["physics"]}],
+    "foreign_treasuries": [{"owner": 3, "money": 333}],
+    "units": [
+      {"id": 1, "type": "militia", "x": 70, "y": 35},
+      {"id": 30, "type": "militia", "owner": 3, "x": 45, "y": 30}
+    ],
+    "cities": [
+      {"id": 20, "name": "Hungry", "owner": 3, "x": 30, "y": 20, "population": 1, "food_deficit": 1},
+      {"id": 40, "name": "Home", "x": 70, "y": 35}
+    ]
+  },
+  "commands": [
+    {"order": "research", "technology": "bronze_working"},
+    {"order": "end_turn"}
+  ],
+  "expect": {"turn": 402, "units": 1, "cities": 1, "money": 100}
+}

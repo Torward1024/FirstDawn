@@ -265,3 +265,9 @@ they are development-fixture clock inputs, not calendar conversion rules.
 Explicit `default_terrain` or `tiles` setup rebuilds the replacement site cache for
 the synthetic map. Other setup changes preserve it. Ordinary save/load retains
 its original quality, eligible counts and regions; see [rival replacement](RIVAL_REPLACEMENT.md).
+
+`human_defeat.json` checks that military survivors without cities/founders lose
+at the next human admission and cannot end another turn. `starvation_loss.json`
+exercises unattributed late NPC collapse without human conquest rewards. Neither
+fixture requires original resources; both can also drive an original-art render
+smoke. See [civilization lifecycle](CIVILIZATION_LIFECYCLE.md).

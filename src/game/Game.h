@@ -61,6 +61,7 @@ struct CityOutput {
     std::vector<std::pair<int,int>> worked, available;
 };
 struct TurnEvent { std::string key; std::vector<std::pair<std::string,std::string>> arguments; };
+// Captor -1 is an unattributed native loss, serialized as null; owner 0 is human.
 struct CivilizationLoss { int owner=0,captor=0;uint64_t turn=0;std::string reason; };
 struct CivilizationReplacement {
     int owner=0,captor=0,x=0,y=0;uint64_t turn=0;
@@ -110,6 +111,8 @@ public:
     const std::vector<CivilizationLoss>& eliminations() const { return eliminations_; }
     bool eliminated(int owner) const;
     bool conquestReady() const; // Ending eligibility; score/retirement presentation is separate.
+    bool humanDefeatReady() const;
+    bool defeated() const {return defeated_;}
     const StartingCivilization* participant(int owner) const {
         for (const auto& player:participants_) if (player.owner==owner) return &player;
         return nullptr;
@@ -180,6 +183,7 @@ private:
     Rules rules_;
     Limits limits_;
     uint64_t turn_ = 0, money_ = 0, research_ = 0;
+    bool defeated_=false;
     std::string researchTarget_;
     std::string civilization_;
     std::string leader_;

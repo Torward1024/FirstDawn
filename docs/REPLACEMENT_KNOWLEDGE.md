@@ -75,5 +75,6 @@ Version 0.43 connects the same borrowing loop to [early military replacement](RI
 Candidate search, late-refusal draws and paired identities are now delivered.
 Successful spawning retains borrowed knowledge as a count-exempt starting package
 and resets the default research count to one. Remaining status/source fields,
-barbarian cleanup, non-military loss, human defeat, civil war and ending screens
-remain required for version 1.0.0.
+barbarian cleanup, civil war, phase exceptions and original ending screens
+remain required for version1.0.0. Version0.44 connects [starvation and human
+defeat](CIVILIZATION_LIFECYCLE.md) to saved outcomes.

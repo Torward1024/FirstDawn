@@ -127,3 +127,15 @@ BC/AD occupied continents, both identity halves, reused variants, late cutoffs,
 exhaustion and suitable attempt2000 refusal. It contains no executable bytes.
 The borrowing fixtures above intentionally disable the later search phase to
 retain an independent check of its own random draws.
+
+## Human outcomes and starvation callers
+
+`lifecycle_outcomes.json` contains90 native settler-census/human-defeat cases
+and18 starvation/delete/callback cases. Root15E13..15F98 census classification
+and02558..02597 defeat branches execute on synthetic arrays; unrelated strength,
+map/sidebar and ending display are adapted. Live type0 settlers count regardless
+of activity. The defeat flag is-1, with no cities AND no settlers. RootD865..D8C1
+records supported-unit deletion, population reduction, city destruction and the
+neutral owner argument to05:0E67. It does not execute the full ending sequence.
+Army/settlement-only fixtures explicitly disable human defeat because they omit
+a viable human civilization; lifecycle tests exercise the enabled standard policy.

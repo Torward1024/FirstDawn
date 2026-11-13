@@ -213,6 +213,14 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             p.emptyContinentAfterYear=integer(node,"empty_continent_after_year",-1000000,1000000);
             p.money=counter(node,"money");
         }
+        if(root.contains("civilization_lifecycle")) {
+            const auto& node=root["civilization_lifecycle"];std::set<std::string> keys;
+            if(!node.isObject()) throw std::runtime_error("Invalid civilization lifecycle policy");
+            for(const auto& field:node.object) if(!std::set<std::string>{"non_military_loss","human_defeat"}.count(field.first) || !keys.insert(field.first).second)
+                throw std::runtime_error("Unknown or duplicate civilization lifecycle rule");
+            next.civilizationLifecycle.nonMilitaryLoss=boolean(node,"non_military_loss");
+            next.civilizationLifecycle.humanDefeat=boolean(node,"human_defeat");
+        }
         if (root.contains("rival_attacks")) {
             const auto& n=root["rival_attacks"];auto& p=next.rivalAttack;
             const std::set<std::string> fields={"enabled","minimum_movement_thirds","estimate_scale","cost_unit","threshold","favorable_weight","unfavorable_penalty","city_multiplier","offensive_multiplier","overwhelming_multiplier","force_ratio"};

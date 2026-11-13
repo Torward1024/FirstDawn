@@ -5656,5 +5656,9 @@
     "turn_relaxation": 16,
     "empty_continent_after_year": 0,
     "money": 0
+  },
+  "civilization_lifecycle": {
+    "non_military_loss": true,
+    "human_defeat": true
   }
 }

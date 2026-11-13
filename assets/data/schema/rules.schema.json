@@ -6240,6 +6240,15 @@
       ],
       "additionalProperties": false
     },
+    "civilization_lifecycle": {
+      "type": "object",
+      "properties": {
+        "non_military_loss": { "type": "boolean" },
+        "human_defeat": { "type": "boolean" }
+      },
+      "required": ["non_military_loss", "human_defeat"],
+      "additionalProperties": false
+    },
     "replacement_search": {
       "type": "object",
       "properties": {

@@ -29,7 +29,7 @@ void Game::writeReplacementState(J& root) const {
     if(replacements_.empty()) return;
     auto history=array();
     for(const auto& r:replacements_) {
-        auto entry=object();entry.object={{"owner",number(r.owner)},{"captor",number(r.captor)},
+        auto entry=object();entry.object={{"owner",number(r.owner)},{"captor",r.captor<0 ? J{} : number(r.captor)},
             {"x",number(r.x)},{"y",number(r.y)},{"turn",scrp::Json::uint64Value(r.turn)},
             {"previous",text(r.previous)},{"civilization",text(r.civilization)}};
         history.array.push_back(std::move(entry));
@@ -72,11 +72,12 @@ void Game::readReplacementState(const J& root) {
     for(const auto& entry:history.array) {
         if(!entry.isObject() || entry.object.size()!=7) throw std::runtime_error("Invalid saved replacement entry");
         CivilizationReplacement r;
-        r.owner=int(bounded(entry["owner"],rules_.civilizations.size()-1));r.captor=int(bounded(entry["captor"],rules_.civilizations.size()-1));
+        r.owner=int(bounded(entry["owner"],rules_.civilizations.size()-1));
+        r.captor=entry.contains("captor") && entry["captor"].type==J::Type::Null ? -1 : int(bounded(entry["captor"],rules_.civilizations.size()-1));
         r.x=int(bounded(entry["x"],size_t(rules_.width-1)));r.y=int(bounded(entry["y"],size_t(rules_.height-1)));
         r.previous=entry["previous"].asString();r.civilization=entry["civilization"].asString();
         const auto* player=participant(r.owner);
-        if(!r.owner || !player || !participant(r.captor) || r.owner==r.captor || !owners.insert(r.owner).second ||
+        if(!r.owner || !player || (r.captor<0 ? !rules_.civilizationLifecycle.nonMilitaryLoss : !participant(r.captor)) || r.owner==r.captor || !owners.insert(r.owner).second ||
            !scrp::Json::readUInt64(entry["turn"],r.turn) || !r.turn || r.turn>turn_ ||
            permanentRivalLoss(rules_.rivalElimination,r.turn,difficulty_,false,false,false) ||
            (!replacements_.empty() && r.turn<replacements_.back().turn) ||

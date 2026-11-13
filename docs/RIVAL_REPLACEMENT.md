@@ -81,7 +81,11 @@ zero-duration replacement replay/save/load. CI needs no original assets.
 
 This is the ordinary military NPC path. Original barbarian removal near the new
 start depends on the still-missing barbarian subsystem. Native per-owner status
-and acquisition-source bits, observer/cache invalidation timing, all non-military
-loss callers, human outcomes, capital civil war, native loss popups and complete
+and acquisition-source bits, observer/cache invalidation timing, precise phase
+interleaving, capital civil war, native loss popups and complete
 ending/score/continuation remain open. It is not a complete native initializer or
 full Civ1 parity.
+
+Version0.44 adds [starvation callbacks and human defeat](CIVILIZATION_LIFECYCLE.md),
+including a frozen saved outcome and a functional summary. Other original ending
+artwork and scoring remain open.

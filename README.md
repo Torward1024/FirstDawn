@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.43.0: military rival replacement** is a playable development slice: settlers,
+Version **0.44.0: starvation and human defeat** is a playable development slice: settlers,
 eight-direction movement, exploration, founding cities, worked tiles, food and
 growth, unit production and saving/loading. [Diplomatic meetings](docs/DIPLOMACY.md)
 interrupt human land encounters before combat and support ordinary peace proposals,
@@ -37,8 +37,9 @@ navigation, remaining mission sources and the full native dispatcher remain open
 [Late rival elimination](docs/RIVAL_ELIMINATION.md) clears an opponent after its
 last military city loss when the original replacement window is closed, with
 saved history and deferred captured-technology selection. Ordinary early losses
-now support [paired rival replacement](docs/RIVAL_REPLACEMENT.md). Human and
-non-military loss, civil war and original ending/score screens remain open.
+now support [paired rival replacement](docs/RIVAL_REPLACEMENT.md). [Starvation loss and human defeat](docs/CIVILIZATION_LIFECYCLE.md) now use the
+native cities/settlers condition, save the result and stop further orders. Civil
+war and original ending/score screens remain open.
 [Revolutions and government choice](docs/GOVERNMENTS.md) are playable through
 GAME, including Anarchy and Pyramids. Full Civ1 reproduction is still ahead.
 
@@ -205,11 +206,13 @@ fallback font. City walls can be researched, built, saved and rendered, and prot
 See the [ranked parity backlog](docs/PARITY_STATUS.md), [extraction strategy](docs/PARITY.md),
 [roadmap](docs/ROADMAP.md) and [behaviour notes](docs/ORIGINAL_LOGIC.md).
 
-Version 0.43 adds [military rival replacement](docs/RIVAL_REPLACEMENT.md):
-ordinary early last-city losses can introduce the paired civilization with new
-settlers. Native candidate-search RNG, saved identities/site caches and failed
-replacement outcomes extend the existing discovery-origin/knowledge initializer.
-Human/non-military losses, civil war and original ending/score flow remain open.
+Version0.44 adds [starvation loss and human defeat](docs/CIVILIZATION_LIFECYCLE.md).
+Rivals can collapse or restart after losing their last city to hunger. Human
+survival without cities requires a living settler, including a sleeping/carried
+one. Defeat saves a frozen outcome and presents new-game/load/exit actions after
+replay. The existing [military replacement](docs/RIVAL_REPLACEMENT.md) continues
+to handle paired civilizations and native candidate-search RNG. Capital civil war,
+other outcomes, original ending artwork and scoring remain open.
 
 ## Project layout
 

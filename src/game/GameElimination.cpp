@@ -16,13 +16,24 @@ bool Game::conquestReady() const {
     for(const auto& player:participants_) if(player.owner) {rival=true;if(!eliminated(player.owner)) return false;}
     return rival;
 }
+bool Game::humanDefeatReady() const {
+    return std::none_of(cities_.begin(),cities_.end(),[](const City& c){return !c.owner;}) &&
+        std::none_of(units_.begin(),units_.end(),[&](const Unit& u){return !u.owner && rules_.units[size_t(u.type)].foundCity;});
+}
 void Game::checkRivalLoss(int owner,int captor) {
-    if(!rules_.rivalElimination.enabled || !rules_.generation.native || !owner || !participant(owner) || !participant(captor) || eliminated(owner) ||
+    const bool unattributed=captor==-1;
+    if((unattributed && !rules_.civilizationLifecycle.nonMilitaryLoss) || captor<-1 ||
+       !rules_.rivalElimination.enabled || !rules_.generation.native || !owner || !participant(owner) || (!unattributed && !participant(captor)) || eliminated(owner) ||
        std::any_of(cities_.begin(),cities_.end(),[&](const City& c){return c.owner==owner;})) return;
     const bool late=permanentRivalLoss(rules_.rivalElimination,turn_,difficulty_,false,false,false);
     if(!late && (!rules_.replacementSearch.enabled || !turn_)) return;
     if(!captor && conquestChoice()) {pendingElimination_={owner,captor};return;}
     const std::string previous=participant(owner)->civilization;
+    auto lossNotice=[&]() {
+        TurnEvent event{unattributed ? "notice.civilization_collapsed" : "notice.civilization_eliminated",{{"civilization",previous}}};
+        if(!unattributed) event.arguments.emplace_back("captor_civilization",participant(captor)->civilization);
+        return event;
+    };
     std::set<EntityId> lost;for(const auto& u:units_) if(u.owner==owner) lost.insert(u.id);
     removeUnits(std::move(lost));
     foreignTreasuries_.erase(owner);foreignEconomies_.erase(owner);foreignResearch_.erase(owner);
@@ -62,8 +73,7 @@ void Game::checkRivalLoss(int owner,int captor) {
             units_.push_back(settler);
             replacements_.push_back({owner,captor,site.x,site.y,turn_,previous,player->civilization});
             pendingElimination_={};(void)researchAdvanceCount(owner);updateVision();
-            turnEvents_.push_back({"notice.civilization_eliminated",{{"civilization",previous},
-                {"captor_civilization",participant(captor)->civilization}}});
+            turnEvents_.push_back(lossNotice());
             return;
         }
         if(!late) reason=used ? "variant_used" : "no_site";
@@ -71,8 +81,7 @@ void Game::checkRivalLoss(int owner,int captor) {
     // Historical participants remain available for saved reports and names.
     eliminations_.push_back({owner,captor,turn_,reason});pendingElimination_={};
     (void)researchAdvanceCount(owner);
-    turnEvents_.push_back({"notice.civilization_eliminated",{{"civilization",participant(owner)->civilization},
-        {"captor_civilization",participant(captor) ? participant(captor)->civilization : civilization_}}});
+    turnEvents_.push_back(lossNotice());
     updateVision();
 }
 }

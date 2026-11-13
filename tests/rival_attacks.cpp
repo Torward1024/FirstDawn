@@ -20,6 +20,8 @@ bool battle(const Game& g){return std::any_of(g.worldActions().begin(),g.worldAc
 int main(){try{
     CHECK(scrp::Vfs::mountDir("assets"));Rules rules;Limits limits;std::string error;
     CHECK(rules.load(error));rules.contactScheduling=false;field(field(rules.source,"contact_scheduling"),"enabled").boolean=false;CHECK(limits.load(error));
+    // Isolated army fixtures intentionally omit a viable human civilization.
+    rules.civilizationLifecycle.humanDefeat=false;field(field(rules.source,"civilization_lifecycle"),"human_defeat").boolean=false;
     for(const auto& row:fixture("tests/fixtures/land_attack_scores.json").array){LandAttack c;
         c.estimate=row.at(0).asInt();c.stackCost=row.at(1).asInt();c.attackerCost=row.at(2).asInt();c.city=row.at(3).asInt();
         c.role=row.at(4).asInt();c.posture=row.at(5).asInt();c.attack=row.at(6).asInt();c.force=row.at(7).asInt();

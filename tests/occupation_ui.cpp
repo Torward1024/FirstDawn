@@ -21,16 +21,28 @@ void write(const std::filesystem::path& path,const J& j){std::filesystem::create
 int main(){try{
     SDL_SetMainReady();SDL_setenv("SDL_VIDEODRIVER","dummy",1);
     const auto run=std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
-    for(const std::string mode:{"instant_confirmations","visible","hidden","disabled","route_visible","route_hidden","route_disabled","elimination_visible","elimination_hidden","elimination_disabled","replacement_visible","replacement_hidden","replacement_disabled"}) {
+    for(const std::string mode:{"instant_confirmations","visible","hidden","disabled","route_visible","route_hidden","route_disabled","elimination_visible","elimination_hidden","elimination_disabled","replacement_visible","replacement_hidden","replacement_disabled","starvation_early","starvation_late","defeat_replay","defeat_disabled","defeat_saved"}) {
         firstdawn::PlayOptions options;options.base=std::filesystem::current_path().u8string();options.resources="unavailable-originals";options.diagnostic=true;
         options.saveDirectory="build/occupation-ui-"+run+"-"+mode;options.script=options.saveDirectory+"/scenario.json";
         const bool route=mode.find("route_")==0;
         const bool elimination=mode.find("elimination_")==0;
         const bool replacement=mode.find("replacement_")==0;
+        const bool starvation=mode.find("starvation_")==0,defeat=mode.find("defeat_")==0;
         options.reveal=mode=="route_visible" || mode=="elimination_visible" || mode=="replacement_visible";
-        auto script=read((elimination || replacement) ? "tests/scenarios/late_elimination.json" : route ? "tests/scenarios/rival_routes.json" : "tests/scenarios/rival_occupation.json");
+        auto script=read((elimination || replacement || starvation || defeat) ? "tests/scenarios/late_elimination.json" : route ? "tests/scenarios/rival_routes.json" : "tests/scenarios/rival_occupation.json");
         if(replacement) {field(field(script,"setup"),"turn").number=100;field(field(script,"setup"),"year").number=-1000;}
-        if(route || elimination || replacement) {auto& commands=field(script,"commands").array;commands.erase(commands.begin()+1,commands.end());script.object.erase(std::remove_if(script.object.begin(),script.object.end(),[](const auto& p){return p.first=="expect";}),script.object.end());}
+        if(starvation) {
+            auto& scene=field(script,"setup");J deficit;deficit.type=J::Type::Number;deficit.number=1;field(scene,"cities").array[0].object.emplace_back("food_deficit",deficit);field(field(scene,"cities").array[0],"population").number=1;
+            for(auto& u:field(scene,"units").array) if(u["owner"].asInt()==3 && u["type"].asString()=="settlers") {
+                if(u.contains("home"))field(u,"home").number=0;else {J home;home.type=J::Type::Number;home.number=0;u.object.emplace_back("home",home);}
+            }
+            if(mode=="starvation_early") {field(scene,"turn").number=100;field(scene,"year").number=-1000;}
+        }
+        if(defeat) {
+            auto& cities=field(field(script,"setup"),"cities").array;field(cities[0],"owner").number=0;
+            cities.erase(std::remove_if(cities.begin(),cities.end(),[](const J& c){return c["id"].asInt()!=20 && c["owner"].asInt()==0;}),cities.end());
+        }
+        if(route || elimination || replacement || starvation || defeat) {auto& commands=field(script,"commands").array;if(mode!="defeat_saved")commands.erase(commands.begin()+1,commands.end());script.object.erase(std::remove_if(script.object.begin(),script.object.end(),[](const auto& p){return p.first=="expect";}),script.object.end());}
         if(mode=="hidden") {
             auto& setup=field(script,"setup");auto& city=field(setup,"cities").array[0];
             field(city,"owner").number=2;field(city,"shields").number=0;field(city,"production").str="barracks";field(setup,"capital").number=0;
@@ -42,13 +54,15 @@ int main(){try{
             copy=field(setup,"foreign_knowledge").array[0];field(copy,"owner").number=2;J tech;tech.type=J::Type::String;tech.str="physics";field(copy,"known").array.push_back(tech);field(setup,"foreign_knowledge").array.push_back(copy);
         }
         write(options.script,script);auto config=read("assets/data/game.json");field(field(config,"turn_flow"),"confirm_end_of_turn").boolean=true;
-        if(mode=="instant_confirmations" || mode=="disabled" || mode=="route_disabled" || mode=="elimination_disabled" || mode=="replacement_disabled") {field(field(config,"animation"),"unit_move_ms").number=0;field(field(config,"animation"),"battle_ms").number=0;}
+        if(mode=="instant_confirmations" || mode=="disabled" || mode=="route_disabled" || mode=="elimination_disabled" || mode=="replacement_disabled" || mode=="defeat_disabled") {field(field(config,"animation"),"unit_move_ms").number=0;field(field(config,"animation"),"battle_ms").number=0;}
         const auto mod=std::filesystem::path(options.saveDirectory)/"mod";write(mod/"data/game.json",config);
         scrp::Vfs::unmountAll();scrp::Vfs::mountDir("assets");firstdawn::Rules rules;firstdawn::Limits limits;std::string error;
         if(!rules.load(error)||!limits.load(error))throw std::runtime_error(error);
         firstdawn::Game expected(rules,limits);expected.newGame(1);
-        if(!expected.scenario(script,error)||!expected.apply({firstdawn::Order::EndTurn},error))throw std::runtime_error(error);
-        if(replacement) {if(expected.eliminated(3) || expected.snapshot()["replacements"].size()!=1)throw std::runtime_error("Invalid replacement UI result");}
+        if(!expected.scenario(script,error)||(mode!="defeat_saved" && !expected.apply({firstdawn::Order::EndTurn},error)))throw std::runtime_error(error);
+        if(defeat) {if(!expected.defeated())throw std::runtime_error("Invalid defeat UI result");}
+        else if(starvation) {if(mode=="starvation_late" ? !expected.eliminated(3) || expected.eliminations()[0].captor!=-1 : expected.snapshot()["replacements"].size()!=1 || expected.snapshot()["replacements"].at(0)["captor"].type!=J::Type::Null)throw std::runtime_error("Invalid starvation UI result");}
+        else if(replacement) {if(expected.eliminated(3) || expected.snapshot()["replacements"].size()!=1)throw std::runtime_error("Invalid replacement UI result");}
         else if(elimination) {if(!expected.eliminated(3) || expected.eliminations().size()!=1)throw std::runtime_error("Invalid elimination UI result");}
         else if(route ? !expected.unit(30) || expected.unit(30)->landTargetX!=12 : !expected.cityAt(10,10) || expected.cityAt(10,10)->owner!=3 || expected.conquestChoice())throw std::runtime_error("Invalid occupation UI result");
         if(!scrp::Vfs::mountDir(mod.string()))throw std::runtime_error("Cannot mount occupation UI configuration");
@@ -85,9 +99,12 @@ int main(){try{
                     },"expected saved turn");
                 };
                 keys({}); // The first draw must finish before submitting input.
-                if(mode=="visible" || mode=="instant_confirmations") keys({SDLK_RETURN,SDLK_RETURN,SDLK_SPACE,SDLK_F5});
+                if(mode=="defeat_saved") keys({SDLK_F5});
+                else if(mode=="visible" || mode=="instant_confirmations") keys({SDLK_RETURN,SDLK_RETURN,SDLK_SPACE,SDLK_F5});
                 else keys({SDLK_RETURN,SDLK_F5});
-                saved();keys({SDLK_F9});keys({SDLK_F5});saved();
+                saved();
+                if(defeat) {keys({SDLK_RETURN,SDLK_SPACE,SDLK_UP,SDLK_LEFT,SDLK_F5});saved();keys({SDLK_F3});keys({SDLK_ESCAPE});keys({SDLK_F5});saved();}
+                keys({SDLK_F9});keys({SDLK_F5});saved();
             } catch(const std::exception& e) {inputError=std::string(e.what())+"; last saved turn="+observedTurn;}
             SDL_Event quit{};quit.type=SDL_QUIT;SDL_PushEvent(&quit);
         });
@@ -101,5 +118,5 @@ int main(){try{
         std::string a,b;scrp::Json::stringify(actual.snapshot(),a);scrp::Json::stringify(expected.snapshot(),b);
         if(a!=b) {write(std::filesystem::path(options.saveDirectory)/"actual.json",actual.snapshot());write(std::filesystem::path(options.saveDirectory)/"expected.json",expected.snapshot());throw std::runtime_error("Occupation UI changed state: "+mode);}
     }
-    std::cout<<"Occupation UI: 13 capture/route/elimination/replacement replay/save/load paths passed\n";return 0;
+    std::cout<<"Occupation UI: 18 capture/route/elimination/replacement/starvation/defeat replay/save/load paths passed\n";return 0;
 }catch(const std::exception& e){std::cerr<<"Occupation UI failure: "<<e.what()<<'\n';return 1;}}

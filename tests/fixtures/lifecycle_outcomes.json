@@ -1,0 +1,1950 @@
+{
+  "human": [
+    {
+      "owner": 1,
+      "cities": 0,
+      "units": [],
+      "settlers": 0,
+      "expected": {
+        "defeated": true,
+        "flag": -1,
+        "presentation": true
+      }
+    },
+    {
+      "owner": 1,
+      "cities": 0,
+      "units": [
+        {
+          "type": 0,
+          "flags": 8
+        }
+      ],
+      "settlers": 1,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 1,
+      "cities": 0,
+      "units": [
+        {
+          "type": 1,
+          "flags": 128
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": true,
+        "flag": -1,
+        "presentation": true
+      }
+    },
+    {
+      "owner": 1,
+      "cities": 0,
+      "units": [
+        {
+          "type": 0,
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "flags": 8
+        }
+      ],
+      "settlers": 1,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 1,
+      "cities": 0,
+      "units": [
+        {
+          "type": 0,
+          "flags": 8
+        },
+        {
+          "type": 0,
+          "flags": 128
+        }
+      ],
+      "settlers": 2,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 1,
+      "cities": 0,
+      "units": [
+        {
+          "type": 25,
+          "flags": 128
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": true,
+        "flag": -1,
+        "presentation": true
+      }
+    },
+    {
+      "owner": 1,
+      "cities": 0,
+      "units": [
+        {
+          "type": 255,
+          "flags": 0
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": true,
+        "flag": -1,
+        "presentation": true
+      }
+    },
+    {
+      "owner": 1,
+      "cities": 0,
+      "units": [
+        {
+          "type": 1,
+          "flags": 8
+        },
+        {
+          "type": 25,
+          "flags": 128
+        },
+        {
+          "type": 2,
+          "flags": 0
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": true,
+        "flag": -1,
+        "presentation": true
+      }
+    },
+    {
+      "owner": 1,
+      "cities": 0,
+      "units": [
+        {
+          "type": 255,
+          "flags": 128
+        },
+        {
+          "type": 0,
+          "flags": 0
+        },
+        {
+          "type": 255,
+          "flags": 8
+        }
+      ],
+      "settlers": 1,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 1,
+      "cities": 0,
+      "units": [
+        {
+          "type": 0,
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "flags": 8
+        },
+        {
+          "type": 25,
+          "flags": 128
+        },
+        {
+          "type": 0,
+          "flags": 0
+        }
+      ],
+      "settlers": 2,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 1,
+      "cities": 1,
+      "units": [],
+      "settlers": 0,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 1,
+      "cities": 1,
+      "units": [
+        {
+          "type": 0,
+          "flags": 8
+        }
+      ],
+      "settlers": 1,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 1,
+      "cities": 1,
+      "units": [
+        {
+          "type": 1,
+          "flags": 128
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 1,
+      "cities": 1,
+      "units": [
+        {
+          "type": 0,
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "flags": 8
+        }
+      ],
+      "settlers": 1,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 1,
+      "cities": 1,
+      "units": [
+        {
+          "type": 0,
+          "flags": 8
+        },
+        {
+          "type": 0,
+          "flags": 128
+        }
+      ],
+      "settlers": 2,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 1,
+      "cities": 1,
+      "units": [
+        {
+          "type": 25,
+          "flags": 128
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 1,
+      "cities": 1,
+      "units": [
+        {
+          "type": 255,
+          "flags": 0
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 1,
+      "cities": 1,
+      "units": [
+        {
+          "type": 1,
+          "flags": 8
+        },
+        {
+          "type": 25,
+          "flags": 128
+        },
+        {
+          "type": 2,
+          "flags": 0
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 1,
+      "cities": 1,
+      "units": [
+        {
+          "type": 255,
+          "flags": 128
+        },
+        {
+          "type": 0,
+          "flags": 0
+        },
+        {
+          "type": 255,
+          "flags": 8
+        }
+      ],
+      "settlers": 1,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 1,
+      "cities": 1,
+      "units": [
+        {
+          "type": 0,
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "flags": 8
+        },
+        {
+          "type": 25,
+          "flags": 128
+        },
+        {
+          "type": 0,
+          "flags": 0
+        }
+      ],
+      "settlers": 2,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 1,
+      "cities": 2,
+      "units": [],
+      "settlers": 0,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 1,
+      "cities": 2,
+      "units": [
+        {
+          "type": 0,
+          "flags": 8
+        }
+      ],
+      "settlers": 1,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 1,
+      "cities": 2,
+      "units": [
+        {
+          "type": 1,
+          "flags": 128
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 1,
+      "cities": 2,
+      "units": [
+        {
+          "type": 0,
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "flags": 8
+        }
+      ],
+      "settlers": 1,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 1,
+      "cities": 2,
+      "units": [
+        {
+          "type": 0,
+          "flags": 8
+        },
+        {
+          "type": 0,
+          "flags": 128
+        }
+      ],
+      "settlers": 2,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 1,
+      "cities": 2,
+      "units": [
+        {
+          "type": 25,
+          "flags": 128
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 1,
+      "cities": 2,
+      "units": [
+        {
+          "type": 255,
+          "flags": 0
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 1,
+      "cities": 2,
+      "units": [
+        {
+          "type": 1,
+          "flags": 8
+        },
+        {
+          "type": 25,
+          "flags": 128
+        },
+        {
+          "type": 2,
+          "flags": 0
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 1,
+      "cities": 2,
+      "units": [
+        {
+          "type": 255,
+          "flags": 128
+        },
+        {
+          "type": 0,
+          "flags": 0
+        },
+        {
+          "type": 255,
+          "flags": 8
+        }
+      ],
+      "settlers": 1,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 1,
+      "cities": 2,
+      "units": [
+        {
+          "type": 0,
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "flags": 8
+        },
+        {
+          "type": 25,
+          "flags": 128
+        },
+        {
+          "type": 0,
+          "flags": 0
+        }
+      ],
+      "settlers": 2,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 3,
+      "cities": 0,
+      "units": [],
+      "settlers": 0,
+      "expected": {
+        "defeated": true,
+        "flag": -1,
+        "presentation": true
+      }
+    },
+    {
+      "owner": 3,
+      "cities": 0,
+      "units": [
+        {
+          "type": 0,
+          "flags": 8
+        }
+      ],
+      "settlers": 1,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 3,
+      "cities": 0,
+      "units": [
+        {
+          "type": 1,
+          "flags": 128
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": true,
+        "flag": -1,
+        "presentation": true
+      }
+    },
+    {
+      "owner": 3,
+      "cities": 0,
+      "units": [
+        {
+          "type": 0,
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "flags": 8
+        }
+      ],
+      "settlers": 1,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 3,
+      "cities": 0,
+      "units": [
+        {
+          "type": 0,
+          "flags": 8
+        },
+        {
+          "type": 0,
+          "flags": 128
+        }
+      ],
+      "settlers": 2,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 3,
+      "cities": 0,
+      "units": [
+        {
+          "type": 25,
+          "flags": 128
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": true,
+        "flag": -1,
+        "presentation": true
+      }
+    },
+    {
+      "owner": 3,
+      "cities": 0,
+      "units": [
+        {
+          "type": 255,
+          "flags": 0
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": true,
+        "flag": -1,
+        "presentation": true
+      }
+    },
+    {
+      "owner": 3,
+      "cities": 0,
+      "units": [
+        {
+          "type": 1,
+          "flags": 8
+        },
+        {
+          "type": 25,
+          "flags": 128
+        },
+        {
+          "type": 2,
+          "flags": 0
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": true,
+        "flag": -1,
+        "presentation": true
+      }
+    },
+    {
+      "owner": 3,
+      "cities": 0,
+      "units": [
+        {
+          "type": 255,
+          "flags": 128
+        },
+        {
+          "type": 0,
+          "flags": 0
+        },
+        {
+          "type": 255,
+          "flags": 8
+        }
+      ],
+      "settlers": 1,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 3,
+      "cities": 0,
+      "units": [
+        {
+          "type": 0,
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "flags": 8
+        },
+        {
+          "type": 25,
+          "flags": 128
+        },
+        {
+          "type": 0,
+          "flags": 0
+        }
+      ],
+      "settlers": 2,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 3,
+      "cities": 1,
+      "units": [],
+      "settlers": 0,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 3,
+      "cities": 1,
+      "units": [
+        {
+          "type": 0,
+          "flags": 8
+        }
+      ],
+      "settlers": 1,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 3,
+      "cities": 1,
+      "units": [
+        {
+          "type": 1,
+          "flags": 128
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 3,
+      "cities": 1,
+      "units": [
+        {
+          "type": 0,
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "flags": 8
+        }
+      ],
+      "settlers": 1,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 3,
+      "cities": 1,
+      "units": [
+        {
+          "type": 0,
+          "flags": 8
+        },
+        {
+          "type": 0,
+          "flags": 128
+        }
+      ],
+      "settlers": 2,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 3,
+      "cities": 1,
+      "units": [
+        {
+          "type": 25,
+          "flags": 128
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 3,
+      "cities": 1,
+      "units": [
+        {
+          "type": 255,
+          "flags": 0
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 3,
+      "cities": 1,
+      "units": [
+        {
+          "type": 1,
+          "flags": 8
+        },
+        {
+          "type": 25,
+          "flags": 128
+        },
+        {
+          "type": 2,
+          "flags": 0
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 3,
+      "cities": 1,
+      "units": [
+        {
+          "type": 255,
+          "flags": 128
+        },
+        {
+          "type": 0,
+          "flags": 0
+        },
+        {
+          "type": 255,
+          "flags": 8
+        }
+      ],
+      "settlers": 1,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 3,
+      "cities": 1,
+      "units": [
+        {
+          "type": 0,
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "flags": 8
+        },
+        {
+          "type": 25,
+          "flags": 128
+        },
+        {
+          "type": 0,
+          "flags": 0
+        }
+      ],
+      "settlers": 2,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 3,
+      "cities": 2,
+      "units": [],
+      "settlers": 0,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 3,
+      "cities": 2,
+      "units": [
+        {
+          "type": 0,
+          "flags": 8
+        }
+      ],
+      "settlers": 1,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 3,
+      "cities": 2,
+      "units": [
+        {
+          "type": 1,
+          "flags": 128
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 3,
+      "cities": 2,
+      "units": [
+        {
+          "type": 0,
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "flags": 8
+        }
+      ],
+      "settlers": 1,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 3,
+      "cities": 2,
+      "units": [
+        {
+          "type": 0,
+          "flags": 8
+        },
+        {
+          "type": 0,
+          "flags": 128
+        }
+      ],
+      "settlers": 2,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 3,
+      "cities": 2,
+      "units": [
+        {
+          "type": 25,
+          "flags": 128
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 3,
+      "cities": 2,
+      "units": [
+        {
+          "type": 255,
+          "flags": 0
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 3,
+      "cities": 2,
+      "units": [
+        {
+          "type": 1,
+          "flags": 8
+        },
+        {
+          "type": 25,
+          "flags": 128
+        },
+        {
+          "type": 2,
+          "flags": 0
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 3,
+      "cities": 2,
+      "units": [
+        {
+          "type": 255,
+          "flags": 128
+        },
+        {
+          "type": 0,
+          "flags": 0
+        },
+        {
+          "type": 255,
+          "flags": 8
+        }
+      ],
+      "settlers": 1,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 3,
+      "cities": 2,
+      "units": [
+        {
+          "type": 0,
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "flags": 8
+        },
+        {
+          "type": 25,
+          "flags": 128
+        },
+        {
+          "type": 0,
+          "flags": 0
+        }
+      ],
+      "settlers": 2,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 7,
+      "cities": 0,
+      "units": [],
+      "settlers": 0,
+      "expected": {
+        "defeated": true,
+        "flag": -1,
+        "presentation": true
+      }
+    },
+    {
+      "owner": 7,
+      "cities": 0,
+      "units": [
+        {
+          "type": 0,
+          "flags": 8
+        }
+      ],
+      "settlers": 1,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 7,
+      "cities": 0,
+      "units": [
+        {
+          "type": 1,
+          "flags": 128
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": true,
+        "flag": -1,
+        "presentation": true
+      }
+    },
+    {
+      "owner": 7,
+      "cities": 0,
+      "units": [
+        {
+          "type": 0,
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "flags": 8
+        }
+      ],
+      "settlers": 1,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 7,
+      "cities": 0,
+      "units": [
+        {
+          "type": 0,
+          "flags": 8
+        },
+        {
+          "type": 0,
+          "flags": 128
+        }
+      ],
+      "settlers": 2,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 7,
+      "cities": 0,
+      "units": [
+        {
+          "type": 25,
+          "flags": 128
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": true,
+        "flag": -1,
+        "presentation": true
+      }
+    },
+    {
+      "owner": 7,
+      "cities": 0,
+      "units": [
+        {
+          "type": 255,
+          "flags": 0
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": true,
+        "flag": -1,
+        "presentation": true
+      }
+    },
+    {
+      "owner": 7,
+      "cities": 0,
+      "units": [
+        {
+          "type": 1,
+          "flags": 8
+        },
+        {
+          "type": 25,
+          "flags": 128
+        },
+        {
+          "type": 2,
+          "flags": 0
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": true,
+        "flag": -1,
+        "presentation": true
+      }
+    },
+    {
+      "owner": 7,
+      "cities": 0,
+      "units": [
+        {
+          "type": 255,
+          "flags": 128
+        },
+        {
+          "type": 0,
+          "flags": 0
+        },
+        {
+          "type": 255,
+          "flags": 8
+        }
+      ],
+      "settlers": 1,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 7,
+      "cities": 0,
+      "units": [
+        {
+          "type": 0,
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "flags": 8
+        },
+        {
+          "type": 25,
+          "flags": 128
+        },
+        {
+          "type": 0,
+          "flags": 0
+        }
+      ],
+      "settlers": 2,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 7,
+      "cities": 1,
+      "units": [],
+      "settlers": 0,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 7,
+      "cities": 1,
+      "units": [
+        {
+          "type": 0,
+          "flags": 8
+        }
+      ],
+      "settlers": 1,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 7,
+      "cities": 1,
+      "units": [
+        {
+          "type": 1,
+          "flags": 128
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 7,
+      "cities": 1,
+      "units": [
+        {
+          "type": 0,
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "flags": 8
+        }
+      ],
+      "settlers": 1,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 7,
+      "cities": 1,
+      "units": [
+        {
+          "type": 0,
+          "flags": 8
+        },
+        {
+          "type": 0,
+          "flags": 128
+        }
+      ],
+      "settlers": 2,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 7,
+      "cities": 1,
+      "units": [
+        {
+          "type": 25,
+          "flags": 128
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 7,
+      "cities": 1,
+      "units": [
+        {
+          "type": 255,
+          "flags": 0
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 7,
+      "cities": 1,
+      "units": [
+        {
+          "type": 1,
+          "flags": 8
+        },
+        {
+          "type": 25,
+          "flags": 128
+        },
+        {
+          "type": 2,
+          "flags": 0
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 7,
+      "cities": 1,
+      "units": [
+        {
+          "type": 255,
+          "flags": 128
+        },
+        {
+          "type": 0,
+          "flags": 0
+        },
+        {
+          "type": 255,
+          "flags": 8
+        }
+      ],
+      "settlers": 1,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 7,
+      "cities": 1,
+      "units": [
+        {
+          "type": 0,
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "flags": 8
+        },
+        {
+          "type": 25,
+          "flags": 128
+        },
+        {
+          "type": 0,
+          "flags": 0
+        }
+      ],
+      "settlers": 2,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 7,
+      "cities": 2,
+      "units": [],
+      "settlers": 0,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 7,
+      "cities": 2,
+      "units": [
+        {
+          "type": 0,
+          "flags": 8
+        }
+      ],
+      "settlers": 1,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 7,
+      "cities": 2,
+      "units": [
+        {
+          "type": 1,
+          "flags": 128
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 7,
+      "cities": 2,
+      "units": [
+        {
+          "type": 0,
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "flags": 8
+        }
+      ],
+      "settlers": 1,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 7,
+      "cities": 2,
+      "units": [
+        {
+          "type": 0,
+          "flags": 8
+        },
+        {
+          "type": 0,
+          "flags": 128
+        }
+      ],
+      "settlers": 2,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 7,
+      "cities": 2,
+      "units": [
+        {
+          "type": 25,
+          "flags": 128
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 7,
+      "cities": 2,
+      "units": [
+        {
+          "type": 255,
+          "flags": 0
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 7,
+      "cities": 2,
+      "units": [
+        {
+          "type": 1,
+          "flags": 8
+        },
+        {
+          "type": 25,
+          "flags": 128
+        },
+        {
+          "type": 2,
+          "flags": 0
+        }
+      ],
+      "settlers": 0,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 7,
+      "cities": 2,
+      "units": [
+        {
+          "type": 255,
+          "flags": 128
+        },
+        {
+          "type": 0,
+          "flags": 0
+        },
+        {
+          "type": 255,
+          "flags": 8
+        }
+      ],
+      "settlers": 1,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    },
+    {
+      "owner": 7,
+      "cities": 2,
+      "units": [
+        {
+          "type": 0,
+          "flags": 0
+        },
+        {
+          "type": 1,
+          "flags": 8
+        },
+        {
+          "type": 25,
+          "flags": 128
+        },
+        {
+          "type": 0,
+          "flags": 0
+        }
+      ],
+      "settlers": 2,
+      "expected": {
+        "defeated": false,
+        "flag": 0,
+        "presentation": false
+      }
+    }
+  ],
+  "starvation": [
+    {
+      "population": 1,
+      "settler": false,
+      "owner": 1,
+      "expected": {
+        "deleted": [],
+        "destroyed": true,
+        "callback": [
+          1,
+          0
+        ],
+        "population": 0
+      }
+    },
+    {
+      "population": 1,
+      "settler": true,
+      "owner": 1,
+      "expected": {
+        "deleted": [
+          7
+        ],
+        "destroyed": false,
+        "callback": null,
+        "population": 1
+      }
+    },
+    {
+      "population": 2,
+      "settler": false,
+      "owner": 1,
+      "expected": {
+        "deleted": [],
+        "destroyed": false,
+        "callback": null,
+        "population": 1
+      }
+    },
+    {
+      "population": 2,
+      "settler": true,
+      "owner": 1,
+      "expected": {
+        "deleted": [
+          7
+        ],
+        "destroyed": false,
+        "callback": null,
+        "population": 2
+      }
+    },
+    {
+      "population": 8,
+      "settler": false,
+      "owner": 1,
+      "expected": {
+        "deleted": [],
+        "destroyed": false,
+        "callback": null,
+        "population": 7
+      }
+    },
+    {
+      "population": 8,
+      "settler": true,
+      "owner": 1,
+      "expected": {
+        "deleted": [
+          7
+        ],
+        "destroyed": false,
+        "callback": null,
+        "population": 8
+      }
+    },
+    {
+      "population": 1,
+      "settler": false,
+      "owner": 2,
+      "expected": {
+        "deleted": [],
+        "destroyed": true,
+        "callback": [
+          2,
+          0
+        ],
+        "population": 0
+      }
+    },
+    {
+      "population": 1,
+      "settler": true,
+      "owner": 2,
+      "expected": {
+        "deleted": [
+          7
+        ],
+        "destroyed": false,
+        "callback": null,
+        "population": 1
+      }
+    },
+    {
+      "population": 2,
+      "settler": false,
+      "owner": 2,
+      "expected": {
+        "deleted": [],
+        "destroyed": false,
+        "callback": null,
+        "population": 1
+      }
+    },
+    {
+      "population": 2,
+      "settler": true,
+      "owner": 2,
+      "expected": {
+        "deleted": [
+          7
+        ],
+        "destroyed": false,
+        "callback": null,
+        "population": 2
+      }
+    },
+    {
+      "population": 8,
+      "settler": false,
+      "owner": 2,
+      "expected": {
+        "deleted": [],
+        "destroyed": false,
+        "callback": null,
+        "population": 7
+      }
+    },
+    {
+      "population": 8,
+      "settler": true,
+      "owner": 2,
+      "expected": {
+        "deleted": [
+          7
+        ],
+        "destroyed": false,
+        "callback": null,
+        "population": 8
+      }
+    },
+    {
+      "population": 1,
+      "settler": false,
+      "owner": 7,
+      "expected": {
+        "deleted": [],
+        "destroyed": true,
+        "callback": [
+          7,
+          0
+        ],
+        "population": 0
+      }
+    },
+    {
+      "population": 1,
+      "settler": true,
+      "owner": 7,
+      "expected": {
+        "deleted": [
+          7
+        ],
+        "destroyed": false,
+        "callback": null,
+        "population": 1
+      }
+    },
+    {
+      "population": 2,
+      "settler": false,
+      "owner": 7,
+      "expected": {
+        "deleted": [],
+        "destroyed": false,
+        "callback": null,
+        "population": 1
+      }
+    },
+    {
+      "population": 2,
+      "settler": true,
+      "owner": 7,
+      "expected": {
+        "deleted": [
+          7
+        ],
+        "destroyed": false,
+        "callback": null,
+        "population": 2
+      }
+    },
+    {
+      "population": 8,
+      "settler": false,
+      "owner": 7,
+      "expected": {
+        "deleted": [],
+        "destroyed": false,
+        "callback": null,
+        "population": 7
+      }
+    },
+    {
+      "population": 8,
+      "settler": true,
+      "owner": 7,
+      "expected": {
+        "deleted": [
+          7
+        ],
+        "destroyed": false,
+        "callback": null,
+        "population": 8
+      }
+    }
+  ]
+}

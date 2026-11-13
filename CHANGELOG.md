@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-11-13
+
+- Connect starvation and settler-abandonment callers to rival last-city cleanup,
+  borrowing and replacement. Save unattributed losses with a null captor; they
+  grant no human conquest gold or technology.
+- Restore the human cities/settlers defeat gate. Sleeping and carried founders
+  preserve survival; military units alone do not. Commit a frozen saved result
+  after a pending rival/contact phase finishes and reject further game orders.
+- Present a localized defeat summary after replay, with configured new/load/exit
+  keys and mouse actions. Preserve save/load and new-game cancellation; discard
+  obsolete turn hints and block repeated confirmations/movement after defeat.
+- Add90 native census/defeat cases,18 starvation callbacks and5 SDL paths. Update
+  roadmap/parity scope: defeat and ending-screen contracts are partial; original
+  ending artwork, score, other outcomes, civil war and phase exceptions remain open.
+
+
 ## [0.43.0] - 2026-11-12
 
 - Restore ordinary military rival replacement: native candidate search and RNG,
