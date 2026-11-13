@@ -228,6 +228,11 @@ struct ReplacementSearchRules {
 struct CivilizationLifecycleRules {
     bool nonMilitaryLoss=false,humanDefeat=false;
 };
+struct ConquestVictoryRules {
+    bool enabled=false;
+    int baseScore=0, pointsPerOpponent=0, pointsPerTurn=0;
+    uint64_t score(uint64_t completedTurns, int startingOpponents) const;
+};
 struct PowerStandingRules {
     bool enabled=false;
     uint64_t moneyDivisor=32,populationWeight=8,advanceWeight=1,unitCostDivisor=10;
@@ -367,6 +372,7 @@ struct Rules {
     ReplacementKnowledgeRules replacementKnowledge;
     ReplacementSearchRules replacementSearch;
     CivilizationLifecycleRules civilizationLifecycle;
+    ConquestVictoryRules conquestVictory;
     PowerStandingRules powerStandings;
     CivilWarPlanningRules civilWarPlanning;
     CivilWarRules civilWar;

@@ -21,6 +21,20 @@ bool Game::humanDefeatReady() const {
     return std::none_of(cities_.begin(),cities_.end(),[](const City& c){return !c.owner;}) &&
         std::none_of(units_.begin(),units_.end(),[&](const Unit& u){return !u.owner && rules_.units[size_t(u.type)].foundCity;});
 }
+uint64_t Game::conquestScore() const {
+    if (outcome_!=GameOutcome::Conquest) return 0;
+    const uint64_t lastOrder=eliminations_.back().turn;
+    // DOS increments the round before the conquest-only total replaces the ordinary score.
+    const uint64_t completed=lastOrder==UINT64_MAX ? lastOrder : lastOrder+1;
+    return rules_.conquestVictory.score(completed,competition_-1);
+}
+void Game::finishConquestRound() {
+    pendingTurn_={};
+    // A mod may cap the playable clock. The result still uses the native scoring round.
+    if (turn_==UINT64_MAX || !Limits::allows(limits_.turns,turn_+1)) return;
+    ++turn_;
+    advanceCalendar();
+}
 void Game::checkRivalLoss(int owner,int captor) {
     const bool unattributed=captor==-1;
     if((unattributed && !rules_.civilizationLifecycle.nonMilitaryLoss) || captor<-1 ||
@@ -74,5 +88,10 @@ void Game::checkRivalLoss(int owner,int captor) {
     (void)researchAdvanceCount(owner);
     turnEvents_.push_back(lossNotice());
     updateVision();
+    if (rules_.conquestVictory.enabled && conquestReady()) {
+        outcome_=GameOutcome::Conquest;
+        if (!turnPending()) finishConquestRound();
+        turnEvents_.push_back({endingNotice(),{}});
+    }
 }
 }

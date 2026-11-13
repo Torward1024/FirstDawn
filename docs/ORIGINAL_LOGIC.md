@@ -1243,3 +1243,11 @@ settler-production caller, with a last-city guard atE715..E72E. Owner0 in the na
 callback is unattributed/barbarian, not FirstDawn's normalized human owner0.
 See [civilization lifecycle](CIVILIZATION_LIFECYCLE.md) for90/18 native fixtures,
 service adapters, saved outcomes, current model phase boundaries and remaining scope.
+
+## World conquest (0.47)
+
+Overlay 05 removes the final active rival at `0CCE..0D08`. The root dispatcher
+increments the round at `026DF`, then skips the continue-playing prompt at
+`02BC9`. Overlay 14 replaces the normal score at `1215..1243`. Numeric fixture
+columns, save migration and the playable final assault are documented in
+[World conquest](CONQUEST.md).

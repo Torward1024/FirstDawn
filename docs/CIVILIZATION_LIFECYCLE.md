@@ -56,9 +56,9 @@ A terminal save contains `outcome: {"kind":"defeat","turn":"101"}`. The turn
 uses exact unsigned serialization. Restore requires the current turn, the native
 policy, no human cities/founders and no unfinished rival/contact/capture choice.
 Unknown outcomes, inconsistent states and malformed unattributed histories are
-rejected atomically. Older saves lacking an outcome keep their recorded state
-until the next human admission; loss is not inferred during loading. New game
-clears the result.
+rejected atomically. Older saves with no remaining human cities or settlers
+reach the defeat check at the next human admission. Legacy conquest saves use
+their permanent rival loss history. New game clears the result.
 
 ## Native evidence and scope
 
@@ -83,6 +83,8 @@ defeat, including new-game cancellation and repeated confirmations.
 
 Version 0.46 applies eligible capital splits, including slot reuse across
 generations, and retains the earlier elimination and replacement entries.
-Precise owner/city phase interleaving, barbarian cleanup, status/observer
-exceptions, other outcomes, scores and original ending screens remain open.
+Version 0.47 closes the round and shows the conquest total when the last
+surviving rival permanently falls. Precise owner/city phase interleaving,
+barbarian cleanup, retirement, space victory and original ending artwork remain open.
+[World conquest](CONQUEST.md)
 [Capital capture](POWER_AND_CIVIL_WAR.md)

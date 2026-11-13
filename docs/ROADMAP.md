@@ -7,14 +7,14 @@ not the fraction of the original game restored.
 
 ## Baseline and progress
 
-The **0.46.0** delivery on 2026-11-13 applies capital civil war during occupation
-and preserves the resulting factions through save and reload. The 2026-11-06 audit
+The **0.47.0** delivery on 2026-11-13 lets a player finish a campaign by world
+conquest, see the original conquest total and reload the result. The 2026-11-06 audit
 remains the baseline for the full scope.
 [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) records delivered slices and
 validation. [parity.json](parity.json) owns requirement statuses;
 [PARITY_STATUS.md](PARITY_STATUS.md) is the complete generated list of 121 contracts.
 
-There are **82 partial, 36 missing and 3 unresearched** broad requirements; none
+There are **84 partial, 34 missing and 3 unresearched** broad requirements. None
 is fully verified yet. Several bounded results are finished and tested. Closing
 a whole original rule also requires its exceptions, owners, transitions, screens
 and feedback. Requirement counts are not a completion percentage.
@@ -30,7 +30,7 @@ and feedback. Requirement counts are not a completion percentage.
 | Diplomacy and trade | Human land reception and ordinary sightings; saved rival-turn pauses, peace/tribute/Senate responses, treaties/contact delays and static native portraits. | Native observer/domain exceptions, AI-to-AI meetings, hidden force/ranking inputs, late political branches, reputation, remaining negotiations, diplomats/caravans and animated leader scenes. |
 | Governments and global systems | Effect sets/prerequisites, voluntary human revolution/choice, many owner-scoped effects and pollution/cleanup. | Rival government reactions, coups/full phase timing, remaining effects, warming and global events. |
 | Interfaces and presentation | Map/minimap navigation, responsive city canvas, pickers/budget controls, native art/fonts and integer scaling. | All menus/advisors/reports/Civilopedia, screen transitions/options, complete animation/palette/input comparisons and audio. |
-| Endings and compatibility | Validated schema-3 saves/migrations, human defeat result/freeze and functional summary controls. | Spaceships, victory/retirement/year limit, native defeat presentation, score/history/hall of fame, original saves, complete native coverage and full reference games. |
+| Endings and compatibility | Schema-3 saves and migration, human defeat, world conquest, native conquest total and functional result controls. | Space victory, retirement/year limit, original presentation, normal score, rating, history, Hall of Fame, original saves and full reference games. |
 
 Eligible capital losses create a successor, divide cities and units, install
 palaces and split the treasury before conquest rewards. The player sees the
@@ -60,12 +60,13 @@ Voluntary human government changes (0.36), ordinary peace/tribute (0.37), saved
 land contacts (0.38), adjacent occupation (0.39), ordinary city missions/routes (0.40),
 late military elimination (0.41), its knowledge initializer (0.42) and ordinary
 early military replacement (0.43), starvation loss and the functional human defeat
-path (0.44), power standings (0.45) and live capital civil war (0.46) are delivered.
+path (0.44), power standings (0.45), live capital civil war (0.46) and playable
+world conquest with its DOS score (0.47) are delivered. [World conquest](CONQUEST.md)
 
 | Order | Priority | Next bounded block | Acceptance / unresolved work |
 | --- | --- | --- | --- |
-| 1 | P0 | Finish a campaign by conquest | Recognize the last rival after loss, replacement or civil war. Resolve pending occupation rewards and show a saved conquest outcome with the appropriate continuation and ending flow. |
-| 2 | P0 | Retirement, year limit and score | Restore retirement and year-limit decisions, native ending transitions, scoring and history. Compare outcome ordering with the original. |
+| 1 | P0 | Retirement and year limit | Restore the retirement order, difficulty-specific final year, continue-playing choice and saved state. Compare their ordering against conquest. |
+| 2 | P0 | Normal score, rating and history | Restore the non-conquest total, difficulty rating, historical replay and Hall of Fame persistence. Compare both ending paths against DOS. |
 | 3 | P0 | Remaining rival war planning and dispatcher | Coarse/cache/other task roles, owner/city scheduling and sight masks. Ordinary city routes remain delivered; naval/air/engineering roles remain required. |
 | 4 | P1 | World specials, encounters and unit orders | Specials/yields/art, huts/barbarians, ZOC, Goto, home/disband and domain/nuclear exceptions. Preserve existing shield behavior until compared. |
 | 5 | P1 | Complete original city/information paths | City MAP/VIEW/events then menus/advisors/reports/Civilopedia/Help/options; one original screen path with matching state per block. |

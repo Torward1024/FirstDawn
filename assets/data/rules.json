@@ -5685,5 +5685,11 @@
     "unconditional_pair_slot": 7,
     "contact_lead_turns": 8,
     "initial_rates": [2, 4, 4]
+  },
+  "conquest_victory": {
+    "enabled": true,
+    "base_score": 1500,
+    "points_per_starting_opponent": 100,
+    "points_lost_per_turn": 2
   }
 }

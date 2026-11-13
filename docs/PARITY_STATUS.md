@@ -6,7 +6,7 @@ All entries are required for 1.0.0. See [the implementation audit](IMPLEMENTATIO
 Statuses describe complete behavior/presentation, not catalog presence. Broad partial
 items can contain tested subrules. No completion percentage is inferred from this inventory.
 
-Requirements: missing: 36, partial: 82, unresearched: 3, verified: 0.
+Requirements: missing: 34, partial: 84, unresearched: 3, verified: 0.
 See [the extraction strategy](PARITY.md) for evidence and release gates.
 
 ## 1. Startup through the first research decision
@@ -164,9 +164,9 @@ Dependencies: orders, global.
 | --- | --- | --- | --- |
 | `spaceship-assembly` | rule | missing | Enable native structural/components/modules production, placement, limits and statistics. |
 | `spaceship-launch` | rule | missing | Restore launch eligibility, flight time, arrival probability and capital-loss effects. |
-| `victory` | rule | missing | Restore conquest/space victory triggers and ordering relative to other civilization phases. |
+| `victory` | rule | partial | Restore conquest/space victory triggers and ordering relative to other civilization phases. |
 | `defeat-retirement` | rule | partial | Restore elimination defeat, retirement/year-limit flow and continuation choices. |
-| `score` | rule | missing | Restore scoring components, difficulty modifiers, ranking, history and persistent hall of fame. |
+| `score` | rule | partial | Restore scoring components, difficulty modifiers, ranking, history and persistent hall of fame. |
 | `screen-spaceship` | screen | missing | Restore ship view, assembly controls, stats, launch/arrival presentation and all unavailable states. |
 | `screen-ending` | screen | partial | Restore victory, defeat, retirement, ending artwork, animations and continuation. |
 | `screen-score` | screen | missing | Restore score, historical ranking, hall of fame, replay and endgame statistics. |
@@ -293,12 +293,12 @@ An effect key is not proof that a handler consumes it.
 
 | Module | Status | Inspected anchors |
 | --- | --- | --- |
-| root | partial | 0x558A..0x5B40 (exclusive); 0xC8BA..0xC987 (exclusive); 0xC2B9..0xC3DA (exclusive); 0xD045..0xD077 (exclusive); 0xCA63..0xCADD (exclusive); 0xE55E..0xEBB2 (exclusive); 0x131A4..0x13384 (exclusive); 0xCE0E..0xCFDD (exclusive); 0x125DF..0x12772 (exclusive); 0x1F0B3..0x1F5B2 (exclusive); 0x15FEC..0x16240 (exclusive); 0x167A5..0x16A10 (exclusive); 0x19268..0x1943E (exclusive); 0x1E932..0x1EA07 (exclusive); 0x9821..0x9901 (exclusive); 0xCA63..0xCADD (exclusive); 0xCEA2..0xCEC3 (exclusive); 0x13B3B..0x13B97 (exclusive); 0x310D..0x32C8 (exclusive); 0xD453..0xD494 (exclusive); 0x143D2..0x14459 (exclusive) |
+| root | partial | 0x558A..0x5B40 (exclusive); 0xC8BA..0xC987 (exclusive); 0xC2B9..0xC3DA (exclusive); 0xD045..0xD077 (exclusive); 0xCA63..0xCADD (exclusive); 0xE55E..0xEBB2 (exclusive); 0x131A4..0x13384 (exclusive); 0xCE0E..0xCFDD (exclusive); 0x125DF..0x12772 (exclusive); 0x1F0B3..0x1F5B2 (exclusive); 0x15FEC..0x16240 (exclusive); 0x167A5..0x16A10 (exclusive); 0x19268..0x1943E (exclusive); 0x1E932..0x1EA07 (exclusive); 0x9821..0x9901 (exclusive); 0xCA63..0xCADD (exclusive); 0xCEA2..0xCEC3 (exclusive); 0x13B3B..0x13B97 (exclusive); 0x310D..0x32C8 (exclusive); 0xD453..0xD494 (exclusive); 0x143D2..0x14459 (exclusive); 0x25BA..0x25D9 (exclusive); 0x26DF..0x275B (exclusive); 0x2A8A..0x2AE0 (exclusive); 0x2BC9..0x2C0C (exclusive) |
 | overlay-01 | unresearched | No reviewed spans indexed |
 | overlay-02 | unresearched | No reviewed spans indexed |
 | overlay-03 | unresearched | No reviewed spans indexed |
 | overlay-04 | unresearched | No reviewed spans indexed |
-| overlay-05 | partial | 0x0000..0x012C (exclusive); 0x0A54..0x0C16 (exclusive); 0x012E..0x01C0 (exclusive); 0x0323..0x0397 (exclusive); 0x09E7..0x0A48 (exclusive); 0x0CB5..0x0D0C (exclusive); 0x0FCF..0x143E (exclusive); 0x0E67..0x0FCF (exclusive); 0x0CB5..0x0D0D (exclusive); 0x094F..0x09BE (exclusive) |
+| overlay-05 | partial | 0x0000..0x012C (exclusive); 0x0A54..0x0C16 (exclusive); 0x012E..0x01C0 (exclusive); 0x0323..0x0397 (exclusive); 0x09E7..0x0A48 (exclusive); 0x0CB5..0x0D0C (exclusive); 0x0FCF..0x143E (exclusive); 0x0E67..0x0FCF (exclusive); 0x0CB5..0x0D0D (exclusive); 0x094F..0x09BE (exclusive); 0x0190..0x01C0 (exclusive); 0x0CCE..0x0D0D (exclusive) |
 | overlay-06 | unresearched | No reviewed spans indexed |
 | overlay-07 | partial | 0x0A33..0x0DCE (exclusive); 0x0DF0..0x0EC4 (exclusive); 0x0EC4..0x1142 (exclusive) |
 | overlay-08 | unresearched | No reviewed spans indexed |
@@ -313,7 +313,7 @@ An effect key is not proof that a handler consumes it.
 | overlay-17 | unresearched | No reviewed spans indexed |
 | overlay-18 | unresearched | No reviewed spans indexed |
 | overlay-19 | unresearched | No reviewed spans indexed |
-| overlay-20 | unresearched | No reviewed spans indexed |
+| overlay-20 | partial | 0x1215..0x1243 (exclusive); 0x12B0..0x12B6 (exclusive); 0x1358..0x1360 (exclusive) |
 | overlay-21 | unresearched | No reviewed spans indexed |
 | overlay-22 | unresearched | No reviewed spans indexed |
 | overlay-23 | unresearched | No reviewed spans indexed |

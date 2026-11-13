@@ -20,9 +20,11 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.46.0** adds civil war to ordinary capital captures. A stronger rival can split
-into two civilizations with their own cities, armies and treasuries. Both continue playing
-after a save and reload. [Capital capture](docs/POWER_AND_CIVIL_WAR.md)
+In **0.47.0** you can win a campaign by conquest. The last rival can still return
+with a settler or split after losing its capital. When the last surviving rival falls,
+you collect any captured advance and see your conquest score. To try the last move,
+run `firstdawn.exe --script tests/scenarios/conquest.json`, move one tile east and
+choose Writing. [World conquest](docs/CONQUEST.md)
 
 The playable development slice includes settlers, eight-direction movement,
 exploration, founding cities, worked tiles, food and growth, unit production

@@ -18,6 +18,7 @@ struct Tile {
     bool railroad = false, fortress = false;
 };
 using EntityId = uint64_t;
+enum class GameOutcome { Ongoing, Defeat, Conquest };
 enum class Activity { Active, Sentry, Fortified, Working };
 struct Unit {
     EntityId id = 0; int type = 0, x = 0, y = 0, moves = 0;
@@ -118,9 +119,13 @@ public:
     const std::vector<CivilizationLoss>& eliminations() const { return eliminations_; }
     const std::vector<CivilWarSuccession>& civilWars() const { return civilWars_; }
     bool eliminated(int owner) const;
-    bool conquestReady() const; // Ending eligibility; score/retirement presentation is separate.
+    bool conquestReady() const;
     bool humanDefeatReady() const;
-    bool defeated() const {return defeated_;}
+    GameOutcome outcome() const {return outcome_;}
+    bool gameOver() const {return outcome_!=GameOutcome::Ongoing;}
+    bool defeated() const {return outcome_==GameOutcome::Defeat;}
+    const char* endingNotice() const {return outcome_==GameOutcome::Conquest ? "notice.world_conquered" : "notice.game_over";}
+    uint64_t conquestScore() const;
     int powerRanking(int owner=0) const;
     std::optional<CivilWarPlan> civilWarPlan(EntityId capital) const;
     const StartingCivilization* participant(int owner) const {
@@ -193,7 +198,7 @@ private:
     Rules rules_;
     Limits limits_;
     uint64_t turn_ = 0, money_ = 0, research_ = 0;
-    bool defeated_=false;
+    GameOutcome outcome_=GameOutcome::Ongoing;
     std::vector<int> powerRankings_;
     void refreshPowerStandings();
     bool capitalLossEligible(const City&) const;
@@ -245,6 +250,8 @@ private:
     void readReplacementState(const scrp::JsonValue&);
     struct PendingElimination { int owner=0,captor=0; } pendingElimination_;
     void checkRivalLoss(int owner,int captor);
+    void finishConquestRound();
+    void advanceCalendar();
     EntityId sightProbe_=0;
     struct PendingTurn {
         int stage=0; // 0 idle, 1 settlers, 2 military; economy has already run.

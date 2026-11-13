@@ -95,7 +95,9 @@ int play(const PlayOptions& options) {
     }
     if (options.simulate) {
         std::cout << "Simulation passed: turn " << game.turn() << ", " << game.units().size()
-                  << " units, " << game.cities().size() << " cities\n";
+                  << " units, " << game.cities().size() << " cities";
+        if (game.outcome()==GameOutcome::Conquest) std::cout << ", conquest score " << game.conquestScore();
+        std::cout << '\n';
         return 0;
     }
     J config; require(scrp::loadConfig("data/game.json", config, &error), error);
@@ -181,7 +183,7 @@ int play(const PlayOptions& options) {
     CityMapView cityMap(cityScreen.map.x,cityScreen.map.y,80,80,16,rules.economy.radius);
     CitizenRoster roster{0,cityScreen.citizenSlots()};
     size_t cityBuildingFirst=0,cityUnitFirst=0;int cityTab=0;
-    std::string message = locale.text(game.defeated() ? "notice.game_over" : "notice.await_orders"), name;
+    std::string message = locale.text(game.gameOver() ? game.endingNotice() : "notice.await_orders"), name;
     bool naming = false, nameEdited = false, cityOpen = false, running = true, memorialOpen = false, unitPickerOpen = false, populationOpen = false;
     EntityId renameCity=0;
     auto openRename=[&]() {
@@ -275,7 +277,7 @@ int play(const PlayOptions& options) {
             if (rules.technologies[technologyChoices[i]].id==game.researchTarget()) { technologyIndex=i;break; }
     };
     auto resumeResearchChoice=[&]() {
-        if (!game.defeated() && !game.turnPending() && game.audience().owner<0 && (game.conquestChoice() || game.freeAdvances() || (game.researchTarget().empty() && game.research()>0))) openResearch();
+        if (!game.gameOver() && !game.turnPending() && game.audience().owner<0 && (game.conquestChoice() || game.freeAdvances() || (game.researchTarget().empty() && game.research()>0))) openResearch();
     };
     resumeResearchChoice();
     std::deque<EntityId> productionAttention;
@@ -284,7 +286,7 @@ int play(const PlayOptions& options) {
         for (const auto& city:game.cities()) if (game.needsProductionChoice(city.id)) productionAttention.push_back(city.id);
     };
     auto showProductionAttention=[&]() {
-        if (game.defeated() || game.turnPending() || replay.active() || pendingTurnUI || game.audience().owner>=0 || game.governmentChoice() || gameMenuOpen || revolutionConfirm) return false;
+        if (game.gameOver() || game.turnPending() || replay.active() || pendingTurnUI || game.audience().owner>=0 || game.governmentChoice() || gameMenuOpen || revolutionConfirm) return false;
         if (cityOpen || researchOpen || ratesOpen || naming || unitPickerOpen || populationOpen || memorialOpen || startup.open() || !civilWarNotices.empty()) return false;
         while (!productionAttention.empty()) {
             const auto id=productionAttention.front();productionAttention.pop_front();
@@ -326,7 +328,7 @@ int play(const PlayOptions& options) {
     };
     auto finishTurnUI=[&]() {
         if(game.turnPending() || game.audience().owner>=0) return;
-        if(game.defeated()) {researchOpen=false;productionAttention.clear();message=locale.text("notice.game_over");return;}
+        if(game.gameOver()) {researchOpen=false;productionAttention.clear();message=locale.text(game.endingNotice());return;}
         if (!game.turnEvents().empty()) {const auto& e=game.turnEvents().back();message=locale.text(e.key,translatedArguments(e.arguments));}
         if (game.researchTarget().empty() && game.research()>0)
             for (const auto& t:rules.technologies) if (game.canResearch(t.id)) {openResearch();break;}
@@ -380,7 +382,7 @@ int play(const PlayOptions& options) {
                     moving = true;
                 }
             }
-            if (occupiedCity) {
+            if (occupiedCity && !game.gameOver()) {
                 for (size_t i=0;i<game.cities().size();++i) if (game.cities()[i].id==occupiedCity && game.cities()[i].owner==0) {
                     selectedCity=i;focusX=game.cities()[i].x;focusY=game.cities()[i].y;cityMap.reset();roster.first=0;cityOpen=true;break;
                 }
@@ -405,7 +407,7 @@ int play(const PlayOptions& options) {
         return accepted;
     };
     auto advanceIfReady = [&]() {
-        const bool busy=game.defeated() || !civilWarNotices.empty() || motion.active(SDL_GetTicks64()) || replay.active() || pendingTurnUI || game.audience().owner>=0 || game.governmentChoice() || gameMenuOpen || revolutionConfirm || naming || cityOpen || unitPickerOpen || memorialOpen || populationOpen || researchOpen || ratesOpen || startup.open();
+        const bool busy=game.gameOver() || !civilWarNotices.empty() || motion.active(SDL_GetTicks64()) || replay.active() || pendingTurnUI || game.audience().owner>=0 || game.governmentChoice() || gameMenuOpen || revolutionConfirm || naming || cityOpen || unitPickerOpen || memorialOpen || populationOpen || researchOpen || ratesOpen || startup.open();
         if (!turnFlow.shouldAdvance(game,busy)) return false;
         order({Order::EndTurn});
         return true;
@@ -443,7 +445,7 @@ int play(const PlayOptions& options) {
         return SDL_Rect{(width-w)/2,(height-h)/2,w,h};
     };
     auto confirmRect=[&]() {const int w=std::min(264,width-16);return SDL_Rect{(width-w)/2,(height-72)/2,w,72};};
-    auto defeatRect=[&]() {const int w=std::min(360,width-16),h=std::min(132,height-16);return SDL_Rect{(width-w)/2,(height-h)/2,w,h};};
+    auto endingRect=[&]() {const int w=std::min(360,width-16),h=std::min(132,height-16);return SDL_Rect{(width-w)/2,(height-h)/2,w,h};};
     auto nativeDialog=[&](const SDL_Rect& r) {
         gfx.fillRectScreen(r.x,r.y,r.w,r.h,{153,153,153,255});
         if (nativeAtlas && !visuals.dialogPattern.atlas.empty()) {
@@ -505,7 +507,8 @@ int play(const PlayOptions& options) {
         const auto& t=rules.technologies[technologyChoices[technologyIndex]];
         if (game.conquestChoice() ? game.canTakeTechnology(t.id) : game.canResearch(t.id)) {
             order({Order::Research,0,0,0,t.id});
-            researchOpen=game.conquestChoice() || game.freeAdvances();
+            researchOpen=!game.gameOver() && (game.conquestChoice() || game.freeAdvances());
+            if (game.gameOver()) cityOpen=false;
             if (researchOpen) openResearch();
         }
         else message=locale.text("notice.invalid_research");
@@ -762,7 +765,7 @@ int play(const PlayOptions& options) {
         label(gfx, 4, info + 20, locale.text("panel.cities", {}, uint64_t(ownedCities)), {239,232,182,255}, sidebar/4-2);
         const auto population=game.population();
         label(gfx,4,info+30,locale.text(population.inhabitants ? "panel.population" : "panel.population_points",{{"total",std::to_string(population.inhabitants.value_or(population.citizens))}}),{239,232,182,255},sidebar/4-2,"small");
-        if(!game.defeated()) {
+        if(!game.gameOver()) {
             if (!game.hasReadyUnit() && !motion.active(now)) {
                 if (selectionVisible(now-blinkStart,blinkMs,!options.smoke))
                     label(gfx,4,info+45,locale.text("panel.end_of_turn"),{255,255,255,255},sidebar/4-2);
@@ -1415,10 +1418,12 @@ int play(const PlayOptions& options) {
                 }
             }
         }
-        if(game.defeated() && !startup.open() && !replay.active() && !pendingTurnUI) {
-            const auto r=defeatRect();nativeDialog(r);
-            label(gfx,r.x+8,r.y+8,locale.text("defeat.title"),{0,0,0,255},(r.w-16)/4,"small");
-            label(gfx,r.x+8,r.y+28,locale.text("defeat.description"),{0,0,0,255},(r.w-16)/4,"small");
+        if(game.gameOver() && !startup.open() && !motion.active(now) && !replay.active() && !pendingTurnUI) {
+            const bool won=game.outcome()==GameOutcome::Conquest;
+            const auto r=endingRect();nativeDialog(r);
+            label(gfx,r.x+8,r.y+8,locale.text(won ? "conquest.title" : "defeat.title"),{0,0,0,255},(r.w-16)/4,"small");
+            label(gfx,r.x+8,r.y+28,locale.text(won ? "notice.world_conquered" : "defeat.description"),{0,0,0,255},(r.w-16)/4,"small");
+            if (won) label(gfx,r.x+8,r.y+44,locale.text("conquest.score",{{"score",std::to_string(game.conquestScore())}}),{0,0,0,255},(r.w-16)/4,"small");
             const char* actions[]={"new_game","load","quit"};
             const char* labels[]={"defeat.new_game","defeat.load","defeat.quit"};
             for(int i=0;i<3;++i) label(gfx,r.x+8,r.y+r.h-42+i*12,locale.text(labels[i],{{"key",config["keys"][actions[i]].at(0).asString()}}),{0,0,0,255},(r.w-16)/4,"small");
@@ -1521,7 +1526,7 @@ int play(const PlayOptions& options) {
                     }
                 }
             }
-        } else if(game.defeated()) {
+        } else if(game.gameOver()) {
             auto endingAction=[&](int action) {
                 if(action==0) {startup.begin(game,true);setupMessage.clear();}
                 else if(action==1) loadSession();
@@ -1534,7 +1539,7 @@ int play(const PlayOptions& options) {
                 else if(keys.isBound(Action::New,key)) endingAction(0);
                 else if(keys.isBound(Action::Quit,key)) endingAction(2);
             } else if(event.type==SDL_MOUSEBUTTONDOWN && event.button.button==SDL_BUTTON_LEFT) {
-                const auto r=defeatRect();const int row=(event.button.y-(r.y+r.h-42))/12;
+                const auto r=endingRect();const int row=(event.button.y-(r.y+r.h-42))/12;
                 if(event.button.x>=r.x+4 && event.button.x<r.x+r.w-4 && event.button.y>=r.y+r.h-42 && row>=0 && row<3) endingAction(row);
             }
         } else if (game.governmentChoice() || revolutionConfirm || gameMenuOpen) {
@@ -1630,7 +1635,10 @@ int play(const PlayOptions& options) {
         } else if (researchOpen) {
             if (event.type==SDL_KEYDOWN && !event.key.repeat) {
                 const auto key=event.key.keysym.sym;
-                if (key==SDLK_ESCAPE && !game.conquestChoice()) researchOpen=false;
+                if (keys.isBound(Action::Save,event.key.keysym.scancode)) {
+                    const bool saved=game.save(saves,slot,error);message=locale.text(saved ? "notice.saved" : "notice.save_failed");
+                } else if (keys.isBound(Action::Load,event.key.keysym.scancode)) loadSession();
+                else if (key==SDLK_ESCAPE && !game.conquestChoice()) researchOpen=false;
                 else if (key==SDLK_RETURN) selectTechnology();
                 else if (!technologyChoices.empty() && (key==SDLK_UP || key==SDLK_DOWN || key==SDLK_PAGEUP || key==SDLK_PAGEDOWN)) {
                     const int64_t delta=(key==SDLK_UP || key==SDLK_PAGEUP ? -1 : 1)*int64_t(key==SDLK_PAGEUP || key==SDLK_PAGEDOWN ? researchRows() : 1);

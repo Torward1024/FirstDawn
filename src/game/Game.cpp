@@ -200,7 +200,7 @@ const Unit* Game::unit(EntityId id) const {
     return nullptr;
 }
 bool Game::hasReadyUnit() const {
-    return !defeated_ && std::any_of(units_.begin(),units_.end(),[](const Unit& unit) {
+    return !gameOver() && std::any_of(units_.begin(),units_.end(),[](const Unit& unit) {
         return unit.owner==0 && !unit.transport && unit.activity==Activity::Active && unit.moves>0;
     });
 }
@@ -867,7 +867,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
         foreignEconomies_[player.owner]={rules_.defaultGovernment,finance.rates};
     }
     builtWonders_.clear();foreignKnowledge_.clear();rivalExploration_.clear();startingKnowledge_.clear();embassies_.clear();peaceTreaties_.clear();worldActions_.clear();contacts_.clear();audience_={};sightProbe_=0;pendingTurn_={};
-    defeated_=false;powerRankings_.assign(rules_.competition.slots.size(),0);
+    outcome_=GameOutcome::Ongoing;powerRankings_.assign(rules_.competition.slots.size(),0);
     eliminations_.clear();replacements_.clear();civilWars_.clear();replacementSites_=generated ? generated->sites : WorldSites{};
     pendingElimination_={};discoveryOrigins_.clear();
     randomCounter_=generated ? (rules_.startingBonuses.enabled ? bonuses.randomState : generated->randomState) : seed;
@@ -958,7 +958,25 @@ void Game::revealVision(int owner,int cx,int cy,int radius) {
 void Game::finishRivalUnit() {
     ++pendingTurn_.cursor;pendingTurn_.started=false;pendingTurn_.threat=false;pendingTurn_.visited.clear();
 }
+void Game::advanceCalendar() {
+    int step=1;for (const auto& period:rules_.calendar) if (year_<period.first) {step=period.second;break;}
+    if (launched_ && year_>=1750 && year_<1850) step=1;
+    if (year_>INT64_MAX-step) {
+        if (outcome_==GameOutcome::Conquest) {year_=INT64_MAX;return;}
+        throw std::runtime_error("Calendar overflow");
+    }
+    year_+=step;
+    if (!year_) {
+        year_=1;research_=multiply(research_,2);
+        for (auto& nation:foreignResearch_) nation.second.progress=multiply(nation.second.progress,2);
+        if (!Limits::allows(limits_.research,research_)) throw ResearchLimitError();
+        for (const auto& nation:foreignResearch_)
+            if (!Limits::allows(limits_.research,nation.second.progress)) throw ResearchLimitError();
+    }
+    if (year_==21) year_=20;
+}
 void Game::continueTurn() {
+    if (outcome_==GameOutcome::Conquest) {finishConquestRound();return;}
     if(pendingTurn_.stage==1) {
         advanceRivalSettlers();if(audience_.owner>=0) return;
         pendingTurn_={};pendingTurn_.stage=2;
@@ -966,21 +984,14 @@ void Game::continueTurn() {
     if(pendingTurn_.stage==2) {
         advanceRivalLand();if(audience_.owner>=0) return;
     }
+    if (outcome_==GameOutcome::Conquest) {finishConquestRound();return;}
     pendingTurn_={};
     ++turn_;
     advanceGovernment();
     advanceUnits();
     advanceWork();
     advanceEnvironment();
-    int step=1;for (const auto& period:rules_.calendar) if (year_<period.first) {step=period.second;break;}
-    if (launched_ && year_>=1750 && year_<1850) step=1;
-    if (year_>INT64_MAX-step) throw std::runtime_error("Calendar overflow");
-    year_+=step;
-    if (!year_) {
-        year_=1;research_=multiply(research_,2);
-        for (auto& nation:foreignResearch_) nation.second.progress=multiply(nation.second.progress,2);
-    }
-    if (year_==21) year_=20;
+    advanceCalendar();
     if (!(turn_%50)) {
         uint64_t maxCount=researchAdvanceCount();
         for (const auto& nation:foreignKnowledge_) maxCount=std::max(maxCount,researchAdvanceCount(nation.first));
@@ -997,14 +1008,14 @@ void Game::continueTurn() {
     // Native 02569..02583 checks cities and the live settler census at human
     // admission, not at the instant a city falls. Military units do not count.
     if(rules_.civilizationLifecycle.humanDefeat && rules_.generation.native && humanDefeatReady()) {
-        defeated_=true;turnEvents_.push_back({"notice.game_over",{}});
+        outcome_=GameOutcome::Defeat;turnEvents_.push_back({endingNotice(),{}});
     }
-    if(!defeated_)refreshPowerStandings();
+    if(!gameOver()) refreshPowerStandings();
 }
 bool Game::apply(const Command& command, std::string& message) {
     noticeArguments_.clear();
     auto fail = [&](const char* reason) { message = reason; return false; };
-    if(defeated_) return fail("notice.game_over");
+    if(gameOver()) return fail(endingNotice());
     if (tiles_.empty()) return fail("notice.no_game");
     if (governmentChoice_ && command.order!=Order::Government) return fail("notice.choose_government");
     if(command.order==Order::Audience || command.order==Order::Peace) {
@@ -1013,7 +1024,7 @@ bool Game::apply(const Command& command, std::string& message) {
         try {
             if(next.audience_.owner<0) {
                 next.resumeContact();
-                if(next.defeated_) message="notice.game_over";
+                if(next.gameOver()) message=next.endingNotice();
                 else if(next.turn_!=turn_) message="notice.new_turn";
                 else if(next.audience_.owner>=0) message="notice.audience_requested";
             }
@@ -1038,7 +1049,9 @@ bool Game::apply(const Command& command, std::string& message) {
         if (turn_ == std::numeric_limits<uint64_t>::max() || !Limits::allows(limits_.turns, turn_ + 1)) return fail("notice.turn_limit");
         Game next=*this;next.turnEvents_.clear();next.worldActions_.clear();
         try {
-            next.advanceCities();next.advanceRivalBudgets();
+            next.pendingTurn_={};next.pendingTurn_.stage=1;
+            next.advanceCities();
+            if (!next.gameOver()) next.advanceRivalBudgets();
             // Every exposed checkpoint must already satisfy the save limits.
             if(!Limits::allows(limits_.money,next.money_)) return fail("notice.money_limit");
             for(const auto& balance:next.foreignTreasuries_)
@@ -1046,11 +1059,11 @@ bool Game::apply(const Command& command, std::string& message) {
             if(!Limits::allows(limits_.research,next.research_)) return fail("notice.research_limit");
             for(const auto& science:next.foreignResearch_)
                 if(!Limits::allows(limits_.research,science.second.progress)) return fail("notice.research_limit");
-            next.pendingTurn_={};next.pendingTurn_.stage=1;next.continueTurn();
+            next.continueTurn();
         } catch(const ResearchLimitError&) {return fail("notice.research_limit");}
         catch(const std::exception&) {return fail("notice.economy_overflow");}
         const bool paused=next.turnPending();*this=std::move(next);
-        message=paused ? "notice.audience_requested" : defeated_ ? "notice.game_over" : "notice.new_turn";return true;
+        message=paused ? "notice.audience_requested" : gameOver() ? endingNotice() : "notice.new_turn";return true;
     }
 
     if (command.order==Order::Research) {
@@ -1399,7 +1412,7 @@ scrp::JsonValue Game::snapshot() const {
         put(labor,"tiles",std::move(workers));put(labor,"specialists",std::move(specialists));put(saved,"labor",std::move(labor));
     }
     put(root, "cities", std::move(cities));writeReplacementState(root);
-    if(defeated_) {auto result=object();put(result,"kind",text("defeat"));put(result,"turn",scrp::Json::uint64Value(turn_));put(root,"outcome",std::move(result));}
+    if(gameOver()) {auto result=object();put(result,"kind",text(defeated() ? "defeat" : "conquest"));put(result,"turn",scrp::Json::uint64Value(turn_));put(root,"outcome",std::move(result));}
     if (rules_.powerStandings.enabled && rules_.generation.native) {
         auto ranks = array();
         for (int rank : powerRankings_) ranks.array.push_back(num(rank));
@@ -1486,9 +1499,10 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         if(!savedRules.contains("power_standings") && rules_.source.contains("power_standings")) savedRules.object.emplace_back("power_standings",rules_.source["power_standings"]);
         if(!savedRules.contains("civil_war_planning") && rules_.source.contains("civil_war_planning")) savedRules.object.emplace_back("civil_war_planning",rules_.source["civil_war_planning"]);
         if(!savedRules.contains("civil_war") && rules_.source.contains("civil_war")) savedRules.object.emplace_back("civil_war",rules_.source["civil_war"]);
+        if(!savedRules.contains("conquest_victory") && rules_.source.contains("conquest_victory")) savedRules.object.emplace_back("conquest_victory",rules_.source["conquest_victory"]);
         // Restore suffix policies from right to left, after all older migrations.
         for (auto it=rules_.source.object.rbegin();it!=rules_.source.object.rend();++it) {
-            if (it->first!="rival_expansion" && it->first!="rival_land" && it->first!="rival_attacks" && it->first!="diplomacy" && it->first!="government_transition" && it->first!="peace_meetings" && it->first!="contact_scheduling" && it->first!="rival_occupation" && it->first!="rival_missions" && it->first!="rival_elimination" && it->first!="replacement_knowledge" && it->first!="replacement_search" && it->first!="civilization_lifecycle" && it->first!="power_standings" && it->first!="civil_war_planning" && it->first!="civil_war") continue;
+            if (it->first!="rival_expansion" && it->first!="rival_land" && it->first!="rival_attacks" && it->first!="diplomacy" && it->first!="government_transition" && it->first!="peace_meetings" && it->first!="contact_scheduling" && it->first!="rival_occupation" && it->first!="rival_missions" && it->first!="rival_elimination" && it->first!="replacement_knowledge" && it->first!="replacement_search" && it->first!="civilization_lifecycle" && it->first!="power_standings" && it->first!="civil_war_planning" && it->first!="civil_war" && it->first!="conquest_victory") continue;
             const auto* name=it->first.c_str();if (!savedRules.contains(name)) continue;
             auto policy=savedRules[name];eraseField(savedRules,name);
             auto position=savedRules.object.end();bool following=false;
@@ -2103,13 +2117,24 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 next.turnEvents_.push_back(std::move(event));
             }
         } else if(next.sightProbe_ && next.unit(next.sightProbe_)->owner) throw std::runtime_error("Missing saved rival phase");
+        const bool conquered=rules_.conquestVictory.enabled && rules_.generation.native && next.conquestReady();
         if(root.contains("outcome")) {
             const auto& result=root["outcome"];uint64_t ended=0;
-            if(!result.isObject() || result.object.size()!=2 || result["kind"].asString()!="defeat" ||
-               !scrp::Json::readUInt64(result["turn"],ended) || !ended || ended!=next.turn_ ||
-               !rules_.civilizationLifecycle.humanDefeat || !rules_.generation.native || !next.humanDefeatReady() ||
-               next.turnPending() || next.audience_.owner>=0 || next.conquestChoice()) throw std::runtime_error("Invalid saved defeat outcome");
-            next.defeated_=true;
+            if(!result.isObject() || result.object.size()!=2 || !scrp::Json::readUInt64(result["turn"],ended) ||
+               !ended || ended!=next.turn_ || next.turnPending() || next.audience_.owner>=0 || next.conquestChoice())
+                throw std::runtime_error("Invalid saved game outcome");
+            const auto kind=result["kind"].asString();
+            if (kind=="defeat" && rules_.civilizationLifecycle.humanDefeat && rules_.generation.native && next.humanDefeatReady())
+                next.outcome_=GameOutcome::Defeat;
+            else if (kind=="conquest" && conquered && (ended>next.eliminations_.back().turn ||
+                     ended==UINT64_MAX || !Limits::allows(limits_.turns,ended+1))) next.outcome_=GameOutcome::Conquest;
+            else throw std::runtime_error("Unavailable saved game outcome");
+        } else if (conquered) {
+            if (root["rules"].contains("conquest_victory") || next.turnPending() || next.audience_.owner>=0 || next.conquestChoice())
+                throw std::runtime_error("Missing saved conquest outcome");
+            // Older campaigns could keep playing after their final recorded loss.
+            next.outcome_=GameOutcome::Conquest;
+            if (next.turn_==next.eliminations_.back().turn) next.finishConquestRound();
         }
         next.updateVision();
         if (next.audience_.owner>=0 && !next.canMeet(next.audience_.owner)) throw std::runtime_error("Unavailable saved emissary");

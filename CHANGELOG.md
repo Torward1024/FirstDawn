@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [0.47.0] - 2026-11-13
+
+- End the campaign when the last active rival permanently falls. Resolve the
+  captured advance before closing the round and displaying the DOS conquest total.
+- Allow saving and loading at the captured-advance prompt and on the ending screen.
+  Recognize completed pre-0.47 campaigns using their original elimination history.
+- Add a playable final assault, SDL input replays and numeric comparisons against
+  eight DOS active-slot cases and 27 closing-round and score cases.
+
 ## [0.46.0] - 2026-11-13
 
 - Apply capital civil war during human and rival occupation. A successor inherits

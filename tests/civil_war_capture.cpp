@@ -120,6 +120,21 @@ void verifyReactivation(const Game& base,const J& input) {
     }
     field(saved,"eliminations")=parse(R"([{"owner":2,"captor":0,"turn":400}])");
     auto inactive=load(base,saved);CHECK(inactive.eliminated(2));const auto oldId=inactive.participant(2)->civilization;
+    // When only the parent remained, the split revives slot 2. The historical
+    // loss cannot end the campaign while this new generation is alive.
+    auto finalParent=saved;
+    auto& roster=field(field(finalParent,"setup"),"participants").array;
+    roster.erase(std::remove_if(roster.begin(),roster.end(),[](const J& p){return p["owner"].asInt()>3;}),roster.end());
+    auto campaign=load(base,finalParent);capture(campaign);
+    std::string result;CHECK(campaign.apply({Order::Research,0,0,0,"writing"},result));
+    CHECK(!campaign.eliminated(2) && !campaign.gameOver() && campaign.civilWars().size()==1);
+    campaign=scene(campaign,parse(R"({"commands":[],"setup":{
+        "units":[{"id":1,"type":"militia","x":19,"y":20},{"id":2,"type":"militia","x":29,"y":20}],
+        "cities":[{"id":100,"name":"Rome","x":5,"y":5},{"id":20,"name":"Parent","owner":3,"x":20,"y":20},{"id":22,"name":"Successor","owner":2,"x":30,"y":20}]}})"));
+    capture(campaign);CHECK(campaign.eliminated(3) && !campaign.gameOver());
+    roundTrip(campaign);CHECK(campaign.apply({Order::Move,2,1,0},result));
+    CHECK(campaign.outcome()==GameOutcome::Conquest && campaign.eliminations().back().generation==1);
+    roundTrip(campaign);
     capture(inactive);CHECK(!inactive.eliminated(2) && inactive.eliminations().size()==1 && inactive.civilWars().back().previous==oldId);
     roundTrip(inactive);
     std::string msg;CHECK(inactive.apply({Order::Research,0,0,0,"writing"},msg));

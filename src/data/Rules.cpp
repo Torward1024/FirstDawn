@@ -49,6 +49,12 @@ void arrayInts(const J& node, const char* name, int* out, int count, int max) {
 int effect(const Effects& effects,const std::string& name) {
     const auto it=effects.find(name);return it==effects.end() ? 0 : it->second;
 }
+uint64_t ConquestVictoryRules::score(uint64_t completedTurns, int startingOpponents) const {
+    const uint64_t initial=uint64_t(baseScore)+uint64_t(pointsPerOpponent)*startingOpponents;
+    if (!pointsPerTurn) return initial;
+    if (completedTurns>initial/uint64_t(pointsPerTurn)) return 0;
+    return initial-completedTurns*uint64_t(pointsPerTurn);
+}
 const char* workName(Work work) {
     static const char* names[]={"none","road","irrigation","mine","pollution","railroad","fortress"};
     return names[size_t(work)];
@@ -267,6 +273,15 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             arrayInts(node, "initial_rates", policy.initialRates.data(), 3, 10);
             if (policy.initialRates[0] + policy.initialRates[1] + policy.initialRates[2] != 10)
                 throw std::runtime_error("Invalid civil war starting rates");
+        }
+        if (root.contains("conquest_victory")) {
+            const auto& node=root["conquest_victory"];
+            if (!node.isObject() || node.object.size()!=4) throw std::runtime_error("Invalid conquest victory policy");
+            auto& policy=next.conquestVictory;
+            policy.enabled=boolean(node,"enabled");
+            policy.baseScore=integer(node,"base_score",0,1000000);
+            policy.pointsPerOpponent=integer(node,"points_per_starting_opponent",0,1000000);
+            policy.pointsPerTurn=integer(node,"points_lost_per_turn",0,1000000);
         }
         if (root.contains("rival_attacks")) {
             const auto& n=root["rival_attacks"];auto& p=next.rivalAttack;

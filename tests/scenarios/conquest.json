@@ -1,0 +1,36 @@
+{
+  "setup": {
+    "default_terrain": "grassland",
+    "explored": true,
+    "turn": 401,
+    "year": 1800,
+    "known_technologies": [],
+    "foreign_knowledge": [{"owner": 7, "known": ["writing"]}],
+    "units": [
+      {"id": 1, "type": "militia", "x": 9, "y": 20},
+      {"id": 2, "type": "militia", "x": 15, "y": 20},
+      {"id": 3, "type": "militia", "x": 21, "y": 20},
+      {"id": 4, "type": "militia", "x": 27, "y": 20},
+      {"id": 5, "type": "militia", "x": 33, "y": 20},
+      {"id": 6, "type": "militia", "x": 39, "y": 20}
+    ],
+    "cities": [
+      {"id": 10, "name": "Rome", "x": 5, "y": 16, "buildings": ["palace"]},
+      {"id": 20, "name": "Babylon", "owner": 2, "x": 10, "y": 20, "population": 2},
+      {"id": 30, "name": "Berlin", "owner": 3, "x": 16, "y": 20, "population": 2},
+      {"id": 40, "name": "Thebes", "owner": 4, "x": 22, "y": 20, "population": 2},
+      {"id": 50, "name": "Washington", "owner": 5, "x": 28, "y": 20, "population": 2},
+      {"id": 60, "name": "Athens", "owner": 6, "x": 34, "y": 20, "population": 2},
+      {"id": 70, "name": "Delhi", "owner": 7, "x": 40, "y": 20, "population": 2}
+    ],
+    "capital": 10
+  },
+  "commands": [
+    {"order": "move", "unit": 1, "dx": 1, "dy": 0},
+    {"order": "move", "unit": 2, "dx": 1, "dy": 0},
+    {"order": "move", "unit": 3, "dx": 1, "dy": 0},
+    {"order": "move", "unit": 4, "dx": 1, "dy": 0},
+    {"order": "move", "unit": 5, "dx": 1, "dy": 0}
+  ],
+  "expect": {"turn": 401, "cities": 7, "units": 6, "outcome": "ongoing"}
+}

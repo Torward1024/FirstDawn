@@ -38,8 +38,8 @@ retroactively from a civilization having no cities.
 Replay removes distant collateral units at the committed action boundary.
 The localized status message appears after movement/replay and can be restored
 from the persistent history. This is a status summary, not the original mandatory
-destruction popup. `conquestReady()` exposes the final-rival condition to later
-ending work; it does not finish the game or implement score/retirement screens.
+destruction popup. Version 0.47 uses the final-rival condition to close the round
+and display the conquest total after any captured advance. [World conquest](CONQUEST.md)
 
 ## Evidence and limits
 

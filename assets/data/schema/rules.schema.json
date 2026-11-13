@@ -6326,6 +6326,17 @@
       ],
       "additionalProperties": false
     },
+    "conquest_victory": {
+      "type": "object",
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "base_score": {"type": "integer", "minimum": 0, "maximum": 1000000},
+        "points_per_starting_opponent": {"type": "integer", "minimum": 0, "maximum": 1000000},
+        "points_lost_per_turn": {"type": "integer", "minimum": 0, "maximum": 1000000}
+      },
+      "required": ["enabled", "base_score", "points_per_starting_opponent", "points_lost_per_turn"],
+      "additionalProperties": false
+    },
     "civil_war": {
       "type": "object",
       "properties": {

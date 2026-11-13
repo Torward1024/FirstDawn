@@ -189,7 +189,14 @@ bool Game::scenario(const scrp::JsonValue& script,std::string& error) {
             if (accepted!=expected) throw std::runtime_error("Unexpected scenario result: "+error);
         }
         if (script.contains("expect")) {
-            fields(script["expect"],{"turn","units","cities","money"});
+            fields(script["expect"],{"turn","units","cities","money","outcome","conquest_score"});
+            if (script["expect"].contains("outcome")) {
+                const auto kind=next.defeated() ? "defeat" : next.gameOver() ? "conquest" : "ongoing";
+                if (string(script["expect"],"outcome")!=kind) throw std::runtime_error("Scenario mismatch: outcome");
+            }
+            if (script["expect"].contains("conquest_score") &&
+                (next.outcome()!=GameOutcome::Conquest || counter(script["expect"],"conquest_score")!=next.conquestScore()))
+                throw std::runtime_error("Scenario mismatch: conquest score");
             for (const auto* name:{"turn","units","cities","money"}) if (script["expect"].contains(name)) {
                 const uint64_t actual=std::string(name)=="turn" ? next.turn_ : std::string(name)=="units" ? next.units_.size() : std::string(name)=="money" ? next.money_ : next.cities_.size();
                 if (counter(script["expect"],name)!=actual) throw std::runtime_error(std::string("Scenario mismatch: ")+name);

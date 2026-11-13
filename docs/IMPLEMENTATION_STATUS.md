@@ -1,10 +1,11 @@
 # Implementation audit: 2026-11-06
 
-FirstDawn **0.46.0** updates the full 0.42 scope audit, which reviewed
+FirstDawn **0.47.0** updates the full 0.42 scope audit, which reviewed
 all 121 acceptance descriptions, current source/test anchors, all 38 commands,
 173 catalog entries, 52 effect keys and 24 native-module records. Subsequent
 deliveries cover military replacement, starvation, human defeat, power standings
-and live civil war after ordinary capital capture.
+and live civil war after ordinary capital capture. Conquest now produces a saved
+terminal result and its original score.
 The [roadmap](ROADMAP.md) owns delivery priorities; [parity.json](parity.json)
 owns statuses and [PARITY_STATUS.md](PARITY_STATUS.md) is generated from it.
 
@@ -33,6 +34,7 @@ regression/reference evidence:
 | Starvation and human defeat | 90 native settler-census/defeat cases and18 starvation callbacks; nullable loss attribution, frozen/saved human result, carried/sleeping founders, saved contacts and5 additional SDL paths. | Original ending artwork, score, continuation and exact owner/city phase interleaving. |
 | Power standings and capital partition planning | 40 standings, 90 cost factors, 96 capture gates and 40 partitions with palace choices. Saved ranks adjust rival food and shield costs in play. | Native region grouping and the population adjustment word. |
 | Civil war during capital capture | 14 native identity cases, nine inheritance/plunder cases and seven unit outcomes. Human/rival capture, slot reuse, fallback palace, cargo and saved continuation run through the game. | DOS stack-link order, hidden diplomatic/observer fields, phase interleaving and exact announcement graphics. |
+| Conquest ending and score | Eight native slot masks and 27 closing rounds and totals. Campaign and SDL coverage includes the final assault, capture reward, replacement, starvation and save/reload. | Space victory, retirement/year limit, normal score, rating, original ending screens and history. |
 | Incremental test builds and queued-confirmation guard | Shared CMake libraries, full 88-test suite, cached no-work rebuild; deterministic zero-replay regression and10 occupation/13 production UI cases. | Complete original input/modal/sound timing and general Help/options remain open. |
 | Ordinary land sightings and paused rival turns | 36 owned-code domain/terrain cases; 251 model checks, saved RNG/path comparison with an uninterrupted turn, four SDL continuations and CLI replay. | Native owner/city interleaving, observer/domain exceptions, AI-to-AI meetings and complete original timing. |
 | Diplomatic reception | 36 native eligibility cases; pre-combat human land reception, saved decisions/stages and six SDL input replays. | Native sight/domain exceptions, attitudes/reputation and full meeting branches. |
@@ -42,7 +44,7 @@ regression/reference evidence:
 
 These are the useful results already delivered. Fully closing a broad inventory
 requirement requires all its acceptance clauses, original branches and screens.
-The current inventory has **0 verified, 82 partial, 36 missing and 3 unresearched**
+The current inventory has **0 verified, 84 partial, 34 missing and 3 unresearched**
 requirements. These counts describe coverage categories; they are not a game
 completion percentage.
 
@@ -56,7 +58,7 @@ completion percentage.
 | All unit orders and combat outcomes | 0 | 15 | 4 | 0 |
 | Diplomacy, espionage and caravan trade | 0 | 4 | 11 | 0 |
 | Governments, wonders and global events | 0 | 8 | 3 | 1 |
-| Spaceships and every ending | 0 | 2 | 6 | 0 |
+| Spaceships and every ending | 0 | 4 | 4 | 0 |
 | Advisors, reports and Civilopedia | 0 | 2 | 3 | 0 |
 | Close graphics, input and audio comparisons | 0 | 8 | 2 | 1 |
 | Persistence and full-game release validation | 0 | 4 | 2 | 0 |
@@ -73,8 +75,8 @@ Automatic movement/loading foundations are tracked separately from explicit orde
   city decisions and flashes CHANGE; original growth/disorder/celebration/starvation
   dialogs and complete completion presentation remain open.
 - `native-semantic-map`: unresearched to partial. The manual span index and local
-  export exist. The index now includes the root and overlays 05, 07 and 15,
-  with 20 other modules unclassified. `semantic_extraction_complete` remains false.
+  export exist. The index now includes the root and overlays 05, 07, 15 and 20,
+  with 19 other modules unclassified. `semantic_extraction_complete` remains false.
 - `civil-war` remains partial. Version 0.46 applies the partition and both palace
   choices during capture. Original region numbering and stack order can still
   affect the outcome on multi-continent maps or mixed stacks.
@@ -91,8 +93,8 @@ Automatic movement/loading foundations are tracked separately from explicit orde
 
 | Priority | Finding | Implementation evidence / remaining outcome |
 | --- | --- | --- |
-| P0 | Finish civilization lifecycle. | Ordinary military and starvation loss, early replacement, human defeat and civil war work. Remaining coverage includes observer flags, phase timing, barbarian cleanup and the transition from last-rival loss to conquest victory. |
-| P0 | Make a campaign finish correctly. | Six of8 endgame requirements remain missing; defeat/retirement and ending-screen contracts are partial. Human defeat now freezes/saves and presents a functional summary. Restore conquest/retirement/year-limit decisions, native ending transitions and scoring; spaceship victory is a separate required path. `conquestReady()` is eligibility only. |
+| P0 | Finish civilization lifecycle. | Military and starvation loss, early replacement, human defeat, civil war and the final rival's conquest trigger work. Observer flags, owner phase timing and barbarian cleanup remain open. |
+| P0 | Complete the other campaign endings. | Human defeat and conquest have saved outcomes. Conquest displays its original total. Next come voluntary retirement, the difficulty-specific year limit, continuation, normal scoring and history. Space victory has a separate implementation path. |
 | P0 | Close remaining campaign AI/phase branches. | Ordinary local/fallback city assaults are integrated. Coarse/cache/task roles, engineering/naval/air planning, owner/city interleaving and observer masks remain open. |
 | P1 | Complete world encounters and controls. | Specials, huts/barbarians, ZOC, Goto, home/disband and complete domain/nuclear exceptions remain. Existing shields/movement foundations do not close these contracts. |
 | P1 | Complete governments and diplomacy. | Human revolution, ordinary peace/tribute/contact exist; rival/forced changes, negotiations, diplomats/caravans, political inputs and original scenes remain. |
@@ -106,6 +108,12 @@ Remaining city-happiness research is retained in `city-happiness`; it no longer
 occupies the immediate delivery queue unless an observed defect blocks normal play.
 
 ## Validation and audit limits
+
+The 0.47 Windows build passed all 92 CTest cases. The native fixture covers
+eight surviving-slot masks and 27 closing-round
+and total-score cases. Integration tests exercise civil-war succession, battle
+razing, starvation, replacement, legacy migration, extended counters and both
+SDL final-assault paths. [World conquest](CONQUEST.md)
 
 The 0.46 Windows build passed all 91 CTest cases. The new fixture contains
 30 numeric DOS comparisons. Gameplay and SDL regressions cover both captors,
