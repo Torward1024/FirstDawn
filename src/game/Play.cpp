@@ -171,6 +171,9 @@ int play(const PlayOptions& options) {
     WorldReplay replay;bool pendingTurnUI=false;size_t replayShown=std::numeric_limits<size_t>::max();
     struct QueuedInput { SDL_Event event; uint64_t turn; };
     std::deque<QueuedInput> deferredInput;
+    std::deque<TurnEvent> civilWarNotices;
+    for (const auto& event:game.turnEvents()) if (event.key=="notice.civil_war") civilWarNotices.push_back(event);
+    size_t shownEliminations=game.eliminations().size();
     std::vector<EntityId> pickerUnits;
     size_t pickerIndex = 0;
     size_t selectedCity = std::numeric_limits<size_t>::max();
@@ -282,7 +285,7 @@ int play(const PlayOptions& options) {
     };
     auto showProductionAttention=[&]() {
         if (game.defeated() || game.turnPending() || replay.active() || pendingTurnUI || game.audience().owner>=0 || game.governmentChoice() || gameMenuOpen || revolutionConfirm) return false;
-        if (cityOpen || researchOpen || ratesOpen || naming || unitPickerOpen || populationOpen || memorialOpen || startup.open()) return false;
+        if (cityOpen || researchOpen || ratesOpen || naming || unitPickerOpen || populationOpen || memorialOpen || startup.open() || !civilWarNotices.empty()) return false;
         while (!productionAttention.empty()) {
             const auto id=productionAttention.front();productionAttention.pop_front();
             if (!game.needsProductionChoice(id)) continue;
@@ -305,7 +308,8 @@ int play(const PlayOptions& options) {
     auto translatedArguments = [&](std::vector<std::pair<std::string,std::string>> arguments) {
         for (auto& argument:arguments) {
             if (argument.first=="job") argument.second=dataName("work."+argument.second,argument.second);
-            else if(argument.first=="civilization" || argument.first=="captor_civilization") argument.second=dataName("civilization."+argument.second,argument.second);
+            else if(argument.first=="civilization" || argument.first=="captor_civilization" || argument.first=="parent_civilization" || argument.first=="rebel_civilization")
+                argument.second=dataName("civilization."+argument.second,argument.second);
             else if (argument.first=="role") argument.second=dataName("specialist."+argument.second,argument.second);
             else if (argument.first=="item" || argument.first=="attacker" || argument.first=="defender" || argument.first=="winner") {
                 if (const auto* product=rules.product(argument.second))
@@ -348,8 +352,15 @@ int play(const PlayOptions& options) {
         const EntityId occupiedCity=destination && destination->owner!=0 ? destination->id : 0;
         const bool hadReadyUnit=game.hasReadyUnit(),wasPending=game.turnPending();
         const auto beforeTurn=game.turn();const auto beforeAudience=game.audience();
+        const auto beforeWars=game.civilWars().size();
         std::string key;
         const bool accepted = game.apply(command, key);
+        if (accepted && game.civilWars().size()>beforeWars) {
+            size_t remaining=game.civilWars().size()-beforeWars;
+            auto first=game.turnEvents().end();
+            while (remaining && first!=game.turnEvents().begin()) if ((--first)->key=="notice.civil_war") --remaining;
+            for (;first!=game.turnEvents().end();++first) if (first->key=="notice.civil_war") civilWarNotices.push_back(*first);
+        }
         // Queued confirmations belong to the displayed turn, including manual
         // boundaries whose replay is too short to consume those events itself.
         if(accepted && game.turn()!=beforeTurn) discardTurnConfirmations();
@@ -394,7 +405,7 @@ int play(const PlayOptions& options) {
         return accepted;
     };
     auto advanceIfReady = [&]() {
-        const bool busy=game.defeated() || motion.active(SDL_GetTicks64()) || replay.active() || pendingTurnUI || game.audience().owner>=0 || game.governmentChoice() || gameMenuOpen || revolutionConfirm || naming || cityOpen || unitPickerOpen || memorialOpen || populationOpen || researchOpen || ratesOpen || startup.open();
+        const bool busy=game.defeated() || !civilWarNotices.empty() || motion.active(SDL_GetTicks64()) || replay.active() || pendingTurnUI || game.audience().owner>=0 || game.governmentChoice() || gameMenuOpen || revolutionConfirm || naming || cityOpen || unitPickerOpen || memorialOpen || populationOpen || researchOpen || ratesOpen || startup.open();
         if (!turnFlow.shouldAdvance(game,busy)) return false;
         order({Order::EndTurn});
         return true;
@@ -453,7 +464,8 @@ int play(const PlayOptions& options) {
     };
     auto resetSessionView=[&]() {
         view.worldWidth=rules.width;view.worldHeight=rules.height;
-        motion={};replay={};pendingTurnUI=false;deferredInput.clear();turnFlow.reset();selected=nextPlayerUnit(game.units(),0,false);
+        motion={};replay={};pendingTurnUI=false;deferredInput.clear();civilWarNotices.clear();turnFlow.reset();selected=nextPlayerUnit(game.units(),0,false);
+        shownEliminations=game.eliminations().size();
         selectedCity=std::numeric_limits<size_t>::max();focusX=rules.startX;focusY=rules.startY;
         naming=cityOpen=unitPickerOpen=memorialOpen=populationOpen=researchOpen=ratesOpen=purchaseOpen=buildingsOpen=saleOpen=productionOpen=productionHelpOpen=false;
         renameCity=0;audienceChoice=0;gameMenuOpen=revolutionConfirm=false;governmentIndex=0;
@@ -1411,6 +1423,15 @@ int play(const PlayOptions& options) {
             const char* labels[]={"defeat.new_game","defeat.load","defeat.quit"};
             for(int i=0;i<3;++i) label(gfx,r.x+8,r.y+r.h-42+i*12,locale.text(labels[i],{{"key",config["keys"][actions[i]].at(0).asString()}}),{0,0,0,255},(r.w-16)/4,"small");
         }
+        if (!civilWarNotices.empty() && !replay.active() && !motion.active(now)) {
+            const int w=std::min(300,width-16), h=64;
+            const SDL_Rect r{(width-w)/2,(height-h)/2,w,h};nativeDialog(r);
+            const auto args=translatedArguments(civilWarNotices.front().arguments);
+            label(gfx,r.x+8,r.y+8,locale.text("civil_war.title",args),{255,255,255,255},(w-16)/4,"small");
+            label(gfx,r.x+8,r.y+24,locale.text("civil_war.successor",args),{0,0,0,255},(w-16)/4,"small");
+            gfx.fillRectScreen(r.x+4,r.y+44,w-8,12,{0,215,215,255});
+            label(gfx,r.x+8,r.y+45,locale.text("peace.continue"),{0,0,0,255},(w-16)/4,"small");
+        }
         if (!options.capture.empty()) require(gfx.captureBmp(options.capture, &error), error);
         gfx.endFrame();
     };
@@ -1438,12 +1459,14 @@ int play(const PlayOptions& options) {
     if (!cityOpen) {queueProductionAttention();showProductionAttention();}
     draw();
     if (options.smoke) { std::cout << "Game render smoke test passed\n"; return 0; }
-    size_t shownEliminations=0;
     while (running) {
         if(!replay.active() && !motion.active(SDL_GetTicks64()) && game.eliminations().size()!=shownEliminations) {
             shownEliminations=game.eliminations().size();
-            if(shownEliminations) {const auto& loss=game.eliminations().back();const auto* victim=game.participant(loss.owner);const auto* captor=game.participant(loss.captor);
-                if(victim && captor) message=locale.text("notice.civilization_eliminated",translatedArguments({{"civilization",victim->civilization},{"captor_civilization",captor->civilization}}));}
+            const auto& events=game.turnEvents();
+            const auto loss=std::find_if(events.rbegin(),events.rend(),[](const auto& e){
+                return e.key=="notice.civilization_eliminated" || e.key=="notice.civilization_collapsed";
+            });
+            if(loss!=events.rend()) message=locale.text(loss->key,translatedArguments(loss->arguments));
         }
         SDL_Event event;
         if (showProductionAttention()) draw();
@@ -1467,7 +1490,11 @@ int play(const PlayOptions& options) {
             if (event.type!=SDL_KEYDOWN || !event.key.repeat) deferredInput.push_back({event,game.turn()});
             draw();continue;
         }
-        if (startup.open()) {
+        if (!civilWarNotices.empty()) {
+            if ((event.type==SDL_KEYDOWN && !event.key.repeat && (event.key.keysym.sym==SDLK_RETURN ||
+                 event.key.keysym.sym==SDLK_ESCAPE || event.key.keysym.sym==SDLK_SPACE)) ||
+                (event.type==SDL_MOUSEBUTTONDOWN && event.button.button==SDL_BUTTON_LEFT)) civilWarNotices.pop_front();
+        } else if (startup.open()) {
             if (event.type==SDL_TEXTINPUT) {startup.input(event.text.text,limits);setupMessage.clear();}
             if (event.type==SDL_KEYDOWN && !event.key.repeat) {
                 const auto key=event.key.keysym.sym;

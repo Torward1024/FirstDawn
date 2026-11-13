@@ -253,6 +253,21 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             policy.populationAdjustment = integer(node, "population_adjustment", 0, policy.transferNumerator - policy.denominatorBase);
             policy.minimumDistance = integer(node, "minimum_distance", 0, 1000000);
         }
+        if (root.contains("civil_war")) {
+            const auto& node = root["civil_war"];
+            std::set<std::string> fields = {"enabled", "treasury_divisor", "unconditional_pair_slot", "contact_lead_turns", "initial_rates"};
+            if (!node.isObject()) throw std::runtime_error("Invalid civil war policy");
+            for (const auto& field : node.object)
+                if (!fields.erase(field.first)) throw std::runtime_error("Unknown or duplicate civil war rule");
+            auto& policy = next.civilWar;
+            policy.enabled = boolean(node, "enabled");
+            policy.treasuryDivisor = integer(node, "treasury_divisor", 1, 1000000);
+            policy.unconditionalPairSlot = integer(node, "unconditional_pair_slot", 1, 1000000);
+            policy.contactLead = integer(node, "contact_lead_turns", 0, 1000000);
+            arrayInts(node, "initial_rates", policy.initialRates.data(), 3, 10);
+            if (policy.initialRates[0] + policy.initialRates[1] + policy.initialRates[2] != 10)
+                throw std::runtime_error("Invalid civil war starting rates");
+        }
         if (root.contains("rival_attacks")) {
             const auto& n=root["rival_attacks"];auto& p=next.rivalAttack;
             const std::set<std::string> fields={"enabled","minimum_movement_thirds","estimate_scale","cost_unit","threshold","favorable_weight","unfavorable_penalty","city_multiplier","offensive_multiplier","overwhelming_multiplier","force_ratio"};

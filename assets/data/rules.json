@@ -5678,5 +5678,12 @@
     "denominator_base": 3,
     "population_adjustment": 0,
     "minimum_distance": 1
+  },
+  "civil_war": {
+    "enabled": true,
+    "treasury_divisor": 2,
+    "unconditional_pair_slot": 7,
+    "contact_lead_turns": 8,
+    "initial_rates": [2, 4, 4]
   }
 }

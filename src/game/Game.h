@@ -37,7 +37,7 @@ struct City {
     uint64_t food = 0, shields = 0;
     uint64_t foodDeficit = 0; // Magnitude of a negative store, resolved next city phase.
     std::string production;
-    bool inheritedProduction = false; // Preserve the captured queue until the next production update.
+    bool inheritedProduction = false; // Captured human queue or an ordered rival replacement palace.
     bool manualWorkers = false;
     std::vector<std::pair<int,int>> workers;
     std::map<uint64_t,Specialist> specialistRoles; // Non-entertainer exceptions in the specialist roster.
@@ -63,9 +63,15 @@ struct CityOutput {
 };
 struct TurnEvent { std::string key; std::vector<std::pair<std::string,std::string>> arguments; };
 // Captor -1 is an unattributed native loss, serialized as null; owner 0 is human.
-struct CivilizationLoss { int owner=0,captor=0;uint64_t turn=0;std::string reason; };
+struct CivilizationLoss { int owner=0,captor=0;uint64_t turn=0;std::string reason;size_t generation=0; };
 struct CivilizationReplacement {
     int owner=0,captor=0,x=0,y=0;uint64_t turn=0;
+    std::string previous,civilization;
+    size_t generation=0;
+};
+struct CivilWarSuccession {
+    int parent=0,owner=0;
+    uint64_t turn=0;
     std::string previous,civilization;
 };
 bool permanentRivalLoss(const RivalEliminationRules&,uint64_t turn,int difficulty,bool human,bool barbarian,bool hasCity);
@@ -110,6 +116,7 @@ public:
     int competition() const { return competition_; }
     const std::vector<StartingCivilization>& participants() const { return participants_; }
     const std::vector<CivilizationLoss>& eliminations() const { return eliminations_; }
+    const std::vector<CivilWarSuccession>& civilWars() const { return civilWars_; }
     bool eliminated(int owner) const;
     bool conquestReady() const; // Ending eligibility; score/retirement presentation is separate.
     bool humanDefeatReady() const;
@@ -189,6 +196,9 @@ private:
     bool defeated_=false;
     std::vector<int> powerRankings_;
     void refreshPowerStandings();
+    bool capitalLossEligible(const City&) const;
+    std::optional<uint64_t> splitCapital(const City&,int captor);
+    void divideCivilWarUnits(int parent,int rebel);
     std::string researchTarget_;
     std::string civilization_;
     std::string leader_;
@@ -223,6 +233,13 @@ private:
     Audience audience_;
     std::vector<CivilizationLoss> eliminations_;
     std::vector<CivilizationReplacement> replacements_;
+    std::vector<CivilWarSuccession> civilWars_;
+    size_t generation(int owner) const;
+    const CivilWarSuccession* succession(int owner,size_t generation) const;
+    bool withinGeneration(int owner,size_t generation,uint64_t turn) const;
+    bool replacementVariantUsed(int owner,size_t generation,const std::string& identity) const;
+    void clearRivalSlot(int owner);
+    void readCivilWars(const scrp::JsonValue&);
     WorldSites replacementSites_;
     void writeReplacementState(scrp::JsonValue&) const;
     void readReplacementState(const scrp::JsonValue&);

@@ -57,13 +57,20 @@ bool Game::occupyCity(EntityId unitId,EntityId cityId,int cost,std::string& mess
     const auto name=city->name;
     uint64_t total=0;
     for (const auto& c:cities_) if (c.owner==formerOwner) total=add(total,c.population);
+    const auto moved=splitCapital(*city,captor);
+    if (moved) {
+        // The DOS census counts repeated farthest-city visits, even if that city already moved.
+        total-=std::min(total,*moved);
+        mover=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==unitId;});
+    }
+    const auto parentIdentity=moved ? participant(formerOwner)->civilization : std::string{};
     const uint64_t denominator=add(total,1),size=city->population;
     const uint64_t gold=money(formerOwner);
-    // Preserve the original overflow-avoidance branch and its different rounding.
-    // The first product is below the configured threshold; size <= denominator
-    // makes the second product no greater than gold.
+    // DOS rounds differently above this threshold. A repeated transfer can leave
+    // the census below the city's size; the caller also caps the award at the treasury.
+    const auto quotient=gold/denominator;
     const uint64_t plunder=gold<rules_.capture.goldMultiplyThreshold/size ?
-        gold*size/denominator : (gold/denominator)*size;
+        std::min(gold,gold*size/denominator) : (quotient && size>gold/quotient ? gold : quotient*size);
     const uint64_t balance=add(money(captor),plunder);
     if (!Limits::allows(limits_.money,balance)) {message="notice.money_limit";return false;}
 
@@ -113,6 +120,13 @@ bool Game::occupyCity(EntityId unitId,EntityId cityId,int cost,std::string& mess
     noticeArguments_={{"city",name},{"gold",std::to_string(plunder)},{"civilization",player ? player->civilization : civilization_}};
     if(!formerOwner && !acquired.empty()) noticeArguments_.emplace_back("technology",acquired);
     message=razed ? "notice.city_razed" : "notice.city_captured";
+    if (moved) {
+        const auto& war=civilWars_.back();
+        noticeArguments_.emplace_back("parent_civilization",parentIdentity);
+        noticeArguments_.emplace_back("rebel_civilization",war.civilization);
+        message+="_civil_war";
+        turnEvents_.push_back({"notice.civil_war",noticeArguments_});
+    }
     return true;
 }
 } // namespace firstdawn

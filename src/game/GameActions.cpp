@@ -24,6 +24,9 @@ bool Game::moveRivalUnit(EntityId id,int dx,int dy,std::string& message) {
     const bool capture=!battle && city && city->owner!=actor->owner;
     const bool human=battle ? (actor->owner==0 || defender->owner==0) : capture && (actor->owner==0 || city->owner==0);
     const auto previous=(battle || capture) ? units_ : std::vector<Unit>{*actor};
+    std::vector<City> empire;
+    if (capture && rules_.civilWar.enabled && capitalLossEligible(*city))
+        for (const auto& c:cities_) if (c.owner==city->owner && c.id!=city->id) empire.push_back(c);
     if(battle || capture) {
         action.kind=battle ? WorldActionKind::Battle : WorldActionKind::Capture;action.visible=action.visible || human;
         if(city) action.citiesBefore.push_back(*city);
@@ -54,6 +57,12 @@ bool Game::moveRivalUnit(EntityId id,int dx,int dy,std::string& message) {
         if (!action.citiesBefore.empty()) {
             if (const auto* city=cityAt(action.x,action.y)) action.citiesAfter.push_back(*city);
             else {action.event.key=capture ? "notice.rival_city_razed" : "notice.rival_city_destroyed";action.event.arguments.emplace_back("city",action.citiesBefore.front().name);}
+        }
+        for (const auto& before:empire) {
+            const auto* after=cityAt(before.x,before.y);
+            if (after && (after->owner!=before.owner || after->buildings!=before.buildings || after->production!=before.production)) {
+                action.citiesBefore.push_back(before);action.citiesAfter.push_back(*after);
+            }
         }
         if(capture && human && std::any_of(action.event.arguments.begin(),action.event.arguments.end(),[](const auto& p){return p.first=="technology";}))
             action.event.key+="_technology";

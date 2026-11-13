@@ -6326,6 +6326,18 @@
       ],
       "additionalProperties": false
     },
+    "civil_war": {
+      "type": "object",
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "treasury_divisor": {"type": "integer", "minimum": 1, "maximum": 1000000},
+        "unconditional_pair_slot": {"type": "integer", "minimum": 1, "maximum": 1000000},
+        "contact_lead_turns": {"type": "integer", "minimum": 0, "maximum": 1000000},
+        "initial_rates": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "integer", "minimum": 0, "maximum": 10}}
+      },
+      "required": ["enabled", "treasury_divisor", "unconditional_pair_slot", "contact_lead_turns", "initial_rates"],
+      "additionalProperties": false
+    },
     "civil_war_planning": {
       "type": "object",
       "properties": {

@@ -237,6 +237,11 @@ struct CivilWarPlanningRules {
     int minimumCities=5,regionBalanceMultiplier=2,transferNumerator=9;
     int denominatorBase=3,populationAdjustment=0,minimumDistance=1;
 };
+struct CivilWarRules {
+    bool enabled=false;
+    int treasuryDivisor=2, unconditionalPairSlot=7, contactLead=8;
+    std::array<int,3> initialRates{2,4,4};
+};
 struct CityGrowthRules {
     bool enabled=false;
     std::array<int,5> rivalFoodBoxPercent{};
@@ -364,6 +369,7 @@ struct Rules {
     CivilizationLifecycleRules civilizationLifecycle;
     PowerStandingRules powerStandings;
     CivilWarPlanningRules civilWarPlanning;
+    CivilWarRules civilWar;
     DiplomacyRules diplomacy;
     GovernmentTransitionRules governmentTransition;
     PeaceMeetingRules peaceMeeting;

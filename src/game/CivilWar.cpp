@@ -19,13 +19,18 @@ uint64_t multiply(uint64_t left, uint64_t right) {
     return left * right;
 }
 
-uint64_t distance(const Rules& rules, const CivilWarCity& from, const CivilWarCity& to) {
-    auto dx = uint64_t(std::abs(int64_t(from.x) - to.x));
-    const auto dy = uint64_t(std::abs(int64_t(from.y) - to.y));
+} // namespace
+uint64_t civilWarDistance(const Rules& rules, int x, int y, int otherX, int otherY) {
+    auto dx = uint64_t(std::abs(int64_t(x) - otherX));
+    const auto dy = uint64_t(std::abs(int64_t(y) - otherY));
     if (rules.wrapX) dx = std::min(dx, uint64_t(rules.width) - dx);
     return std::max(dx, dy) + std::min(dx, dy) / 2;
 }
 
+namespace {
+uint64_t distance(const Rules& rules, const CivilWarCity& from, const CivilWarCity& to) {
+    return civilWarDistance(rules, from.x, from.y, to.x, to.y);
+}
 // Candidates arrive in native city-slot order. A tie keeps the first candidate.
 uint64_t selectPalace(const Rules& rules, const std::vector<const CivilWarCity*>& candidates) {
     uint64_t palace = 0, minimum = UINT64_MAX;
@@ -40,6 +45,13 @@ uint64_t selectPalace(const Rules& rules, const std::vector<const CivilWarCity*>
     return palace;
 }
 } // namespace
+
+uint64_t fallbackPalace(const Rules& rules, std::vector<CivilWarCity> cities) {
+    std::sort(cities.begin(), cities.end(), [](const auto& a, const auto& b) { return a.slot < b.slot; });
+    std::vector<const CivilWarCity*> candidates;
+    for (const auto& city : cities) candidates.push_back(&city);
+    return selectPalace(rules, candidates);
+}
 
 std::optional<PowerStandings> calculatePowerStandings(const Rules& rules, const std::vector<PowerCensus>& census) {
     const auto& policy = rules.powerStandings;

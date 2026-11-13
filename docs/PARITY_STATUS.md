@@ -308,7 +308,7 @@ An effect key is not proof that a handler consumes it.
 | overlay-12 | unresearched | No reviewed spans indexed |
 | overlay-13 | unresearched | No reviewed spans indexed |
 | overlay-14 | unresearched | No reviewed spans indexed |
-| overlay-15 | partial | 0x003F..0x0105 (exclusive); 0x0316..0x0498 (exclusive); 0x08BA..0x0979 (exclusive) |
+| overlay-15 | partial | 0x003F..0x0105 (exclusive); 0x0105..0x01A9 (exclusive); 0x0289..0x0316 (exclusive); 0x0316..0x0498 (exclusive); 0x0498..0x0879 (exclusive); 0x08BA..0x0979 (exclusive) |
 | overlay-16 | unresearched | No reviewed spans indexed |
 | overlay-17 | unresearched | No reviewed spans indexed |
 | overlay-18 | unresearched | No reviewed spans indexed |

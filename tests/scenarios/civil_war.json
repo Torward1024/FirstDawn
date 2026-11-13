@@ -1,0 +1,33 @@
+{
+  "setup": {
+    "turn": 100, "year": -1000, "default_terrain": "grassland", "random_state": 1,
+    "power_rankings": [1, 2, 7, 3, 4, 5, 6],
+    "money": 10,
+    "foreign_treasuries": [{"owner": 3, "money": 101}],
+    "foreign_economies": [{"owner": 3, "government": "monarchy", "trade_rates": [0, 2, 8]}],
+    "known_technologies": ["masonry"],
+    "foreign_knowledge": [{"owner": 3, "known": ["masonry", "writing"]}],
+    "foreign_research": [{"owner": 3, "progress": 17, "future_technologies": 0}],
+    "units": [
+      {"id": 1, "type": "militia", "x": 19, "y": 20},
+      {"id": 2, "owner": 2, "type": "settlers", "x": 8, "y": 10},
+      {"id": 3, "owner": 3, "type": "militia", "x": 35, "y": 20, "home": 22, "activity": "fortified", "veteran": true},
+      {"id": 4, "owner": 3, "type": "cavalry", "x": 25, "y": 20, "home": 24, "veteran": true},
+      {"id": 5, "owner": 3, "type": "militia", "x": 33, "y": 22, "home": 22, "activity": "sentry", "veteran": true},
+      {"id": 6, "owner": 3, "type": "chariot", "x": 33, "y": 22, "home": 21},
+      {"id": 7, "owner": 3, "type": "cavalry", "x": 33, "y": 22, "home": 24},
+      {"id": 8, "owner": 3, "type": "militia", "x": 26, "y": 22, "home": 21},
+      {"id": 9, "owner": 3, "type": "cavalry", "x": 26, "y": 22, "home": 24}
+    ],
+    "cities": [
+      {"id": 100, "name": "Rome", "x": 5, "y": 5, "buildings": ["palace"]},
+      {"id": 20, "name": "Berlin", "owner": 3, "x": 20, "y": 20, "population": 4, "buildings": ["palace"]},
+      {"id": 21, "name": "Leipzig", "owner": 3, "x": 25, "y": 20},
+      {"id": 22, "name": "Hamburg", "owner": 3, "x": 30, "y": 20},
+      {"id": 23, "name": "Bremen", "owner": 3, "x": 35, "y": 20, "buildings": ["granary"]},
+      {"id": 24, "name": "Cologne", "owner": 3, "x": 40, "y": 20}
+    ]
+  },
+  "commands": [{"order": "move", "unit": 1, "dx": 1, "dy": 0}],
+  "expect": {"turn": 100, "cities": 6, "units": 8, "money": 44}
+}

@@ -1,10 +1,10 @@
 # Implementation audit: 2026-11-06
 
-FirstDawn **0.45.0** updates the full 0.42 scope audit, which reviewed
+FirstDawn **0.46.0** updates the full 0.42 scope audit, which reviewed
 all 121 acceptance descriptions, current source/test anchors, all 38 commands,
 173 catalog entries, 52 effect keys and 24 native-module records. Subsequent
 deliveries cover military replacement, starvation, human defeat, power standings
-and capital partition planning.
+and live civil war after ordinary capital capture.
 The [roadmap](ROADMAP.md) owns delivery priorities; [parity.json](parity.json)
 owns statuses and [PARITY_STATUS.md](PARITY_STATUS.md) is generated from it.
 
@@ -27,11 +27,12 @@ regression/reference evidence:
 | Favorable adjacent rival attacks and action replay | 192 native estimates and 160 scores; city-destruction/peace/save/overflow checks, three SDL replays and a generated 100-turn game with 16 battles. | Remaining diplomatic branches, distant targets, full native effects/sound/visibility/phase timing. |
 | Ordinary rival city occupation | 908 model checks; 96 native advance selections and 20 empty-city scores; owner treasury/knowledge, capital/home/cargo, replay and saved contact continuation; three SDL paths and CLI replay. | Coarse/cached routing, remaining task/production branches, native cached totals, capital/lifecycle effects and full conquest presentation. |
 | Ordinary city missions and routes | 384 native priority/assignment/insertion/fallback cases and104 corrected cold searches; city-slot/destination persistence, model assaults, saved meetings and3 additional SDL paths. | Coarse waypoints, cache reuse, other task sources/roles, native slots/reserves and complete owner scheduling. |
-| Late rival military elimination | 120 native gates and16 unit/exploration cleanup cases; saved history/technology choice/contact continuation and3 additional SDL paths. | Remaining initializer/status/observer exceptions, barbarian cleanup, non-military loss, human defeat, civil war and original ending/score/popup flow. |
+| Late rival military elimination | 120 native gates and16 unit/exploration cleanup cases; saved history/technology choice/contact continuation and3 additional SDL paths. | Remaining initializer/status/observer exceptions, barbarian cleanup and original ending/score/popup flow. |
 | Discovery origins and late replacement knowledge | 3121 checks,64 native grant-metadata cases and 64 complete borrowing loops; exact borrowing RNG, dead-slot count reset, saved capture choice, legacy unknowns, Great Library effects, wide counters and rollback. | Other initializer exceptions, per-owner acquisition-source/status fields and original discovery presentation. |
 | Ordinary early military replacement | 41 native candidate-search/refusal fixtures; paired identities, new settlers, cached sites, success/no-site/reused/late outcomes, saved choices/contacts and three SDL replay paths. | Barbarian cleanup, native status/source/observer exceptions, non-military loss, human outcomes and original ending presentation. |
-| Starvation and human defeat | 90 native settler-census/defeat cases and18 starvation callbacks; nullable loss attribution, frozen/saved human result, carried/sleeping founders, saved contacts and5 additional SDL paths. | Capital civil war, original ending artwork/score/continuation and exact owner/city phase interleaving. |
-| Power standings and capital partition planning | 40 standings, 90 cost factors, 96 capture gates and 40 partitions with palace choices. Saved ranks adjust rival food and shield costs in play. | Creating the successor, transferring cities and units, applying palace choices and presenting the result during capture. |
+| Starvation and human defeat | 90 native settler-census/defeat cases and18 starvation callbacks; nullable loss attribution, frozen/saved human result, carried/sleeping founders, saved contacts and5 additional SDL paths. | Original ending artwork, score, continuation and exact owner/city phase interleaving. |
+| Power standings and capital partition planning | 40 standings, 90 cost factors, 96 capture gates and 40 partitions with palace choices. Saved ranks adjust rival food and shield costs in play. | Native region grouping and the population adjustment word. |
+| Civil war during capital capture | 14 native identity cases, nine inheritance/plunder cases and seven unit outcomes. Human/rival capture, slot reuse, fallback palace, cargo and saved continuation run through the game. | DOS stack-link order, hidden diplomatic/observer fields, phase interleaving and exact announcement graphics. |
 | Incremental test builds and queued-confirmation guard | Shared CMake libraries, full 88-test suite, cached no-work rebuild; deterministic zero-replay regression and10 occupation/13 production UI cases. | Complete original input/modal/sound timing and general Help/options remain open. |
 | Ordinary land sightings and paused rival turns | 36 owned-code domain/terrain cases; 251 model checks, saved RNG/path comparison with an uninterrupted turn, four SDL continuations and CLI replay. | Native owner/city interleaving, observer/domain exceptions, AI-to-AI meetings and complete original timing. |
 | Diplomatic reception | 36 native eligibility cases; pre-combat human land reception, saved decisions/stages and six SDL input replays. | Native sight/domain exceptions, attitudes/reputation and full meeting branches. |
@@ -74,8 +75,9 @@ Automatic movement/loading foundations are tracked separately from explicit orde
 - `native-semantic-map`: unresearched to partial. The manual span index and local
   export exist. The index now includes the root and overlays 05, 07 and 15,
   with 20 other modules unclassified. `semantic_extraction_complete` remains false.
-- `civil-war` moved from missing to partial in 0.45. The model can calculate
-  a split and both palaces. Occupation still needs to execute the split.
+- `civil-war` remains partial. Version 0.46 applies the partition and both palace
+  choices during capture. Original region numbering and stack order can still
+  affect the outcome on multi-continent maps or mixed stacks.
 - Overlay07's module status now reflects its existing inspected/compared spans.
 - Ordinary city routes and late elimination are already delivered slices; their
   remaining branches are listed specifically rather than declaring all routing or
@@ -89,7 +91,7 @@ Automatic movement/loading foundations are tracked separately from explicit orde
 
 | Priority | Finding | Implementation evidence / remaining outcome |
 | --- | --- | --- |
-| P0 | Finish civilization lifecycle. | Ordinary military and starvation loss, early replacement and human defeat work. Capital civil war has a read-only plan. Next apply successor initialization, treasury/research inheritance, ownership and unit transfers, the palace fallback and notifications. Phase timing and barbarian cleanup also remain open. |
+| P0 | Finish civilization lifecycle. | Ordinary military and starvation loss, early replacement, human defeat and civil war work. Remaining coverage includes observer flags, phase timing, barbarian cleanup and the transition from last-rival loss to conquest victory. |
 | P0 | Make a campaign finish correctly. | Six of8 endgame requirements remain missing; defeat/retirement and ending-screen contracts are partial. Human defeat now freezes/saves and presents a functional summary. Restore conquest/retirement/year-limit decisions, native ending transitions and scoring; spaceship victory is a separate required path. `conquestReady()` is eligibility only. |
 | P0 | Close remaining campaign AI/phase branches. | Ordinary local/fallback city assaults are integrated. Coarse/cache/task roles, engineering/naval/air planning, owner/city interleaving and observer masks remain open. |
 | P1 | Complete world encounters and controls. | Specials, huts/barbarians, ZOC, Goto, home/disband and complete domain/nuclear exceptions remain. Existing shields/movement foundations do not close these contracts. |
@@ -104,6 +106,11 @@ Remaining city-happiness research is retained in `city-happiness`; it no longer
 occupies the immediate delivery queue unless an observed defect blocks normal play.
 
 ## Validation and audit limits
+
+The 0.46 Windows build passed all 91 CTest cases. The new fixture contains
+30 numeric DOS comparisons. Gameplay and SDL regressions cover both captors,
+the announcement, replay deltas, multiple successive occupants of a slot,
+research inheritance through the Great Library and saved continuation.
 
 The 0.45 Windows build passed all 90 CTest cases, including 266 numeric
 comparisons with DOS routines. The state tests cover save migration, replay,

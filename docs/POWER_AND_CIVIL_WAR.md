@@ -1,8 +1,8 @@
 # Power standings and capital capture
 
-FirstDawn 0.45 uses power standings to determine rival growth and production costs. The game
-model can also preview how an ordinary capital capture would partition a rival
-empire. Applying that split during play remains open.
+FirstDawn uses power standings to determine rival growth and production costs.
+Since 0.46, ordinary human and rival occupation can split the defeated empire
+and bring a successor civilization into the ongoing game.
 
 ## Standings, food boxes and production costs
 
@@ -58,11 +58,41 @@ zero. FirstDawn numbers distinct map regions in discovery order and uses wide
 counters. DOS ranks regions and groups smaller ones. The region visitation order
 and resulting split can therefore differ on maps with several continents.
 
-The preview consumes no random numbers and changes no ownership. Live capture
-still needs the successor's identity and state, slot reuse across generations,
-treasury and research inheritance, unit/home/stack transfers, palace updates and
-the original notifications. The DOS refusal path selects a replacement palace
-for the victim. Its production change also awaits capture integration.
+## Applying the split
+
+The first eligible physical slot supplies the successor. An even slot or slot
+seven within the starting roster toggles its paired identity. Other slots draw
+from the pair. The initializer clears the slot's former settlers, nuclear units,
+treasury, exploration and diplomatic relationships. Its ordinary borrowing
+pass precedes inheritance. The successor receives the parent's government,
+known advances, accumulated research and advance count. Its initial luxury,
+tax and science rates are 20%, 40% and 40%.
+
+The successor receives half the treasury, rounded down. The captor then takes
+spoils from the loyal side. For a size-four capital, eight total population
+points and three transferred points, 101 gold yields 50 for the rebels, 34 for
+the captor and 17 for the loyal side. Both new palace sites receive a palace.
+If initialization fails, the remaining city with the lowest sum of distances
+starts building a replacement palace using its existing shield stock.
+
+Garrisons follow their city. A unit whose home switches to the other side is
+recruited afresh in the city where it stands. In the field, the first unit's
+home determines the stack's allegiance. Reallocated units receive new IDs.
+Transfers update homes, veteran and activity flags, cargo links and stale
+orders. Losing a transport during reassignment can destroy passengers at sea.
+
+The `civil_war` rules configure the treasury divisor, starting rates, contact
+lead and paired-identity exception. Saves retain the starting competition size
+and the succession history. Old replacement and elimination records stay with
+their generation when a slot returns. Rival replay updates all affected cities
+and units in the capture action. Both capture paths display a localized notice.
+
+DOS used reusable unit slots and circular stack links. FirstDawn uses entity-ID
+order for field stacks whose original link order cannot be recovered. Observer
+flags, the hidden diplomatic power field, original notice appearance and exact
+owner-phase interleaving remain open. In custom scenarios where the human or
+capturing founder occupies the selected successor slot, or several palaces
+resolve to another anchor, occupation uses the replacement-palace path.
 
 ## Native comparison
 
@@ -70,10 +100,18 @@ The numeric fixture contains 40 standings, 96 capital gates, 40 partitions with
 palace choices and 90 food factors. It uses synthetic state. For the gate, the
 split and fallback selector return through adapters. The partition cases run the
 native city scan, assignment and palace selectors with synthetic region lookups
-and occupancy services. Faction initialization and unit transfers lie outside
-those comparisons. [Fixture](../tests/fixtures/power_civil_war.json)
+and occupancy services. [Planning fixture](../tests/fixtures/power_civil_war.json)
+
+The execution fixture adds 14 paired-identity and random-stream cases, nine
+treasury/research cases and seven unit outcomes. The unit comparison exercises
+the DOS transfer loop with synthetic city lookup, deletion and allocation.
+Gameplay tests also cover reactivation, new slots beyond the starting roster,
+the fallback palace, sea cargo, atomic rollback and reloading a pending
+conquest reward. [Execution fixture](../tests/fixtures/civil_war_execution.json)
 
 The reference ranges are root `310D..32C8` (standings), `D453..D494` (rival
 cost factor) and `143D2..14459` (capture gate). Unit and building production
 read the same factor at `E5BA` and `EBCF`. Overlay 15 (hex `0F`) contains the city scan
 at `003F..0105`, assignment at `0316..0498` and palace selector at `08BA..0979`.
+Identity selection is at `0105..01A9`, financial and research inheritance at
+`0289..0316`, and unit reassignment and palace installation at `0498..0879`.

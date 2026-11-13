@@ -32,6 +32,7 @@ void Game::writeReplacementState(J& root) const {
         auto entry=object();entry.object={{"owner",number(r.owner)},{"captor",r.captor<0 ? J{} : number(r.captor)},
             {"x",number(r.x)},{"y",number(r.y)},{"turn",scrp::Json::uint64Value(r.turn)},
             {"previous",text(r.previous)},{"civilization",text(r.civilization)}};
+        if(r.generation) entry.object.emplace_back("generation",scrp::Json::uint64Value(r.generation));
         history.array.push_back(std::move(entry));
     }
     root.object.emplace_back("replacements",std::move(history));
@@ -67,22 +68,27 @@ void Game::readReplacementState(const J& root) {
     }
     if(!root.contains("replacements")) return;
     const auto& history=root["replacements"];
-    if(!history.isArray() || history.size()>participants_.size()) throw std::runtime_error("Invalid saved replacements");
-    std::set<int> owners;
+    if(!history.isArray() || history.size()>participants_.size()+civilWars_.size()) throw std::runtime_error("Invalid saved replacements");
+    std::set<std::pair<int,size_t>> owners;
     for(const auto& entry:history.array) {
-        if(!entry.isObject() || entry.object.size()!=7) throw std::runtime_error("Invalid saved replacement entry");
+        if(!entry.isObject() || entry.object.size()!=7u+entry.contains("generation")) throw std::runtime_error("Invalid saved replacement entry");
         CivilizationReplacement r;
         r.owner=int(bounded(entry["owner"],rules_.civilizations.size()-1));
         r.captor=entry.contains("captor") && entry["captor"].type==J::Type::Null ? -1 : int(bounded(entry["captor"],rules_.civilizations.size()-1));
         r.x=int(bounded(entry["x"],size_t(rules_.width-1)));r.y=int(bounded(entry["y"],size_t(rules_.height-1)));
         r.previous=entry["previous"].asString();r.civilization=entry["civilization"].asString();
         const auto* player=participant(r.owner);
-        if(!r.owner || !player || (r.captor<0 ? !rules_.civilizationLifecycle.nonMilitaryLoss : !participant(r.captor)) || r.owner==r.captor || !owners.insert(r.owner).second ||
+        if(entry.contains("generation")) r.generation=bounded(entry["generation"],generation(r.owner));
+        const auto* start=succession(r.owner,r.generation);
+        const auto* end=succession(r.owner,r.generation+1);
+        if(!r.owner || !player || (r.captor<0 ? !rules_.civilizationLifecycle.nonMilitaryLoss : !participant(r.captor)) || r.owner==r.captor || !owners.emplace(r.owner,r.generation).second ||
            !scrp::Json::readUInt64(entry["turn"],r.turn) || !r.turn || r.turn>turn_ ||
            permanentRivalLoss(rules_.rivalElimination,r.turn,difficulty_,false,false,false) ||
            (!replacements_.empty() && r.turn<replacements_.back().turn) ||
-           r.civilization!=player->civilization || r.previous==r.civilization ||
-           rules_.competition.slot(r.previous)!=player->slot || player->x!=r.x || player->y!=r.y)
+           !withinGeneration(r.owner,r.generation,r.turn) || (start && start->civilization!=r.previous) ||
+           r.civilization!=(end ? end->previous : player->civilization) || r.previous==r.civilization ||
+           rules_.competition.slot(r.previous)!=player->slot || (!end && (player->x!=r.x || player->y!=r.y)) ||
+           (r.generation && replacementVariantUsed(r.owner,r.generation,r.previous)))
             throw std::runtime_error("Inconsistent saved replacement identity");
         replacements_.push_back(std::move(r));
     }

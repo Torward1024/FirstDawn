@@ -9,7 +9,8 @@ bool permanentRivalLoss(const RivalEliminationRules& p,uint64_t turn,int difficu
     return !human && !barbarian && !hasCity && turn>uint64_t(p.lastRespawnBase-difficulty*p.difficultyStep);
 }
 bool Game::eliminated(int owner) const {
-    return std::any_of(eliminations_.begin(),eliminations_.end(),[&](const CivilizationLoss& loss){return loss.owner==owner;});
+    const auto current=generation(owner);
+    return std::any_of(eliminations_.begin(),eliminations_.end(),[&](const auto& loss){return loss.owner==owner && loss.generation==current;});
 }
 bool Game::conquestReady() const {
     bool rival=false;
@@ -34,17 +35,7 @@ void Game::checkRivalLoss(int owner,int captor) {
         if(!unattributed) event.arguments.emplace_back("captor_civilization",participant(captor)->civilization);
         return event;
     };
-    std::set<EntityId> lost;for(const auto& u:units_) if(u.owner==owner) lost.insert(u.id);
-    removeUnits(std::move(lost));
-    foreignTreasuries_.erase(owner);foreignEconomies_.erase(owner);foreignResearch_.erase(owner);
-    foreignKnowledge_.erase(owner);startingKnowledge_.erase(owner);rivalExploration_.erase(owner);
-    embassies_.erase(owner);contacts_.erase(owner);
-    for(auto it=peaceTreaties_.begin();it!=peaceTreaties_.end();) {
-        if(it->first==owner || it->second==owner)it=peaceTreaties_.erase(it);else ++it;
-    }
-    for(auto it=pendingTurn_.postures.begin();it!=pendingTurn_.postures.end();) {
-        if(it->first.first==owner)it=pendingTurn_.postures.erase(it);else ++it;
-    }
+    clearRivalSlot(owner);
     // Native initialization borrows knowledge before deciding whether to respawn.
     borrowReplacementKnowledge(owner);
     std::string reason;
@@ -54,7 +45,7 @@ void Game::checkRivalLoss(int owner,int captor) {
         auto state=uint32_t(randomCounter_);
         const auto site=findReplacementSite(rules_,seed_,terrain,replacementSites_,cities,turn_,year_,state);
         randomCounter_=state;
-        const bool used=std::any_of(replacements_.begin(),replacements_.end(),[&](const auto& r){return r.owner==owner;});
+        const bool used=replacementVariantUsed(owner,generation(owner),previous);
         if(!late && site.found && !used) {
             if(!Limits::allows(limits_.units,uint64_t(units_.size())+1) || !Limits::allows(limits_.money,rules_.replacementSearch.money) || nextId_==UINT64_MAX)
                 throw std::runtime_error("Replacement exceeds limits.json or entity ids");
@@ -71,7 +62,7 @@ void Game::checkRivalLoss(int owner,int captor) {
             Unit settler;settler.id=nextId_++;settler.type=type;settler.owner=owner;
             settler.x=site.x;settler.y=site.y;settler.moves=unitMovement(settler);settler.fuel=rules_.units.at(size_t(type)).fuel;
             units_.push_back(settler);
-            replacements_.push_back({owner,captor,site.x,site.y,turn_,previous,player->civilization});
+            replacements_.push_back({owner,captor,site.x,site.y,turn_,previous,player->civilization,generation(owner)});
             pendingElimination_={};(void)researchAdvanceCount(owner);updateVision();
             turnEvents_.push_back(lossNotice());
             return;
@@ -79,7 +70,7 @@ void Game::checkRivalLoss(int owner,int captor) {
         if(!late) reason=used ? "variant_used" : "no_site";
     }
     // Historical participants remain available for saved reports and names.
-    eliminations_.push_back({owner,captor,turn_,reason});pendingElimination_={};
+    eliminations_.push_back({owner,captor,turn_,reason,generation(owner)});pendingElimination_={};
     (void)researchAdvanceCount(owner);
     turnEvents_.push_back(lossNotice());
     updateVision();

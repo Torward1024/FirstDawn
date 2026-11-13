@@ -20,8 +20,11 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-Version **0.45.0** uses saved power standings to adjust rival city growth and production. The
-playable development slice includes settlers, eight-direction movement,
+Version **0.46.0** adds civil war to ordinary capital captures. A stronger rival can split
+into two civilizations with their own cities, armies and treasuries. Both continue playing
+after a save and reload. [Capital capture](docs/POWER_AND_CIVIL_WAR.md)
+
+The playable development slice includes settlers, eight-direction movement,
 exploration, founding cities, worked tiles, food and growth, unit production
 and saving/loading. [Diplomatic meetings](docs/DIPLOMACY.md)
 interrupt human land encounters before combat and support ordinary peace proposals,
@@ -194,7 +197,7 @@ Terrain stages, polar belts, site scores and isolated first-civilization placeme
 match local original-code traces. Starts use existing land without a forced clearing.
 Rival allocation and geographic compensation also match isolated native traces.
 Navigation graphs and city-center/worker policies still need restoration.
-Capital-capture civil wars/elimination, nuclear attacks, diplomacy/caravan actions, AI, government transitions, special resources,
+Civil war on multi-continent maps, remaining elimination branches, nuclear attacks, diplomacy/caravan actions, AI, government transitions, special resources,
 spaceship assembly/victories, global warming and audio
 remain incomplete. Sea/air movement, transport and fuel are an initial implementation;
 complete combat abilities of the unit roster remain pending. Spacecraft entries are

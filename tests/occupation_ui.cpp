@@ -21,15 +21,28 @@ void write(const std::filesystem::path& path,const J& j){std::filesystem::create
 int main(){try{
     SDL_SetMainReady();SDL_setenv("SDL_VIDEODRIVER","dummy",1);
     const auto run=std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
-    for(const std::string mode:{"instant_confirmations","visible","hidden","disabled","route_visible","route_hidden","route_disabled","elimination_visible","elimination_hidden","elimination_disabled","replacement_visible","replacement_hidden","replacement_disabled","starvation_early","starvation_late","defeat_replay","defeat_disabled","defeat_saved"}) {
+    for(const std::string mode:{"instant_confirmations","visible","hidden","disabled","route_visible","route_hidden","route_disabled","elimination_visible","elimination_hidden","elimination_disabled","replacement_visible","replacement_hidden","replacement_disabled","starvation_early","starvation_late","defeat_replay","defeat_disabled","defeat_saved","civil_war_player","civil_war_rival"}) {
         firstdawn::PlayOptions options;options.base=std::filesystem::current_path().u8string();options.resources="unavailable-originals";options.diagnostic=true;
         options.saveDirectory="build/occupation-ui-"+run+"-"+mode;options.script=options.saveDirectory+"/scenario.json";
         const bool route=mode.find("route_")==0;
         const bool elimination=mode.find("elimination_")==0;
         const bool replacement=mode.find("replacement_")==0;
         const bool starvation=mode.find("starvation_")==0,defeat=mode.find("defeat_")==0;
-        options.reveal=mode=="route_visible" || mode=="elimination_visible" || mode=="replacement_visible";
-        auto script=read((elimination || replacement || starvation || defeat) ? "tests/scenarios/late_elimination.json" : route ? "tests/scenarios/rival_routes.json" : "tests/scenarios/rival_occupation.json");
+        const bool civilWar=mode.find("civil_war_")==0;
+        options.reveal=mode=="route_visible" || mode=="elimination_visible" || mode=="replacement_visible" || mode=="civil_war_rival";
+        auto script=read(civilWar ? "tests/scenarios/civil_war.json" : (elimination || replacement || starvation || defeat) ? "tests/scenarios/late_elimination.json" : route ? "tests/scenarios/rival_routes.json" : "tests/scenarios/rival_occupation.json");
+        if(civilWar) {
+            auto& scene=field(script,"setup");
+            field(scene,"known_technologies")=field(scene,"foreign_knowledge").array[0]["known"];
+            field(script,"commands").array.clear();
+            script.object.erase(std::remove_if(script.object.begin(),script.object.end(),[](const auto& e){return e.first=="expect";}),script.object.end());
+            if(mode=="civil_war_rival") {
+                J army,town;
+                if(!scrp::Json::parse(R"([{"id":1,"owner":4,"type":"armor","x":19,"y":20,"home":204,"land_destination":{"x":20,"y":20}}])",army) ||
+                   !scrp::Json::parse(R"({"id":204,"name":"Thebes","owner":4,"x":20,"y":35})",town)) throw std::runtime_error("Invalid civil war UI fixture");
+                field(scene,"units")=std::move(army);field(scene,"cities").array.push_back(std::move(town));
+            }
+        }
         if(replacement) {field(field(script,"setup"),"turn").number=100;field(field(script,"setup"),"year").number=-1000;}
         if(starvation) {
             auto& scene=field(script,"setup");J deficit;deficit.type=J::Type::Number;deficit.number=1;field(scene,"cities").array[0].object.emplace_back("food_deficit",deficit);field(field(scene,"cities").array[0],"population").number=1;
@@ -59,8 +72,11 @@ int main(){try{
         scrp::Vfs::unmountAll();scrp::Vfs::mountDir("assets");firstdawn::Rules rules;firstdawn::Limits limits;std::string error;
         if(!rules.load(error)||!limits.load(error))throw std::runtime_error(error);
         firstdawn::Game expected(rules,limits);expected.newGame(1);
-        if(!expected.scenario(script,error)||(mode!="defeat_saved" && !expected.apply({firstdawn::Order::EndTurn},error)))throw std::runtime_error(error);
-        if(defeat) {if(!expected.defeated())throw std::runtime_error("Invalid defeat UI result");}
+        if(!expected.scenario(script,error))throw std::runtime_error(error);
+        const firstdawn::Command command=mode=="civil_war_player" ? firstdawn::Command{firstdawn::Order::Move,1,1,0} : firstdawn::Command{firstdawn::Order::EndTurn};
+        if(mode!="defeat_saved" && !expected.apply(command,error))throw std::runtime_error(error);
+        if(civilWar) {if(expected.civilWars().size()!=1 || expected.cityAt(35,20)->owner!=2)throw std::runtime_error("Invalid civil war UI result");}
+        else if(defeat) {if(!expected.defeated())throw std::runtime_error("Invalid defeat UI result");}
         else if(starvation) {if(mode=="starvation_late" ? !expected.eliminated(3) || expected.eliminations()[0].captor!=-1 : expected.snapshot()["replacements"].size()!=1 || expected.snapshot()["replacements"].at(0)["captor"].type!=J::Type::Null)throw std::runtime_error("Invalid starvation UI result");}
         else if(replacement) {if(expected.eliminated(3) || expected.snapshot()["replacements"].size()!=1)throw std::runtime_error("Invalid replacement UI result");}
         else if(elimination) {if(!expected.eliminated(3) || expected.eliminations().size()!=1)throw std::runtime_error("Invalid elimination UI result");}
@@ -80,8 +96,9 @@ int main(){try{
                 wait([](){return SDL_WasInit(SDL_INIT_VIDEO)!=0;},"video initialization");
                 const auto fence=SDL_RegisterEvents(1);
                 if(fence==Uint32(-1))throw std::runtime_error(SDL_GetError());
-                auto keys=[&](std::initializer_list<SDL_Keycode> batch) {
+                auto keys=[&](std::initializer_list<SDL_Keycode> batch,bool click=false) {
                     std::vector<SDL_Event> events;
+                    if(click) {SDL_Event e{};e.type=SDL_MOUSEBUTTONDOWN;e.button.button=SDL_BUTTON_LEFT;events.push_back(e);}
                     for(const auto key:batch) {SDL_Event e{};e.type=SDL_KEYDOWN;e.key.keysym.sym=key;e.key.keysym.scancode=SDL_GetScancodeFromKey(key);events.push_back(e);}
                     SDL_Event e{};e.type=fence;events.push_back(e);
                     if(SDL_PeepEvents(events.data(),int(events.size()),SDL_ADDEVENT,0,0)!=int(events.size()))throw std::runtime_error("Cannot queue occupation UI input");
@@ -99,7 +116,12 @@ int main(){try{
                     },"expected saved turn");
                 };
                 keys({}); // The first draw must finish before submitting input.
-                if(mode=="defeat_saved") keys({SDLK_F5});
+                if(civilWar) {
+                    keys({mode=="civil_war_player" ? SDLK_RIGHT : SDLK_RETURN});
+                    keys({},true); // Dismiss the civil war after movement or replay.
+                    if(mode=="civil_war_player")keys({SDLK_RETURN}); // Exit the occupied city.
+                    keys({SDLK_F5});
+                } else if(mode=="defeat_saved") keys({SDLK_F5});
                 else if(mode=="visible" || mode=="instant_confirmations") keys({SDLK_RETURN,SDLK_RETURN,SDLK_SPACE,SDLK_F5});
                 else keys({SDLK_RETURN,SDLK_F5});
                 saved();
@@ -118,5 +140,5 @@ int main(){try{
         std::string a,b;scrp::Json::stringify(actual.snapshot(),a);scrp::Json::stringify(expected.snapshot(),b);
         if(a!=b) {write(std::filesystem::path(options.saveDirectory)/"actual.json",actual.snapshot());write(std::filesystem::path(options.saveDirectory)/"expected.json",expected.snapshot());throw std::runtime_error("Occupation UI changed state: "+mode);}
     }
-    std::cout<<"Occupation UI: 18 capture/route/elimination/replacement/starvation/defeat replay/save/load paths passed\n";return 0;
+    std::cout<<"Occupation UI: 20 capture/route/elimination/replacement/starvation/defeat/civil war paths passed\n";return 0;
 }catch(const std::exception& e){std::cerr<<"Occupation UI failure: "<<e.what()<<'\n';return 1;}}

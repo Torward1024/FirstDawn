@@ -26,6 +26,8 @@ struct CivilWarPlan {
     std::vector<uint64_t> rebelCities;
     bool wholeRegions=false;
 };
+uint64_t civilWarDistance(const Rules&,int x,int y,int otherX,int otherY);
+uint64_t fallbackPalace(const Rules&,std::vector<CivilWarCity>);
 bool civilWarCaptureEligible(const CivilWarPlanningRules&,bool humanVictim,bool palace,
     uint64_t cityCount,int humanRank,int victimRank,bool specialCapture=false);
 std::optional<CivilWarPlan> planCivilWar(const Rules&,std::vector<CivilWarCity>,int originalStartX);

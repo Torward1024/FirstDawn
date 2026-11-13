@@ -34,7 +34,13 @@ bool Game::contactDue(int owner) const {
     if (!rules_.diplomacy.enabled || owner<=0 || size_t(owner)>=rules_.civilizations.size()) return false;
     const auto found=contacts_.find(owner);
     // Subtraction keeps the boundary safe even at the largest turn counter.
-    if(found==contacts_.end()) return true;
+    if(found==contacts_.end()) {
+        const auto current=generation(owner);
+        const auto* war=succession(owner,current);
+        if (!war || std::any_of(replacements_.begin(),replacements_.end(),[&](const auto& r){return r.owner==owner && r.generation==current;})) return true;
+        const auto lead=uint64_t(rules_.civilWar.contactLead);
+        return rules_.diplomacy.contactInterval<=lead || turn_-war->turn>=rules_.diplomacy.contactInterval-lead;
+    }
     const auto& contact=found->second;
     return turn_>=contact.turn && turn_-contact.turn>=rules_.diplomacy.contactInterval &&
         turn_-contact.turn-rules_.diplomacy.contactInterval>=contact.defer;

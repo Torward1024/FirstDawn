@@ -81,8 +81,8 @@ contacts/results, legacy migration, malformed data and exact wide counters. Five
 added SDL paths cover early/late starvation and replay/zero-duration/reloaded
 defeat, including new-game cancellation and repeated confirmations.
 
-Version 0.45 adds a read-only preview of the city partition and palace sites
-after an eligible capital capture. Applying the split during occupation,
-precise owner/city phase interleaving, barbarian cleanup, status/observer
+Version 0.46 applies eligible capital splits, including slot reuse across
+generations, and retains the earlier elimination and replacement entries.
+Precise owner/city phase interleaving, barbarian cleanup, status/observer
 exceptions, other outcomes, scores and original ending screens remain open.
 [Capital capture](POWER_AND_CIVIL_WAR.md)

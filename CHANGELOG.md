@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-11-13
+
+- Apply capital civil war during human and rival occupation. A successor inherits
+  cities, units, government and research, and receives its share of the treasury
+  before the captor collects spoils. If the split fails, a surviving city starts a palace.
+- Preserve successive civilizations in the same player slot across saves. Each
+  new government starts with fresh economic rates, contacts and military orders.
+- Present the split to the player and replay rival city and unit transfers together.
+  Add a playable capture scenario and numeric comparisons against the DOS routines.
+
 ## [0.45.0] - 2026-11-13
 
 - Save physical-slot power ranks at the end of each completed turn. Older saves

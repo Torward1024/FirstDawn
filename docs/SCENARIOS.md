@@ -276,3 +276,8 @@ at the next human admission and cannot end another turn. `starvation_loss.json`
 exercises unattributed late NPC collapse without human conquest rewards. Neither
 fixture requires original resources; both can also drive an original-art render
 smoke. See [civilization lifecycle](CIVILIZATION_LIFECYCLE.md).
+
+`firstdawn --simulate tests/scenarios/civil_war.json` captures a rival capital
+with 101 gold in its treasury. The successor takes three cities and 50 gold.
+The player's treasury rises from 10 to 44. Use `--script` with the same file
+to continue from the split and select the conquered advance.

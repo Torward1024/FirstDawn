@@ -36,16 +36,18 @@ void Game::refreshPowerStandings() {
     else powerRankings_.assign(census.size(), 0);
 }
 
+bool Game::capitalLossEligible(const City& capital) const {
+    if (!rules_.powerStandings.enabled || !rules_.generation.native || !capital.owner ||
+        !capital.buildings.count("palace") || !participant(capital.owner)) return false;
+    const auto count = std::count_if(cities_.begin(), cities_.end(), [&](const auto& city) { return city.owner == capital.owner; });
+    return civilWarCaptureEligible(rules_.civilWarPlanning, false, true, uint64_t(count), powerRanking(), powerRanking(capital.owner));
+}
+
 std::optional<CivilWarPlan> Game::civilWarPlan(EntityId id) const {
-    if (!rules_.powerStandings.enabled || !rules_.generation.native) return std::nullopt;
     const auto capital = std::find_if(cities_.begin(), cities_.end(), [&](const auto& city) { return city.id == id; });
-    if (capital == cities_.end()) return std::nullopt;
+    if (capital == cities_.end() || !capitalLossEligible(*capital)) return std::nullopt;
     const int owner = capital->owner;
     const auto* victim = participant(owner);
-    if (!victim) return std::nullopt;
-    const auto count = std::count_if(cities_.begin(), cities_.end(), [&](const auto& city) { return city.owner == owner; });
-    if (!civilWarCaptureEligible(rules_.civilWarPlanning, owner == 0, capital->buildings.count("palace") != 0,
-                                 uint64_t(count), powerRanking(), powerRanking(owner))) return std::nullopt;
 
     // The native allocator checks city and ordinary-unit counts, including inactive slots.
     std::vector<bool> occupied(rules_.competition.slots.size(), false);
