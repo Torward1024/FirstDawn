@@ -283,6 +283,16 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             policy.pointsPerOpponent=integer(node,"points_per_starting_opponent",0,1000000);
             policy.pointsPerTurn=integer(node,"points_lost_per_turn",0,1000000);
         }
+        if (root.contains("retirement")) {
+            const auto& node=root["retirement"];
+            if (!node.isObject() || node.object.size()!=5) throw std::runtime_error("Invalid retirement policy");
+            auto& policy=next.retirement;
+            policy.voluntary=boolean(node,"voluntary");
+            policy.yearLimit=boolean(node,"year_limit");
+            policy.baseYear=integer(node,"base_final_year",1,INT32_MAX);
+            policy.difficultyStep=integer(node,"years_per_difficulty",0,(policy.baseYear-1)/4);
+            policy.noticeYears=integer(node,"notice_years",0,INT32_MAX);
+        }
         if (root.contains("rival_attacks")) {
             const auto& n=root["rival_attacks"];auto& p=next.rivalAttack;
             const std::set<std::string> fields={"enabled","minimum_movement_thirds","estimate_scale","cost_unit","threshold","favorable_weight","unfavorable_penalty","city_multiplier","offensive_multiplier","overwhelming_multiplier","force_ratio"};

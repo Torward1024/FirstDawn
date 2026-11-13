@@ -21,7 +21,7 @@ void write(const std::filesystem::path& path,const J& j){std::filesystem::create
 int main(){try{
     SDL_SetMainReady();SDL_setenv("SDL_VIDEODRIVER","dummy",1);
     const auto run=std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
-    for(const std::string mode:{"instant_confirmations","visible","hidden","disabled","route_visible","route_hidden","route_disabled","elimination_visible","elimination_hidden","elimination_disabled","replacement_visible","replacement_hidden","replacement_disabled","starvation_early","starvation_late","defeat_replay","defeat_disabled","defeat_saved","civil_war_player","civil_war_rival","conquest_reward","conquest_direct"}) {
+    for(const std::string mode:{"instant_confirmations","visible","hidden","disabled","route_visible","route_hidden","route_disabled","elimination_visible","elimination_hidden","elimination_disabled","replacement_visible","replacement_hidden","replacement_disabled","starvation_early","starvation_late","defeat_replay","defeat_disabled","defeat_saved","civil_war_player","civil_war_rival","conquest_reward","conquest_direct","retire_menu","deadline_finish","deadline_continue_mouse","deadline_escape","deadline_warning"}) {
         firstdawn::PlayOptions options;options.base=std::filesystem::current_path().u8string();options.resources="unavailable-originals";options.diagnostic=true;
         options.saveDirectory="build/occupation-ui-"+run+"-"+mode;options.script=options.saveDirectory+"/scenario.json";
         const bool route=mode.find("route_")==0;
@@ -30,8 +30,10 @@ int main(){try{
         const bool starvation=mode.find("starvation_")==0,defeat=mode.find("defeat_")==0;
         const bool civilWar=mode.find("civil_war_")==0;
         const bool conquest=mode.find("conquest_")==0;
+        const bool deadline=mode.find("deadline_")==0,voluntary=mode=="retire_menu";
         options.reveal=mode=="route_visible" || mode=="elimination_visible" || mode=="replacement_visible" || mode=="civil_war_rival";
-        auto script=read(conquest ? "tests/scenarios/conquest.json" : civilWar ? "tests/scenarios/civil_war.json" : (elimination || replacement || starvation || defeat) ? "tests/scenarios/late_elimination.json" : route ? "tests/scenarios/rival_routes.json" : "tests/scenarios/rival_occupation.json");
+        auto script=read((deadline || voluntary) ? "tests/scenarios/retirement.json" : conquest ? "tests/scenarios/conquest.json" : civilWar ? "tests/scenarios/civil_war.json" : (elimination || replacement || starvation || defeat) ? "tests/scenarios/late_elimination.json" : route ? "tests/scenarios/rival_routes.json" : "tests/scenarios/rival_occupation.json");
+        if (mode=="deadline_warning") field(field(script,"setup"),"year").number=2079;
         if (mode=="conquest_direct") field(field(script,"setup"),"foreign_knowledge").array.clear();
         if(civilWar) {
             auto& scene=field(script,"setup");
@@ -75,11 +77,24 @@ int main(){try{
         if(!rules.load(error)||!limits.load(error))throw std::runtime_error(error);
         firstdawn::Game expected(rules,limits);expected.newGame(1);
         if(!expected.scenario(script,error))throw std::runtime_error(error);
-        const firstdawn::Command command=conquest ? firstdawn::Command{firstdawn::Order::Move,6,1,0} : mode=="civil_war_player" ? firstdawn::Command{firstdawn::Order::Move,1,1,0} : firstdawn::Command{firstdawn::Order::EndTurn};
+        firstdawn::Command command{firstdawn::Order::EndTurn};
+        if (conquest || mode=="civil_war_player") command={firstdawn::Order::Move,conquest ? 6u : 1u,1,0};
+        if (voluntary) command={firstdawn::Order::Retire};
         if(mode!="defeat_saved" && !expected.apply(command,error))throw std::runtime_error(error);
-        std::string pendingReward;
-        if(conquest) {
-            if(mode=="conquest_reward" && (!expected.conquestChoice() || !scrp::Json::stringify(expected.snapshot(),pendingReward) ||
+        std::string pendingDecision;
+        if(voluntary) {
+            if(expected.outcome()!=firstdawn::GameOutcome::Retired)throw std::runtime_error("Missing retirement outcome");
+        } else if(deadline) {
+            if (mode=="deadline_warning") {
+                if(!expected.apply({firstdawn::Order::Retire},error))throw std::runtime_error(error);
+            } else {
+                const bool keep=mode=="deadline_continue_mouse";
+                if(!expected.awaitingYearLimitChoice() || !scrp::Json::stringify(expected.snapshot(),pendingDecision) ||
+                   !expected.apply({firstdawn::Order::YearLimitChoice,0,0,0,keep ? "continue" : "finish"},error)) throw std::runtime_error("Invalid year-limit decision");
+                if(keep && !expected.apply({firstdawn::Order::EndTurn},error))throw std::runtime_error(error);
+            }
+        } else if(conquest) {
+            if(mode=="conquest_reward" && (!expected.conquestChoice() || !scrp::Json::stringify(expected.snapshot(),pendingDecision) ||
                 !expected.apply({firstdawn::Order::Research,0,0,0,"writing"},error))) throw std::runtime_error("Invalid pending conquest reward");
             if(expected.outcome()!=firstdawn::GameOutcome::Conquest || expected.conquestScore()!=1296) throw std::runtime_error("Invalid conquest UI result");
         }
@@ -104,9 +119,9 @@ int main(){try{
                 wait([](){return SDL_WasInit(SDL_INIT_VIDEO)!=0;},"video initialization");
                 const auto fence=SDL_RegisterEvents(1);
                 if(fence==Uint32(-1))throw std::runtime_error(SDL_GetError());
-                auto keys=[&](std::initializer_list<SDL_Keycode> batch,bool click=false) {
+                auto keys=[&](std::initializer_list<SDL_Keycode> batch,bool click=false,int x=0,int y=0) {
                     std::vector<SDL_Event> events;
-                    if(click) {SDL_Event e{};e.type=SDL_MOUSEBUTTONDOWN;e.button.button=SDL_BUTTON_LEFT;events.push_back(e);}
+                    if(click) {SDL_Event e{};e.type=SDL_MOUSEBUTTONDOWN;e.button.button=SDL_BUTTON_LEFT;e.button.x=x;e.button.y=y;events.push_back(e);}
                     for(const auto key:batch) {SDL_Event e{};e.type=SDL_KEYDOWN;e.key.keysym.sym=key;e.key.keysym.scancode=SDL_GetScancodeFromKey(key);events.push_back(e);}
                     SDL_Event e{};e.type=fence;events.push_back(e);
                     if(SDL_PeepEvents(events.data(),int(events.size()),SDL_ADDEVENT,0,0)!=int(events.size()))throw std::runtime_error("Cannot queue occupation UI input");
@@ -124,10 +139,21 @@ int main(){try{
                     },"expected saved turn");
                 };
                 keys({}); // The first draw must finish before submitting input.
-                if(conquest) {
+                if(voluntary || mode=="deadline_warning") {
+                    if (!voluntary) {keys({SDLK_RETURN});keys({SDLK_RIGHT,SDLK_RETURN,SDLK_SPACE});}
+                    keys({SDLK_F10,SDLK_UP,SDLK_UP,SDLK_RETURN,SDLK_RETURN,SDLK_F5});
+                } else if(deadline) {
+                    keys({SDLK_RETURN,SDLK_RETURN,SDLK_SPACE,SDLK_F5});saved(pendingDecision);
+                    keys({SDLK_F9});keys({SDLK_RIGHT,SDLK_F5});saved(pendingDecision);
+                    if (mode=="deadline_continue_mouse") {
+                        const int w=config["window"]["width"].asInt(),h=config["window"]["height"].asInt();
+                        keys({},true,w/2,(h+132)/2-14);
+                        keys({SDLK_RETURN,SDLK_F5});
+                    } else keys({mode=="deadline_escape" ? SDLK_ESCAPE : SDLK_RETURN,SDLK_RETURN,SDLK_F5});
+                } else if(conquest) {
                     keys({SDLK_RIGHT,SDLK_F5});
                     if(mode=="conquest_reward") {
-                        saved(pendingReward);
+                        saved(pendingDecision);
                         keys({SDLK_F9});keys({SDLK_ESCAPE,SDLK_RETURN,SDLK_F5});
                     }
                 } else if(civilWar) {
@@ -139,7 +165,7 @@ int main(){try{
                 else if(mode=="visible" || mode=="instant_confirmations") keys({SDLK_RETURN,SDLK_RETURN,SDLK_SPACE,SDLK_F5});
                 else keys({SDLK_RETURN,SDLK_F5});
                 saved(wanted);
-                if(defeat || conquest) {keys({SDLK_RETURN,SDLK_SPACE,SDLK_UP,SDLK_LEFT,SDLK_F5});saved(wanted);keys({SDLK_F3});keys({SDLK_ESCAPE});keys({SDLK_F5});saved(wanted);}
+                if(expected.gameOver()) {keys({SDLK_RETURN,SDLK_SPACE,SDLK_UP,SDLK_LEFT,SDLK_F5});saved(wanted);keys({SDLK_F3});keys({SDLK_ESCAPE});keys({SDLK_F5});saved(wanted);}
                 keys({SDLK_F9});keys({SDLK_F5});saved(wanted);
             } catch(const std::exception& e) {inputError=std::string(e.what())+"; last saved turn="+observedTurn;}
             SDL_Event quit{};quit.type=SDL_QUIT;SDL_PushEvent(&quit);
@@ -154,5 +180,5 @@ int main(){try{
         std::string a,b;scrp::Json::stringify(actual.snapshot(),a);scrp::Json::stringify(expected.snapshot(),b);
         if(a!=b) {write(std::filesystem::path(options.saveDirectory)/"actual.json",actual.snapshot());write(std::filesystem::path(options.saveDirectory)/"expected.json",expected.snapshot());throw std::runtime_error("Occupation UI changed state: "+mode);}
     }
-    std::cout<<"Occupation UI: 22 capture/route/elimination/replacement/starvation/defeat/civil war/conquest paths passed\n";return 0;
+    std::cout<<"Occupation and ending UI: 27 input and save/reload paths passed\n";return 0;
 }catch(const std::exception& e){std::cerr<<"Occupation UI failure: "<<e.what()<<'\n';return 1;}}

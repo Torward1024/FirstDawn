@@ -233,6 +233,11 @@ struct ConquestVictoryRules {
     int baseScore=0, pointsPerOpponent=0, pointsPerTurn=0;
     uint64_t score(uint64_t completedTurns, int startingOpponents) const;
 };
+struct RetirementRules {
+    bool voluntary=false, yearLimit=false;
+    int baseYear=0, difficultyStep=0, noticeYears=0;
+    int finalYear(int difficulty) const {return baseYear-difficulty*difficultyStep;}
+};
 struct PowerStandingRules {
     bool enabled=false;
     uint64_t moneyDivisor=32,populationWeight=8,advanceWeight=1,unitCostDivisor=10;
@@ -373,6 +378,7 @@ struct Rules {
     ReplacementSearchRules replacementSearch;
     CivilizationLifecycleRules civilizationLifecycle;
     ConquestVictoryRules conquestVictory;
+    RetirementRules retirement;
     PowerStandingRules powerStandings;
     CivilWarPlanningRules civilWarPlanning;
     CivilWarRules civilWar;

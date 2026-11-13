@@ -20,7 +20,11 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-In **0.47.0** you can win a campaign by conquest. The last rival can still return
+In **0.48.0** you can retire from the Game menu or play past your difficulty's
+final year. To try the decision, run `firstdawn.exe --script tests/scenarios/retirement.json`
+and press Enter. You can save before answering. [Retirement and continued play](docs/RETIREMENT.md)
+
+You can also win a campaign by conquest. The last rival can still return
 with a settler or split after losing its capital. When the last surviving rival falls,
 you collect any captured advance and see your conquest score. To try the last move,
 run `firstdawn.exe --script tests/scenarios/conquest.json`, move one tile east and

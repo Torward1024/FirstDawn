@@ -200,7 +200,7 @@ const Unit* Game::unit(EntityId id) const {
     return nullptr;
 }
 bool Game::hasReadyUnit() const {
-    return !gameOver() && std::any_of(units_.begin(),units_.end(),[](const Unit& unit) {
+    return !gameOver() && !awaitingYearLimitChoice() && std::any_of(units_.begin(),units_.end(),[](const Unit& unit) {
         return unit.owner==0 && !unit.transport && unit.activity==Activity::Active && unit.moves>0;
     });
 }
@@ -867,7 +867,8 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
         foreignEconomies_[player.owner]={rules_.defaultGovernment,finance.rates};
     }
     builtWonders_.clear();foreignKnowledge_.clear();rivalExploration_.clear();startingKnowledge_.clear();embassies_.clear();peaceTreaties_.clear();worldActions_.clear();contacts_.clear();audience_={};sightProbe_=0;pendingTurn_={};
-    outcome_=GameOutcome::Ongoing;powerRankings_.assign(rules_.competition.slots.size(),0);
+    outcome_=GameOutcome::Ongoing;yearLimitTurn_.reset();continuedAfterLimit_=false;
+    powerRankings_.assign(rules_.competition.slots.size(),0);
     eliminations_.clear();replacements_.clear();civilWars_.clear();replacementSites_=generated ? generated->sites : WorldSites{};
     pendingElimination_={};discoveryOrigins_.clear();
     randomCounter_=generated ? (rules_.startingBonuses.enabled ? bonuses.randomState : generated->randomState) : seed;
@@ -1011,12 +1012,21 @@ void Game::continueTurn() {
         outcome_=GameOutcome::Defeat;turnEvents_.push_back({endingNotice(),{}});
     }
     if(!gameOver()) refreshPowerStandings();
+    if (!gameOver()) checkRetirementDate();
 }
 bool Game::apply(const Command& command, std::string& message) {
     noticeArguments_.clear();
     auto fail = [&](const char* reason) { message = reason; return false; };
     if(gameOver()) return fail(endingNotice());
     if (tiles_.empty()) return fail("notice.no_game");
+    if (awaitingYearLimitChoice()) {
+        if (command.order!=Order::YearLimitChoice) return fail("retirement.question");
+        if (command.name=="continue") {continuedAfterLimit_=true;message="retirement.continued";}
+        else if (command.name=="finish") {outcome_=GameOutcome::YearLimit;message=endingNotice();}
+        else return fail("retirement.invalid_choice");
+        return true;
+    }
+    if (command.order==Order::YearLimitChoice) return fail("retirement.invalid_choice");
     if (governmentChoice_ && command.order!=Order::Government) return fail("notice.choose_government");
     if(command.order==Order::Audience || command.order==Order::Peace) {
         Game next=*this;
@@ -1025,6 +1035,7 @@ bool Game::apply(const Command& command, std::string& message) {
             if(next.audience_.owner<0) {
                 next.resumeContact();
                 if(next.gameOver()) message=next.endingNotice();
+                else if(next.awaitingYearLimitChoice()) message="retirement.question";
                 else if(next.turn_!=turn_) message="notice.new_turn";
                 else if(next.audience_.owner>=0) message="notice.audience_requested";
             }
@@ -1045,6 +1056,10 @@ bool Game::apply(const Command& command, std::string& message) {
         noticeArguments_={{"technology",command.name}};message="notice.technology_discovered";return true;
     }
     if (command.order==Order::Government) return changeGovernment(command,message);
+    if (command.order==Order::Retire) {
+        if (!canRetire()) return fail("retirement.unavailable");
+        outcome_=GameOutcome::Retired;message=endingNotice();return true;
+    }
     if (command.order == Order::EndTurn) {
         if (turn_ == std::numeric_limits<uint64_t>::max() || !Limits::allows(limits_.turns, turn_ + 1)) return fail("notice.turn_limit");
         Game next=*this;next.turnEvents_.clear();next.worldActions_.clear();
@@ -1063,7 +1078,7 @@ bool Game::apply(const Command& command, std::string& message) {
         } catch(const ResearchLimitError&) {return fail("notice.research_limit");}
         catch(const std::exception&) {return fail("notice.economy_overflow");}
         const bool paused=next.turnPending();*this=std::move(next);
-        message=paused ? "notice.audience_requested" : gameOver() ? endingNotice() : "notice.new_turn";return true;
+        message=paused ? "notice.audience_requested" : (gameOver() || awaitingYearLimitChoice()) ? endingNotice() : "notice.new_turn";return true;
     }
 
     if (command.order==Order::Research) {
@@ -1412,7 +1427,11 @@ scrp::JsonValue Game::snapshot() const {
         put(labor,"tiles",std::move(workers));put(labor,"specialists",std::move(specialists));put(saved,"labor",std::move(labor));
     }
     put(root, "cities", std::move(cities));writeReplacementState(root);
-    if(gameOver()) {auto result=object();put(result,"kind",text(defeated() ? "defeat" : "conquest"));put(result,"turn",scrp::Json::uint64Value(turn_));put(root,"outcome",std::move(result));}
+    if (yearLimitTurn_) {
+        auto boundary=object();put(boundary,"turn",scrp::Json::uint64Value(*yearLimitTurn_));
+        put(boundary,"continued",boolean(continuedAfterLimit_));put(root,"year_limit",std::move(boundary));
+    }
+    if(gameOver()) {auto result=object();put(result,"kind",text(outcomeName()));put(result,"turn",scrp::Json::uint64Value(turn_));put(root,"outcome",std::move(result));}
     if (rules_.powerStandings.enabled && rules_.generation.native) {
         auto ranks = array();
         for (int rank : powerRankings_) ranks.array.push_back(num(rank));
@@ -1500,9 +1519,10 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         if(!savedRules.contains("civil_war_planning") && rules_.source.contains("civil_war_planning")) savedRules.object.emplace_back("civil_war_planning",rules_.source["civil_war_planning"]);
         if(!savedRules.contains("civil_war") && rules_.source.contains("civil_war")) savedRules.object.emplace_back("civil_war",rules_.source["civil_war"]);
         if(!savedRules.contains("conquest_victory") && rules_.source.contains("conquest_victory")) savedRules.object.emplace_back("conquest_victory",rules_.source["conquest_victory"]);
+        if(!savedRules.contains("retirement") && rules_.source.contains("retirement")) savedRules.object.emplace_back("retirement",rules_.source["retirement"]);
         // Restore suffix policies from right to left, after all older migrations.
         for (auto it=rules_.source.object.rbegin();it!=rules_.source.object.rend();++it) {
-            if (it->first!="rival_expansion" && it->first!="rival_land" && it->first!="rival_attacks" && it->first!="diplomacy" && it->first!="government_transition" && it->first!="peace_meetings" && it->first!="contact_scheduling" && it->first!="rival_occupation" && it->first!="rival_missions" && it->first!="rival_elimination" && it->first!="replacement_knowledge" && it->first!="replacement_search" && it->first!="civilization_lifecycle" && it->first!="power_standings" && it->first!="civil_war_planning" && it->first!="civil_war" && it->first!="conquest_victory") continue;
+            if (it->first!="rival_expansion" && it->first!="rival_land" && it->first!="rival_attacks" && it->first!="diplomacy" && it->first!="government_transition" && it->first!="peace_meetings" && it->first!="contact_scheduling" && it->first!="rival_occupation" && it->first!="rival_missions" && it->first!="rival_elimination" && it->first!="replacement_knowledge" && it->first!="replacement_search" && it->first!="civilization_lifecycle" && it->first!="power_standings" && it->first!="civil_war_planning" && it->first!="civil_war" && it->first!="conquest_victory" && it->first!="retirement") continue;
             const auto* name=it->first.c_str();if (!savedRules.contains(name)) continue;
             auto policy=savedRules[name];eraseField(savedRules,name);
             auto position=savedRules.object.end();bool following=false;
@@ -2118,16 +2138,33 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             }
         } else if(next.sightProbe_ && next.unit(next.sightProbe_)->owner) throw std::runtime_error("Missing saved rival phase");
         const bool conquered=rules_.conquestVictory.enabled && rules_.generation.native && next.conquestReady();
+        if (root.contains("year_limit")) {
+            const auto& boundary=root["year_limit"];uint64_t decision=0;
+            const int last=rules_.retirement.finalYear(next.difficulty_);
+            if (!rules_.retirement.yearLimit || !boundary.isObject() || boundary.size()!=2 ||
+                !scrp::Json::readUInt64(boundary["turn"],decision) || !decision || decision>next.turn_ ||
+                boundary["continued"].type!=J::Type::Bool || next.year_<last ||
+                (decision==next.turn_ && next.year_!=last) ||
+                (!boundary["continued"].boolean && (decision!=next.turn_ || next.turnPending() ||
+                 next.audience_.owner>=0 || next.conquestChoice())))
+                throw std::runtime_error("Invalid saved year-limit decision");
+            if (!boundary["continued"].boolean && rules_.generation.native && rules_.civilizationLifecycle.humanDefeat && next.humanDefeatReady())
+                throw std::runtime_error("Unavailable saved year-limit decision");
+            next.yearLimitTurn_=decision;next.continuedAfterLimit_=boundary["continued"].boolean;
+        }
         if(root.contains("outcome")) {
             const auto& result=root["outcome"];uint64_t ended=0;
             if(!result.isObject() || result.object.size()!=2 || !scrp::Json::readUInt64(result["turn"],ended) ||
-               !ended || ended!=next.turn_ || next.turnPending() || next.audience_.owner>=0 || next.conquestChoice())
+               ended!=next.turn_ || next.turnPending() || next.audience_.owner>=0 || next.conquestChoice())
                 throw std::runtime_error("Invalid saved game outcome");
             const auto kind=result["kind"].asString();
-            if (kind=="defeat" && rules_.civilizationLifecycle.humanDefeat && rules_.generation.native && next.humanDefeatReady())
+            if (next.awaitingYearLimitChoice() && kind!="year_limit") throw std::runtime_error("Unresolved year-limit decision");
+            if (kind=="defeat" && ended && rules_.civilizationLifecycle.humanDefeat && rules_.generation.native && next.humanDefeatReady())
                 next.outcome_=GameOutcome::Defeat;
-            else if (kind=="conquest" && conquered && (ended>next.eliminations_.back().turn ||
+            else if (kind=="conquest" && ended && conquered && (ended>next.eliminations_.back().turn ||
                      ended==UINT64_MAX || !Limits::allows(limits_.turns,ended+1))) next.outcome_=GameOutcome::Conquest;
+            else if (kind=="retired" && !conquered && next.canRetire()) next.outcome_=GameOutcome::Retired;
+            else if (kind=="year_limit" && !conquered && next.awaitingYearLimitChoice()) next.outcome_=GameOutcome::YearLimit;
             else throw std::runtime_error("Unavailable saved game outcome");
         } else if (conquered) {
             if (root["rules"].contains("conquest_victory") || next.turnPending() || next.audience_.owner>=0 || next.conquestChoice())

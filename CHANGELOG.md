@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-11-13
+
+- Enable Game → Retire during play. Voluntary retirement closes the current turn.
+- Show a retirement warning 20 years before the difficulty-specific final year.
+  Players can finish the campaign or continue playing past the deadline.
+- Save and restore the decision and extended play. A later conquest can still
+  end a continued game, with further scoring closed.
+- Add a playable 2099 scenario and compare the deadline and retirement paths
+  against 62 executions of the DOS routines.
+
 ## [0.47.0] - 2026-11-13
 
 - End the campaign when the last active rival permanently falls. Resolve the

@@ -55,5 +55,7 @@ rows record order turn and year, selected opponent count, closing turn and year,
 and total. The model tests exercise occupation, battle razing, starvation and a
 civil-war successor that outlives its parent. Save/reload and post-victory input
 run through SDL. The summary uses the existing dialog renderer. The original ending art,
-history replay, normal score, civilization rating, Hall of Fame, retirement,
-year limit and spaceship victory still need implementation.
+history replay, normal score, civilization rating, Hall of Fame and spaceship
+victory still need implementation. Since 0.48, a conquest after the player
+chooses to play past the final year ends the game without a second score.
+[Retirement and continued play](RETIREMENT.md)

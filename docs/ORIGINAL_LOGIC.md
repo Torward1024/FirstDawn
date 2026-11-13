@@ -1251,3 +1251,11 @@ increments the round at `026DF`, then skips the continue-playing prompt at
 `02BC9`. Overlay 14 replaces the normal score at `1215..1243`. Numeric fixture
 columns, save migration and the playable final assault are documented in
 [World conquest](CONQUEST.md).
+
+## Retirement and the final year (0.48)
+
+The Game menu at root `1CAE2..1CAF5` selects immediate retirement.
+Root `02A1A..02AAD` compares the completed year to two difficulty-based dates.
+Root `02B39..02C0C` handles the final notice, the scoring flag and the choice
+to continue. The native menu, calendar and scoring-dispatch fixture is described
+in [Retirement and continued play](RETIREMENT.md).

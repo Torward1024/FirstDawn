@@ -1,11 +1,12 @@
 # Implementation audit: 2026-11-06
 
-FirstDawn **0.47.0** updates the full 0.42 scope audit, which reviewed
-all 121 acceptance descriptions, current source/test anchors, all 38 commands,
+FirstDawn **0.48.0** updates the full 0.42 scope audit, which reviewed
+all 121 acceptance descriptions, source/test anchors, the 38 commands then declared,
 173 catalog entries, 52 effect keys and 24 native-module records. Subsequent
 deliveries cover military replacement, starvation, human defeat, power standings
 and live civil war after ordinary capital capture. Conquest now produces a saved
-terminal result and its original score.
+terminal result and its original score. Voluntary retirement and the calendar
+deadline have playable, saved outcomes across all five difficulties.
 The [roadmap](ROADMAP.md) owns delivery priorities; [parity.json](parity.json)
 owns statuses and [PARITY_STATUS.md](PARITY_STATUS.md) is generated from it.
 
@@ -34,7 +35,8 @@ regression/reference evidence:
 | Starvation and human defeat | 90 native settler-census/defeat cases and18 starvation callbacks; nullable loss attribution, frozen/saved human result, carried/sleeping founders, saved contacts and5 additional SDL paths. | Original ending artwork, score, continuation and exact owner/city phase interleaving. |
 | Power standings and capital partition planning | 40 standings, 90 cost factors, 96 capture gates and 40 partitions with palace choices. Saved ranks adjust rival food and shield costs in play. | Native region grouping and the population adjustment word. |
 | Civil war during capital capture | 14 native identity cases, nine inheritance/plunder cases and seven unit outcomes. Human/rival capture, slot reuse, fallback palace, cargo and saved continuation run through the game. | DOS stack-link order, hidden diplomatic/observer fields, phase interleaving and exact announcement graphics. |
-| Conquest ending and score | Eight native slot masks and 27 closing rounds and totals. Campaign and SDL coverage includes the final assault, capture reward, replacement, starvation and save/reload. | Space victory, retirement/year limit, normal score, rating, original ending screens and history. |
+| Conquest ending and score | Eight native slot masks and 27 closing rounds and totals. Campaign and SDL coverage includes the final assault, capture reward, replacement, starvation and save/reload. | Space victory, normal score, rating, original ending screens and history. |
+| Voluntary retirement and the final year | 60 native calendar cases and two direct menu dispatches. The campaign and SDL tests cover the warning, saved choice, finish/continue, same-date conquest and later score suppression. | Non-conquest totals, rating, Hall of Fame, history and original ending presentation. |
 | Incremental test builds and queued-confirmation guard | Shared CMake libraries, full 88-test suite, cached no-work rebuild; deterministic zero-replay regression and10 occupation/13 production UI cases. | Complete original input/modal/sound timing and general Help/options remain open. |
 | Ordinary land sightings and paused rival turns | 36 owned-code domain/terrain cases; 251 model checks, saved RNG/path comparison with an uninterrupted turn, four SDL continuations and CLI replay. | Native owner/city interleaving, observer/domain exceptions, AI-to-AI meetings and complete original timing. |
 | Diplomatic reception | 36 native eligibility cases; pre-combat human land reception, saved decisions/stages and six SDL input replays. | Native sight/domain exceptions, attitudes/reputation and full meeting branches. |
@@ -63,7 +65,7 @@ completion percentage.
 | Close graphics, input and audio comparisons | 0 | 8 | 2 | 1 |
 | Persistence and full-game release validation | 0 | 4 | 2 | 0 |
 
-All 38 declared commands are accounted for: 27 have partial implementations and
+All 40 declared commands are accounted for. 29 have partial implementations and
 11 remain missing. A declared enum/parser option does not make an action usable.
 For example, explicit Embark, Trade, HelpWonder, diplomat actions,
 ShipPart and Launch still lack their complete command implementations.
@@ -94,7 +96,7 @@ Automatic movement/loading foundations are tracked separately from explicit orde
 | Priority | Finding | Implementation evidence / remaining outcome |
 | --- | --- | --- |
 | P0 | Finish civilization lifecycle. | Military and starvation loss, early replacement, human defeat, civil war and the final rival's conquest trigger work. Observer flags, owner phase timing and barbarian cleanup remain open. |
-| P0 | Complete the other campaign endings. | Human defeat and conquest have saved outcomes. Conquest displays its original total. Next come voluntary retirement, the difficulty-specific year limit, continuation, normal scoring and history. Space victory has a separate implementation path. |
+| P0 | Complete the other campaign endings. | Human defeat, conquest, retirement and the final-year choice have saved outcomes. Next come the normal score, difficulty rating, history and Hall of Fame. Space victory has a separate implementation path. |
 | P0 | Close remaining campaign AI/phase branches. | Ordinary local/fallback city assaults are integrated. Coarse/cache/task roles, engineering/naval/air planning, owner/city interleaving and observer masks remain open. |
 | P1 | Complete world encounters and controls. | Specials, huts/barbarians, ZOC, Goto, home/disband and complete domain/nuclear exceptions remain. Existing shields/movement foundations do not close these contracts. |
 | P1 | Complete governments and diplomacy. | Human revolution, ordinary peace/tribute/contact exist; rival/forced changes, negotiations, diplomats/caravans, political inputs and original scenes remain. |
@@ -108,6 +110,12 @@ Remaining city-happiness research is retained in `city-happiness`; it no longer
 occupies the immediate delivery queue unless an observed defect blocks normal play.
 
 ## Validation and audit limits
+
+The 0.48 Windows build passed all 93 CTest cases. The retirement fixture
+contains 62 DOS comparisons. Five additional SDL paths exercise the Game
+menu, warning, both final-year choices, save/load and queued input. The model
+also reloads extended play on a modded calendar that repeats the deadline
+year. [Retirement and continued play](RETIREMENT.md)
 
 The 0.47 Windows build passed all 92 CTest cases. The native fixture covers
 eight surviving-slot masks and 27 closing-round

@@ -96,7 +96,9 @@ int play(const PlayOptions& options) {
     if (options.simulate) {
         std::cout << "Simulation passed: turn " << game.turn() << ", " << game.units().size()
                   << " units, " << game.cities().size() << " cities";
-        if (game.outcome()==GameOutcome::Conquest) std::cout << ", conquest score " << game.conquestScore();
+        if (game.gameOver()) std::cout << ", " << game.outcomeName();
+        if (game.outcome()==GameOutcome::Conquest && !game.continuedAfterYearLimit()) std::cout << " score " << game.conquestScore();
+        if (game.awaitingYearLimitChoice()) std::cout << ", final year " << game.year() << ", awaiting decision";
         std::cout << '\n';
         return 0;
     }
@@ -183,7 +185,7 @@ int play(const PlayOptions& options) {
     CityMapView cityMap(cityScreen.map.x,cityScreen.map.y,80,80,16,rules.economy.radius);
     CitizenRoster roster{0,cityScreen.citizenSlots()};
     size_t cityBuildingFirst=0,cityUnitFirst=0;int cityTab=0;
-    std::string message = locale.text(game.gameOver() ? game.endingNotice() : "notice.await_orders"), name;
+    std::string message = locale.text(game.endingNotice()), name;
     bool naming = false, nameEdited = false, cityOpen = false, running = true, memorialOpen = false, unitPickerOpen = false, populationOpen = false;
     EntityId renameCity=0;
     auto openRename=[&]() {
@@ -192,10 +194,13 @@ int play(const PlayOptions& options) {
         nameEdited=false;naming=true;SDL_StartTextInput();
     };
     int audienceChoice=0;
-    bool gameMenuOpen=false,revolutionConfirm=false;int menuIndex=0,confirmIndex=0;
+    bool gameMenuOpen=false,revolutionConfirm=false;
+    bool retirementWarning=!game.turnEvents().empty() && game.turnEvents().back().key=="retirement.warning" &&
+        (!game.gameOver() || game.outcome()==GameOutcome::Conquest);
+    int menuIndex=0,confirmIndex=0,yearLimitIndex=0;
     size_t governmentIndex=0;
     const std::array<const char*,9> gameMenuItems={"menu.tax","menu.luxury","menu.find","menu.options","menu.save","menu.revolution","","menu.retire","menu.quit"};
-    auto menuEnabled=[&](int row){return row==0 || row==1 || row==4 || row==8 || (row==5 && rules.governmentTransition.enabled && !game.revolutionActive());};
+    auto menuEnabled=[&](int row){return row==0 || row==1 || row==4 || row==8 || (row==7 && game.canRetire()) || (row==5 && rules.governmentTransition.enabled && !game.revolutionActive());};
     bool researchOpen=false,ratesOpen=false;size_t technologyIndex=0;std::vector<size_t> technologyChoices;int rateIndex=0;
     bool purchaseOpen=false;EntityId purchaseCity=0;PurchaseQuote purchaseQuote;
     std::string purchaseName;
@@ -277,7 +282,7 @@ int play(const PlayOptions& options) {
             if (rules.technologies[technologyChoices[i]].id==game.researchTarget()) { technologyIndex=i;break; }
     };
     auto resumeResearchChoice=[&]() {
-        if (!game.gameOver() && !game.turnPending() && game.audience().owner<0 && (game.conquestChoice() || game.freeAdvances() || (game.researchTarget().empty() && game.research()>0))) openResearch();
+        if (!game.gameOver() && !game.awaitingYearLimitChoice() && !game.turnPending() && game.audience().owner<0 && (game.conquestChoice() || game.freeAdvances() || (game.researchTarget().empty() && game.research()>0))) openResearch();
     };
     resumeResearchChoice();
     std::deque<EntityId> productionAttention;
@@ -286,7 +291,7 @@ int play(const PlayOptions& options) {
         for (const auto& city:game.cities()) if (game.needsProductionChoice(city.id)) productionAttention.push_back(city.id);
     };
     auto showProductionAttention=[&]() {
-        if (game.gameOver() || game.turnPending() || replay.active() || pendingTurnUI || game.audience().owner>=0 || game.governmentChoice() || gameMenuOpen || revolutionConfirm) return false;
+        if (game.gameOver() || game.awaitingYearLimitChoice() || retirementWarning || game.turnPending() || replay.active() || pendingTurnUI || game.audience().owner>=0 || game.governmentChoice() || gameMenuOpen || revolutionConfirm) return false;
         if (cityOpen || researchOpen || ratesOpen || naming || unitPickerOpen || populationOpen || memorialOpen || startup.open() || !civilWarNotices.empty()) return false;
         while (!productionAttention.empty()) {
             const auto id=productionAttention.front();productionAttention.pop_front();
@@ -328,12 +333,18 @@ int play(const PlayOptions& options) {
     };
     auto finishTurnUI=[&]() {
         if(game.turnPending() || game.audience().owner>=0) return;
-        if(game.gameOver()) {researchOpen=false;productionAttention.clear();message=locale.text(game.endingNotice());return;}
+        retirementWarning=!game.turnEvents().empty() && game.turnEvents().back().key=="retirement.warning";
+        if(game.gameOver() || game.awaitingYearLimitChoice()) {
+            researchOpen=false;productionAttention.clear();yearLimitIndex=0;message=locale.text(game.endingNotice());return;
+        }
         if (!game.turnEvents().empty()) {const auto& e=game.turnEvents().back();message=locale.text(e.key,translatedArguments(e.arguments));}
         if (game.researchTarget().empty() && game.research()>0)
             for (const auto& t:rules.technologies) if (game.canResearch(t.id)) {openResearch();break;}
         for (const auto& e:game.turnEvents()) if (e.key=="notice.technology_discovered") {
             message=locale.text(e.key,translatedArguments(e.arguments));openResearch();
+        }
+        if (retirementWarning) {
+            message=locale.text("retirement.warning",game.turnEvents().back().arguments);
         }
         queueProductionAttention();showProductionAttention();
     };
@@ -402,12 +413,12 @@ int play(const PlayOptions& options) {
                 if (!options.smoke) replay.begin(game,SDL_GetTicks64(),moveMs,battleMs,options.reveal);
                 replayShown=std::numeric_limits<size_t>::max();pendingTurnUI=replay.active();
                 if (!pendingTurnUI) finishTurnUI();
-            }
+            } else if (game.gameOver() && game.turn()!=beforeTurn) finishTurnUI();
         }
         return accepted;
     };
     auto advanceIfReady = [&]() {
-        const bool busy=game.gameOver() || !civilWarNotices.empty() || motion.active(SDL_GetTicks64()) || replay.active() || pendingTurnUI || game.audience().owner>=0 || game.governmentChoice() || gameMenuOpen || revolutionConfirm || naming || cityOpen || unitPickerOpen || memorialOpen || populationOpen || researchOpen || ratesOpen || startup.open();
+        const bool busy=game.gameOver() || game.awaitingYearLimitChoice() || retirementWarning || !civilWarNotices.empty() || motion.active(SDL_GetTicks64()) || replay.active() || pendingTurnUI || game.audience().owner>=0 || game.governmentChoice() || gameMenuOpen || revolutionConfirm || naming || cityOpen || unitPickerOpen || memorialOpen || populationOpen || researchOpen || ratesOpen || startup.open();
         if (!turnFlow.shouldAdvance(game,busy)) return false;
         order({Order::EndTurn});
         return true;
@@ -470,7 +481,7 @@ int play(const PlayOptions& options) {
         shownEliminations=game.eliminations().size();
         selectedCity=std::numeric_limits<size_t>::max();focusX=rules.startX;focusY=rules.startY;
         naming=cityOpen=unitPickerOpen=memorialOpen=populationOpen=researchOpen=ratesOpen=purchaseOpen=buildingsOpen=saleOpen=productionOpen=productionHelpOpen=false;
-        renameCity=0;audienceChoice=0;gameMenuOpen=revolutionConfirm=false;governmentIndex=0;
+        renameCity=0;audienceChoice=0;gameMenuOpen=revolutionConfirm=retirementWarning=false;governmentIndex=0;yearLimitIndex=0;
         startup.step=Startup::Step::Closed;setupMessage.clear();secret.clear();SDL_StopTextInput();
         cityMap.reset();roster.first=0;cityBuildingFirst=cityUnitFirst=0;cityTab=0;draftRates=game.tradeRates();refreshArt();
         const auto city=std::find_if(game.cities().begin(),game.cities().end(),[](const City& c){return c.owner==0;});
@@ -484,6 +495,10 @@ int play(const PlayOptions& options) {
             message=setupMessage=locale.text("notice.load_failed");std::cerr<<error<<'\n';return;
         }
         resetSessionView();message=locale.text("notice.loaded");
+    };
+    auto saveSession=[&]() {
+        const bool saved=game.save(saves,slot,error);message=locale.text(saved ? "notice.saved" : "notice.save_failed");
+        if (!saved) std::cerr<<error<<'\n';
     };
     auto chooseStartup=[&]() {
         const auto action=startup.choose(rules,limits);
@@ -1418,12 +1433,30 @@ int play(const PlayOptions& options) {
                 }
             }
         }
-        if(game.gameOver() && !startup.open() && !motion.active(now) && !replay.active() && !pendingTurnUI) {
+        if (retirementWarning && !replay.active() && !motion.active(now) && !pendingTurnUI) {
+            const auto r=confirmRect();nativeDialog(r);
+            label(gfx,r.x+8,r.y+10,locale.text("retirement.warning",{{"years",std::to_string(rules.retirement.noticeYears)}}),{0,0,0,255},(r.w-16)/4,"small");
+            gfx.fillRectScreen(r.x+4,r.y+42,r.w-8,12,{0,215,215,255});
+            label(gfx,r.x+8,r.y+43,locale.text("peace.continue"),{0,0,0,255},(r.w-16)/4,"small");
+        } else if(game.awaitingYearLimitChoice() && !startup.open() && !replay.active() && !pendingTurnUI) {
+            const auto r=endingRect();nativeDialog(r);
+            label(gfx,r.x+8,r.y+8,locale.text("retirement.final_year",{{"year",std::to_string(game.year())}}),{0,0,0,255},(r.w-16)/4,"small");
+            label(gfx,r.x+8,r.y+25,locale.text("retirement.question"),{0,0,0,255},(r.w-16)/4,"small");
+            label(gfx,r.x+8,r.y+39,locale.text("retirement.no_score"),{0,0,0,255},(r.w-16)/4,"small");
+            for (int i=0;i<2;++i) {
+                const int y=r.y+r.h-32+i*12;
+                if (yearLimitIndex==i) gfx.fillRectScreen(r.x+4,y,r.w-8,12,{0,215,215,255});
+                label(gfx,r.x+8,y+1,locale.text(i ? "retirement.keep_playing" : "retirement.finish"),{0,0,0,255},(r.w-16)/4,"small");
+            }
+        } else if(game.gameOver() && !startup.open() && !motion.active(now) && !replay.active() && !pendingTurnUI) {
             const bool won=game.outcome()==GameOutcome::Conquest;
             const auto r=endingRect();nativeDialog(r);
-            label(gfx,r.x+8,r.y+8,locale.text(won ? "conquest.title" : "defeat.title"),{0,0,0,255},(r.w-16)/4,"small");
-            label(gfx,r.x+8,r.y+28,locale.text(won ? "notice.world_conquered" : "defeat.description"),{0,0,0,255},(r.w-16)/4,"small");
-            if (won) label(gfx,r.x+8,r.y+44,locale.text("conquest.score",{{"score",std::to_string(game.conquestScore())}}),{0,0,0,255},(r.w-16)/4,"small");
+            label(gfx,r.x+8,r.y+8,locale.text(won ? "conquest.title" : game.defeated() ? "defeat.title" : "retirement.title"),{0,0,0,255},(r.w-16)/4,"small");
+            label(gfx,r.x+8,r.y+28,locale.text(game.defeated() ? "defeat.description" : game.endingNotice()),{0,0,0,255},(r.w-16)/4,"small");
+            if (won && rules.retirement.yearLimit && game.year()==rules.retirement.finalYear(game.difficulty()))
+                label(gfx,r.x+8,r.y+60,locale.text("retirement.final_year",{{"year",std::to_string(game.year())}}),{0,0,0,255},(r.w-16)/4,"small");
+            if (game.continuedAfterYearLimit()) label(gfx,r.x+8,r.y+44,locale.text("retirement.no_score"),{0,0,0,255},(r.w-16)/4,"small");
+            else if (won) label(gfx,r.x+8,r.y+44,locale.text("conquest.score",{{"score",std::to_string(game.conquestScore())}}),{0,0,0,255},(r.w-16)/4,"small");
             const char* actions[]={"new_game","load","quit"};
             const char* labels[]={"defeat.new_game","defeat.load","defeat.quit"};
             for(int i=0;i<3;++i) label(gfx,r.x+8,r.y+r.h-42+i*12,locale.text(labels[i],{{"key",config["keys"][actions[i]].at(0).asString()}}),{0,0,0,255},(r.w-16)/4,"small");
@@ -1526,6 +1559,30 @@ int play(const PlayOptions& options) {
                     }
                 }
             }
+        } else if(retirementWarning) {
+            if (event.type==SDL_KEYDOWN && !event.key.repeat && keys.isBound(Action::Save,event.key.keysym.scancode)) saveSession();
+            else if (event.type==SDL_KEYDOWN && !event.key.repeat && keys.isBound(Action::Load,event.key.keysym.scancode)) loadSession();
+            else if ((event.type==SDL_KEYDOWN && !event.key.repeat && (keys.isBound(Action::Continue,event.key.keysym.scancode) || event.key.keysym.sym==SDLK_ESCAPE)) ||
+                     (event.type==SDL_MOUSEBUTTONDOWN && event.button.button==SDL_BUTTON_LEFT)) {
+                retirementWarning=false;flushConfirmations();
+            }
+        } else if(game.awaitingYearLimitChoice()) {
+            auto decide=[&](int row) {
+                if (!order({Order::YearLimitChoice,0,0,0,row ? "continue" : "finish"})) return;
+                turnFlow.reset();flushConfirmations();
+                if (row) {resumeResearchChoice();queueProductionAttention();showProductionAttention();}
+            };
+            if (event.type==SDL_KEYDOWN && !event.key.repeat) {
+                const auto key=event.key.keysym.scancode;
+                if (keys.isBound(Action::Save,key)) saveSession();
+                else if (keys.isBound(Action::Load,key)) loadSession();
+                else if (key==SDL_SCANCODE_UP || key==SDL_SCANCODE_DOWN) yearLimitIndex=1-yearLimitIndex;
+                else if (key==SDL_SCANCODE_ESCAPE) decide(0);
+                else if (keys.isBound(Action::Continue,key)) decide(yearLimitIndex);
+            } else if (event.type==SDL_MOUSEBUTTONDOWN && event.button.button==SDL_BUTTON_LEFT) {
+                const auto r=endingRect();const int y=event.button.y-(r.y+r.h-32);
+                if (event.button.x>=r.x+4 && event.button.x<r.x+r.w-4 && y>=0 && y<24) decide(y/12);
+            }
         } else if(game.gameOver()) {
             auto endingAction=[&](int action) {
                 if(action==0) {startup.begin(game,true);setupMessage.clear();}
@@ -1534,7 +1591,7 @@ int play(const PlayOptions& options) {
             };
             if(event.type==SDL_KEYDOWN && !event.key.repeat) {
                 const auto key=event.key.keysym.scancode;
-                if(keys.isBound(Action::Save,key)) {const bool saved=game.save(saves,slot,error);message=locale.text(saved ? "notice.saved" : "notice.save_failed");}
+                if(keys.isBound(Action::Save,key)) saveSession();
                 else if(keys.isBound(Action::Load,key)) endingAction(1);
                 else if(keys.isBound(Action::New,key)) endingAction(0);
                 else if(keys.isBound(Action::Quit,key)) endingAction(2);
@@ -1543,10 +1600,6 @@ int play(const PlayOptions& options) {
                 if(event.button.x>=r.x+4 && event.button.x<r.x+r.w-4 && event.button.y>=r.y+r.h-42 && row>=0 && row<3) endingAction(row);
             }
         } else if (game.governmentChoice() || revolutionConfirm || gameMenuOpen) {
-            auto savePopup=[&]() {
-                const bool saved=game.save(saves,slot,error);message=locale.text(saved ? "notice.saved" : "notice.save_failed");
-                if (!saved) std::cerr<<error<<'\n';
-            };
             auto selectGovernment=[&]() {
                 const auto choices=game.governmentChoices();
                 if (governmentIndex<choices.size() && order({Order::Government,0,0,0,choices[governmentIndex]})) {governmentIndex=0;flushConfirmations();}
@@ -1559,13 +1612,14 @@ int play(const PlayOptions& options) {
                 if (!menuEnabled(menuIndex)) return;
                 gameMenuOpen=false;
                 if (menuIndex==0 || menuIndex==1) {draftRates=game.tradeRates();refreshBudget();rateIndex=menuIndex==0 ? 1 : 0;ratesOpen=true;}
-                else if (menuIndex==4) savePopup();
+                else if (menuIndex==4) saveSession();
                 else if (menuIndex==5) {revolutionConfirm=true;confirmIndex=0;}
+                else if (menuIndex==7) {order({Order::Retire});flushConfirmations();}
                 else if (menuIndex==8) running=false;
             };
             if (event.type==SDL_KEYDOWN && !event.key.repeat) {
                 const auto key=event.key.keysym.sym;
-                if (keys.isBound(Action::Save,event.key.keysym.scancode)) savePopup();
+                if (keys.isBound(Action::Save,event.key.keysym.scancode)) saveSession();
                 else if (keys.isBound(Action::Load,event.key.keysym.scancode)) loadSession();
                 else if (game.governmentChoice()) {
                     const auto count=game.governmentChoices().size();

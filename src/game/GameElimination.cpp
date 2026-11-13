@@ -22,11 +22,46 @@ bool Game::humanDefeatReady() const {
         std::none_of(units_.begin(),units_.end(),[&](const Unit& u){return !u.owner && rules_.units[size_t(u.type)].foundCity;});
 }
 uint64_t Game::conquestScore() const {
-    if (outcome_!=GameOutcome::Conquest) return 0;
+    if (outcome_!=GameOutcome::Conquest || continuedAfterLimit_) return 0;
     const uint64_t lastOrder=eliminations_.back().turn;
     // DOS increments the round before the conquest-only total replaces the ordinary score.
     const uint64_t completed=lastOrder==UINT64_MAX ? lastOrder : lastOrder+1;
     return rules_.conquestVictory.score(completed,competition_-1);
+}
+const char* Game::outcomeName() const {
+    switch (outcome_) {
+        case GameOutcome::Defeat: return "defeat";
+        case GameOutcome::Conquest: return "conquest";
+        case GameOutcome::Retired: return "retired";
+        case GameOutcome::YearLimit: return "year_limit";
+        case GameOutcome::Ongoing: return "ongoing";
+    }
+    return "ongoing";
+}
+const char* Game::endingNotice() const {
+    switch (outcome_) {
+        case GameOutcome::Defeat: return "notice.game_over";
+        case GameOutcome::Conquest: return "notice.world_conquered";
+        case GameOutcome::Retired: return "retirement.voluntary";
+        case GameOutcome::YearLimit: return "retirement.finished";
+        case GameOutcome::Ongoing: return awaitingYearLimitChoice() ? "retirement.question" : "notice.await_orders";
+    }
+    return "notice.await_orders";
+}
+bool Game::canRetire() const {
+    return rules_.retirement.voluntary && !tiles_.empty() && !gameOver() && !awaitingYearLimitChoice() &&
+        !turnPending() && audience_.owner<0 && !governmentChoice_ && !conquestChoice();
+}
+void Game::checkRetirementDate() {
+    const auto& p=rules_.retirement;
+    if (!p.yearLimit || yearLimitTurn_) return;
+    const int last=p.finalYear(difficulty_);
+    if (!gameOver() && year_==last) {
+        yearLimitTurn_=turn_;
+        turnEvents_.push_back({"retirement.question",{}});
+    } else if (p.noticeYears && year_==int64_t(last)-p.noticeYears) {
+        turnEvents_.push_back({"retirement.warning",{{"years",std::to_string(p.noticeYears)}}});
+    }
 }
 void Game::finishConquestRound() {
     pendingTurn_={};
@@ -34,6 +69,7 @@ void Game::finishConquestRound() {
     if (turn_==UINT64_MAX || !Limits::allows(limits_.turns,turn_+1)) return;
     ++turn_;
     advanceCalendar();
+    checkRetirementDate();
 }
 void Game::checkRivalLoss(int owner,int captor) {
     const bool unattributed=captor==-1;
@@ -90,8 +126,8 @@ void Game::checkRivalLoss(int owner,int captor) {
     updateVision();
     if (rules_.conquestVictory.enabled && conquestReady()) {
         outcome_=GameOutcome::Conquest;
-        if (!turnPending()) finishConquestRound();
         turnEvents_.push_back({endingNotice(),{}});
+        if (!turnPending()) finishConquestRound();
     }
 }
 }

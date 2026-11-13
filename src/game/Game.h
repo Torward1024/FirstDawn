@@ -18,7 +18,7 @@ struct Tile {
     bool railroad = false, fortress = false;
 };
 using EntityId = uint64_t;
-enum class GameOutcome { Ongoing, Defeat, Conquest };
+enum class GameOutcome { Ongoing, Defeat, Conquest, Retired, YearLimit };
 enum class Activity { Active, Sentry, Fortified, Working };
 struct Unit {
     EntityId id = 0; int type = 0, x = 0, y = 0, moves = 0;
@@ -91,7 +91,7 @@ struct PopulationSummary {
     std::array<uint64_t,3> specialists{};
     std::optional<uint64_t> inhabitants = 0;
 };
-enum class Order { Move, FoundCity, RenameCity, Skip, EndTurn, Production, BuyProduction, Sentry, Fortify, Activate, Road, Irrigate, Mine, WorkTile, AutoWorkers, CycleSpecialist, CleanPollution, Research, TradeRates, Government, SellBuilding, Railroad, Fortress, Pillage, Trade, HelpWonder, Embark, Unload, Embassy, Investigate, Sabotage, StealTechnology, Bribe, Incite, Peace, ShipPart, Launch, Audience };
+enum class Order { Move, FoundCity, RenameCity, Skip, EndTurn, Production, BuyProduction, Sentry, Fortify, Activate, Road, Irrigate, Mine, WorkTile, AutoWorkers, CycleSpecialist, CleanPollution, Research, TradeRates, Government, SellBuilding, Railroad, Fortress, Pillage, Trade, HelpWonder, Embark, Unload, Embassy, Investigate, Sabotage, StealTechnology, Bribe, Incite, Peace, ShipPart, Launch, Audience, Retire, YearLimitChoice };
 struct Command { Order order; EntityId unit = 0; int dx = 0, dy = 0; std::string name{}; EntityId city = 0; uint64_t citizen = 0; };
 struct DiplomaticContact { uint64_t turn=0; bool received=false; uint64_t defer=0; };
 struct Audience { int owner=-1; bool received=false; std::string offer{};uint64_t gold=0; };
@@ -124,7 +124,11 @@ public:
     GameOutcome outcome() const {return outcome_;}
     bool gameOver() const {return outcome_!=GameOutcome::Ongoing;}
     bool defeated() const {return outcome_==GameOutcome::Defeat;}
-    const char* endingNotice() const {return outcome_==GameOutcome::Conquest ? "notice.world_conquered" : "notice.game_over";}
+    const char* outcomeName() const;
+    const char* endingNotice() const;
+    bool awaitingYearLimitChoice() const {return yearLimitTurn_ && !continuedAfterLimit_ && !gameOver();}
+    bool continuedAfterYearLimit() const {return continuedAfterLimit_;}
+    bool canRetire() const;
     uint64_t conquestScore() const;
     int powerRanking(int owner=0) const;
     std::optional<CivilWarPlan> civilWarPlan(EntityId capital) const;
@@ -199,6 +203,8 @@ private:
     Limits limits_;
     uint64_t turn_ = 0, money_ = 0, research_ = 0;
     GameOutcome outcome_=GameOutcome::Ongoing;
+    std::optional<uint64_t> yearLimitTurn_;
+    bool continuedAfterLimit_=false;
     std::vector<int> powerRankings_;
     void refreshPowerStandings();
     bool capitalLossEligible(const City&) const;
@@ -251,6 +257,7 @@ private:
     struct PendingElimination { int owner=0,captor=0; } pendingElimination_;
     void checkRivalLoss(int owner,int captor);
     void finishConquestRound();
+    void checkRetirementDate();
     void advanceCalendar();
     EntityId sightProbe_=0;
     struct PendingTurn {

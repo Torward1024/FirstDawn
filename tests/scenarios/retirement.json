@@ -1,0 +1,24 @@
+{
+  "setup": {
+    "explored": true,
+    "tiles": [
+      {"x": 12, "y": 12, "terrain": "grassland", "road": true},
+      {"x": 13, "y": 12, "terrain": "plains", "road": true},
+      {"x": 12, "y": 13, "terrain": "grassland", "irrigation": true}
+    ],
+    "turn": 588,
+    "year": 2099,
+    "known_technologies": [],
+    "units": [
+      {"id": 1, "type": "militia", "x": 12, "y": 12}
+    ],
+    "cities": [
+      {"id": 10, "name": "Rome", "x": 12, "y": 12, "production": "barracks", "buildings": ["palace"]}
+    ],
+    "capital": 10
+  },
+  "commands": [
+    {"order": "research", "technology": "bronze_working"}
+  ],
+  "expect": {"turn": 588, "outcome": "ongoing", "year_limit_choice": false}
+}

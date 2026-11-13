@@ -5691,5 +5691,12 @@
     "base_score": 1500,
     "points_per_starting_opponent": 100,
     "points_lost_per_turn": 2
+  },
+  "retirement": {
+    "voluntary": true,
+    "year_limit": true,
+    "base_final_year": 2100,
+    "years_per_difficulty": 20,
+    "notice_years": 20
   }
 }

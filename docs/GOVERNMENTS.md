@@ -9,8 +9,8 @@ SCRP and its pinned revision are unchanged.
 Open GAME by clicking its map header or pressing the JSON-bound F10 key. Select
 REVOLUTION! and confirm Yes; No is the default and Escape cancels without changing
 the game. The menu also exposes the existing tax/luxury controls, save and quit.
-Find City, Options and Retire are visible but unavailable; their implementation
-remains in the roadmap.
+Retire closes the current campaign. Find City and Options remain in the roadmap.
+[Retirement and continued play](RETIREMENT.md)
 
 A confirmed revolution sets the human government to Anarchy. Normal unit/city
 interaction remains available while waiting. At the next eligible owner boundary,

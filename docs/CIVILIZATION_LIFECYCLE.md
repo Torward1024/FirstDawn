@@ -85,6 +85,8 @@ Version 0.46 applies eligible capital splits, including slot reuse across
 generations, and retains the earlier elimination and replacement entries.
 Version 0.47 closes the round and shows the conquest total when the last
 surviving rival permanently falls. Precise owner/city phase interleaving,
-barbarian cleanup, retirement, space victory and original ending artwork remain open.
+barbarian cleanup, space victory and original ending artwork remain open.
+Version 0.48 adds voluntary retirement and saved continuation at the calendar
+deadline. [Retirement and continued play](RETIREMENT.md)
 [World conquest](CONQUEST.md)
 [Capital capture](POWER_AND_CIVIL_WAR.md)

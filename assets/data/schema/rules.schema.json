@@ -6326,6 +6326,18 @@
       ],
       "additionalProperties": false
     },
+    "retirement": {
+      "type": "object",
+      "properties": {
+        "voluntary": {"type": "boolean"},
+        "year_limit": {"type": "boolean"},
+        "base_final_year": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+        "years_per_difficulty": {"type": "integer", "minimum": 0, "maximum": 536870911},
+        "notice_years": {"type": "integer", "minimum": 0, "maximum": 2147483647}
+      },
+      "required": ["voluntary", "year_limit", "base_final_year", "years_per_difficulty", "notice_years"],
+      "additionalProperties": false
+    },
     "conquest_victory": {
       "type": "object",
       "properties": {
