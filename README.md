@@ -20,7 +20,12 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-In **0.50.0** you can open the Hall of Fame from the main menu and see your
+In **0.51.0** you can watch your civilization grow on the replay map. Open
+**Game → View Replay** for quick or complete playback, or write a dated
+chronicle to `replay.txt` in your save directory. Conquest and the final year
+also offer the replay. [Historical replay](docs/HISTORICAL_REPLAY.md)
+
+You can open the Hall of Fame from the main menu and see your
 leader compared with a historical figure when you finish a scored campaign.
 The game reads your DOS standings and records new results in the save directory.
 Try `firstdawn.exe --script tests/scenarios/civilization_score.json --save-dir build/rome-demo`

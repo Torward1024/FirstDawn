@@ -112,6 +112,8 @@ int main() {try {
     field(army.front(),"y").number=3;
     field(field(dueling,"foreign_knowledge").array.front(),"owner").number=2;
     auto duelSave=lastRival(rules,limits,duel).snapshot();
+    // Each DOS fixture starts a separate campaign at its own turn.
+    erase(duelSave,"campaign_history");
     auto& roster=field(field(duelSave,"setup"),"participants").array;
     roster.erase(std::remove_if(roster.begin(),roster.end(),[](const J& p){return p["owner"].asInt()>2;}),roster.end());
     for (const auto& row:native["scores"].array) {

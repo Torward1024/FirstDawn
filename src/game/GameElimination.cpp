@@ -86,6 +86,8 @@ void Game::checkRivalLoss(int owner,int captor) {
     if(!late && (!rules_.replacementSearch.enabled || !turn_)) return;
     if(!captor && conquestChoice()) {pendingElimination_={owner,captor};return;}
     const std::string previous=participant(owner)->civilization;
+    history_.events.push_back(historicalEvent(HistoryKind::Elimination,owner,
+        unattributed ? std::string{} : participant(captor)->civilization));
     auto lossNotice=[&]() {
         TurnEvent event{unattributed ? "notice.civilization_collapsed" : "notice.civilization_eliminated",{{"civilization",previous}}};
         if(!unattributed) event.arguments.emplace_back("captor_civilization",participant(captor)->civilization);

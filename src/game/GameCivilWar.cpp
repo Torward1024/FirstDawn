@@ -151,6 +151,7 @@ std::optional<uint64_t> Game::splitCapital(const City& capital,int captor) {
         }
     }
     divideCivilWarUnits(parent,rebel);
+    for (const auto& city:cities_) if (transferred.count(city.id)) recordCity(HistoryKind::Transfer,city);
     return plan->movedPopulation;
 }
 

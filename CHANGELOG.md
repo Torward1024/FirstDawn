@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [0.51.0] - 2026-11-14
+
+- Record dated campaign events, territorial changes and the 50-turn census.
+  Save/load preserves the journal. Older campaigns start at their known position.
+- Add quick and complete map playback to the Game menu and the conquest and
+  final-year sequences. Export the world map, chronology and standings to `replay.txt`.
+- Compare the replay calendar and territorial rendering against 124 numeric
+  results from DOS. Exercise both speeds, export and ending controls through SDL.
+
 ## [0.50.0] - 2026-11-14
 
 - Show historical comparisons and the six-place Hall of Fame on the first

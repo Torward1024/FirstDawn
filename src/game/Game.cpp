@@ -414,6 +414,12 @@ void Game::normalizeWorkers() {
         }
     }
 }
+std::optional<uint64_t> Game::populationWithCity(uint64_t total,uint64_t size,uint64_t step) {
+    // Divide the even factor of n*(n+1) before multiplying.
+    const uint64_t a=size%2 ? size : size/2,b=size%2 ? size/2+1 : size+1;
+    try {return add(total,multiply(multiply(a,b),step));}
+    catch (const std::runtime_error&) {return std::nullopt;}
+}
 PopulationSummary Game::population() const {
     PopulationSummary result;const auto outputs=cityOutputs(false);
     for (size_t i=0;i<cities_.size();++i) {
@@ -421,13 +427,7 @@ PopulationSummary Game::population() const {
         const auto size=cities_[i].population;result.citizens=add(result.citizens,size);
         result.workers=add(result.workers,outputs[i].worked.size());
         for (size_t role=0;role<3;++role) result.specialists[role]=add(result.specialists[role],outputs[i].specialists[role]);
-        if (result.inhabitants) {
-            try {
-                // n*(n+1)/2 without overflowing either factor before division.
-                const uint64_t a=size%2 ? size : size/2,b=size%2 ? size/2+1 : size+1;
-                *result.inhabitants=add(*result.inhabitants,multiply(multiply(a,b),rules_.economy.populationPerStep));
-            } catch (const std::exception&) { result.inhabitants.reset(); }
-        }
+        if (result.inhabitants) result.inhabitants=populationWithCity(*result.inhabitants,size,rules_.economy.populationPerStep);
     }
     return result;
 }
@@ -746,6 +746,8 @@ void Game::createProducedUnit(const City& c,int type) {
     Unit u;u.id=nextId_;u.type=type;u.x=c.x;u.y=c.y;u.home=c.id;u.owner=c.owner;
     u.veteran=cityEffect(c,"veterans")!=0;u.fuel=spec.fuel;u.moves=unitMovement(u);
     units_.push_back(u);++nextId_;
+    if (producedTypes_.insert(spec.id).second)
+        history_.events.push_back(historicalEvent(HistoryKind::FirstUnit,c.owner,spec.id));
 }
 bool Game::advanceRivalProduction(City& c) {
     if (!rules_.rivalProduction.enabled) return false;
@@ -916,7 +918,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
     builtWonders_.clear();foreignKnowledge_.clear();rivalExploration_.clear();startingKnowledge_.clear();embassies_.clear();peaceTreaties_.clear();worldActions_.clear();contacts_.clear();audience_={};sightProbe_=0;pendingTurn_={};
     outcome_=GameOutcome::Ongoing;yearLimitTurn_.reset();continuedAfterLimit_=false;
     peaceTurns_=0;recordedScore_.reset();
-    fameId_=newFameId();palaceAwards_=0;
+    fameId_=newFameId();palaceAwards_=0;history_={};producedTypes_.clear();
     powerRankings_.assign(rules_.competition.slots.size(),0);
     eliminations_.clear();replacements_.clear();civilWars_.clear();replacementSites_=generated ? generated->sites : WorldSites{};
     pendingElimination_={};discoveryOrigins_.clear();
@@ -1060,7 +1062,10 @@ void Game::continueTurn() {
     if(rules_.civilizationLifecycle.humanDefeat && rules_.generation.native && humanDefeatReady()) {
         outcome_=GameOutcome::Defeat;turnEvents_.push_back({endingNotice(),{}});
     }
-    if(!gameOver()) refreshPowerStandings();
+    if(!gameOver()) {
+        refreshPowerStandings();
+        if (turn_%50==0) recordCensus();
+    }
     if (!gameOver()) checkRetirementDate();
 }
 bool Game::apply(const Command& command, std::string& message) {
@@ -1311,6 +1316,7 @@ bool Game::foundCity(EntityId id,const std::string& requestedName,std::string& m
         city.buildings.insert("palace");if (!it->owner) capital_=city.id;
     }
     cities_.push_back(std::move(city));
+    recordCity(HistoryKind::Found,cities_.back());
     improveCityTile(it->x,it->y);
     for (auto& u:units_) if (u.activity==Activity::Working && u.x==it->x && u.y==it->y) cancelWork(u);
     chooseRivalProduction(cities_.back()); // Native selection still sees the founding settler.
@@ -1327,6 +1333,7 @@ std::string Game::suggestedCityName(int owner) const {
 }
 scrp::JsonValue Game::snapshot() const {
     auto root = object(); put(root, "schema_version", num(3)); put(root, "rules", rules_.source);
+    put(root,"campaign_history",writeHistory());
     put(root, "turn", scrp::Json::uint64Value(turn_)); put(root, "money", scrp::Json::uint64Value(money_));
     put(root,"research",scrp::Json::uint64Value(research_));
     put(root,"civilization",text(civilization_));
@@ -2302,6 +2309,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         for (const auto& c:next.cities_) for (const auto& p:c.workers)
             if (!next.workable(c,p.first,p.second) || !assigned.insert(size_t(p.second)*next.rules_.width+p.first).second)
                 throw std::runtime_error("Unavailable or shared saved worker tile");
+        next.readHistory(root);
         *this = std::move(next); error.clear(); return true;
     } catch (const std::exception& e) { error = e.what(); return false; }
 }

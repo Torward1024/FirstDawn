@@ -63,5 +63,6 @@ choices, repeated input, disabled rules and extended turn counters.
 
 Since 0.49 the retirement and final-year screens show a saved score and rating.
 The first scored result enters the Hall of Fame before the player chooses
-whether to continue. Historical replay and original ending art remain open.
+whether to continue. The final year offers a [historical replay](HISTORICAL_REPLAY.md)
+before the standings. Voluntary retirement skips the replay. Original ending art remains open.
 [Civilization score](CIVILIZATION_SCORE.md) · [Hall of Fame](HALL_OF_FAME.md)

@@ -114,7 +114,8 @@ void Game::discover(const std::string& id,int owner) {
     if (!rule.repeatable && knows(discovered,owner)) return;
     // Native turn-zero grants return before writing the first-discoverer table.
     // Acquisition/capture/Great Library grants retain an existing first owner.
-    if(turn_) discoveryOrigins_.emplace(discovered,owner);
+    if(turn_ && discoveryOrigins_.emplace(discovered,owner).second)
+        history_.events.push_back(historicalEvent(HistoryKind::Discovery,owner,discovered));
     if (rule.repeatable) {
         auto& count=owner ? foreignResearch_[owner].future : futureTechnologies_;
         count=plus(count,1);
@@ -151,7 +152,8 @@ void Game::completeBuilding(City& c,const BuildingRule& b) {
         if (!b.exclusiveGroup.empty()) for (const auto& other:rules_.buildings)
             if (other.id!=b.id && other.exclusiveGroup==b.exclusiveGroup) c.buildings.erase(other.id);
         c.buildings.insert(b.id);c.walls=c.walls || b.walls;
-        if (b.category=="wonder") builtWonders_.insert(b.id);
+        if (b.category=="wonder" && builtWonders_.insert(b.id).second)
+            history_.events.push_back(historicalEvent(HistoryKind::Wonder,c.owner,b.id));
         if (!c.owner) freeAdvances_=plus(freeAdvances_,uint64_t(effect(b.effects,"free_advances")));
     }
     if (!c.owner) turnEvents_.push_back({"notice.building_built",{{"city",c.name},{"item",b.id}}});

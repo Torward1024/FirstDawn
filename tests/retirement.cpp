@@ -62,6 +62,8 @@ void compareOriginal(const Rules& rules,const Limits& limits,const J& scene,cons
     for (const auto& row:oracle["retire"].array) {
         Game g(rules,limits);g.newGame(1);scenario(g,scene);
         auto saved=g.snapshot();
+        // The fixture supplies a new start date for these existing cities.
+        erase(saved,"campaign_history");
         const bool prior=row.at(0).asInt();
         field(saved,"turn")=scrp::Json::uint64Value(row.at(2).asInt()-(prior ? 1 : 0));
         restore(g,saved);

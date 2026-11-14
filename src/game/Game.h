@@ -1,6 +1,7 @@
 #pragma once
 #include "WorldGeneration.h"
 #include "CivilWar.h"
+#include "CampaignReplay.h"
 #include "Finance.h"
 #include "Happiness.h"
 #include "data/Rules.h"
@@ -117,6 +118,8 @@ public:
     explicit Game(Rules rules, Limits limits = {}) : rules_(std::move(rules)), limits_(std::move(limits)) {}
     const Rules& rules() const { return rules_; }
     const std::string& fameId() const { return fameId_; }
+    const CampaignHistory& history() const {return history_;}
+    ReplayMap makeReplayMap(const ReplayStyle& style) const {return ReplayMap(*this,style,replacementSites_.region);}
     uint64_t palaceAwards() const { return palaceAwards_; }
     uint64_t turn() const { return turn_; }
     int64_t year() const { return year_; }
@@ -298,6 +301,14 @@ private:
     EntityId nextId_ = 1;
     uint32_t seed_ = 1;
     std::string fameId_;
+    CampaignHistory history_;
+    std::set<std::string> producedTypes_;
+    HistoryEvent historicalEvent(HistoryKind kind,int owner,const std::string& detail={}) const;
+    void recordCity(HistoryKind kind,const City& city);
+    void recordCensus();
+    static std::optional<uint64_t> populationWithCity(uint64_t total,uint64_t size,uint64_t step);
+    scrp::JsonValue writeHistory() const;
+    void readHistory(const scrp::JsonValue& root);
     uint64_t palaceAwards_=0;
     std::vector<Tile> tiles_;
     std::vector<Unit> units_;

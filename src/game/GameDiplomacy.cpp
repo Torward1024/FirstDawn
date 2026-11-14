@@ -133,7 +133,12 @@ bool Game::peaceResponse(const Command& command,std::string& message) {
     } else {
         auto& contact=next.contacts_[owner];contact.turn=turn_;contact.received=true;contact.defer=0;
         if(accepting || senate) {
-            next.peaceTreaties_.insert(std::minmax(0,owner));contact.defer=rules_.peaceMeeting.treatyDelay;
+            if (next.peaceTreaties_.insert(std::minmax(0,owner)).second) {
+                const auto* partner=participant(owner);
+                const auto& identity=partner ? partner->civilization : rules_.civilizations.at(size_t(owner)).id;
+                next.history_.events.push_back(next.historicalEvent(HistoryKind::Peace,0,identity));
+            }
+            contact.defer=rules_.peaceMeeting.treatyDelay;
             next.audience_.offer=senate ? "senate" : "signed";next.audience_.gold=0;
             message=senate ? "notice.senate_peace" : "notice.peace_signed";
         } else {next.audience_={};message="notice.peace_rejected";}

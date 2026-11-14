@@ -29,6 +29,14 @@
     "difficulty_weights": [2, 3, 4, 5, 6],
     "minimum_ratings": [1, 2, 4, 6, 9, 13, 17, 22, 28, 34, 41, 49, 57, 66, 76, 86, 97, 109, 121, 134]
   },
+  "historical_replay": {
+    "game_menu": true,
+    "quick_ms": 120, "complete_ms": 900,
+    "radius": 5, "ocean": 1, "land": 8, "city": 15, "white_city": 7,
+    "colors": [12, 15, 10, 9, 14, 11, 13, 7],
+    "wonders_with_article": ["pyramids","hanging_gardens","colossus","lighthouse","great_library","oracle","great_wall"],
+    "initial_year": -4000, "calendar": [[250,20],[300,10],[350,5],[400,2]]
+  },
   "keys": {
     "game_menu": ["F10"],
     "north": [

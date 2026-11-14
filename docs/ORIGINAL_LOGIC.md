@@ -1275,3 +1275,11 @@ Overlay 03 gives the sixth place to an otherwise nonqualifying campaign.
 It shows only five rows, substituting sixth for fifth on that insertion.
 The stock ordering and rank boundaries are compared with the DOS code.
 [Hall of Fame](HALL_OF_FAME.md)
+
+## Campaign replay (0.51)
+
+The original records turn numbers in the root writer at `0AACF`. Overlay 09
+converts those turns using its own calendar. Its map repaints a clipped area
+around each changed city, selects the first nearest replay slot, then tests the
+continent. Root `02C1D` skips the replay on voluntary retirement. The separate
+PowerGraph call at `02C18` precedes that test. [Historical replay](HISTORICAL_REPLAY.md)

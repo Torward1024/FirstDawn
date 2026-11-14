@@ -153,6 +153,37 @@ int play(const PlayOptions& options) {
     int historyRank=-1;
     std::optional<size_t> fameSlot;
     bool fameAttempted=false,fameRetryClear=false;
+    const ReplayStyle replayStyle(config["historical_replay"]);
+    enum class ReplayPage { Closed, Choose, Quick, Complete, Error };
+    ReplayPage replayPage=ReplayPage::Closed;
+    std::optional<ReplayMap> historicalMap;
+    size_t historyIndex=0;
+    uint64_t nextHistoryTick=0;
+    int replayChoice=0;
+    std::string historyCaption;
+    auto openReplay=[&]() {
+        replayPage=ReplayPage::Choose;replayChoice=0;historicalMap.reset();
+    };
+    auto replayRect=[&]() {
+        const int w=std::min(228,width-8);
+        return SDL_Rect{(width-w)/2,(height-72)/2,w,72};
+    };
+    auto chooseReplay=[&]() {
+        if (!replayChoice) {replayPage=ReplayPage::Closed;return;}
+        if (replayChoice==3) {
+            replayPage=saves.writeAtomic("replay.txt",replayReport(game,replayStyle,locale)) ? ReplayPage::Closed : ReplayPage::Error;
+            return;
+        }
+        historicalMap.emplace(game.makeReplayMap(replayStyle));historyIndex=0;historyCaption.clear();
+        const auto& history=game.history();
+        while (historyIndex<history.events.size() && history.events[historyIndex].kind==HistoryKind::Existing)
+            historicalMap->apply(history.events[historyIndex++]);
+        replayPage=replayChoice==1 ? ReplayPage::Quick : ReplayPage::Complete;
+        const bool empty=historyIndex==history.events.size();
+        if (history.partial) historyCaption=locale.text("replay.baseline",{{"date",replayStyle.date(history.start,locale)}});
+        else if (empty) historyCaption=locale.text("replay.empty");
+        nextHistoryTick=SDL_GetTicks64()+(empty || history.partial ? replayStyle.completeMs : 0);
+    };
     auto showFame=[&](bool fromMenu,bool clear=false) {
         try {
             fameRetryClear=clear;
@@ -236,8 +267,9 @@ int play(const PlayOptions& options) {
         (!game.gameOver() || game.outcome()==GameOutcome::Conquest);
     int menuIndex=0,confirmIndex=0,yearLimitIndex=0;
     size_t governmentIndex=0;
-    const std::array<const char*,9> gameMenuItems={"menu.tax","menu.luxury","menu.find","menu.options","menu.save","menu.revolution","","menu.retire","menu.quit"};
-    auto menuEnabled=[&](int row){return row==0 || row==1 || row==4 || row==8 || (row==7 && game.canRetire()) || (row==5 && rules.governmentTransition.enabled && !game.revolutionActive());};
+    const std::array<const char*,10> gameMenuItems={"menu.tax","menu.luxury","menu.find","menu.options","menu.save","menu.revolution","","menu.retire","menu.quit","menu.replay"};
+    const int gameMenuRows=replayStyle.menuAccess ? int(gameMenuItems.size()) : int(gameMenuItems.size())-1;
+    auto menuEnabled=[&](int row){return row==0 || row==1 || row==4 || row==8 || (row==9 && replayStyle.menuAccess) || (row==7 && game.canRetire()) || (row==5 && rules.governmentTransition.enabled && !game.revolutionActive());};
     bool researchOpen=false,ratesOpen=false;size_t technologyIndex=0;std::vector<size_t> technologyChoices;int rateIndex=0;
     bool purchaseOpen=false;EntityId purchaseCity=0;PurchaseQuote purchaseQuote;
     std::string purchaseName;
@@ -329,6 +361,7 @@ int play(const PlayOptions& options) {
         for (const auto& city:game.cities()) if (game.needsProductionChoice(city.id)) productionAttention.push_back(city.id);
     };
     auto showProductionAttention=[&]() {
+        if (replayPage!=ReplayPage::Closed || famePage!=FamePage::Closed) return false;
         if (game.gameOver() || game.awaitingYearLimitChoice() || retirementWarning || game.turnPending() || replay.active() || pendingTurnUI || game.audience().owner>=0 || game.governmentChoice() || gameMenuOpen || revolutionConfirm) return false;
         if (cityOpen || researchOpen || ratesOpen || naming || unitPickerOpen || populationOpen || memorialOpen || startup.open() || !civilWarNotices.empty()) return false;
         while (!productionAttention.empty()) {
@@ -456,6 +489,7 @@ int play(const PlayOptions& options) {
         return accepted;
     };
     auto advanceIfReady = [&]() {
+        if (replayPage!=ReplayPage::Closed || famePage!=FamePage::Closed) return false;
         const bool busy=game.gameOver() || game.awaitingYearLimitChoice() || retirementWarning || !civilWarNotices.empty() || motion.active(SDL_GetTicks64()) || replay.active() || pendingTurnUI || game.audience().owner>=0 || game.governmentChoice() || gameMenuOpen || revolutionConfirm || naming || cityOpen || unitPickerOpen || memorialOpen || populationOpen || researchOpen || ratesOpen || startup.open();
         if (!turnFlow.shouldAdvance(game,busy)) return false;
         order({Order::EndTurn});
@@ -514,6 +548,7 @@ int play(const PlayOptions& options) {
         },&keys);
     };
     auto resetSessionView=[&]() {
+        replayPage=ReplayPage::Closed;historicalMap.reset();
         famePage=FamePage::Closed;fameAttempted=false;fameResult.reset();fameSlot.reset();
         view.worldWidth=rules.width;view.worldHeight=rules.height;
         motion={};replay={};pendingTurnUI=false;deferredInput.clear();civilWarNotices.clear();turnFlow.reset();selected=nextPlayerUnit(game.units(),0,false);
@@ -805,6 +840,60 @@ int play(const PlayOptions& options) {
         }
         if (fameSlot) label(gfx,x+w-53,y+h-12,locale.text("fame.clear"),ink,13);
     };
+    auto drawReplay=[&](uint64_t now) {
+        if (historicalMap && now>=nextHistoryTick) {
+            const auto& events=game.history().events;
+            if (historyIndex==events.size()) openReplay();
+            else {
+                // Quick playback pauses on city changes. Complete playback also holds each caption.
+                do {
+                    const auto& e=events[historyIndex++];
+                    historicalMap->apply(e);
+                    if (e.visible()) historyCaption=replayLine(e,replayStyle,game,locale);
+                    if (e.visible() && (replayPage==ReplayPage::Complete || e.changesMap())) break;
+                } while (historyIndex<events.size());
+                nextHistoryTick=now+(replayPage==ReplayPage::Quick ? replayStyle.quickMs : replayStyle.completeMs);
+            }
+        }
+        if (!historicalMap) {
+            const auto r=replayRect();nativeDialog(r);
+            if (replayPage==ReplayPage::Error) {
+                label(gfx,r.x+6,r.y+12,locale.text("replay.error"),{0,0,0,255},(r.w-12)/4);return;
+            }
+            label(gfx,r.x+8,r.y+6,locale.text("replay.title"),{255,255,255,255},(r.w-16)/4);
+            const char* options[]={"replay.skip","replay.quick","replay.complete","replay.write"};
+            for (int i=0;i<4;++i) {
+                const int y=r.y+20+i*12;
+                if (replayChoice==i) gfx.fillRectScreen(r.x+4,y,r.w-8,12,{0,215,215,255});
+                label(gfx,r.x+8,y+1,locale.text(options[i]),{0,0,0,255},(r.w-16)/4);
+            }
+            return;
+        }
+        const int w=rules.width,h=rules.height-2,captionH=8;
+        const int drawW=std::max(1,int(std::min<int64_t>(width,int64_t(height-captionH)*w/h)));
+        const int drawH=std::clamp<int64_t>(int64_t(drawW)*h/w,1,height-captionH);
+        const int left=(width-drawW)/2,topY=(height-captionH-drawH)/2+captionH;
+        gfx.fillRectScreen(0,0,width,height,{0,0,0,255});
+        constexpr std::array<SDL_Color,16> vga{{{0,0,0,255},{0,0,170,255},{0,170,0,255},{0,170,170,255},
+            {170,0,0,255},{170,0,170,255},{170,85,0,255},{170,170,170,255},{85,85,85,255},{85,85,255,255},
+            {85,255,85,255},{85,255,255,255},{255,85,85,255},{255,85,255,255},{255,255,85,255},{255,255,255,255}}};
+        const auto& pixels=historicalMap->pixels();
+        // Scale runs to the viewport, including maps larger than the logical canvas.
+        const int rows=std::min(h,drawH),cols=std::min(w,drawW);
+        for (int y=0;y<rows;++y) {
+            const size_t row=size_t(1+int64_t(y)*h/rows)*w;
+            const int topPixel=int(int64_t(y)*drawH/rows);
+            for (int x=0;x<cols;) {
+                const int first=x;const auto index=pixels[row+size_t(int64_t(x)*w/cols)];
+                while (++x<cols && pixels[row+size_t(int64_t(x)*w/cols)]==index) {}
+                const int start=int(int64_t(first)*drawW/cols);
+                gfx.fillRectScreen(left+start,topY+topPixel,int(int64_t(x)*drawW/cols)-start,int(int64_t(y+1)*drawH/rows)-topPixel,
+                    nativeAtlas ? art.paletteColor(index) : vga[index%vga.size()]);
+            }
+        }
+        gfx.fillRectScreen(0,0,width,captionH,{255,255,255,255});
+        label(gfx,4,1,historyCaption,{0,0,0,255},(width-8)/4);
+    };
     auto draw = [&]() {
         const uint64_t now=SDL_GetTicks64();
         replay.advance(now);
@@ -834,8 +923,15 @@ int play(const PlayOptions& options) {
             !motion.active(now) && !replay.active() && !pendingTurnUI && civilWarNotices.empty() &&
             (game.gameOver() || game.awaitingYearLimitChoice())) {
             fameAttempted=true;fameResult=campaignFame(game);showFame(false);
+            if (!game.continuedAfterYearLimit() && (game.outcome()==GameOutcome::Conquest ||
+                game.outcome()==GameOutcome::YearLimit || game.awaitingYearLimitChoice())) openReplay();
         }
-        if (famePage!=FamePage::Closed) {
+        if (historicalMap) {
+            drawReplay(now);
+            if (!options.capture.empty()) require(gfx.captureBmp(options.capture,&error),error);
+            gfx.endFrame();return;
+        }
+        if (famePage!=FamePage::Closed && replayPage==ReplayPage::Closed) {
             drawFame();
             if (!options.capture.empty()) require(gfx.captureBmp(options.capture,&error),error);
             gfx.endFrame();return;
@@ -1503,8 +1599,8 @@ int play(const PlayOptions& options) {
             }
         }
         if (gameMenuOpen) {
-            const SDL_Rect r{4,top,144,120};nativeDialog(r);
-            for (int i=0;i<9;++i) {
+            const SDL_Rect r{4,top,144,gameMenuRows*12+8};nativeDialog(r);
+            for (int i=0;i<gameMenuRows;++i) {
                 if (!*gameMenuItems[size_t(i)]) continue;
                 if (i==menuIndex) gfx.fillRectScreen(r.x+4,r.y+4+i*12,r.w-8,12,{0,215,215,255});
                 label(gfx,r.x+8,r.y+5+i*12,locale.text(gameMenuItems[size_t(i)]),menuEnabled(i) ? SDL_Color{0,0,0,255} : SDL_Color{102,102,102,255},32,"small");
@@ -1589,6 +1685,7 @@ int play(const PlayOptions& options) {
             gfx.fillRectScreen(r.x+4,r.y+44,w-8,12,{0,215,215,255});
             label(gfx,r.x+8,r.y+45,locale.text("peace.continue"),{0,0,0,255},(w-16)/4,"small");
         }
+        if (replayPage!=ReplayPage::Closed) drawReplay(now);
         if (!options.capture.empty()) require(gfx.captureBmp(options.capture, &error), error);
         gfx.endFrame();
     };
@@ -1647,7 +1744,23 @@ int play(const PlayOptions& options) {
             if (event.type!=SDL_KEYDOWN || !event.key.repeat) deferredInput.push_back({event,game.turn()});
             draw();continue;
         }
-        if (famePage!=FamePage::Closed) {
+        if (replayPage!=ReplayPage::Closed) {
+            const bool key=event.type==SDL_KEYDOWN && !event.key.repeat;
+            const bool click=event.type==SDL_MOUSEBUTTONDOWN && event.button.button==SDL_BUTTON_LEFT;
+            const auto sym=key ? event.key.keysym.sym : SDLK_UNKNOWN;
+            if (key && keys.isBound(Action::Save,event.key.keysym.scancode)) saveSession();
+            else if (key && keys.isBound(Action::Load,event.key.keysym.scancode)) loadSession();
+            else if (replayPage==ReplayPage::Choose) {
+                if (sym==SDLK_UP || sym==SDLK_DOWN) replayChoice=(replayChoice+(sym==SDLK_UP ? 3 : 1))%4;
+                else if (sym==SDLK_ESCAPE) {replayPage=ReplayPage::Closed;flushConfirmations();}
+                else if (sym==SDLK_RETURN || sym==SDLK_SPACE) {chooseReplay();flushConfirmations();}
+                else if (click) {
+                    const auto r=replayRect();const int x=event.button.x-r.x,y=event.button.y-r.y-20;
+                    if (x>=4 && x<r.w-4 && y>=0 && y<48) {replayChoice=y/12;chooseReplay();flushConfirmations();}
+                }
+            } else if (replayPage==ReplayPage::Error) {if (key || click) openReplay();}
+            else if (sym==SDLK_ESCAPE) {openReplay();flushConfirmations();}
+        } else if (famePage!=FamePage::Closed) {
             const bool key=event.type==SDL_KEYDOWN && !event.key.repeat;
             const bool click=event.type==SDL_MOUSEBUTTONDOWN && event.button.button==SDL_BUTTON_LEFT;
             if (key && keys.isBound(Action::Save,event.key.keysym.scancode) && !startup.open()) saveSession();
@@ -1752,6 +1865,7 @@ int play(const PlayOptions& options) {
                 else if (menuIndex==5) {revolutionConfirm=true;confirmIndex=0;}
                 else if (menuIndex==7) {order({Order::Retire});flushConfirmations();}
                 else if (menuIndex==8) running=false;
+                else if (menuIndex==9) {openReplay();flushConfirmations();}
             };
             if (event.type==SDL_KEYDOWN && !event.key.repeat) {
                 const auto key=event.key.keysym.sym;
@@ -1769,7 +1883,7 @@ int play(const PlayOptions& options) {
                 } else if (key==SDLK_ESCAPE || keys.isBound(Action::GameMenu,event.key.keysym.scancode)) {gameMenuOpen=false;flushConfirmations();}
                 else if (key==SDLK_RETURN) selectMenu();
                 else if (key==SDLK_UP || key==SDLK_DOWN) {
-                    do {menuIndex=(menuIndex+(key==SDLK_DOWN ? 1 : 8))%9;} while (!menuEnabled(menuIndex));
+                    do {menuIndex=(menuIndex+(key==SDLK_DOWN ? 1 : gameMenuRows-1))%gameMenuRows;} while (!menuEnabled(menuIndex));
                 }
             } else if (event.type==SDL_MOUSEBUTTONDOWN && event.button.button==SDL_BUTTON_LEFT) {
                 const int x=event.button.x,y=event.button.y;
@@ -1780,7 +1894,7 @@ int play(const PlayOptions& options) {
                 } else if (revolutionConfirm) {
                     const auto r=confirmRect();
                     if (x>=r.x+4 && x<r.x+r.w-4 && y>=r.y+32 && y<r.y+56) {confirmIndex=(y-r.y-32)/12;confirmRevolution();}
-                } else if (x>=4 && x<148 && y>=top+4 && y<top+112) {menuIndex=(y-top-4)/12;selectMenu();}
+                } else if (x>=4 && x<148 && y>=top+4 && y<top+4+12*gameMenuRows) {menuIndex=(y-top-4)/12;selectMenu();}
                 else gameMenuOpen=false;
             }
         } else if (game.audience().owner>=0) {

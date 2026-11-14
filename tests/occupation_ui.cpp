@@ -143,10 +143,18 @@ int main(){try{
                 keys({}); // The first draw must finish before submitting input.
                 if(voluntary || mode=="deadline_warning") {
                     if (!voluntary) {keys({SDLK_RETURN});keys({SDLK_RIGHT,SDLK_RETURN,SDLK_SPACE});}
-                    keys({SDLK_F10,SDLK_UP,SDLK_UP,SDLK_RETURN,SDLK_RETURN,SDLK_F5});
+                    if (voluntary) {
+                        // Enter the original appended Game menu row, play both speeds and export.
+                        keys({SDLK_F10,SDLK_UP,SDLK_RETURN});keys({SDLK_DOWN,SDLK_RETURN});keys({SDLK_ESCAPE});
+                        keys({SDLK_DOWN,SDLK_DOWN,SDLK_RETURN});keys({SDLK_ESCAPE});
+                        keys({SDLK_UP,SDLK_RETURN});
+                        wait([&](){return std::filesystem::exists(std::filesystem::path(options.saveDirectory)/"replay.txt");},"in-game replay export");
+                    }
+                    keys({SDLK_F10,SDLK_UP,SDLK_UP,SDLK_UP,SDLK_RETURN,SDLK_RETURN,SDLK_F5});
                 } else if(deadline) {
                     keys({SDLK_RETURN,SDLK_RETURN,SDLK_SPACE,SDLK_F5});saved(pendingDecision);
                     keys({SDLK_F9});keys({SDLK_RIGHT,SDLK_F5});saved(pendingDecision);
+                    keys({SDLK_RETURN}); // Skip the replay before answering the final-year choice.
                     if (mode=="deadline_continue_mouse") {
                         const int w=config["window"]["width"].asInt(),h=config["window"]["height"].asInt();
                         keys({},true,w/2,(h+132)/2-14);
@@ -168,6 +176,9 @@ int main(){try{
                 else keys({SDLK_RETURN,SDLK_F5});
                 saved(wanted);
                 if (mode=="conquest_reward") {
+                    // Export the final replay from the ending prompt before the score sequence.
+                    keys({SDLK_UP,SDLK_RETURN});
+                    wait([&](){return std::filesystem::exists(std::filesystem::path(options.saveDirectory)/"replay.txt");},"conquest replay export");
                     // The first acknowledgement leaves history, and C clears the board
                     // and reinserts this conquest. The ending underneath cannot handle C.
                     keys({SDLK_RETURN});keys({SDLK_c});

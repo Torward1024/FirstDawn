@@ -50,6 +50,8 @@ void defaultField(J& node,const char* key,J value) {
 void applySetup(Game& game,const J& setup,std::string& error) {
     fields(setup,{"default_terrain","explored","tiles","units","cities","random_state","money","capital","government","government_transition","foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","peace_treaties","diplomatic_contacts","audience","known_technologies","turn","year","discovery_origins","power_rankings","peace_turns","future_technologies","spaceship","spaceship_landing","palace_awards"});
     auto saved=game.snapshot(); const auto& rules=game.rules();
+    // A supplied position starts its own history, including any pre-existing cities.
+    saved.object.erase(std::remove_if(saved.object.begin(),saved.object.end(),[](const auto& p){return p.first=="campaign_history";}),saved.object.end());
     if(setup.contains("default_terrain") || setup.contains("tiles"))
         saved.object.erase(std::remove_if(saved.object.begin(),saved.object.end(),[](const auto& p){return p.first=="replacement_sites";}),saved.object.end());
     auto& tiles=field(saved,"tiles");

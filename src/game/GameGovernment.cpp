@@ -33,6 +33,7 @@ bool Game::changeGovernment(const Command& command,std::string& message) {
     const auto choices=governmentChoices();
     if (std::find(choices.begin(),choices.end(),command.name)==choices.end()) return fail("notice.invalid_government");
     government_=command.name;revolutionActive_=governmentChoice_=false;
+    history_.events.push_back(historicalEvent(HistoryKind::Government,0,government_));
     noticeArguments_={{"government",government_}};message="notice.government_changed";return true;
 }
 } // namespace firstdawn
