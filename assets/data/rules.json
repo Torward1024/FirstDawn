@@ -5698,5 +5698,16 @@
     "base_final_year": 2100,
     "years_per_difficulty": 20,
     "notice_years": 20
+  },
+  "civilization_score": {
+    "enabled": true,
+    "luxury_tenths": 4,
+    "points_per_wonder": 20,
+    "penalty_per_polluted_tile": 10,
+    "points_per_future_technology": 5,
+    "points_per_peace_turn": 3,
+    "maximum_peace_points": 100,
+    "spaceship_divisor": 2,
+    "rating_divisor": 50
   }
 }

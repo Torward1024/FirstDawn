@@ -28,6 +28,11 @@ uint64_t Game::conquestScore() const {
     const uint64_t completed=lastOrder==UINT64_MAX ? lastOrder : lastOrder+1;
     return rules_.conquestVictory.score(completed,competition_-1);
 }
+std::optional<uint64_t> Game::finalScore() const {
+    if (recordedScore_) return recordedScore_->total(rules_.civilizationScore);
+    if (outcome_==GameOutcome::Conquest && !continuedAfterLimit_) return conquestScore();
+    return std::nullopt;
+}
 const char* Game::outcomeName() const {
     switch (outcome_) {
         case GameOutcome::Defeat: return "defeat";
@@ -57,6 +62,7 @@ void Game::checkRetirementDate() {
     if (!p.yearLimit || yearLimitTurn_) return;
     const int last=p.finalYear(difficulty_);
     if (!gameOver() && year_==last) {
+        recordCivilizationScore();
         yearLimitTurn_=turn_;
         turnEvents_.push_back({"retirement.question",{}});
     } else if (p.noticeYears && year_==int64_t(last)-p.noticeYears) {

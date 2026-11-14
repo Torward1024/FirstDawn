@@ -97,7 +97,10 @@ int play(const PlayOptions& options) {
         std::cout << "Simulation passed: turn " << game.turn() << ", " << game.units().size()
                   << " units, " << game.cities().size() << " cities";
         if (game.gameOver()) std::cout << ", " << game.outcomeName();
-        if (game.outcome()==GameOutcome::Conquest && !game.continuedAfterYearLimit()) std::cout << " score " << game.conquestScore();
+        if (const auto points=game.finalScore()) {
+            std::cout<<" score "<<*points;
+            if (rules.civilizationScore.enabled) std::cout<<", rating "<<civilizationRating(*points,game.difficulty(),rules.civilizationScore)<<'%';
+        }
         if (game.awaitingYearLimitChoice()) std::cout << ", final year " << game.year() << ", awaiting decision";
         std::cout << '\n';
         return 0;
@@ -1433,6 +1436,28 @@ int play(const PlayOptions& options) {
                 }
             }
         }
+        auto drawFinalScore=[&](const SDL_Rect& r,int y) {
+            const auto points=game.finalScore();
+            if (!points) {
+                if (game.continuedAfterYearLimit())
+                    label(gfx,r.x+8,y,locale.text("retirement.unrecorded"),{0,0,0,255},(r.w-16)/4,"small");
+                return;
+            }
+            const auto& p=rules.civilizationScore;
+            const auto key=game.continuedAfterYearLimit() ? "score.recorded" : "score.result";
+            const auto summary=p.enabled ? locale.text(key,{{"points",std::to_string(*points)},
+                {"rating",std::to_string(civilizationRating(*points,game.difficulty(),p))}}) :
+                locale.text("conquest.score",{{"score",std::to_string(*points)}});
+            label(gfx,r.x+8,y,summary,{0,0,0,255},(r.w-16)/4,"body");
+            if (const auto& s=game.recordedScore()) {
+                label(gfx,r.x+8,y+12,locale.text("score.cities",{{"citizens",std::to_string(s->citizens)},
+                    {"wonders",std::to_string(s->wonders*p.wonderPoints)},{"peace",std::to_string(s->peaceBonus(p))}}),
+                    {0,0,0,255},(r.w-16)/4,"small");
+                label(gfx,r.x+8,y+24,locale.text("score.world",{{"pollution",std::to_string(s->pollution*p.pollutionPenalty)},
+                    {"future",std::to_string(s->future*p.futurePoints)},{"ship",std::to_string(s->shipBonus(p))}}),
+                    {0,0,0,255},(r.w-16)/4,"small");
+            }
+        };
         if (retirementWarning && !replay.active() && !motion.active(now) && !pendingTurnUI) {
             const auto r=confirmRect();nativeDialog(r);
             label(gfx,r.x+8,r.y+10,locale.text("retirement.warning",{{"years",std::to_string(rules.retirement.noticeYears)}}),{0,0,0,255},(r.w-16)/4,"small");
@@ -1441,8 +1466,9 @@ int play(const PlayOptions& options) {
         } else if(game.awaitingYearLimitChoice() && !startup.open() && !replay.active() && !pendingTurnUI) {
             const auto r=endingRect();nativeDialog(r);
             label(gfx,r.x+8,r.y+8,locale.text("retirement.final_year",{{"year",std::to_string(game.year())}}),{0,0,0,255},(r.w-16)/4,"small");
-            label(gfx,r.x+8,r.y+25,locale.text("retirement.question"),{0,0,0,255},(r.w-16)/4,"small");
-            label(gfx,r.x+8,r.y+39,locale.text("retirement.no_score"),{0,0,0,255},(r.w-16)/4,"small");
+            drawFinalScore(r,r.y+22);
+            label(gfx,r.x+8,r.y+61,locale.text("retirement.question"),{0,0,0,255},(r.w-16)/4,"small");
+            label(gfx,r.x+8,r.y+73,locale.text("retirement.no_score"),{0,0,0,255},(r.w-16)/4,"small");
             for (int i=0;i<2;++i) {
                 const int y=r.y+r.h-32+i*12;
                 if (yearLimitIndex==i) gfx.fillRectScreen(r.x+4,y,r.w-8,12,{0,215,215,255});
@@ -1453,10 +1479,9 @@ int play(const PlayOptions& options) {
             const auto r=endingRect();nativeDialog(r);
             label(gfx,r.x+8,r.y+8,locale.text(won ? "conquest.title" : game.defeated() ? "defeat.title" : "retirement.title"),{0,0,0,255},(r.w-16)/4,"small");
             label(gfx,r.x+8,r.y+28,locale.text(game.defeated() ? "defeat.description" : game.endingNotice()),{0,0,0,255},(r.w-16)/4,"small");
-            if (won && rules.retirement.yearLimit && game.year()==rules.retirement.finalYear(game.difficulty()))
+            if (won && !game.continuedAfterYearLimit() && rules.retirement.yearLimit && game.year()==rules.retirement.finalYear(game.difficulty()))
                 label(gfx,r.x+8,r.y+60,locale.text("retirement.final_year",{{"year",std::to_string(game.year())}}),{0,0,0,255},(r.w-16)/4,"small");
-            if (game.continuedAfterYearLimit()) label(gfx,r.x+8,r.y+44,locale.text("retirement.no_score"),{0,0,0,255},(r.w-16)/4,"small");
-            else if (won) label(gfx,r.x+8,r.y+44,locale.text("conquest.score",{{"score",std::to_string(game.conquestScore())}}),{0,0,0,255},(r.w-16)/4,"small");
+            drawFinalScore(r,r.y+42);
             const char* actions[]={"new_game","load","quit"};
             const char* labels[]={"defeat.new_game","defeat.load","defeat.quit"};
             for(int i=0;i<3;++i) label(gfx,r.x+8,r.y+r.h-42+i*12,locale.text(labels[i],{{"key",config["keys"][actions[i]].at(0).asString()}}),{0,0,0,255},(r.w-16)/4,"small");

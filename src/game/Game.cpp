@@ -251,7 +251,7 @@ bool Game::hasGarrison(const City& city) const {
         return u.owner==city.owner && u.x==city.x && u.y==city.y && (u.activity==Activity::Sentry || u.activity==Activity::Fortified);
     });
 }
-std::vector<CityOutput> Game::cityOutputs(bool economy) const {
+std::vector<CityOutput> Game::cityOutputs(bool economy,const std::array<int,3>* humanRates) const {
     std::vector<CityOutput> result;
     std::unordered_set<size_t> claimed;
     for (const auto& c : cities_) claimed.insert(size_t(c.y)*rules_.width+c.x);
@@ -291,7 +291,8 @@ std::vector<CityOutput> Game::cityOutputs(bool economy) const {
         if (denominator) out.corruption=fraction(out.trade,uint64_t(distance)*effect(gov,"corruption_numerator"),uint64_t(denominator));
         if (const int divisor=cityEffect(c,"corruption_divisor")) out.corruption/=uint64_t(divisor);
         out.corruption=std::min(out.trade,out.corruption);
-        const auto allocation=allocateTrade(out.trade,out.corruption,tradeRates(c.owner));
+        const auto& rates=(!c.owner && humanRates) ? *humanRates : tradeRates(c.owner);
+        const auto allocation=allocateTrade(out.trade,out.corruption,rates);
         out.luxuries=allocation[0];out.taxes=allocation[1];out.science=allocation[2];
         uint64_t* specialistOutputs[]={&out.luxuries,&out.taxes,&out.science};
         for (size_t role=0;role<3;++role) for (size_t i=0;i<3;++i)
@@ -428,6 +429,51 @@ PopulationSummary Game::population() const {
         }
     }
     return result;
+}
+uint64_t CivilizationScore::peaceBonus(const CivilizationScoreRules& p) const {
+    return std::min<uint64_t>(p.peaceCap,multiply(std::min<uint64_t>(peaceTurns,p.peaceCap),p.peacePoints));
+}
+uint64_t CivilizationScore::shipBonus(const CivilizationScoreRules& p) const {
+    return fraction(shipPopulation,shipSuccess,p.shipDivisor);
+}
+uint64_t CivilizationScore::total(const CivilizationScoreRules& p) const {
+    uint64_t remaining=multiply(pollution,p.pollutionPenalty), points=0;
+    for (const auto credit:{citizens,multiply(wonders,p.wonderPoints),multiply(future,p.futurePoints),peaceBonus(p),shipBonus(p)}) {
+        const auto deduction=std::min(credit,remaining);
+        remaining-=deduction;
+        points=add(points,credit-deduction);
+    }
+    return points;
+}
+uint64_t civilizationRating(uint64_t points,int difficulty,const CivilizationScoreRules& p) {
+    return fraction(points,uint64_t(difficulty+1),p.ratingDivisor);
+}
+void Game::recordCivilizationScore() {
+    const auto& p=rules_.civilizationScore;
+    if (!p.enabled || continuedAfterLimit_ || recordedScore_) return;
+    // DOS sets tax to 6 minus science, giving exactly four luxury tenths. When
+    // tax is negative, the original allocation clamps the tax yield to zero.
+    const int science=std::min(10-p.luxuryRate,tradeRates_[2]);
+    const std::array<int,3> rates{p.luxuryRate,10-p.luxuryRate-science,science};
+    const auto outputs=cityOutputs(true,&rates);
+    CivilizationScore result;
+    for (size_t i=0;i<cities_.size();++i) {
+        const auto& city=cities_[i];
+        if (city.owner) continue;
+        const auto& out=outputs[i];
+        result.citizens=add(result.citizens,add(city.population-out.unhappy,out.happy));
+        for (const auto& id:city.buildings)
+            if (rules_.buildings[size_t(rules_.building(id))].category=="wonder") ++result.wonders;
+    }
+    result.pollution=uint64_t(std::count_if(tiles_.begin(),tiles_.end(),[](const Tile& t){return t.pollution;}));
+    result.future=futureTechnologies_;
+    if (year_>0) result.peaceTurns=peaceTurns_;
+    if (spaceshipLanding_ && spaceshipLanding_->year==year_) {
+        result.shipPopulation=spaceshipLanding_->population;
+        result.shipSuccess=spaceshipLanding_->success;
+    }
+    (void)civilizationRating(result.total(p),difficulty_,p);
+    recordedScore_=result;
 }
 CityOutput Game::cityOutput(EntityId id,bool economy) const {
     const auto outputs = cityOutputs(economy);
@@ -859,7 +905,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
     competition_=count;participants_=generated && !rules_.competition.slots.empty() ?
         generated->civilizations : std::vector<StartingCivilization>{};
     government_=rules_.defaultGovernment;revolutionActive_=governmentChoice_=false;futureTechnologies_=freeAdvances_=0;
-    capital_=0;spaceship_={};launched_=arrived_=false;arrivalTurn_=0;
+    capital_=0;spaceship_={};launched_=false;spaceshipLanding_.reset();
     foreignTreasuries_.clear();foreignEconomies_.clear();foreignResearch_.clear();conquestOwner_=-1;
     if (rules_.financePolicy.initialEnabled) for (const auto& player:participants_) if (player.owner) {
         const auto finance=startingFinances(rules_,level,false,player.civilization);
@@ -868,6 +914,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
     }
     builtWonders_.clear();foreignKnowledge_.clear();rivalExploration_.clear();startingKnowledge_.clear();embassies_.clear();peaceTreaties_.clear();worldActions_.clear();contacts_.clear();audience_={};sightProbe_=0;pendingTurn_={};
     outcome_=GameOutcome::Ongoing;yearLimitTurn_.reset();continuedAfterLimit_=false;
+    peaceTurns_=0;recordedScore_.reset();
     powerRankings_.assign(rules_.competition.slots.size(),0);
     eliminations_.clear();replacements_.clear();civilWars_.clear();replacementSites_=generated ? generated->sites : WorldSites{};
     pendingElimination_={};discoveryOrigins_.clear();
@@ -1058,12 +1105,17 @@ bool Game::apply(const Command& command, std::string& message) {
     if (command.order==Order::Government) return changeGovernment(command,message);
     if (command.order==Order::Retire) {
         if (!canRetire()) return fail("retirement.unavailable");
+        try {recordCivilizationScore();}
+        catch (const std::exception&) {return fail("notice.economy_overflow");}
         outcome_=GameOutcome::Retired;message=endingNotice();return true;
     }
     if (command.order == Order::EndTurn) {
         if (turn_ == std::numeric_limits<uint64_t>::max() || !Limits::allows(limits_.turns, turn_ + 1)) return fail("notice.turn_limit");
         Game next=*this;next.turnEvents_.clear();next.worldActions_.clear();
         try {
+            // Count the outgoing AD turn before rival actions. A later battle in
+            // this same round must still clear the bonus before the final score.
+            if (next.rules_.civilizationScore.enabled && next.year_>0 && !next.humanDefeatReady()) ++next.peaceTurns_;
             next.pendingTurn_={};next.pendingTurn_.stage=1;
             next.advanceCities();
             if (!next.gameOver()) next.advanceRivalBudgets();
@@ -1311,6 +1363,11 @@ scrp::JsonValue Game::snapshot() const {
     put(root,"free_advances",scrp::Json::uint64Value(freeAdvances_));
     put(root,"random_state",num(double(randomCounter_)));put(root,"research_catchup",num(researchCatchup_));
     auto ship=array();for (const auto n:spaceship_) ship.array.push_back(scrp::Json::uint64Value(n));put(root,"spaceship",std::move(ship));
+    if (spaceshipLanding_) {
+        auto landed=object();put(landed,"year",scrp::Json::uint64Value(uint64_t(spaceshipLanding_->year)));
+        put(landed,"population",scrp::Json::uint64Value(spaceshipLanding_->population));put(landed,"success",num(spaceshipLanding_->success));
+        put(root,"spaceship_landing",std::move(landed));
+    }
     auto wonders=array();for (const auto& id:builtWonders_) wonders.array.push_back(text(id));put(root,"built_wonders",std::move(wonders));
     auto origins=array();for(const auto& p:discoveryOrigins_) {auto entry=object();put(entry,"technology",text(p.first));put(entry,"owner",p.second<0 ? J{} : num(p.second));origins.array.push_back(std::move(entry));}put(root,"discovery_origins",std::move(origins));
     auto foreign=array();for (const auto& p:foreignKnowledge_) {auto nation=object(),known=array();put(nation,"owner",num(p.first));for (const auto& id:p.second) known.array.push_back(text(id));put(nation,"known",std::move(known));foreign.array.push_back(std::move(nation));}put(root,"foreign_knowledge",std::move(foreign));
@@ -1431,6 +1488,20 @@ scrp::JsonValue Game::snapshot() const {
         auto boundary=object();put(boundary,"turn",scrp::Json::uint64Value(*yearLimitTurn_));
         put(boundary,"continued",boolean(continuedAfterLimit_));put(root,"year_limit",std::move(boundary));
     }
+    if (rules_.civilizationScore.enabled) {
+        put(root,"peace_turns",scrp::Json::uint64Value(peaceTurns_));
+        if (recordedScore_) {
+            const auto& s=*recordedScore_;auto saved=object();
+            put(saved,"citizens",scrp::Json::uint64Value(s.citizens));put(saved,"wonders",scrp::Json::uint64Value(s.wonders));
+            put(saved,"pollution",scrp::Json::uint64Value(s.pollution));put(saved,"future",scrp::Json::uint64Value(s.future));
+            put(saved,"peace_turns",scrp::Json::uint64Value(s.peaceTurns));
+            put(saved,"ship_population",scrp::Json::uint64Value(s.shipPopulation));put(saved,"ship_success",num(s.shipSuccess));
+            put(root,"civilization_score",std::move(saved));
+        } else if (continuedAfterLimit_) {
+            // An already continued pre-score save has no recoverable first result.
+            put(root,"civilization_score",J{});
+        }
+    }
     if(gameOver()) {auto result=object();put(result,"kind",text(outcomeName()));put(result,"turn",scrp::Json::uint64Value(turn_));put(root,"outcome",std::move(result));}
     if (rules_.powerStandings.enabled && rules_.generation.native) {
         auto ranks = array();
@@ -1520,9 +1591,10 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         if(!savedRules.contains("civil_war") && rules_.source.contains("civil_war")) savedRules.object.emplace_back("civil_war",rules_.source["civil_war"]);
         if(!savedRules.contains("conquest_victory") && rules_.source.contains("conquest_victory")) savedRules.object.emplace_back("conquest_victory",rules_.source["conquest_victory"]);
         if(!savedRules.contains("retirement") && rules_.source.contains("retirement")) savedRules.object.emplace_back("retirement",rules_.source["retirement"]);
+        if(!savedRules.contains("civilization_score") && rules_.source.contains("civilization_score")) savedRules.object.emplace_back("civilization_score",rules_.source["civilization_score"]);
         // Restore suffix policies from right to left, after all older migrations.
         for (auto it=rules_.source.object.rbegin();it!=rules_.source.object.rend();++it) {
-            if (it->first!="rival_expansion" && it->first!="rival_land" && it->first!="rival_attacks" && it->first!="diplomacy" && it->first!="government_transition" && it->first!="peace_meetings" && it->first!="contact_scheduling" && it->first!="rival_occupation" && it->first!="rival_missions" && it->first!="rival_elimination" && it->first!="replacement_knowledge" && it->first!="replacement_search" && it->first!="civilization_lifecycle" && it->first!="power_standings" && it->first!="civil_war_planning" && it->first!="civil_war" && it->first!="conquest_victory" && it->first!="retirement") continue;
+            if (it->first!="rival_expansion" && it->first!="rival_land" && it->first!="rival_attacks" && it->first!="diplomacy" && it->first!="government_transition" && it->first!="peace_meetings" && it->first!="contact_scheduling" && it->first!="rival_occupation" && it->first!="rival_missions" && it->first!="rival_elimination" && it->first!="replacement_knowledge" && it->first!="replacement_search" && it->first!="civilization_lifecycle" && it->first!="power_standings" && it->first!="civil_war_planning" && it->first!="civil_war" && it->first!="conquest_victory" && it->first!="retirement" && it->first!="civilization_score") continue;
             const auto* name=it->first.c_str();if (!savedRules.contains(name)) continue;
             auto policy=savedRules[name];eraseField(savedRules,name);
             auto position=savedRules.object.end();bool following=false;
@@ -1654,6 +1726,16 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         if (root.contains("spaceship")) {
             const auto& ship=root["spaceship"];if (!ship.isArray() || ship.size()!=6) throw std::runtime_error("Invalid saved spaceship");
             for (size_t i=0;i<6;++i) if (!scrp::Json::readUInt64(ship.at(i),next.spaceship_[i])) throw std::runtime_error("Invalid saved spaceship counter");
+        }
+        if (root.contains("spaceship_landing")) {
+            const auto& value=root["spaceship_landing"];
+            SpaceshipLanding landing;uint64_t landingYear=0;
+            if (!value.isObject() || value.size()!=3 || !scrp::Json::readUInt64(value["year"],landingYear) ||
+                !landingYear || next.year_<1 || landingYear>uint64_t(next.year_) ||
+                !scrp::Json::readUInt64(value["population"],landing.population) || landing.population>next.spaceship_[3])
+                throw std::runtime_error("Invalid saved spaceship landing");
+            landing.year=int64_t(landingYear);landing.success=unsigned(integer(value,"success",0,100));
+            next.spaceshipLanding_=landing;next.launched_=true;
         }
         if (root.contains("built_wonders")) {
             if (!root["built_wonders"].isArray()) throw std::runtime_error("Invalid saved wonder history");
@@ -2174,6 +2256,35 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             if (next.turn_==next.eliminations_.back().turn) next.finishConquestRound();
         }
         next.updateVision();
+        const auto& scoreRules=rules_.civilizationScore;
+        const bool hadScoringRules=root["rules"].contains("civilization_score");
+        if (root.contains("peace_turns")) {
+            if (!scoreRules.enabled || !scrp::Json::readUInt64(root["peace_turns"],next.peaceTurns_) ||
+                (next.peaceTurns_>next.turn_ && (!next.turnPending() || next.peaceTurns_-next.turn_!=1)))
+                throw std::runtime_error("Invalid saved peace duration");
+        } else if (scoreRules.enabled && hadScoringRules) throw std::runtime_error("Missing saved peace duration");
+        const bool ordinaryResult=next.yearLimitTurn_.has_value() || next.outcome_==GameOutcome::Retired;
+        if (root.contains("civilization_score")) {
+            const auto& value=root["civilization_score"];
+            if (!scoreRules.enabled || !ordinaryResult) throw std::runtime_error("Unexpected saved civilization score");
+            if (value.type==J::Type::Null) {
+                if (!next.continuedAfterLimit_) throw std::runtime_error("Missing original civilization score");
+            } else {
+                CivilizationScore s;
+                if (!value.isObject() || value.size()!=7 ||
+                    !scrp::Json::readUInt64(value["citizens"],s.citizens) || !scrp::Json::readUInt64(value["wonders"],s.wonders) ||
+                    !scrp::Json::readUInt64(value["pollution"],s.pollution) || !scrp::Json::readUInt64(value["future"],s.future) ||
+                    !scrp::Json::readUInt64(value["peace_turns"],s.peaceTurns) || !scrp::Json::readUInt64(value["ship_population"],s.shipPopulation) ||
+                    s.peaceTurns>next.yearLimitTurn_.value_or(next.turn_) || s.pollution>next.tiles_.size() || s.wonders>rules_.buildings.size())
+                    throw std::runtime_error("Invalid saved civilization score");
+                s.shipSuccess=unsigned(integer(value,"ship_success",0,100));
+                (void)civilizationRating(s.total(scoreRules),next.difficulty_,scoreRules);
+                next.recordedScore_=s;
+            }
+        } else if (scoreRules.enabled && ordinaryResult) {
+            if (hadScoringRules) throw std::runtime_error("Missing saved civilization score");
+            next.recordCivilizationScore();
+        }
         if (next.audience_.owner>=0 && !next.canMeet(next.audience_.owner)) throw std::runtime_error("Unavailable saved emissary");
         if (next.governmentChoice_ && (next.conquestChoice() || next.audience_.owner>=0 || next.governmentChoices().empty() ||
             (next.turn_%uint64_t(rules_.governmentTransition.period) && !next.avoidsAnarchy())))

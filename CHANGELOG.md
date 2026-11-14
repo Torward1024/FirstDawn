@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [0.49.0] - 2026-11-14
+
+- Show the ordinary civilization score, its components and the difficulty rating
+  on retirement and at the calendar deadline. Display the rating for conquest.
+- Preserve the original final-year result through extended play and save/load.
+- Track peaceful AD turns and world combat, and count wonders, citizens, future
+  advances, pollution and a recorded spaceship landing under configurable rules.
+- Add a playable score scenario and 90 numeric comparisons with the DOS game.
+
 ## [0.48.0] - 2026-11-13
 
 - Enable Game → Retire during play. Voluntary retirement closes the current turn.

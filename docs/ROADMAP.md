@@ -7,15 +7,14 @@ not the fraction of the original game restored.
 
 ## Baseline and progress
 
-The **0.48.0** delivery on 2026-11-13 adds voluntary retirement and the original
-difficulty-specific final years. A player can save the final-year decision,
-finish the campaign or keep playing. The 2026-11-06 audit remains the baseline
-for the full scope.
+The **0.49.0** delivery on 2026-11-14 adds the normal civilization score and
+difficulty rating. The score survives the final-year choice and extended play.
+The 2026-11-06 audit remains the baseline for the full scope.
 [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) records delivered slices and
 validation. [parity.json](parity.json) owns requirement statuses;
 [PARITY_STATUS.md](PARITY_STATUS.md) is the complete generated list of 121 contracts.
 
-There are **84 partial, 34 missing and 3 unresearched** broad requirements. None
+There are **85 partial, 33 missing and 3 unresearched** broad requirements. None
 is fully verified yet. Several bounded results are finished and tested. Closing
 a whole original rule also requires its exceptions, owners, transitions, screens
 and feedback. Requirement counts are not a completion percentage.
@@ -31,7 +30,7 @@ and feedback. Requirement counts are not a completion percentage.
 | Diplomacy and trade | Human land reception and ordinary sightings; saved rival-turn pauses, peace/tribute/Senate responses, treaties/contact delays and static native portraits. | Native observer/domain exceptions, AI-to-AI meetings, hidden force/ranking inputs, late political branches, reputation, remaining negotiations, diplomats/caravans and animated leader scenes. |
 | Governments and global systems | Effect sets/prerequisites, voluntary human revolution/choice, many owner-scoped effects and pollution/cleanup. | Rival government reactions, coups/full phase timing, remaining effects, warming and global events. |
 | Interfaces and presentation | Map/minimap navigation, responsive city canvas, pickers/budget controls, native art/fonts and integer scaling. | All menus/advisors/reports/Civilopedia, screen transitions/options, complete animation/palette/input comparisons and audio. |
-| Endings and compatibility | Schema-3 saves and migration, human defeat, world conquest and its native total, voluntary retirement, final-year warning and saved continuation. | Space victory, original presentation, normal score, rating, history, Hall of Fame, original saves and full reference games. |
+| Endings and compatibility | Schema-3 saves and migration, human defeat, conquest, retirement and continued play with a frozen score, component breakdown and difficulty rating. | Space victory, original presentation, historical replay, persistent Hall of Fame, original saves and full reference games. |
 
 Eligible capital losses create a successor, divide cities and units, install
 palaces and split the treasury before conquest rewards. The player sees the
@@ -51,7 +50,7 @@ presentation stage closes comparisons instead of postponing all graphics.
 | E. Diplomats and commerce | All diplomat/caravan missions have native eligibility, prices, consequences, UI and continuation; finish remaining negotiations. | `embassy`, `investigate`, `sabotage`, `steal-tech`, `bribe`, `incite`, `caravan-trade`, `caravan-wonder`, `negotiations` |
 | F. City and global rules | Complete research offers/progression, happiness/support/growth/trade, government/advance/building/wonder effects, competition, pollution, warming and events. | `city-happiness`, `city-support`, `city-building-effects`, `technology-effects`, `wonder-effects`, `global-warming`, `world-events` |
 | G. Every information path | City MAP/VIEW/events, setup/discovery, Game/Orders/World menus, advisors, reports, Civilopedia, help and options; split by screen. | `screen-city`, `screen-city-events`, `screen-main`, `screen-discovery`, `screen-game-menu`, `screen-advisors`, `screen-world-menu`, `screen-civilopedia`, `screen-options` |
-| H. Endings | Spaceship assembly/launch/arrival and victory, normal score and rating, original ending screens, history/replay and Hall of Fame. | `spaceship-assembly`, `spaceship-launch`, `victory`, `defeat-retirement`, `score`, `screen-ending`, `screen-score` |
+| H. Endings | Spaceship assembly/launch/arrival and victory, original ending and score screens, history/replay and Hall of Fame. | `spaceship-assembly`, `spaceship-launch`, `victory`, `defeat-retirement`, `score`, `screen-ending`, `screen-score` |
 | I. Presentation and audio closure | All remaining sprites/layers/palettes/fonts/cursors, animation/modal timing and original sound/music/options. Investigate audio formats early, before dependent blocks. | `graphics-terrain`, `graphics-screens`, `graphics-animation`, `audio-formats`, `audio-playback`, `input-parity`, `viewport-scaling`, `localization` |
 | J. Compatibility and 1.0 gate | Import complete original saves, classify reachable native branches and compare full games across civilizations/difficulties/governments and all endings. | `original-saves`, `native-semantic-map`, `resource-coverage`, `full-games` |
 
@@ -63,12 +62,13 @@ late military elimination (0.41), its knowledge initializer (0.42) and ordinary
 early military replacement (0.43), starvation loss and the functional human defeat
 path (0.44), power standings (0.45), live capital civil war (0.46) and playable
 world conquest with its DOS score (0.47), and voluntary retirement and final-year
-continuation (0.48) are delivered. [World conquest](CONQUEST.md) · [Retirement](RETIREMENT.md)
+continuation (0.48) are delivered. Version 0.49 adds the saved score breakdown
+and difficulty rating. [Civilization score](CIVILIZATION_SCORE.md)
 
 | Order | Priority | Next bounded block | Acceptance / unresolved work |
 | --- | --- | --- | --- |
-| 1 | P0 | Normal civilization score and rating | Reproduce the non-conquest components and difficulty rating from DOS. Show the result at retirement and the final year, and preserve it when play continues. |
-| 2 | P0 | History, replay and Hall of Fame | Restore ending presentation, historical replay and persistent rankings. Compare retirement and conquest using matching DOS states. |
+| 1 | P0 | Hall of Fame and historical ranking | Restore the six-entry ordering, ties, persistence and view. Compare entry insertion separately from the displayed difficulty rating. |
+| 2 | P0 | Historical replay and ending presentation | Restore the replay and original ending screens, including the dedicated score screen. Compare retirement and conquest using matching DOS states. |
 | 3 | P0 | Remaining rival war planning and dispatcher | Coarse/cache/other task roles, owner/city scheduling and sight masks. Ordinary city routes remain delivered; naval/air/engineering roles remain required. |
 | 4 | P1 | World specials, encounters and unit orders | Specials/yields/art, huts/barbarians, ZOC, Goto, home/disband and domain/nuclear exceptions. Preserve existing shield behavior until compared. |
 | 5 | P1 | Complete original city/information paths | City MAP/VIEW/events then menus/advisors/reports/Civilopedia/Help/options; one original screen path with matching state per block. |

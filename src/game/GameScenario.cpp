@@ -48,7 +48,7 @@ void defaultField(J& node,const char* key,J value) {
     if (!node.contains(key)) field(node,key)=std::move(value);
 }
 void applySetup(Game& game,const J& setup,std::string& error) {
-    fields(setup,{"default_terrain","explored","tiles","units","cities","random_state","money","capital","government","government_transition","foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","peace_treaties","diplomatic_contacts","audience","known_technologies","turn","year","discovery_origins","power_rankings"});
+    fields(setup,{"default_terrain","explored","tiles","units","cities","random_state","money","capital","government","government_transition","foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","peace_treaties","diplomatic_contacts","audience","known_technologies","turn","year","discovery_origins","power_rankings","peace_turns","future_technologies","spaceship","spaceship_landing"});
     auto saved=game.snapshot(); const auto& rules=game.rules();
     if(setup.contains("default_terrain") || setup.contains("tiles"))
         saved.object.erase(std::remove_if(saved.object.begin(),saved.object.end(),[](const auto& p){return p.first=="replacement_sites";}),saved.object.end());
@@ -120,10 +120,11 @@ void applySetup(Game& game,const J& setup,std::string& error) {
         field(saved,"cities")=std::move(cities);
         field(saved,"capital")=scrp::Json::uint64Value(0);
     }
-    for (const auto* key:{"random_state","money","capital","turn"}) if (setup.contains(key)) {
+    for (const auto* key:{"random_state","money","capital","turn","peace_turns","future_technologies"}) if (setup.contains(key)) {
         counter(setup,key); field(saved,key)=setup[key];
     }
     if(setup.contains("year")) field(saved,"year")=setup["year"];
+    for (const auto* key:{"spaceship","spaceship_landing"}) if (setup.contains(key)) field(saved,key)=setup[key];
     if(setup.contains("power_rankings"))field(saved,"power_rankings")=setup["power_rankings"];
     for (const auto* key:{"government","government_transition","foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","peace_treaties","diplomatic_contacts","audience","discovery_origins"}) if (setup.contains(key)) field(saved,key)=setup[key];
     if (setup.contains("known_technologies")) field(field(saved,"knowledge"),"known")=setup["known_technologies"];
@@ -191,7 +192,7 @@ bool Game::scenario(const scrp::JsonValue& script,std::string& error) {
             if (accepted!=expected) throw std::runtime_error("Unexpected scenario result: "+error);
         }
         if (script.contains("expect")) {
-            fields(script["expect"],{"turn","units","cities","money","outcome","conquest_score","year_limit_choice","continued_after_year_limit"});
+            fields(script["expect"],{"turn","units","cities","money","outcome","conquest_score","year_limit_choice","continued_after_year_limit","score","rating"});
             if (script["expect"].contains("outcome")) {
                 if (string(script["expect"],"outcome")!=next.outcomeName()) throw std::runtime_error("Scenario mismatch: outcome");
             }
@@ -202,6 +203,14 @@ bool Game::scenario(const scrp::JsonValue& script,std::string& error) {
             if (script["expect"].contains("conquest_score") &&
                 (next.outcome()!=GameOutcome::Conquest || next.continuedAfterYearLimit() || counter(script["expect"],"conquest_score")!=next.conquestScore()))
                 throw std::runtime_error("Scenario mismatch: conquest score");
+            if (script["expect"].contains("score") && next.finalScore()!=counter(script["expect"],"score"))
+                throw std::runtime_error("Scenario mismatch: civilization score");
+            if (script["expect"].contains("rating")) {
+                const auto points=next.finalScore();
+                if (!points || !rules_.civilizationScore.enabled ||
+                    civilizationRating(*points,next.difficulty_,rules_.civilizationScore)!=counter(script["expect"],"rating"))
+                    throw std::runtime_error("Scenario mismatch: civilization rating");
+            }
             for (const auto* name:{"turn","units","cities","money"}) if (script["expect"].contains(name)) {
                 const uint64_t actual=std::string(name)=="turn" ? next.turn_ : std::string(name)=="units" ? next.units_.size() : std::string(name)=="money" ? next.money_ : next.cities_.size();
                 if (counter(script["expect"],name)!=actual) throw std::runtime_error(std::string("Scenario mismatch: ")+name);

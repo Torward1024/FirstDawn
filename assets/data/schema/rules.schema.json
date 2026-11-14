@@ -6326,6 +6326,22 @@
       ],
       "additionalProperties": false
     },
+    "civilization_score": {
+      "type": "object",
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "luxury_tenths": {"type": "integer", "minimum": 0, "maximum": 10},
+        "points_per_wonder": {"type": "integer", "minimum": 0, "maximum": 1000000},
+        "penalty_per_polluted_tile": {"type": "integer", "minimum": 0, "maximum": 1000000},
+        "points_per_future_technology": {"type": "integer", "minimum": 0, "maximum": 1000000},
+        "points_per_peace_turn": {"type": "integer", "minimum": 0, "maximum": 1000000},
+        "maximum_peace_points": {"type": "integer", "minimum": 0, "maximum": 1000000},
+        "spaceship_divisor": {"type": "integer", "minimum": 1, "maximum": 1000000},
+        "rating_divisor": {"type": "integer", "minimum": 1, "maximum": 1000000}
+      },
+      "required": ["enabled", "luxury_tenths", "points_per_wonder", "penalty_per_polluted_tile", "points_per_future_technology", "points_per_peace_turn", "maximum_peace_points", "spaceship_divisor", "rating_divisor"],
+      "additionalProperties": false
+    },
     "retirement": {
       "type": "object",
       "properties": {

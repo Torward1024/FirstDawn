@@ -91,6 +91,21 @@ struct PopulationSummary {
     std::array<uint64_t,3> specialists{};
     std::optional<uint64_t> inhabitants = 0;
 };
+// Counts at the scored turn. Ship population is measured in groups of ten thousand.
+struct CivilizationScore {
+    uint64_t citizens=0, wonders=0, pollution=0, future=0, peaceTurns=0;
+    uint64_t shipPopulation=0;
+    unsigned shipSuccess=0;
+    uint64_t peaceBonus(const CivilizationScoreRules&) const;
+    uint64_t shipBonus(const CivilizationScoreRules&) const;
+    uint64_t total(const CivilizationScoreRules&) const;
+};
+struct SpaceshipLanding {
+    int64_t year=0;
+    uint64_t population=0; // Connected habitation modules, each carrying 10,000.
+    unsigned success=0;
+};
+uint64_t civilizationRating(uint64_t points,int difficulty,const CivilizationScoreRules&);
 enum class Order { Move, FoundCity, RenameCity, Skip, EndTurn, Production, BuyProduction, Sentry, Fortify, Activate, Road, Irrigate, Mine, WorkTile, AutoWorkers, CycleSpecialist, CleanPollution, Research, TradeRates, Government, SellBuilding, Railroad, Fortress, Pillage, Trade, HelpWonder, Embark, Unload, Embassy, Investigate, Sabotage, StealTechnology, Bribe, Incite, Peace, ShipPart, Launch, Audience, Retire, YearLimitChoice };
 struct Command { Order order; EntityId unit = 0; int dx = 0, dy = 0; std::string name{}; EntityId city = 0; uint64_t citizen = 0; };
 struct DiplomaticContact { uint64_t turn=0; bool received=false; uint64_t defer=0; };
@@ -130,6 +145,9 @@ public:
     bool continuedAfterYearLimit() const {return continuedAfterLimit_;}
     bool canRetire() const;
     uint64_t conquestScore() const;
+    const std::optional<CivilizationScore>& recordedScore() const {return recordedScore_;}
+    std::optional<uint64_t> finalScore() const;
+    uint64_t peaceTurns() const {return peaceTurns_;}
     int powerRanking(int owner=0) const;
     std::optional<CivilWarPlan> civilWarPlan(EntityId capital) const;
     const StartingCivilization* participant(int owner) const {
@@ -205,6 +223,9 @@ private:
     GameOutcome outcome_=GameOutcome::Ongoing;
     std::optional<uint64_t> yearLimitTurn_;
     bool continuedAfterLimit_=false;
+    uint64_t peaceTurns_=0;
+    std::optional<CivilizationScore> recordedScore_;
+    void recordCivilizationScore();
     std::vector<int> powerRankings_;
     void refreshPowerStandings();
     bool capitalLossEligible(const City&) const;
@@ -224,8 +245,8 @@ private:
     uint64_t futureTechnologies_ = 0, freeAdvances_ = 0;
     EntityId capital_ = 0;
     std::array<uint64_t,6> spaceship_{}; // Structural, propulsion, fuel, habitation, life support, solar.
-    bool launched_ = false, arrived_ = false;
-    uint64_t arrivalTurn_ = 0;
+    bool launched_ = false;
+    std::optional<SpaceshipLanding> spaceshipLanding_;
     std::set<std::string> builtWonders_;
     std::map<int,std::set<std::string>> foreignKnowledge_;
     std::map<std::string,int> discoveryOrigins_; // -1 is unknown provenance migrated from an older save.
@@ -280,7 +301,7 @@ private:
     std::vector<std::pair<std::string, std::string>> noticeArguments_;
     std::vector<TurnEvent> turnEvents_;
     std::vector<WorldAction> worldActions_; // Transient presentation of the last committed turn segment.
-    std::vector<CityOutput> cityOutputs(bool economy = true) const;
+    std::vector<CityOutput> cityOutputs(bool economy = true,const std::array<int,3>* humanRates=nullptr) const;
     void advanceCities();
     void advanceRivalBudgets();
     void payCityFinances(City& city);

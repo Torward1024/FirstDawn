@@ -91,6 +91,8 @@ bool Game::attackUnit(EntityId attackerId,int x,int y,std::string& message) {
     const uint64_t defenseRoll=uint64_t(random(32768))*defense/32768;
     const uint64_t attackRoll=uint64_t(random(32768))*attack/32768;
     const bool won=attackRoll>defenseRoll;
+    // Every owner currently admitted to ordinary combat is a civilization.
+    peaceTurns_=0;
     auto& winner=won ? *attacker : *defender;
     const bool promoted=random(100)>=100-rules_.combat.promotionPercent;
     winner.veteran=winner.veteran || promoted;

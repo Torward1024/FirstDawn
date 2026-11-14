@@ -293,6 +293,20 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             policy.difficultyStep=integer(node,"years_per_difficulty",0,(policy.baseYear-1)/4);
             policy.noticeYears=integer(node,"notice_years",0,INT32_MAX);
         }
+        if (root.contains("civilization_score")) {
+            const auto& node=root["civilization_score"];
+            if (!node.isObject() || node.size()!=9) throw std::runtime_error("Invalid civilization score policy");
+            auto& p=next.civilizationScore;
+            p.enabled=boolean(node,"enabled");
+            p.luxuryRate=integer(node,"luxury_tenths",0,10);
+            p.wonderPoints=integer(node,"points_per_wonder",0,1000000);
+            p.pollutionPenalty=integer(node,"penalty_per_polluted_tile",0,1000000);
+            p.futurePoints=integer(node,"points_per_future_technology",0,1000000);
+            p.peacePoints=integer(node,"points_per_peace_turn",0,1000000);
+            p.peaceCap=integer(node,"maximum_peace_points",0,1000000);
+            p.shipDivisor=integer(node,"spaceship_divisor",1,1000000);
+            p.ratingDivisor=integer(node,"rating_divisor",1,1000000);
+        }
         if (root.contains("rival_attacks")) {
             const auto& n=root["rival_attacks"];auto& p=next.rivalAttack;
             const std::set<std::string> fields={"enabled","minimum_movement_thirds","estimate_scale","cost_unit","threshold","favorable_weight","unfavorable_penalty","city_multiplier","offensive_multiplier","overwhelming_multiplier","force_ratio"};

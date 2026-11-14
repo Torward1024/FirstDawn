@@ -124,7 +124,9 @@ int main() {try {
     s.object.emplace_back("default_terrain",parse(R"("grassland")"));
     field(s,"units")=parse(R"([{"id":1,"type":"militia","x":11,"y":11},{"id":11,"type":"settlers","x":54,"y":24},{"id":12,"type":"armor","owner":2,"home":40,"x":9,"y":10}])");
     field(s,"cities")=parse(R"([{"id":10,"name":"Rome","x":10,"y":10,"population":3,"buildings":["palace"]},{"id":40,"name":"Rival","owner":2,"x":5,"y":5}])");
-    g.newGame(1);scenario(g,audience);apply(g,{Order::EndTurn});
+    g.newGame(1);scenario(g,audience);
+    auto peaceful=g.snapshot();field(peaceful,"peace_turns")=scrp::Json::uint64Value(g.turn());restore(g,peaceful);
+    apply(g,{Order::EndTurn});CHECK(g.peaceTurns()==g.turn()+1);
     CHECK(g.turnPending() && !g.awaitingYearLimitChoice() && !g.canRetire());roundTrip(g);
     apply(g,{Order::Audience,0,2,0,"decline"});CHECK(!g.turnPending() && g.awaitingYearLimitChoice());
     auto noCities=intro;auto& empty=field(noCities,"setup");field(empty,"cities").array.clear();field(empty,"capital").number=0;

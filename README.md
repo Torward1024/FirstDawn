@@ -20,9 +20,10 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-In **0.48.0** you can retire from the Game menu or play past your difficulty's
-final year. To try the decision, run `firstdawn.exe --script tests/scenarios/retirement.json`
-and press Enter. You can save before answering. [Retirement and continued play](docs/RETIREMENT.md)
+In **0.49.0** you can see your civilization score and difficulty rating when
+you retire or reach the final year. Continuing preserves the result. Try
+`firstdawn.exe --script tests/scenarios/civilization_score.json` to open Rome's
+147-point result and choose whether to keep playing. [Civilization score](docs/CIVILIZATION_SCORE.md)
 
 You can also win a campaign by conquest. The last rival can still return
 with a settler or split after losing its capital. When the last surviving rival falls,

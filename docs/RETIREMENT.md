@@ -61,5 +61,6 @@ and native end flag. Display, scoring and external services are adapted.
 Model and SDL tests also exercise save/load, delayed meetings, government
 choices, repeated input, disabled rules and extended turn counters.
 
-The current summary reports the ending. The normal civilization score, rating,
-Hall of Fame, replay and original artwork have their own roadmap block.
+Since 0.49 the retirement and final-year screens show a saved score and rating.
+The original artwork, replay and Hall of Fame remain on the roadmap.
+[Civilization score](CIVILIZATION_SCORE.md)

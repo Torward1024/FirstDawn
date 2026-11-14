@@ -238,6 +238,11 @@ struct RetirementRules {
     int baseYear=0, difficultyStep=0, noticeYears=0;
     int finalYear(int difficulty) const {return baseYear-difficulty*difficultyStep;}
 };
+struct CivilizationScoreRules {
+    bool enabled=false;
+    int luxuryRate=4, wonderPoints=20, pollutionPenalty=10, futurePoints=5;
+    int peacePoints=3, peaceCap=100, shipDivisor=2, ratingDivisor=50;
+};
 struct PowerStandingRules {
     bool enabled=false;
     uint64_t moneyDivisor=32,populationWeight=8,advanceWeight=1,unitCostDivisor=10;
@@ -379,6 +384,7 @@ struct Rules {
     CivilizationLifecycleRules civilizationLifecycle;
     ConquestVictoryRules conquestVictory;
     RetirementRules retirement;
+    CivilizationScoreRules civilizationScore;
     PowerStandingRules powerStandings;
     CivilWarPlanningRules civilWarPlanning;
     CivilWarRules civilWar;

@@ -1,0 +1,24 @@
+{
+  "setup": {
+    "default_terrain": "grassland",
+    "explored": true,
+    "turn": 588,
+    "year": 2099,
+    "peace_turns": 33,
+    "known_technologies": ["bronze_working", "future_tech"],
+    "future_technologies": 2,
+    "tiles": [
+      {"x": 35, "y": 20, "terrain": "plains", "pollution": true},
+      {"x": 9, "y": 10, "terrain": "grassland", "road": true},
+      {"x": 10, "y": 11, "terrain": "grassland", "road": true}
+    ],
+    "units": [{"id": 1, "type": "militia", "x": 10, "y": 10}],
+    "cities": [
+      {"id": 10, "name": "Rome", "x": 10, "y": 10, "population": 6, "production": "barracks", "buildings": ["palace", "pyramids", "colossus"]},
+      {"id": 20, "name": "Babylon", "owner": 2, "x": 32, "y": 20, "population": 3, "production": "militia", "buildings": ["lighthouse"]}
+    ],
+    "capital": 10
+  },
+  "commands": [{"order": "end_turn"}],
+  "expect": {"turn": 589, "outcome": "ongoing", "year_limit_choice": true, "score": 147, "rating": 2}
+}

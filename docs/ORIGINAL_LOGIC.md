@@ -1259,3 +1259,11 @@ Root `02A1A..02AAD` compares the completed year to two difficulty-based dates.
 Root `02B39..02C0C` handles the final notice, the scoring flag and the choice
 to continue. The native menu, calendar and scoring-dispatch fixture is described
 in [Retirement and continued play](RETIREMENT.md).
+
+## Civilization score (0.49)
+
+Overlay 14 temporarily gives the scored civilization four luxury tenths,
+counts citizen and wonder points, applies the global and technology modifiers,
+then clamps the total at zero. Overlay 03 computes the displayed difficulty
+rating independently of its Hall of Fame insertion order. See the native
+anchors and fixture scope in [Civilization score](CIVILIZATION_SCORE.md).
