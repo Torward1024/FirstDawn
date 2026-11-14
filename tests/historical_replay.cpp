@@ -55,6 +55,7 @@ void campaign(Game game,const ReplayStyle& style,const scrp::Localization& local
     const auto report=replayReport(game,style,locale);
     CHECK(report.find("*Rome")!=std::string::npos && report.find("*Delhi")!=std::string::npos);
     CHECK(report.find("1851 AD: ROMANS CAPTURE DELHI")!=std::string::npos && report.find("Earlier history")!=std::string::npos);
+    CHECK(report.find("Mongol civilization destroyed by Romans")!=std::string::npos);
     CHECK(replayReport(loaded,style,locale)==report && encode(game.snapshot())==before);
     for (const auto key:{"kind","turn","x","slot","nation"}) {
         auto invalid=saved;auto& row=field(field(invalid,"campaign_history"),"events").array[0];

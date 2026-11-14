@@ -248,6 +248,8 @@ std::string replayLine(const HistoryEvent& e,const ReplayStyle& style,const Game
             key="replay.wonder_article";
         detail=name("building",detail,rules.buildings.at(size_t(rules.building(detail))).name);
     }
+    std::string subject=nation(e.nation);
+    if (e.kind==K::Elimination) subject=name("civilization_adjective",e.nation,subject);
     if (e.kind==K::Elimination && detail.empty()) key="replay.collapse";
     else if (e.kind==K::Peace || e.kind==K::War || e.kind==K::Elimination) detail=nation(detail);
     if (e.kind==K::Standings) {
@@ -258,7 +260,7 @@ std::string replayLine(const HistoryEvent& e,const ReplayStyle& style,const Game
         }
         return locale.text("replay.standings",{{"order",order}});
     }
-    auto line=locale.text("replay.line",{{"date",style.date(e.turn,locale)},{"event",locale.text(key,{{"nation",nation(e.nation)},{"detail",detail},
+    auto line=locale.text("replay.line",{{"date",style.date(e.turn,locale)},{"event",locale.text(key,{{"nation",subject},{"detail",detail},
         {"cities",std::to_string(e.cities)},{"population",e.population ? std::to_string(*e.population) : locale.text("replay.unavailable")}})}});
     if (e.nation==game.civilization() && e.kind!=K::Destroy)
         for (char& c:line) if (c>='a' && c<='z') c=char(c-'a'+'A');
