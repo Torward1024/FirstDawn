@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [0.50.0] - 2026-11-14
+
+- Show historical comparisons and the six-place Hall of Fame on the first
+  scored ending. Open earlier results from the main menu.
+- Read existing DOS standings and keep new campaigns in the save directory.
+  Reloads, continued play and concurrent games preserve recorded results.
+- Restore the original tie order, sixth-place fallback, visible rows and
+  postgame clear action. Add 71 numeric comparisons with the DOS game.
+
 ## [0.49.0] - 2026-11-14
 
 - Show the ordinary civilization score, its components and the difficulty rating

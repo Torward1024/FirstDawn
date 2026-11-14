@@ -48,6 +48,7 @@ foreach ($candidate in @($env:SDL2_DIR, (Split-Path $toolchainBin), (Join-Path $
 if (-not $sdlRoot) { throw 'SDL2 not found. Set SDL2_DIR or provide libs\SDL2 (include, lib, bin).' }
 $env:PATH = (Join-Path $sdlRoot 'bin') + ';' + $env:PATH
 $extra = @("-I$sdlInclude", "-L$sdlRoot\lib", '-lSDL2', '-static-libgcc', '-static-libstdc++')
+$game += Join-Path $root 'src\game\HallOfFame.cpp'
 $presentation = @('PixelWindow', 'Assets', 'Gfx', 'MicroFont', 'BitmapFont', 'Window') | ForEach-Object { Join-Path $EngineDir "src\$_.cpp" }
 if ($Test) {
     $cmakeCommand = Get-Command cmake -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1

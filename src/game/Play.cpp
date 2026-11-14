@@ -1,5 +1,6 @@
 #include "Play.h"
 #include "Game.h"
+#include "HallOfFame.h"
 #include "MapArt.h"
 #include "MeetingArt.h"
 #include "TerrainView.h"
@@ -143,6 +144,33 @@ int play(const PlayOptions& options) {
     if (!options.capture.empty()) require(!ancestor(fs::weakly_canonical(fs::u8path(options.capture)), sourcePath), "Capture must be outside the original resources");
     scrp::SaveStore saves(savePath.u8string());
     const auto slot = config["save"]["slot"].asString(); require(!saves.path(slot).empty(), "Invalid save slot");
+    const FameRules fameRules(config["hall_of_fame"]);
+    HallOfFame hall(saves,fameRules);
+    enum class FamePage { Closed, History, Table, Error };
+    FamePage famePage=FamePage::Closed;
+    std::optional<FameEntry> fameResult;
+    std::optional<FameTable> famePreview;
+    int historyRank=-1;
+    std::optional<size_t> fameSlot;
+    bool fameAttempted=false,fameRetryClear=false;
+    auto showFame=[&](bool fromMenu,bool clear=false) {
+        try {
+            fameRetryClear=clear;
+            fameSlot.reset();
+            if (fromMenu) {hall.load();famePage=FamePage::Table;return;}
+            if (!fameResult) {famePage=FamePage::Closed;return;}
+            if (options.smoke) {
+                hall.load();famePreview=hall.entries();
+                fameSlot=insertFame(*famePreview,*fameResult,fameRules);
+            } else fameSlot=hall.record(game.fameId(),*fameResult,clear);
+            const int palaceRank=int(std::min<uint64_t>(20,game.palaceAwards()/2))-1;
+            historyRank=fameRules.historicalRank(fameResult->score,fameResult->rating,palaceRank);
+            famePage=!clear && fameSlot && historyRank>=0 ? FamePage::History : FamePage::Table;
+            if (!fameSlot && !clear) famePage=FamePage::Closed;
+        } catch (const std::exception& e) {
+            std::cerr<<"Hall of Fame: "<<e.what()<<'\n';famePage=FamePage::Error;
+        }
+    };
 
     Video video; Display display;
     if (options.smoke) {
@@ -169,6 +197,12 @@ int play(const PlayOptions& options) {
     };
     auto dataName = [&](const std::string& key, const std::string& fallback) {
         const auto translated = locale.text(key); return translated == key ? fallback : translated;
+    };
+    auto populationText=[&](uint64_t inhabitants) {
+        auto text=std::to_string(inhabitants);
+        const auto separator=locale.text("population.separator");
+        for (int pos=int(text.size())-3;pos>0;pos-=3) text.insert(size_t(pos),separator);
+        return text;
     };
     EntityId selected = nextPlayerUnit(game.units(), 0, false);
     int focusX = rules.startX, focusY = rules.startY;
@@ -253,7 +287,8 @@ int play(const PlayOptions& options) {
     Startup startup;
     if ((!options.smoke && !options.catalog && !options.budget && !options.purchase && !options.buildings && !options.production && !options.city && options.productionHelp.empty() && options.saleBuilding.empty() && options.script.empty() && options.civilization.empty()) || !options.setupScreen.empty())
         startup.begin(game,false);
-    if (!options.setupScreen.empty()) {
+    if (options.setupScreen=="hall_of_fame") showFame(true);
+    else if (!options.setupScreen.empty()) {
         const std::map<std::string,Startup::Step> steps{{"main",Startup::Step::Main},{"difficulty",Startup::Step::Difficulty},
             {"competition",Startup::Step::Competition},{"civilization",Startup::Step::Civilization},{"leader",Startup::Step::Leader},
             {"size",Startup::Step::Size},{"land_mass",Startup::Step::LandMass},{"temperature",Startup::Step::Temperature},
@@ -479,6 +514,7 @@ int play(const PlayOptions& options) {
         },&keys);
     };
     auto resetSessionView=[&]() {
+        famePage=FamePage::Closed;fameAttempted=false;fameResult.reset();fameSlot.reset();
         view.worldWidth=rules.width;view.worldHeight=rules.height;
         motion={};replay={};pendingTurnUI=false;deferredInput.clear();civilWarNotices.clear();turnFlow.reset();selected=nextPlayerUnit(game.units(),0,false);
         shownEliminations=game.eliminations().size();
@@ -507,6 +543,7 @@ int play(const PlayOptions& options) {
         const auto action=startup.choose(rules,limits);
         setupMessage.clear();
         if (action==Startup::Action::Quit) running=false;
+        else if (action==Startup::Action::HallOfFame) showFame(true);
         else if (action==Startup::Action::Load) loadSession();
         else if (action==Startup::Action::Start) {
             Game next(rules,limits);
@@ -701,7 +738,8 @@ int play(const PlayOptions& options) {
             for (size_t row=0;row<setupPageRows() && first+row<startup.rows(rules);++row) {
                 const size_t index=first+row;const int rowY=y+18+int(row)*setupRowHeight;
                 std::string text;
-                if (main) text=locale.text(rules.generation.native && index==startup.rows(rules)-1 ? "setup.customize" :
+                if (main) text=locale.text(index==startup.hallRow() ? "fame.title" :
+                    rules.generation.native && index==startup.rows(rules)-1 ? "setup.customize" :
                     index==0 ? "setup.new" : index==1 ? "setup.load" :
                     startup.resume && index==2 ? "setup.resume" : "setup.quit");
                 else if (startup.step==Step::Size) {
@@ -719,6 +757,53 @@ int play(const PlayOptions& options) {
             label(gfx,main ? origin.x+4 : x+4,main ? origin.y+setupHeight-10 : y+panel.h+8,
                   setupMessage.empty() ? locale.text("setup.hint") : setupMessage,
                   {239,232,182,255},(main ? setupWidth-8 : panel.w-8)/4,"small");
+    };
+    auto drawFame=[&]() {
+        const SDL_Color ink{20,20,20,255},paper{255,255,255,255},gold{255,220,58,255},gray{104,104,104,255};
+        const int w=std::min(400,width),h=std::min(232,height);
+        const int x=(width-w)/2,y=(height-h)/2;
+        gfx.fillRectScreen(x,y,w,h,paper);
+        auto centered=[&](int line,const std::string& text,SDL_Color color) {
+            const int pixels=nativeAtlas ? art.textWidth(text) : int(text.size())*4;
+            label(gfx,x+std::max(4,(w-pixels)/2),y+line,text,color,(w-8)/4,"body");
+        };
+        if (famePage==FamePage::Error) {
+            centered(24,locale.text("fame.title"),ink);
+            centered(h/2,locale.text("fame.error"),ink);centered(h-14,locale.text("fame.retry"),ink);return;
+        }
+        if (famePage==FamePage::History && fameResult) {
+            const int rank=historyRank;
+            centered(6,locale.text(fameResult->score ? "fame.comparison" : "fame.palace",{{"rating",std::to_string(fameResult->rating)}}),ink);
+            centered(20,locale.text("fame.rank."+std::to_string(rank)),ink);
+            const int spacing=std::min(9,(h-41)/20);
+            for (int i=0;i<=rank;++i) {
+                const int line=h-13-i*spacing;
+                if (i==rank) gfx.fillRectScreen(x+w/4,y+line-1,w/2,spacing,gold);
+                centered(line,locale.text("fame.rank."+std::to_string(i)),i==rank ? ink : gray);
+            }
+            return;
+        }
+        centered(7,locale.text("fame.civilization"),ink);centered(18,locale.text("fame.title"),ink);
+        gfx.fillRectScreen(x+w/4,y+31,w/2,1,gold);
+        const auto& table=famePreview ? *famePreview : hall.entries();const auto visible=visibleFameRows(fameSlot);
+        const int step=std::min(30,(h-53)/5);
+        for (size_t row=0;row<5;++row) {
+            const size_t i=visible[row];
+            const int line=y+39+int(row)*step;
+            if (fameSlot==i) gfx.drawRectScreen(x+3,line-2,w-6,step,gold);
+            if (!table[i] || !table[i]->score) {label(gfx,x+8,line,"---",gray);continue;}
+            const auto& e=*table[i];
+            const auto year=std::to_string(e.year<0 ? uint64_t(-(e.year+1))+1 : uint64_t(e.year))+" "+locale.text(e.year<0 ? "era.bc" : "era.ad");
+            const auto identity=locale.text("fame.entry",{{"place",std::to_string(i+1)},{"leader",e.leader},
+                {"title",locale.text("fame.title."+std::to_string(e.difficulty))},{"people",dataName("civilization."+e.people,e.people)}});
+            const auto dated=locale.text("fame.dated",{{"identity",identity},{"year",year}});
+            const int pixels=nativeAtlas ? art.textWidth(dated) : int(dated.size())*4;
+            label(gfx,x+8,line,pixels<=w-16 ? dated : identity,ink,(w-16)/4);
+            label(gfx,x+19,line+8,locale.text("fame.detail",{{"population",e.population ? populationText(*e.population) : "?"},
+                {"score",std::to_string(e.score)},{"difficulty",locale.text("fame.level."+std::to_string(e.difficulty))}}),gray,(w-27)/4);
+            label(gfx,x+19,line+16,locale.text("fame.rating",{{"rating",std::to_string(e.rating)}}),{170,25,25,255},(w-27)/4);
+        }
+        if (fameSlot) label(gfx,x+w-53,y+h-12,locale.text("fame.clear"),ink,13);
     };
     auto draw = [&]() {
         const uint64_t now=SDL_GetTicks64();
@@ -745,6 +830,16 @@ int play(const PlayOptions& options) {
             blinkStart=now;
         }
         gfx.beginFrame({21, 22, 24, 255});
+        if (!fameAttempted && !startup.open() && famePage==FamePage::Closed &&
+            !motion.active(now) && !replay.active() && !pendingTurnUI && civilWarNotices.empty() &&
+            (game.gameOver() || game.awaitingYearLimitChoice())) {
+            fameAttempted=true;fameResult=campaignFame(game);showFame(false);
+        }
+        if (famePage!=FamePage::Closed) {
+            drawFame();
+            if (!options.capture.empty()) require(gfx.captureBmp(options.capture,&error),error);
+            gfx.endFrame();return;
+        }
         if (startup.open()) {
             drawStartup();
             if (!options.capture.empty()) require(gfx.captureBmp(options.capture,&error),error);
@@ -924,8 +1019,7 @@ int play(const PlayOptions& options) {
                 for (size_t i=0;i<shown;++i) resource(id,x+int(i)*grid.step,y);
             };
             const auto inhabitants=cityInhabitants(city.population,rules.economy.populationPerStep);
-            auto population=inhabitants ? std::to_string(*inhabitants) : locale.text("city.screen.points",{{"size",std::to_string(city.population)}});
-            if (inhabitants) for (int pos=int(population.size())-3;pos>0;pos-=3) population.insert(size_t(pos),",");
+            const auto population=inhabitants ? populationText(*inhabitants) : locale.text("city.screen.points",{{"size",std::to_string(city.population)}});
             const auto title=locale.text("city.screen.title",{{"city",city.name},{"population",population}});
             const int titleWidth=nativeAtlas ? art.textWidth(title,"small") : int(title.size())*4;
             text(std::max(2,ui.population.x+(ui.population.w-3)/2-titleWidth/2),2,title,ui.population.w-4,white);
@@ -1553,7 +1647,24 @@ int play(const PlayOptions& options) {
             if (event.type!=SDL_KEYDOWN || !event.key.repeat) deferredInput.push_back({event,game.turn()});
             draw();continue;
         }
-        if (!civilWarNotices.empty()) {
+        if (famePage!=FamePage::Closed) {
+            const bool key=event.type==SDL_KEYDOWN && !event.key.repeat;
+            const bool click=event.type==SDL_MOUSEBUTTONDOWN && event.button.button==SDL_BUTTON_LEFT;
+            if (key && keys.isBound(Action::Save,event.key.keysym.scancode) && !startup.open()) saveSession();
+            else if (key && keys.isBound(Action::Load,event.key.keysym.scancode) && !startup.open()) loadSession();
+            else if (key || click) {
+                if (famePage==FamePage::Error && key && event.key.keysym.sym==SDLK_r) showFame(startup.open(),fameRetryClear);
+                else if (famePage==FamePage::History) famePage=FamePage::Table;
+                else {
+                    const int w=std::min(400,width),h=std::min(232,height),right=(width+w)/2,bottomEdge=(height+h)/2;
+                    const bool hitClear=click && event.button.x>=right-55 && event.button.x<right &&
+                        event.button.y>=bottomEdge-15 && event.button.y<bottomEdge;
+                    if (famePage==FamePage::Table && fameSlot && ((key && event.key.keysym.sym==SDLK_c) || hitClear))
+                        showFame(false,true);
+                    else {famePage=FamePage::Closed;flushConfirmations();}
+                }
+            }
+        } else if (!civilWarNotices.empty()) {
             if ((event.type==SDL_KEYDOWN && !event.key.repeat && (event.key.keysym.sym==SDLK_RETURN ||
                  event.key.keysym.sym==SDLK_ESCAPE || event.key.keysym.sym==SDLK_SPACE)) ||
                 (event.type==SDL_MOUSEBUTTONDOWN && event.button.button==SDL_BUTTON_LEFT)) civilWarNotices.pop_front();

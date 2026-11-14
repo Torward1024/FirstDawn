@@ -116,6 +116,8 @@ class Game {
 public:
     explicit Game(Rules rules, Limits limits = {}) : rules_(std::move(rules)), limits_(std::move(limits)) {}
     const Rules& rules() const { return rules_; }
+    const std::string& fameId() const { return fameId_; }
+    uint64_t palaceAwards() const { return palaceAwards_; }
     uint64_t turn() const { return turn_; }
     int64_t year() const { return year_; }
     uint64_t money(int owner=0) const;
@@ -295,6 +297,8 @@ private:
     int64_t year_ = -4000;
     EntityId nextId_ = 1;
     uint32_t seed_ = 1;
+    std::string fameId_;
+    uint64_t palaceAwards_=0;
     std::vector<Tile> tiles_;
     std::vector<Unit> units_;
     std::vector<City> cities_;

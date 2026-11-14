@@ -101,6 +101,15 @@
       ],
       "additionalProperties": false
     },
+    "hall_of_fame": {
+      "type": "object",
+      "properties": {
+        "difficulty_weights": {"type": "array", "minItems": 5, "maxItems": 5, "items": {"type": "integer", "minimum": 1, "maximum": 4294967295}},
+        "minimum_ratings": {"type": "array", "minItems": 20, "maxItems": 20, "items": {"type": "integer", "minimum": 1, "maximum": 4294967295}}
+      },
+      "required": ["difficulty_weights", "minimum_ratings"],
+      "additionalProperties": false
+    },
     "keys": {
       "type": "object",
       "minProperties": 17,
@@ -290,6 +299,7 @@
     "gfx",
     "layout",
     "save",
+    "hall_of_fame",
     "keys",
     "selection",
     "animation",

@@ -430,9 +430,8 @@ and the five difficulty values are used by the current startup screens.
 The reconstructed route currently supports new/load/resume, difficulty,
 competition, civilization and editable leader identity. Versions 0.13.0-0.15.0 add
 the terrain stages, world customization and competition described above.
-The full original route also has EARTH,
-hall of fame and creation narrative; those are not restored by these screens.
-Their controls will be added together with their game behavior. Initial native
+The full original route also has EARTH and the creation narrative. Version
+0.50 adds the main-menu Hall of Fame. Initial native
 resolution comparisons use the owner's LOGO.PIC/DIFFS.PIC with embedded palettes;
 complete DOS transition/menu fidelity remains open.
 
@@ -1267,3 +1266,12 @@ counts citizen and wonder points, applies the global and technology modifiers,
 then clamps the total at zero. Overlay 03 computes the displayed difficulty
 rating independently of its Hall of Fame insertion order. See the native
 anchors and fixture scope in [Civilization score](CIVILIZATION_SCORE.md).
+
+## Hall of Fame (0.50)
+
+Root `02C4B..02C72` supplies the zero-score palace fallback and dispatches
+the historical comparison before reading, inserting and writing the table.
+Overlay 03 gives the sixth place to an otherwise nonqualifying campaign.
+It shows only five rows, substituting sixth for fifth on that insertion.
+The stock ordering and rank boundaries are compared with the DOS code.
+[Hall of Fame](HALL_OF_FAME.md)

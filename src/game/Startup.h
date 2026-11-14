@@ -18,7 +18,7 @@ inline bool validLeaderName(const std::string& name,const Limits& limits) {
 
 struct Startup {
     enum class Step { Closed, Main, Size, LandMass, Temperature, Climate, Age, Difficulty, Competition, Civilization, Leader };
-    enum class Action { None, Start, Load, Quit };
+    enum class Action { None, Start, Load, Quit, HallOfFame };
     Step step=Step::Closed;
     size_t selected=0, civilization=0, civilizationRow=0;
     int difficulty=0;
@@ -69,7 +69,7 @@ struct Startup {
     }
     size_t rows(const Rules& rules) const {
         switch (step) {
-        case Step::Main: return (resume ? 4 : 3)+(rules.generation.native ? 1 : 0);
+        case Step::Main: return (resume ? 5 : 4)+(rules.generation.native ? 1 : 0);
         case Step::Size: return rules.worldSizes.size();
         case Step::LandMass: case Step::Temperature: case Step::Climate: case Step::Age: return 3;
         case Step::Difficulty: return 5;
@@ -92,6 +92,7 @@ struct Startup {
         if (step==Step::Main) {
             if (selected==1) return Action::Load;
             if (resume && selected==2) {step=Step::Closed;return Action::None;}
+            if (selected==hallRow()) return Action::HallOfFame;
             customize=rules.generation.native && selected==rows(rules)-1;
             if (selected && !customize) return Action::Quit;
             if (!customize) {
@@ -128,6 +129,7 @@ struct Startup {
         }
         return Action::None;
     }
+    size_t hallRow() const { return resume ? 4 : 3; }
     void back() {
         switch (step) {
         case Step::Leader: step=Step::Civilization;selected=civilizationRow;break;

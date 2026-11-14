@@ -54,5 +54,5 @@ Schema-3 saves store the live peace duration and the first result's components.
 Older saves start counting peace when loaded. An older save paused at the
 deadline or voluntarily retired can use its surviving world state. An older
 campaign that already continued past the deadline has no recoverable score.
-Historical comparisons, the original graphics, replay and persistent Hall of
-Fame entries remain on the [roadmap](ROADMAP.md).
+Historical comparisons and the persistent standings follow the scored ending.
+[Hall of Fame](HALL_OF_FAME.md)

@@ -1,6 +1,7 @@
 #define SDL_MAIN_HANDLED
 #include "game/Play.h"
 #include "game/Game.h"
+#include "game/HallOfFame.h"
 #include "scrp/Json.h"
 #include "scrp/Vfs.h"
 #include <SDL.h>
@@ -133,7 +134,8 @@ int main(){try{
                     wait([&](){
                         std::ifstream file(std::filesystem::path(options.saveDirectory)/"first-city.json");J saved;std::string text;
                         if(!file || !scrp::Json::parse(std::string(std::istreambuf_iterator<char>(file),{}),saved)) return false;
-                        const auto& payload=saved.contains("payload") ? saved["payload"] : saved;uint64_t turn=0;
+                        auto payload=saved.contains("payload") ? saved["payload"] : saved;uint64_t turn=0;
+                        payload.object.erase(std::remove_if(payload.object.begin(),payload.object.end(),[](const auto& field){return field.first=="fame_id";}),payload.object.end());
                         if(scrp::Json::readUInt64(payload["turn"],turn)) observedTurn=std::to_string(turn);
                         return scrp::Json::stringify(payload,text) && text==wantedPayload;
                     },"expected saved turn");
@@ -165,6 +167,14 @@ int main(){try{
                 else if(mode=="visible" || mode=="instant_confirmations") keys({SDLK_RETURN,SDLK_RETURN,SDLK_SPACE,SDLK_F5});
                 else keys({SDLK_RETURN,SDLK_F5});
                 saved(wanted);
+                if (mode=="conquest_reward") {
+                    // The first acknowledgement leaves history, and C clears the board
+                    // and reinserts this conquest. The ending underneath cannot handle C.
+                    keys({SDLK_RETURN});keys({SDLK_c});
+                    wait([&](){return std::filesystem::exists(std::filesystem::path(options.saveDirectory)/
+                        "hall-of-fame/00000000000000000002/result.json");},"Hall of Fame clear and reinsert");
+                    keys({},true);
+                }
                 if(expected.gameOver()) {keys({SDLK_RETURN,SDLK_SPACE,SDLK_UP,SDLK_LEFT,SDLK_F5});saved(wanted);keys({SDLK_F3});keys({SDLK_ESCAPE});keys({SDLK_F5});saved(wanted);}
                 keys({SDLK_F9});keys({SDLK_F5});saved(wanted);
             } catch(const std::exception& e) {inputError=std::string(e.what())+"; last saved turn="+observedTurn;}
@@ -177,6 +187,13 @@ int main(){try{
         }
         const auto saved=read(options.saveDirectory+"/first-city.json");const auto& payload=saved.contains("payload") ? saved["payload"] : saved;
         firstdawn::Game actual(rules,limits);if(!actual.restore(payload,error))throw std::runtime_error(error);
+        firstdawn::HallOfFame hall(scrp::SaveStore(options.saveDirectory),firstdawn::FameRules(config["hall_of_fame"]));
+        hall.load();
+        const auto& entry=hall.entries().front();
+        if (expected.finalScore()) {
+            if (!entry || entry->score!=*expected.finalScore() || hall.entries()[1] || !hall.contains(actual.fameId()))
+                throw std::runtime_error("Invalid persisted ending in "+mode);
+        } else if (entry) throw std::runtime_error("Unexpected Hall of Fame entry in "+mode);
         std::string a,b;scrp::Json::stringify(actual.snapshot(),a);scrp::Json::stringify(expected.snapshot(),b);
         if(a!=b) {write(std::filesystem::path(options.saveDirectory)/"actual.json",actual.snapshot());write(std::filesystem::path(options.saveDirectory)/"expected.json",expected.snapshot());throw std::runtime_error("Occupation UI changed state: "+mode);}
     }

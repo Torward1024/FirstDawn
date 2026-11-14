@@ -25,6 +25,10 @@
     "directory": "save",
     "slot": "first-city.json"
   },
+  "hall_of_fame": {
+    "difficulty_weights": [2, 3, 4, 5, 6],
+    "minimum_ratings": [1, 2, 4, 6, 9, 13, 17, 22, 28, 34, 41, 49, 57, 66, 76, 86, 97, 109, 121, 134]
+  },
   "keys": {
     "game_menu": ["F10"],
     "north": [

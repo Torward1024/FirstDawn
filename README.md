@@ -20,10 +20,11 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-In **0.49.0** you can see your civilization score and difficulty rating when
-you retire or reach the final year. Continuing preserves the result. Try
-`firstdawn.exe --script tests/scenarios/civilization_score.json` to open Rome's
-147-point result and choose whether to keep playing. [Civilization score](docs/CIVILIZATION_SCORE.md)
+In **0.50.0** you can open the Hall of Fame from the main menu and see your
+leader compared with a historical figure when you finish a scored campaign.
+The game reads your DOS standings and records new results in the save directory.
+Try `firstdawn.exe --script tests/scenarios/civilization_score.json --save-dir build/rome-demo`
+to retire with Rome's 147 points and meet Emperor Nero. [Hall of Fame](docs/HALL_OF_FAME.md)
 
 You can also win a campaign by conquest. The last rival can still return
 with a settler or split after losing its capital. When the last surviving rival falls,

@@ -97,6 +97,10 @@ int main() {
         flow.begin(game,true);flow.back();CHECK(!flow.open());
         flow.begin(game,false);flow.move(-1000,rules);CHECK(flow.selected<flow.rows(rules));
         flow.selected=2;CHECK(flow.choose(rules,limits)==Startup::Action::Quit);
+        for (bool resume:{false,true}) {
+            flow.begin(game,resume);flow.selected=flow.hallRow();
+            CHECK(flow.choose(rules,limits)==Startup::Action::HallOfFame && flow.step==Startup::Step::Main);
+        }
         flow.step=Startup::Step::Leader;flow.leader="Caesar";flow.edited=false;
         flow.input("\n",limits);CHECK(flow.leader=="Caesar" && !flow.edited);
         flow.input(std::string(1,char(0xff)),limits);CHECK(flow.leader=="Caesar");

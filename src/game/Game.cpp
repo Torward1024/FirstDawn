@@ -1,4 +1,5 @@
 #include "Game.h"
+#include "HallOfFame.h"
 #include "WorldGeneration.h"
 #include "Startup.h"
 #include "Research.h"
@@ -915,6 +916,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
     builtWonders_.clear();foreignKnowledge_.clear();rivalExploration_.clear();startingKnowledge_.clear();embassies_.clear();peaceTreaties_.clear();worldActions_.clear();contacts_.clear();audience_={};sightProbe_=0;pendingTurn_={};
     outcome_=GameOutcome::Ongoing;yearLimitTurn_.reset();continuedAfterLimit_=false;
     peaceTurns_=0;recordedScore_.reset();
+    fameId_=newFameId();palaceAwards_=0;
     powerRankings_.assign(rules_.competition.slots.size(),0);
     eliminations_.clear();replacements_.clear();civilWars_.clear();replacementSites_=generated ? generated->sites : WorldSites{};
     pendingElimination_={};discoveryOrigins_.clear();
@@ -1363,6 +1365,7 @@ scrp::JsonValue Game::snapshot() const {
     put(root,"free_advances",scrp::Json::uint64Value(freeAdvances_));
     put(root,"random_state",num(double(randomCounter_)));put(root,"research_catchup",num(researchCatchup_));
     auto ship=array();for (const auto n:spaceship_) ship.array.push_back(scrp::Json::uint64Value(n));put(root,"spaceship",std::move(ship));
+    if (palaceAwards_) put(root,"palace_awards",scrp::Json::uint64Value(palaceAwards_));
     if (spaceshipLanding_) {
         auto landed=object();put(landed,"year",scrp::Json::uint64Value(uint64_t(spaceshipLanding_->year)));
         put(landed,"population",scrp::Json::uint64Value(spaceshipLanding_->population));put(landed,"success",num(spaceshipLanding_->success));
@@ -1513,6 +1516,12 @@ scrp::JsonValue Game::snapshot() const {
 bool Game::restore(const scrp::JsonValue& root, std::string& error) {
     try {
         Game next(rules_, limits_);
+        if (root.contains("palace_awards") && !scrp::Json::readUInt64(root["palace_awards"],next.palaceAwards_))
+            throw std::runtime_error("Invalid saved palace awards");
+        if (root.contains("fame_id")) {
+            next.fameId_=root["fame_id"].asString();
+            if (!validFameId(next.fameId_)) throw std::runtime_error("Invalid saved Hall of Fame campaign");
+        } else next.fameId_=fameId_.empty() ? newFameId() : fameId_;
         const int saveVersion=integer(root,"schema_version",1,3);
         if (saveVersion>=2 && !root.contains("setup")) throw std::runtime_error("Missing saved setup");
         auto savedRules=root["rules"];
@@ -2299,11 +2308,24 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
 bool Game::save(const scrp::SaveStore& store, const std::string& name, std::string& error) const {
     if (tiles_.empty()) { error = "No game in progress"; return false; }
     std::string output;
-    if (!scrp::Json::stringify(snapshot(), output, &error)) return false;
+    auto data=snapshot();
+    put(data,"fame_id",text(fameId_));
+    if (!scrp::Json::stringify(data, output, &error)) return false;
     if (!store.writeAtomic(name, output)) { error = "Could not write save"; return false; }
     error.clear(); return true;
 }
 bool Game::load(const scrp::SaveStore& store, const std::string& name, std::string& error) {
-    scrp::JsonValue value; return store.read(name, value, &error) && restore(value, error);
+    scrp::JsonValue value;if (!store.read(name,value,&error)) return false;
+    if (!value.contains("fame_id")) {
+        // Loading the same pre-0.50 save twice must not enter it twice.
+        std::string serialized;
+        if (!scrp::Json::stringify(value,serialized,&error)) return false;
+        uint64_t hash=14695981039346656037ULL;
+        for (unsigned char c:serialized) hash=(hash^c)*1099511628211ULL;
+        std::string id(32,'0');
+        for (size_t i=32;i>16;--i) {id[i-1]="0123456789abcdef"[hash&15];hash>>=4;}
+        put(value,"fame_id",text(id));
+    }
+    return restore(value,error);
 }
 } // namespace firstdawn

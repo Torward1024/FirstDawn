@@ -7,8 +7,9 @@ not the fraction of the original game restored.
 
 ## Baseline and progress
 
-The **0.49.0** delivery on 2026-11-14 adds the normal civilization score and
-difficulty rating. The score survives the final-year choice and extended play.
+The **0.50.0** delivery on 2026-11-14 adds persistent Hall of Fame records and
+the historical comparison. It reads the player's DOS standings and preserves
+the first scored result through continued play.
 The 2026-11-06 audit remains the baseline for the full scope.
 [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) records delivered slices and
 validation. [parity.json](parity.json) owns requirement statuses;
@@ -30,7 +31,7 @@ and feedback. Requirement counts are not a completion percentage.
 | Diplomacy and trade | Human land reception and ordinary sightings; saved rival-turn pauses, peace/tribute/Senate responses, treaties/contact delays and static native portraits. | Native observer/domain exceptions, AI-to-AI meetings, hidden force/ranking inputs, late political branches, reputation, remaining negotiations, diplomats/caravans and animated leader scenes. |
 | Governments and global systems | Effect sets/prerequisites, voluntary human revolution/choice, many owner-scoped effects and pollution/cleanup. | Rival government reactions, coups/full phase timing, remaining effects, warming and global events. |
 | Interfaces and presentation | Map/minimap navigation, responsive city canvas, pickers/budget controls, native art/fonts and integer scaling. | All menus/advisors/reports/Civilopedia, screen transitions/options, complete animation/palette/input comparisons and audio. |
-| Endings and compatibility | Schema-3 saves and migration, human defeat, conquest, retirement and continued play with a frozen score, component breakdown and difficulty rating. | Space victory, original presentation, historical replay, persistent Hall of Fame, original saves and full reference games. |
+| Endings and compatibility | Schema-3 saves and migration, defeat, conquest, retirement, fixed final-year scores, DOS standings, persistent Hall of Fame and historical comparison. | Space victory, original presentation and palace awards, historical replay, original campaign saves and full reference games. |
 
 Eligible capital losses create a successor, divide cities and units, install
 palaces and split the treasury before conquest rewards. The player sees the
@@ -63,19 +64,19 @@ early military replacement (0.43), starvation loss and the functional human defe
 path (0.44), power standings (0.45), live capital civil war (0.46) and playable
 world conquest with its DOS score (0.47), and voluntary retirement and final-year
 continuation (0.48) are delivered. Version 0.49 adds the saved score breakdown
-and difficulty rating. [Civilization score](CIVILIZATION_SCORE.md)
+and difficulty rating. Version 0.50 adds the persistent Hall of Fame, import of DOS
+standings and the historical ranking. [Hall of Fame](HALL_OF_FAME.md)
 
 | Order | Priority | Next bounded block | Acceptance / unresolved work |
 | --- | --- | --- | --- |
-| 1 | P0 | Hall of Fame and historical ranking | Restore the six-entry ordering, ties, persistence and view. Compare entry insertion separately from the displayed difficulty rating. |
-| 2 | P0 | Historical replay and ending presentation | Restore the replay and original ending screens, including the dedicated score screen. Compare retirement and conquest using matching DOS states. |
-| 3 | P0 | Remaining rival war planning and dispatcher | Coarse/cache/other task roles, owner/city scheduling and sight masks. Ordinary city routes remain delivered; naval/air/engineering roles remain required. |
-| 4 | P1 | World specials, encounters and unit orders | Specials/yields/art, huts/barbarians, ZOC, Goto, home/disband and domain/nuclear exceptions. Preserve existing shield behavior until compared. |
-| 5 | P1 | Complete original city/information paths | City MAP/VIEW/events then menus/advisors/reports/Civilopedia/Help/options; one original screen path with matching state per block. |
-| 6 | P1 | Remaining governments/diplomacy/commerce | Rival/forced government changes, politics/reputation, negotiations, all diplomat/caravan missions and original presentation. |
-| 7 | P1 | Spaceship path | Parts/assembly, launch/flight/capital-loss/arrival and space victory with complete screens. |
-| 8 | P1 | Audio and presentation closure | Identify formats before dependent effects/music; close palettes/layers/cursors/blink/animation/modal/sound comparisons across all paths. |
-| 9 | P2 | Full compatibility and release gate | Original save import, full semantic map/reference-build identification and complete DOS games across difficulties/civilizations/governments/endings. |
+| 1 | P0 | Historical replay and ending presentation | Record dated campaign events and play them back at retirement and conquest. Compare matching DOS states; the dedicated score screen, palace awards and ending art follow. |
+| 2 | P0 | Remaining rival war planning and dispatcher | Coarse/cache/other task roles, owner/city scheduling and sight masks. Ordinary city routes remain delivered; naval/air/engineering roles remain required. |
+| 3 | P1 | World specials, encounters and unit orders | Specials/yields/art, huts/barbarians, ZOC, Goto, home/disband and domain/nuclear exceptions. Preserve existing shield behavior until compared. |
+| 4 | P1 | Complete original city/information paths | City MAP/VIEW/events then menus/advisors/reports/Civilopedia/Help/options; one original screen path with matching state per block. |
+| 5 | P1 | Remaining governments/diplomacy/commerce | Rival/forced government changes, politics/reputation, negotiations, all diplomat/caravan missions and original presentation. |
+| 6 | P1 | Spaceship path | Parts/assembly, launch/flight/capital-loss/arrival and space victory with complete screens. |
+| 7 | P1 | Audio and presentation closure | Identify formats before dependent effects/music; close palettes/layers/cursors/blink/animation/modal/sound comparisons across all paths. |
+| 8 | P2 | Full compatibility and release gate | Original save import, full semantic map/reference-build identification and complete DOS games across difficulties/civilizations/governments/endings. |
 
 P0 identifies absent/blocked campaign capabilities; P1 completes original features;
 P2 closes exhaustive comparisons on usable paths. All are required for 1.0.0.

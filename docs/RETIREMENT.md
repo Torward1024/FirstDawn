@@ -62,5 +62,6 @@ Model and SDL tests also exercise save/load, delayed meetings, government
 choices, repeated input, disabled rules and extended turn counters.
 
 Since 0.49 the retirement and final-year screens show a saved score and rating.
-The original artwork, replay and Hall of Fame remain on the roadmap.
-[Civilization score](CIVILIZATION_SCORE.md)
+The first scored result enters the Hall of Fame before the player chooses
+whether to continue. Historical replay and original ending art remain open.
+[Civilization score](CIVILIZATION_SCORE.md) · [Hall of Fame](HALL_OF_FAME.md)
