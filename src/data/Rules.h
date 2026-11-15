@@ -247,6 +247,7 @@ struct PowerStandingRules {
     bool enabled=false;
     uint64_t moneyDivisor=32,populationWeight=8,advanceWeight=1,unitCostDivisor=10;
     int costReduction=20,minimumDifficulty=2,fromYear=0;
+    int turnsPerSample=4, graphSamples=150, graphDivisor=8;
 };
 struct CivilWarPlanningRules {
     int minimumCities=5,regionBalanceMultiplier=2,transferNumerator=9;

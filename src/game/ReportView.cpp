@@ -1,0 +1,144 @@
+#include "ReportView.h"
+#include "scrp/MicroFont.h"
+#include <algorithm>
+#include <stdexcept>
+
+namespace firstdawn {
+SDL_Color diagnosticPalette(unsigned index) {
+    constexpr std::array<SDL_Color,16> colors{{{0,0,0,255},{0,0,170,255},{0,170,0,255},{0,170,170,255},
+        {170,0,0,255},{170,0,170,255},{170,85,0,255},{170,170,170,255},{85,85,85,255},{85,85,255,255},
+        {85,255,85,255},{85,255,255,255},{255,85,85,255},{255,85,255,255},{255,255,85,255},{255,255,255,255}}};
+    return colors[index%colors.size()];
+}
+
+namespace {
+struct ReportInk {
+    scrp::Gfx& gfx;
+    const MapArt* art;
+    SDL_Color color(int n) const {return art ? art->paletteColor(n) : diagnosticPalette(unsigned(n));}
+    void text(int x,int y,const std::string& value,int ink=15,bool shadow=false,bool center=false,int width=320,
+              const char* font="body") const {
+        if (center) x=std::max(0,x-(art ? art->textWidth(value,font) : int(value.size())*4)/2);
+        auto draw=[&](int top,int palette) {
+            if (art) {
+                if (!art->drawText(gfx,x,top,value,color(palette),std::min(width,320-x),font)) throw std::runtime_error(SDL_GetError());
+            } else scrp::MicroFont::draw(gfx,x,top,value.c_str(),color(palette));
+        };
+        if (shadow) draw(y+1,0);
+        draw(y,ink);
+    }
+    void icon(const SpriteLayer& icon,int x,int y,int fallback) const {
+        if (!art) {gfx.fillRectScreen(x,y,icon.source.w,icon.source.h,color(fallback));return;}
+        if (!art->drawNative(gfx,icon,x,y)) throw std::runtime_error(SDL_GetError());
+    }
+};
+
+void drawGraph(const Game& game,const ReplayStyle& style,const scrp::Localization& locale,const ReportInk& ink) {
+    const auto& rules=game.rules();
+    std::vector<bool> visible(rules.competition.slots.size());
+    std::vector<std::string> nations;
+    for (const auto& pair:rules.competition.slots) nations.push_back(pair.front());
+    for (size_t i=0;i<visible.size();++i) visible[i]=int(i)<game.competition();
+    for (const auto& p:game.participants()) {
+        const auto i=size_t(p.slot-1);
+        nations.at(i)=p.civilization;
+        if (!game.eliminated(p.owner)) visible.at(i)=true;
+    }
+    const auto plot=powerPlot(rules.powerStandings,game.turn(),game.powerHistory(),visible);
+    auto slotColor=[&](int slot){return style.colors[size_t(slot)%style.colors.size()];};
+    ink.gfx.fillRectScreen(0,0,320,200,ink.color(8));
+    ink.gfx.drawRectScreen(4,9,312,184,ink.color(0));
+    for (const auto& t:plot.ticks) {
+        ink.gfx.drawLineScreen(t.x,9,t.x,192,ink.color(0));
+        if (t.label) ink.text(t.x-4,194,style.date(t.turn,locale,true),15,false,false,320,"small");
+    }
+    for (size_t i=0;i<visible.size();++i) if (visible[i]) {
+        const auto key="civilization_adjective."+nations[i];
+        auto name=locale.text(key);
+        if (name==key) name=nations[i];
+        ink.text(8,4+8*int(i+1),name,slotColor(int(i+1)));
+    }
+    ink.text(100,2,locale.text("graph.title"),15,true);
+    for (const auto& l:plot.lines) {
+        const auto color=ink.color(slotColor(l.slot));
+        if (l.x1==l.x2 || l.y1==l.y2)
+            ink.gfx.fillRectScreen(std::min(l.x1,l.x2),std::min(l.y1,l.y2),1+std::abs(l.x2-l.x1),1+std::abs(l.y2-l.y1),color);
+        else plotGraphPixels(l,[&](int x,int y){ink.gfx.fillRectScreen(x,y,1,1,color);});
+    }
+}
+
+void drawScore(const Game& game,const scrp::Localization& locale,const ReportInk& ink,const Visuals& visuals) {
+    const auto& rules=game.rules();
+    const auto& p=rules.civilizationScore;
+    ink.gfx.fillRectScreen(0,0,320,200,ink.color(3));
+    ink.text(160,2,locale.text("report.score"),15,true,true);
+    auto translated=[&](const std::string& key,const std::string& fallback) {
+        const auto value=locale.text(key);return value==key ? fallback : value;
+    };
+    const auto& id=game.civilization();
+    const auto nation=translated("civilization."+id,id);
+    const auto& gov=game.government();
+    ink.text(160,10,locale.text("report.realm",{{"realm",translated("report.realm."+gov,gov)},{"nation",nation}}),15,true,true);
+    const auto year=game.year();
+    const auto magnitude=year<0 ? uint64_t(-(year+1))+1 : uint64_t(year);
+    ink.text(160,18,locale.text("report.leader",{{"title",translated("report.title."+gov,gov)},{"leader",game.leader()},
+        {"date",locale.text(year<0 ? "replay.bc" : "replay.ad",{{"year",std::to_string(magnitude)}})}}),15,true,true);
+    if (game.continuedAfterYearLimit()) {ink.text(160,100,locale.text("report.completed"),15,true,true);return;}
+    ScoreDetails details;
+    CivilizationScore score;
+    uint64_t total=0,ship=0;
+    bool possibleShip=false;
+    try {
+        score=game.calculateScore(&details);
+        if (game.recordedScore()) score=*game.recordedScore();
+        total=game.finalScore().value_or(score.total(p));
+        if (const auto& landing=game.spaceshipLanding();landing && landing->success && landing->population) {
+            auto flight=score;
+            flight.shipPopulation=landing->population;flight.shipSuccess=landing->success;
+            ship=flight.shipBonus(p);possibleShip=landing->year!=year;
+        }
+    } catch (const std::runtime_error&) {ink.text(160,100,locale.text("notice.economy_overflow"),15,true,true);return;}
+    const auto adjective=translated("civilization_adjective."+id,nation);
+    const bool hasShip=game.spaceshipLanding() && game.spaceshipLanding()->population && game.spaceshipLanding()->success;
+    const auto layout=scoreLayout(details,hasShip,score.pollution || score.peaceTurns || score.future);
+    auto section=[&](int y,const char* key,uint64_t points) {
+        ink.text(16,y,locale.text(key,{{"nation",adjective},{"points",std::to_string(points)}}),15,true);
+    };
+    section(26,"report.citizens",score.citizens);
+    for (const auto& c:layout.portraits) {
+        const auto& sprite=c.sprite<2 ? visuals.happyCitizens[size_t(c.sprite)] : c.sprite<4 ? visuals.citizens[size_t(c.sprite-2)] :
+            c.sprite<6 ? visuals.unhappyCitizens[size_t(c.sprite-4)] : visuals.specialists[size_t(c.sprite-6)];
+        ink.icon(sprite,c.x,c.y,7+c.sprite);
+    }
+    if (layout.moreCitizens) ink.text(298,layout.achievementsY-12,"...");
+    section(layout.achievementsY,"report.achievements",score.wonders*p.wonderPoints);
+    for (const auto& w:layout.wonders) {
+        const auto& building=rules.buildings.at(w.building);
+        if (const auto i=visuals.buildingIcons.find(building.id);i!=visuals.buildingIcons.end()) ink.icon(i->second,w.x,w.y,14);
+        ink.text(w.x+20,w.y+2,translated("building."+building.id,building.name),11,false,false,131);
+    }
+    if (layout.moreWonders) ink.text(298,layout.totalY-10,"...");
+    if (hasShip) ink.text(16,layout.shipY,locale.text(possibleShip ? "report.ship_possible" : "report.ship",{{"points",std::to_string(ship)}}),15,true);
+    std::string bonuses;
+    auto bonus=[&](const char* key,uint64_t n) {
+        if (!bonuses.empty()) bonuses+="   ";
+        bonuses+=locale.text(key,{{"points",std::to_string(n)}});
+    };
+    if (score.pollution) bonus("report.pollution",score.pollution*p.pollutionPenalty);
+    if (score.peaceTurns) bonus("report.peace",score.peaceBonus(p));
+    if (score.future) bonus("report.future",score.future*p.futurePoints);
+    if (!bonuses.empty()) ink.text(16,layout.bonusesY,bonuses,15,true);
+    ink.text(16,layout.totalY,locale.text("report.total",{{"points",std::to_string(total)}}),15,true);
+    ink.gfx.fillRectScreen(35,192,250,7,ink.color(8));
+    const int length=int(std::min<uint64_t>(250,total/4));
+    if (length) ink.gfx.fillRectScreen(35,192,length,7,ink.color(11));
+}
+}
+
+void paintCampaignReport(ReportPage page,const Game& game,const ReplayStyle& style,const scrp::Localization& locale,
+                         scrp::Gfx& gfx,const MapArt* art,const Visuals& visuals) {
+    const ReportInk ink{gfx,art};
+    if (page==ReportPage::Power) drawGraph(game,style,locale,ink);
+    else if (page==ReportPage::Score) drawScore(game,locale,ink,visuals);
+}
+}

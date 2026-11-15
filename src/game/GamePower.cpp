@@ -3,6 +3,14 @@
 #include <stdexcept>
 
 namespace firstdawn {
+void recordPowerSample(PowerHistory& history,const PowerStandingRules& policy,uint64_t turn,const std::vector<uint64_t>& scores) {
+    const uint64_t index=turn/policy.turnsPerSample;
+    if (index>=uint64_t(policy.graphSamples)) return;
+    auto& row=history[unsigned(index)];
+    row.clear();
+    for (auto score:scores) row.push_back(uint8_t(std::min<uint64_t>(255,score/policy.graphDivisor)));
+}
+
 int Game::powerRanking(int owner) const {
     const auto* player = participant(owner);
     if (!player || player->slot <= 0 || size_t(player->slot) > powerRankings_.size()) return 0;
@@ -12,6 +20,11 @@ int Game::powerRanking(int owner) const {
 void Game::refreshPowerStandings() {
     if (!rules_.powerStandings.enabled || !rules_.generation.native || participants_.empty()) return;
     std::vector<PowerCensus> census(rules_.competition.slots.size());
+    auto invalidate=[&]() {
+        powerRankings_.assign(census.size(),0);
+        const uint64_t index=turn_/rules_.powerStandings.turnsPerSample;
+        if (index<uint64_t(rules_.powerStandings.graphSamples)) powerHistory_.erase(unsigned(index));
+    };
     for (auto& entry : census) entry.units.resize(rules_.units.size());
     for (const auto& player : participants_) {
         if (eliminated(player.owner)) continue;
@@ -22,7 +35,7 @@ void Game::refreshPowerStandings() {
         for (const auto& city : cities_) {
             if (city.owner != player.owner) continue;
             if (city.population > UINT64_MAX - entry.population) {
-                powerRankings_.assign(census.size(), 0);
+                invalidate();
                 return;
             }
             entry.population += city.population;
@@ -32,8 +45,9 @@ void Game::refreshPowerStandings() {
         }
     }
     auto standings = calculatePowerStandings(rules_, census);
-    if (standings) powerRankings_ = std::move(standings->ranks);
-    else powerRankings_.assign(census.size(), 0);
+    if (!standings) {invalidate();return;}
+    powerRankings_ = std::move(standings->ranks);
+    recordPowerSample(powerHistory_,rules_.powerStandings,turn_,standings->scores);
 }
 
 bool Game::capitalLossEligible(const City& capital) const {

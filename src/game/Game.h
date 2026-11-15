@@ -101,6 +101,15 @@ struct CivilizationScore {
     uint64_t shipBonus(const CivilizationScoreRules&) const;
     uint64_t total(const CivilizationScoreRules&) const;
 };
+struct ScoreCity {
+    uint64_t slot;
+    std::array<uint64_t,4> groups; // Happy, content, unhappy, specialists.
+    std::map<uint64_t,Specialist> roles;
+};
+struct ScoreDetails {
+    std::vector<ScoreCity> cities;
+    std::vector<size_t> wonders;
+};
 struct SpaceshipLanding {
     int64_t year=0;
     uint64_t population=0; // Connected habitation modules, each carrying 10,000.
@@ -151,9 +160,11 @@ public:
     bool canRetire() const;
     uint64_t conquestScore() const;
     const std::optional<CivilizationScore>& recordedScore() const {return recordedScore_;}
+    CivilizationScore calculateScore(ScoreDetails* details=nullptr) const;
     std::optional<uint64_t> finalScore() const;
     uint64_t peaceTurns() const {return peaceTurns_;}
     int powerRanking(int owner=0) const;
+    const PowerHistory& powerHistory() const {return powerHistory_;}
     std::optional<CivilWarPlan> civilWarPlan(EntityId capital) const;
     const StartingCivilization* participant(int owner) const {
         for (const auto& player:participants_) if (player.owner==owner) return &player;
@@ -169,6 +180,7 @@ public:
     std::vector<std::string> governmentChoices() const;
     EntityId capital() const { return capital_; }
     const std::array<uint64_t,6>& spaceship() const { return spaceship_; }
+    const std::optional<SpaceshipLanding>& spaceshipLanding() const {return spaceshipLanding_;}
     bool launched() const { return launched_; }
     bool canGovern(const std::string& id,int owner=0) const;
     int technologyEffect(const std::string& key,int owner=0) const;
@@ -232,6 +244,7 @@ private:
     std::optional<CivilizationScore> recordedScore_;
     void recordCivilizationScore();
     std::vector<int> powerRankings_;
+    PowerHistory powerHistory_;
     void refreshPowerStandings();
     bool capitalLossEligible(const City&) const;
     std::optional<uint64_t> splitCapital(const City&,int captor);

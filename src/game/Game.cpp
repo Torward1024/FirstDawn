@@ -449,9 +449,9 @@ uint64_t CivilizationScore::total(const CivilizationScoreRules& p) const {
 uint64_t civilizationRating(uint64_t points,int difficulty,const CivilizationScoreRules& p) {
     return fraction(points,uint64_t(difficulty+1),p.ratingDivisor);
 }
-void Game::recordCivilizationScore() {
+CivilizationScore Game::calculateScore(ScoreDetails* details) const {
     const auto& p=rules_.civilizationScore;
-    if (!p.enabled || continuedAfterLimit_ || recordedScore_) return;
+    if (details) *details={};
     // DOS sets tax to 6 minus science, giving exactly four luxury tenths. When
     // tax is negative, the original allocation clamps the tax yield to zero.
     const int science=std::min(10-p.luxuryRate,tradeRates_[2]);
@@ -463,8 +463,20 @@ void Game::recordCivilizationScore() {
         if (city.owner) continue;
         const auto& out=outputs[i];
         result.citizens=add(result.citizens,add(city.population-out.unhappy,out.happy));
-        for (const auto& id:city.buildings)
-            if (rules_.buildings[size_t(rules_.building(id))].category=="wonder") ++result.wonders;
+        if (details) {
+            const auto workers=uint64_t(out.worked.size());
+            details->cities.push_back({city.planningSlot,{out.happy,workers-out.happy-out.unhappy,out.unhappy,city.population-workers},city.specialistRoles});
+        }
+        for (const auto& id:city.buildings) {
+            const auto index=size_t(rules_.building(id));
+            if (rules_.buildings[index].category!="wonder") continue;
+            ++result.wonders;
+            if (details) details->wonders.push_back(index);
+        }
+    }
+    if (details) {
+        std::stable_sort(details->cities.begin(),details->cities.end(),[](const ScoreCity& a,const ScoreCity& b){return a.slot<b.slot;});
+        std::sort(details->wonders.begin(),details->wonders.end());
     }
     result.pollution=uint64_t(std::count_if(tiles_.begin(),tiles_.end(),[](const Tile& t){return t.pollution;}));
     result.future=futureTechnologies_;
@@ -474,7 +486,10 @@ void Game::recordCivilizationScore() {
         result.shipSuccess=spaceshipLanding_->success;
     }
     (void)civilizationRating(result.total(p),difficulty_,p);
-    recordedScore_=result;
+    return result;
+}
+void Game::recordCivilizationScore() {
+    if (rules_.civilizationScore.enabled && !continuedAfterLimit_ && !recordedScore_) recordedScore_=calculateScore();
 }
 CityOutput Game::cityOutput(EntityId id,bool economy) const {
     const auto outputs = cityOutputs(economy);
@@ -920,6 +935,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
     peaceTurns_=0;recordedScore_.reset();
     fameId_=newFameId();palaceAwards_=0;history_={};producedTypes_.clear();
     powerRankings_.assign(rules_.competition.slots.size(),0);
+    powerHistory_.clear();
     eliminations_.clear();replacements_.clear();civilWars_.clear();replacementSites_=generated ? generated->sites : WorldSites{};
     pendingElimination_={};discoveryOrigins_.clear();
     randomCounter_=generated ? (rules_.startingBonuses.enabled ? bonuses.randomState : generated->randomState) : seed;
@@ -1517,6 +1533,14 @@ scrp::JsonValue Game::snapshot() const {
         auto ranks = array();
         for (int rank : powerRankings_) ranks.array.push_back(num(rank));
         put(root, "power_rankings", std::move(ranks));
+        auto samples=array();
+        for (const auto& [index,values]:powerHistory_) {
+            auto row=array();
+            row.array.push_back(num(index));
+            for (auto value:values) row.array.push_back(num(value));
+            samples.array.push_back(std::move(row));
+        }
+        put(root,"power_history",std::move(samples));
     }
     return root;
 }
@@ -1603,6 +1627,11 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         if(!savedRules.contains("replacement_search") && rules_.source.contains("replacement_search")) savedRules.object.emplace_back("replacement_search",rules_.source["replacement_search"]);
         if(!savedRules.contains("civilization_lifecycle") && rules_.source.contains("civilization_lifecycle")) savedRules.object.emplace_back("civilization_lifecycle",rules_.source["civilization_lifecycle"]);
         if(!savedRules.contains("power_standings") && rules_.source.contains("power_standings")) savedRules.object.emplace_back("power_standings",rules_.source["power_standings"]);
+        for (auto& field:savedRules.object) {
+            if (field.first=="power_standings" && field.second.isObject() && !field.second.contains("graph") &&
+                rules_.source["power_standings"].contains("graph"))
+                field.second.object.emplace_back("graph",rules_.source["power_standings"]["graph"]);
+        }
         if(!savedRules.contains("civil_war_planning") && rules_.source.contains("civil_war_planning")) savedRules.object.emplace_back("civil_war_planning",rules_.source["civil_war_planning"]);
         if(!savedRules.contains("civil_war") && rules_.source.contains("civil_war")) savedRules.object.emplace_back("civil_war",rules_.source["civil_war"]);
         if(!savedRules.contains("conquest_victory") && rules_.source.contains("conquest_victory")) savedRules.object.emplace_back("conquest_victory",rules_.source["conquest_victory"]);
@@ -2090,6 +2119,25 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             if (next.participants_.empty()) std::fill(next.powerRankings_.begin(), next.powerRankings_.end(), 0);
         }
         next.readReplacementState(root);
+        if (root.contains("power_history")) {
+            const auto& samples=root["power_history"];
+            const auto& p=rules_.powerStandings;
+            if (!samples.isArray() || !p.enabled || !rules_.generation.native || samples.size()>size_t(p.graphSamples))
+                throw std::runtime_error("Invalid saved power history");
+            for (const auto& row:samples.array) {
+                uint64_t index=0;
+                if (!row.isArray() || row.size()!=1+rules_.competition.slots.size() ||
+                    !scrp::Json::readUInt64(row.at(0),index) || index>=uint64_t(p.graphSamples) ||
+                    index>next.turn_/p.turnsPerSample || (!next.powerHistory_.empty() && index<=next.powerHistory_.rbegin()->first))
+                    throw std::runtime_error("Invalid saved power sample");
+                auto& values=next.powerHistory_[unsigned(index)];
+                for (size_t i=1;i<row.size();++i) {
+                    uint64_t value=0;
+                    if (!scrp::Json::readUInt64(row.at(i),value) || value>255) throw std::runtime_error("Invalid saved graph value");
+                    values.push_back(uint8_t(value));
+                }
+            }
+        }
         for (const auto& player:next.participants_) {
             const auto generations=next.generation(player.owner);
             for (size_t i=1;i<=generations;++i) {

@@ -230,7 +230,7 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
         if (root.contains("power_standings")) {
             const auto& node = root["power_standings"];
             std::set<std::string> fields = {"enabled", "money_divisor", "population_weight", "advance_weight",
-                "unit_cost_divisor", "rival_cost_reduction_percent", "minimum_difficulty", "from_year"};
+                "unit_cost_divisor", "rival_cost_reduction_percent", "minimum_difficulty", "from_year", "graph"};
             if (!node.isObject()) throw std::runtime_error("Invalid power standings policy");
             for (const auto& field : node.object)
                 if (!fields.erase(field.first)) throw std::runtime_error("Unknown or duplicate power standings rule");
@@ -243,6 +243,13 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             policy.costReduction = integer(node, "rival_cost_reduction_percent", 0, 10000);
             policy.minimumDifficulty = integer(node, "minimum_difficulty", 0, 4);
             policy.fromYear = integer(node, "from_year", -1000000, 1000000);
+            if (node.contains("graph")) {
+                const auto& graph=node["graph"];
+                if (!graph.isObject() || graph.size()!=3) throw std::runtime_error("Invalid power graph policy");
+                policy.turnsPerSample=integer(graph,"turns_per_sample",1,1000000);
+                policy.graphSamples=integer(graph,"samples",1,1000000);
+                policy.graphDivisor=integer(graph,"score_divisor",1,1000000);
+            }
         }
         if (root.contains("civil_war_planning")) {
             const auto& node = root["civil_war_planning"];

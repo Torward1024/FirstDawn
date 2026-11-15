@@ -1283,3 +1283,9 @@ converts those turns using its own calendar. Its map repaints a clipped area
 around each changed city, selects the first nearest replay slot, then tests the
 continent. Root `02C1D` skips the replay on voluntary retirement. The separate
 PowerGraph call at `02C18` precedes that test. [Historical replay](HISTORICAL_REPLAY.md)
+
+Root `031AA..03204` writes the slot's clamped strength byte on each census
+into the current four-turn interval. Overlay 0C reads completed intervals.
+The score renderer in overlay 14 walks each owned city's mood groups, the
+catalog wonder slots and the applicable modifiers before drawing the total.
+Five matched layouts include the dense population redraw. [Campaign reports](CAMPAIGN_REPORTS.md)

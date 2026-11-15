@@ -50,6 +50,7 @@ $env:PATH = (Join-Path $sdlRoot 'bin') + ';' + $env:PATH
 $extra = @("-I$sdlInclude", "-L$sdlRoot\lib", '-lSDL2', '-static-libgcc', '-static-libstdc++')
 $game += Join-Path $root 'src\game\HallOfFame.cpp'
 $game += Join-Path $root 'src\game\CampaignReplay.cpp'
+$game += Join-Path $root 'src\game\ReportLayout.cpp'
 $presentation = @('PixelWindow', 'Assets', 'Gfx', 'MicroFont', 'BitmapFont', 'Window') | ForEach-Object { Join-Path $EngineDir "src\$_.cpp" }
 if ($Test) {
     $cmakeCommand = Get-Command cmake -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -78,7 +79,7 @@ if ($Test) {
     exit 0
 }
 
-Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'src\game\MeetingArt.cpp'; Join-Path $root 'src\main.cpp')) 'firstdawn.exe' $extra $root
+Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\ReportView.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'src\game\MeetingArt.cpp'; Join-Path $root 'src\main.cpp')) 'firstdawn.exe' $extra $root
 foreach ($dll in @('SDL2.dll', 'libwinpthread-1.dll')) {
     $sourceDll = Join-Path $sdlRoot "bin\$dll"
     if (-not (Test-Path $sourceDll)) { $sourceDll = Join-Path $toolchainBin $dll }

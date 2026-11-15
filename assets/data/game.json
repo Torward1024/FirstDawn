@@ -39,6 +39,7 @@
   },
   "keys": {
     "game_menu": ["F10"],
+    "world_menu": ["F11"],
     "north": [
       "Up",
       "Keypad 8"

@@ -5669,7 +5669,8 @@
     "unit_cost_divisor": 10,
     "rival_cost_reduction_percent": 20,
     "minimum_difficulty": 2,
-    "from_year": 0
+    "from_year": 0,
+    "graph": {"turns_per_sample": 4, "samples": 150, "score_divisor": 8}
   },
   "civil_war_planning": {
     "minimum_cities": 5,

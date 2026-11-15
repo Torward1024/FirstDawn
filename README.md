@@ -20,7 +20,12 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-In **0.51.0** you can watch your civilization grow on the replay map. Open
+In **0.52.0**, open **World → PowerGraph** to follow each civilization's
+strength, or **World → Civilization Score** to see citizens, wonders and the
+current total. F11 opens World. Both reports also appear at scored endings.
+[Campaign reports](docs/CAMPAIGN_REPORTS.md)
+
+You can watch your civilization grow on the replay map. Open
 **Game → View Replay** for quick or complete playback, or write a dated
 chronicle to `replay.txt` in your save directory. Conquest and the final year
 also offer the replay. [Historical replay](docs/HISTORICAL_REPLAY.md)
@@ -55,8 +60,8 @@ navigation, remaining mission sources and the full native dispatcher remain open
 last military city loss when the original replacement window is closed, with
 saved history and deferred captured-technology selection. Ordinary early losses
 now support [paired rival replacement](docs/RIVAL_REPLACEMENT.md). [Starvation loss and human defeat](docs/CIVILIZATION_LIFECYCLE.md) now use the
-native cities/settlers condition, save the result and stop further orders. Civil
-war and original ending/score screens remain open.
+native cities/settlers condition, save the result and stop further orders.
+Capital capture can cause a civil war. Ending artwork and space victory remain open.
 [Revolutions and government choice](docs/GOVERNMENTS.md) are playable through
 GAME, including Anarchy and Pyramids. Full Civ1 reproduction is still ahead.
 

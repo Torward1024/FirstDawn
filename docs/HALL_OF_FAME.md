@@ -58,5 +58,6 @@ at `002B..00D6`, selects visible rows at `0145..01D1`, inserts and clears at
 numeric fixture contains 16 insertion/clear cases, seven visible-row cases
 and 48 historical comparisons from the owned executable. File, copy and
 display services use synthetic data. The [historical replay](HISTORICAL_REPLAY.md)
-precedes eligible rankings at conquest and the final year. Original historical
-artwork and the dedicated score screen remain on the [roadmap](ROADMAP.md).
+precedes eligible rankings at conquest and the final year. The dedicated score
+report follows replay. Original historical artwork remains on the roadmap.
+[Campaign reports](CAMPAIGN_REPORTS.md)

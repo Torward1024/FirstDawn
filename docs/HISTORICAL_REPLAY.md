@@ -55,6 +55,7 @@ adapted for the comparison. Separate game and SDL checks cover recording,
 save migration, both playback speeds, export and ending navigation.
 [Fixture](../tests/fixtures/historical_replay.json)
 
-The PowerGraph, exact DOS playback timing, artwork and a whole-campaign
-screen comparison remain open. Events from unfinished gameplay systems
+The [PowerGraph and score](CAMPAIGN_REPORTS.md) surround replay at scored endings.
+Exact DOS playback timing, artwork and a whole-campaign screen comparison
+remain open. Events from unfinished gameplay systems
 include formal declarations of war and spaceflight. [Roadmap](ROADMAP.md)

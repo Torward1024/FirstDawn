@@ -174,7 +174,7 @@ ReplayStyle::ReplayStyle(const J& c):quickMs(integer(c["quick_ms"],1,60000)),com
         last=integer(pair.at(0),last+1,1000000);calendar.emplace_back(last,integer(pair.at(1),1,1000000));
     }
 }
-std::string ReplayStyle::date(uint64_t turn,const scrp::Localization& locale) const {
+std::string ReplayStyle::date(uint64_t turn,const scrp::Localization& locale,bool compact) const {
     int64_t year=initialYear;
     uint64_t previous=0;
     for (const auto& [end,step]:calendar) {
@@ -186,7 +186,8 @@ std::string ReplayStyle::date(uint64_t turn,const scrp::Localization& locale) co
     const bool bc=year<0 && remaining<uint64_t(-year);
     const auto value=year<0 ? std::to_string(bc ? uint64_t(-year)-remaining : remaining-uint64_t(-year))
                             : decimalSum(remaining,uint64_t(year));
-    return locale.text(bc ? "replay.bc" : "replay.ad",{{"year",value}});
+    const auto key=compact ? (bc ? "graph.bc" : "graph.ad") : (bc ? "replay.bc" : "replay.ad");
+    return locale.text(key,{{"year",value}});
 }
 
 ReplayMap::ReplayMap(const Game& game,const ReplayStyle& style,const std::vector<size_t>& originalRegions)

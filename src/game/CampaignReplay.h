@@ -39,7 +39,7 @@ struct ReplayStyle {
     bool menuAccess;
     std::vector<std::pair<int,int>> calendar;
     int initialYear;
-    std::string date(uint64_t turn,const scrp::Localization& locale) const;
+    std::string date(uint64_t turn,const scrp::Localization& locale,bool compact=false) const;
 };
 
 class ReplayMap {

@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [0.52.0] - 2026-11-15
+
+- Save civilization strength by physical slot and display the DOS PowerGraph,
+  including completed intervals, civilization colours and historical dates.
+- Open the score from World to see citizens, individual wonders, bonuses,
+  deductions and the total. The score uses the same calculation as retirement.
+- Connect the graph, replay choices, score and standings at the appropriate
+  endings. Compare 12 sample writes, 11 graphs, 22 VGA line rasters and five score
+  layouts with DOS. A 120-turn graph matches the native VGA reference frame.
+
 ## [0.51.0] - 2026-11-14
 
 - Record dated campaign events, territorial changes and the 50-turn census.

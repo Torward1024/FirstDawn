@@ -1,6 +1,7 @@
 #pragma once
 #include "data/Rules.h"
 #include <cstdint>
+#include <map>
 #include <optional>
 
 namespace firstdawn {
@@ -13,6 +14,8 @@ struct PowerStandings {
     std::vector<uint64_t> scores;
     std::vector<int> ranks;
 };
+using PowerHistory = std::map<unsigned,std::vector<uint8_t>>;
+void recordPowerSample(PowerHistory&,const PowerStandingRules&,uint64_t turn,const std::vector<uint64_t>& scores);
 // Unrepresentable extended totals have no ranking; game counters remain valid.
 std::optional<PowerStandings> calculatePowerStandings(const Rules&,const std::vector<PowerCensus>&);
 struct CivilWarCity {

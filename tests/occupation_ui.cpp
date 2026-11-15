@@ -144,6 +144,10 @@ int main(){try{
                 if(voluntary || mode=="deadline_warning") {
                     if (!voluntary) {keys({SDLK_RETURN});keys({SDLK_RIGHT,SDLK_RETURN,SDLK_SPACE});}
                     if (voluntary) {
+                        keys({},true,116,4);keys({},true,128,config["layout"]["top"].asInt()+9);
+                        keys({SDLK_RIGHT,SDLK_ESCAPE});
+                        keys({SDLK_F11,SDLK_DOWN,SDLK_RETURN});
+                        keys({SDLK_RIGHT});keys({},true);
                         // Enter the original appended Game menu row, play both speeds and export.
                         keys({SDLK_F10,SDLK_UP,SDLK_RETURN});keys({SDLK_DOWN,SDLK_RETURN});keys({SDLK_ESCAPE});
                         keys({SDLK_DOWN,SDLK_DOWN,SDLK_RETURN});keys({SDLK_ESCAPE});
@@ -154,7 +158,9 @@ int main(){try{
                 } else if(deadline) {
                     keys({SDLK_RETURN,SDLK_RETURN,SDLK_SPACE,SDLK_F5});saved(pendingDecision);
                     keys({SDLK_F9});keys({SDLK_RIGHT,SDLK_F5});saved(pendingDecision);
-                    keys({SDLK_RETURN}); // Skip the replay before answering the final-year choice.
+                    keys({SDLK_RETURN}); // PowerGraph.
+                    keys({SDLK_RETURN}); // Skip the historical replay.
+                    keys({SDLK_RETURN}); // Score, then the saved final-year choice.
                     if (mode=="deadline_continue_mouse") {
                         const int w=config["window"]["width"].asInt(),h=config["window"]["height"].asInt();
                         keys({},true,w/2,(h+132)/2-14);
@@ -177,11 +183,12 @@ int main(){try{
                 saved(wanted);
                 if (mode=="conquest_reward") {
                     // Export the final replay from the ending prompt before the score sequence.
+                    keys({SDLK_RETURN});
                     keys({SDLK_UP,SDLK_RETURN});
                     wait([&](){return std::filesystem::exists(std::filesystem::path(options.saveDirectory)/"replay.txt");},"conquest replay export");
                     // The first acknowledgement leaves history, and C clears the board
                     // and reinserts this conquest. The ending underneath cannot handle C.
-                    keys({SDLK_RETURN});keys({SDLK_c});
+                    keys({SDLK_RETURN});keys({SDLK_RETURN});keys({SDLK_c});
                     wait([&](){return std::filesystem::exists(std::filesystem::path(options.saveDirectory)/
                         "hall-of-fame/00000000000000000002/result.json");},"Hall of Fame clear and reinsert");
                     keys({},true);
@@ -194,7 +201,7 @@ int main(){try{
         int result=1;try{result=firstdawn::play(options);}catch(const std::exception& e){error=e.what();}input.join();
         if(result || !inputError.empty()) {
             write(std::filesystem::path(options.saveDirectory)/"expected.json",expected.snapshot());
-            throw std::runtime_error("Occupation UI failed: "+mode+" "+(inputError.empty() ? error : inputError)+" (snapshots in "+options.saveDirectory+")");
+            throw std::runtime_error("Occupation UI failed: "+mode+" "+(result ? error+" " : "")+inputError+" (snapshots in "+options.saveDirectory+")");
         }
         const auto saved=read(options.saveDirectory+"/first-city.json");const auto& payload=saved.contains("payload") ? saved["payload"] : saved;
         firstdawn::Game actual(rules,limits);if(!actual.restore(payload,error))throw std::runtime_error(error);
@@ -207,6 +214,23 @@ int main(){try{
         } else if (entry) throw std::runtime_error("Unexpected Hall of Fame entry in "+mode);
         std::string a,b;scrp::Json::stringify(actual.snapshot(),a);scrp::Json::stringify(expected.snapshot(),b);
         if(a!=b) {write(std::filesystem::path(options.saveDirectory)/"actual.json",actual.snapshot());write(std::filesystem::path(options.saveDirectory)/"expected.json",expected.snapshot());throw std::runtime_error("Occupation UI changed state: "+mode);}
+        if (voluntary) {
+            options.smoke=true;
+            for (const std::string page:{"score","power"}) {
+                options.report=page;options.capture=options.saveDirectory+"/"+page+".bmp";
+                if (firstdawn::play(options)) throw std::runtime_error("Failed to render "+page);
+                SDL_Surface* frame=SDL_LoadBMP(options.capture.c_str());
+                if (!frame) throw std::runtime_error(SDL_GetError());
+                SDL_Surface* rgba=SDL_ConvertSurfaceFormat(frame,SDL_PIXELFORMAT_RGBA32,0);
+                SDL_FreeSurface(frame);
+                if (!rgba) throw std::runtime_error(SDL_GetError());
+                const auto* pixel=static_cast<const Uint8*>(rgba->pixels)+(rgba->h*4/5)*rgba->pitch+(rgba->w/2)*4;
+                const bool match=page=="score" ? pixel[0]==0 && pixel[1]==170 && pixel[2]==170 :
+                                                 pixel[0]==85 && pixel[1]==85 && pixel[2]==85;
+                SDL_FreeSurface(rgba);
+                if (!match) throw std::runtime_error("Incorrect report background for "+page);
+            }
+        }
     }
     std::cout<<"Occupation and ending UI: 27 input and save/reload paths passed\n";return 0;
 }catch(const std::exception& e){std::cerr<<"Occupation UI failure: "<<e.what()<<'\n';return 1;}}
