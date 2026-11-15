@@ -72,7 +72,7 @@ void Game::assignRivalMissions(int owner,std::optional<WorldSites>& cache) {
         uint64_t count=0;for(const auto& u:units_) if(u.owner==player.owner && !rules_.units[size_t(u.type)].foundCity && rules_.units[size_t(u.type)].ability!="nuclear") ++count;
         const auto base=missionAssignmentBase(p,count);for(auto& task:missions) task.assigned=base;
         std::vector<Unit*> army;for(auto& u:units_) if(u.owner==player.owner) army.push_back(&u);
-        std::sort(army.begin(),army.end(),[](const Unit* a,const Unit* b){return a->id<b->id;});
+        std::sort(army.begin(),army.end(),[](const Unit* a,const Unit* b){return a->rosterSlot<b->rosterSlot;});
         for(auto* unit:army) {
             auto& u=*unit;
             const auto& spec=rules_.units[size_t(u.type)];const auto role=rules_.rivalSelection.roles.find(spec.id);

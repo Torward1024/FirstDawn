@@ -56,8 +56,8 @@ queued confirmations and duplicate Yes/No clicks cannot answer the next emissary
 
 Each exposed segment is transactional. A rejected reply or failed continuation
 keeps its previous checkpoint. Earlier committed city work is retained across a
-meeting. Mixed DOS unit-slot order and the human input boundary remain open. AI-to-AI
-meetings and full per-unit observer masks remain open. The current human-facing
+meeting. Settlers, sentries and military units check for contact in roster order.
+The human input boundary, AI-to-AI meetings and full per-unit observer masks remain open. The current human-facing
 entry still requires a visible foreign land unit; all airborne, naval and port/cargo
 contact exceptions have not been integrated.
 

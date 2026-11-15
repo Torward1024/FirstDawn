@@ -11,6 +11,7 @@
 #include <stdexcept>
 #include <unordered_set>
 #include <array>
+#include <tuple>
 
 namespace firstdawn {
 namespace {
@@ -727,7 +728,7 @@ bool Game::resolveCityFood(City& c) {
     if (c.foodDeficit) {
         const Unit* settler=nullptr;
         for (const auto& u:units_) if (u.owner==c.owner && u.home==c.id && rules_.units[size_t(u.type)].foundCity &&
-            (!settler || u.id<settler->id)) settler=&u;
+                (!settler || u.rosterSlot<settler->rosterSlot)) settler=&u;
         if (settler) {
             event("notice.city_settler_starvation",c,rules_.units[size_t(settler->type)].id);
             removeUnits({settler->id});
@@ -760,12 +761,23 @@ bool Game::resolveCityFood(City& c) {
     }
     return true;
 }
+uint64_t Game::freeUnitSlot(int owner,const Unit* releasing) const {
+    // Even a sparse imported roster has a free slot at or below the live count.
+    std::vector<bool> used(units_.size()+1);
+    for (const auto& u:units_) if (u.owner==owner && &u!=releasing && u.rosterSlot<used.size())
+        used[size_t(u.rosterSlot)]=true;
+    return uint64_t(std::find(used.begin(),used.end(),false)-used.begin());
+}
+void Game::addUnit(Unit unit) {
+    unit.rosterSlot=freeUnitSlot(unit.owner);
+    units_.push_back(std::move(unit));
+}
 void Game::createProducedUnit(const City& c,int type) {
     if (nextId_==UINT64_MAX) throw std::runtime_error("Entity id overflow during city production");
     const auto& spec=rules_.units.at(size_t(type));
     Unit u;u.id=nextId_;u.type=type;u.x=c.x;u.y=c.y;u.home=c.id;u.owner=c.owner;
     u.veteran=cityEffect(c,"veterans")!=0;u.fuel=spec.fuel;u.moves=unitMovement(u);
-    units_.push_back(u);++nextId_;
+    addUnit(std::move(u));++nextId_;
     if (producedTypes_.insert(spec.id).second)
         history_.events.push_back(historicalEvent(HistoryKind::FirstUnit,c.owner,spec.id));
 }
@@ -1017,17 +1029,17 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
         if (tile(x, y)) tiles_[size_t(y) * rules_.width + x].terrain = rules_.terrain("grassland");
     }
     const int type = rules_.unit(rules_.source["start_unit"].asString());
-    units_.push_back({nextId_++, type, generated ? generated->startX : rules_.startX,
+    addUnit({nextId_++, type, generated ? generated->startX : rules_.startX,
         generated ? generated->startY : rules_.startY, rules_.units[type].movement});
     for (const auto& player:participants_) if (player.owner) {
         Unit unit{nextId_++,type,player.x,player.y,rules_.units[type].movement};
-        unit.owner=player.owner;units_.push_back(unit);
+        unit.owner=player.owner;addUnit(std::move(unit));
     }
     for (const auto& package:bonuses.packages) for (int n=1;n<package.settlers;++n) {
         const auto player=std::find_if(generated->civilizations.begin(),generated->civilizations.end(),
             [&](const auto& p){return p.owner==package.owner;});
         Unit unit{nextId_++,type,player->x,player->y,rules_.units[type].movement};
-        unit.owner=package.owner;units_.push_back(unit);
+        unit.owner=package.owner;addUnit(std::move(unit));
     }
     updateVision();
 }
@@ -1067,14 +1079,67 @@ void Game::advanceCalendar() {
     }
     if (year_==21) year_=20;
 }
+Game::UnitPass Game::unitPass(const Unit& u) const {
+    const auto& spec=rules_.units[size_t(u.type)];
+    if (!u.owner || u.transport) return UnitPass::None;
+    if (rules_.rivalOpening.enabled && spec.foundCity) return UnitPass::Settlers;
+    if (!rules_.rivalLand.enabled || spec.domain!=Domain::Land || !rules_.terrains[size_t(tile(u.x,u.y)->terrain)].land) return UnitPass::None;
+    const auto role=rules_.rivalSelection.roles.find(spec.id);
+    return role!=rules_.rivalSelection.roles.end() && (role->second==1 || role->second==2) ? UnitPass::Military : UnitPass::None;
+}
+bool Game::canActInRoster(const Unit& u,UnitPass kind) const {
+    if (u.activity==Activity::Sentry || u.activity==Activity::Working ||
+        (pendingTurn_.stage==UnitPass::Roster && u.activity==Activity::Fortified)) return false;
+    const bool hasCity=std::any_of(cities_.begin(),cities_.end(),[&](const City& c){return c.owner==u.owner;});
+    if (kind==UnitPass::Settlers) return u.activity==Activity::Active && (!hasCity || rules_.rivalExpansion.enabled);
+    return kind==UnitPass::Military && hasCity;
+}
 void Game::advanceOwnerUnits(std::optional<WorldSites>& sites) {
-    if (pendingTurn_.stage==1) {
-        advanceRivalSettlers(sites);
-        if (audience_.owner>=0 || gameOver()) return;
-        const int owner=pendingTurn_.owner;
-        pendingTurn_={};pendingTurn_.stage=2;pendingTurn_.owner=owner;
+    if (!rules_.generation.native) return;
+    auto& phase=pendingTurn_;
+    std::optional<bool> freeRail;
+    for (;;) {
+        if (phase.order.empty()) {
+            if (phase.stage==UnitPass::Military && phase.owner<0 && rules_.rivalLand.enabled) assignRivalMissions(-1,sites);
+            std::vector<std::tuple<int,uint64_t,EntityId>> order;
+            for (auto& u:units_) {
+                if (phase.owner>=0 && phase.owner!=u.owner) continue;
+                const auto kind=unitPass(u);
+                const auto* player=participant(u.owner);
+                if (kind==UnitPass::None || !player) continue;
+                if (phase.stage!=UnitPass::Roster && (phase.stage!=kind || !canActInRoster(u,kind))) continue;
+                if (phase.stage==UnitPass::Roster && u.activity!=Activity::Working) u.moves=unitMovement(u);
+                order.emplace_back(player->slot,phase.stage==UnitPass::Roster ? u.rosterSlot : u.id,u.id);
+            }
+            std::sort(order.begin(),order.end());
+            for (const auto& entry:order) phase.order.push_back(std::get<2>(entry));
+        }
+        if (!phase.order.empty()) updateVision();
+        while (phase.cursor<phase.order.size() && !gameOver()) {
+            const auto id=phase.order[phase.cursor];
+            auto unit=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==id;});
+            if (unit!=units_.end()) {
+                const auto kind=unitPass(*unit);
+                // DOS checks the occupied slot for sightings before testing its orders.
+                if (phase.stage!=UnitPass::Settlers && requestSightContact(*unit)) return;
+                if (canActInRoster(*unit,kind)) {
+                    if (kind==UnitPass::Settlers) advanceRivalSettler(*unit,turnSites(sites));
+                    else {
+                        if (!freeRail.has_value()) freeRail=rules_.improvedRivalRoutes &&
+                            std::any_of(tiles_.begin(),tiles_.end(),[](const Tile& t){return t.railroad;});
+                        advanceRivalLandUnit(*unit,turnSites(sites),*freeRail);
+                    }
+                    if (audience_.owner>=0) return;
+                }
+            }
+            finishRivalUnit();
+        }
+        noticeArguments_.clear();
+        if (phase.stage!=UnitPass::Settlers || gameOver()) return;
+        // Continue a saved pre-0.56 settler pass with its original military queue.
+        const int owner=phase.owner;
+        phase={};phase.stage=UnitPass::Military;phase.owner=owner;
     }
-    advanceRivalLand(sites);
 }
 void Game::continueTurn() {
     // Terrain stays fixed during owner dispatch. Occupancy, cities, visibility
@@ -1092,7 +1157,7 @@ void Game::continueTurn() {
         first=owner<0 ? end : owner+1;
     }
     auto startOwner=[&](int owner) {
-        pendingTurn_={};pendingTurn_.stage=1;pendingTurn_.owner=owner;
+        pendingTurn_={};pendingTurn_.stage=UnitPass::Roster;pendingTurn_.owner=owner;
         advanceCities(owner);
         if (!Limits::allows(limits_.money,money(owner))) throw TreasuryLimitError{};
         if (!Limits::allows(limits_.research,research(owner))) throw ResearchLimitError{};
@@ -1527,7 +1592,7 @@ scrp::JsonValue Game::snapshot() const {
     }
     if(sightProbe_) put(root,"sight_probe",scrp::Json::uint64Value(sightProbe_));
     if(turnPending()) {
-        auto phase=object();put(phase,"stage",num(pendingTurn_.stage));put(phase,"cursor",scrp::Json::uint64Value(pendingTurn_.cursor));
+        auto phase=object();put(phase,"stage",num(int(pendingTurn_.stage)));put(phase,"cursor",scrp::Json::uint64Value(pendingTurn_.cursor));
         if (pendingTurn_.owner>=0) put(phase,"owner_slot",num(pendingTurn_.owner));
         put(phase,"started",boolean(pendingTurn_.started));put(phase,"threat",boolean(pendingTurn_.threat));auto order=array(),visited=array(),postures=array(),events=array();
         for(const auto id:pendingTurn_.order) order.array.push_back(scrp::Json::uint64Value(id));
@@ -1561,6 +1626,7 @@ scrp::JsonValue Game::snapshot() const {
     put(root, "tiles", std::move(tiles)); auto units = array();
     for (const auto& u : units_) {
         auto node = object(); put(node, "id", scrp::Json::uint64Value(u.id)); put(node, "type", text(rules_.units[u.type].id));
+        put(node,"roster_slot",scrp::Json::uint64Value(u.rosterSlot));
         put(node, "x", num(u.x)); put(node, "y", num(u.y)); put(node, "moves", num(u.moves));
         put(node,"veteran",num(u.veteran ? 1 : 0));put(node,"fuel",num(u.fuel));put(node,"owner",num(u.owner));put(node,"transport",scrp::Json::uint64Value(u.transport));
         if (u.settlementHeading>=0) put(node,"settlement_heading",num(u.settlementHeading));
@@ -2004,6 +2070,8 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             x = integer(node, "x", 0, next.rules_.width - 1); y = integer(node, "y", 0, next.rules_.height - 1);
             if (!ids.insert(id).second) throw std::runtime_error("Invalid entity id");
         };
+        std::map<int,std::set<uint64_t>> rosterSlots;
+        std::vector<size_t> missingSlots;
         for (const auto& node : root["units"].array) {
             Unit u; position(node, u.id, u.x, u.y);
             if (node["type"].type != J::Type::String || (u.type = rules_.unit(node["type"].str)) < 0) throw std::runtime_error("Unknown saved unit");
@@ -2014,6 +2082,10 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             if (node.contains("veteran")) u.veteran=integer(node,"veteran",0,1)!=0;
             u.fuel=node.contains("fuel") ? integer(node,"fuel",0,rules_.units[size_t(u.type)].fuel) : rules_.units[size_t(u.type)].fuel;
             if (node.contains("owner")) u.owner=integer(node,"owner",0,int(rules_.civilizations.size())-1);
+            if (node.contains("roster_slot")) {
+                if (!scrp::Json::readUInt64(node["roster_slot"],u.rosterSlot) || !rosterSlots[u.owner].insert(u.rosterSlot).second)
+                    throw std::runtime_error("Invalid or duplicate unit roster slot");
+            } else missingSlots.push_back(next.units_.size());
             if (node.contains("settlement_heading")) u.settlementHeading=integer(node,"settlement_heading",0,7);
             if (node.contains("land_heading")) u.landHeading=integer(node,"land_heading",0,7);
             if (node.contains("transport") && !scrp::Json::readUInt64(node["transport"],u.transport)) throw std::runtime_error("Invalid saved transport");
@@ -2049,6 +2121,14 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             } else if (node.contains("work")) throw std::runtime_error("Task on a non-working unit");
             if (node.contains("home") && !scrp::Json::readUInt64(node["home"],u.home)) throw std::runtime_error("Invalid saved home city");
             next.units_.push_back(u);
+        }
+        // Older saves used entity IDs to order units within each owner's pass.
+        std::sort(missingSlots.begin(),missingSlots.end(),[&](size_t a,size_t b){return next.units_[a].id<next.units_[b].id;});
+        std::map<int,uint64_t> firstFree;
+        for (size_t index:missingSlots) {
+            auto& u=next.units_[index];auto& slot=firstFree[u.owner];auto& used=rosterSlots[u.owner];
+            while (used.count(slot)) ++slot;
+            u.rosterSlot=slot++;
         }
         std::set<uint64_t> planningSlots;
         for(const auto& node:root["cities"].array) if(node.contains("planning_slot")) {
@@ -2372,31 +2452,39 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             for(const auto& field:phase.object) if(!fields.count(field.first) || !names.insert(field.first).second) throw std::runtime_error("Unknown or duplicate turn field");
             if(names!=fields || phase["started"].type!=J::Type::Bool || phase["threat"].type!=J::Type::Bool || !phase["order"].isArray() || !phase["visited"].isArray() || !phase["postures"].isArray() || !phase["events"].isArray())
                 throw std::runtime_error("Invalid saved turn continuation");
-            p.stage=integer(phase,"stage",1,2);p.started=phase["started"].boolean;p.threat=phase["threat"].boolean;std::set<EntityId> unique;
+            p.stage=UnitPass(integer(phase,"stage",int(UnitPass::Settlers),int(UnitPass::Roster)));p.started=phase["started"].boolean;p.threat=phase["threat"].boolean;std::set<EntityId> unique;
+            if (p.stage==UnitPass::Roster && p.owner<0) throw std::runtime_error("Missing owner for saved unit roster");
+            std::optional<uint64_t> previousSlot;
             for(const auto& row:phase["order"].array) {
                 EntityId id=0;if(!scrp::Json::readUInt64(row,id) || !id || id>=next.nextId_ || !unique.insert(id).second) throw std::runtime_error("Invalid saved unit order");
                 if(const auto* queued=next.unit(id)) {
+                    if (p.stage==UnitPass::Roster) {
+                        if (next.unitPass(*queued)==UnitPass::None || (previousSlot && queued->rosterSlot<=*previousSlot))
+                            throw std::runtime_error("Invalid saved roster order");
+                        previousSlot=queued->rosterSlot;
+                    }
                     const auto role=rules_.rivalSelection.roles.find(rules_.units[size_t(queued->type)].id);
                     if(!queued->owner || (p.owner>=0 && queued->owner!=p.owner) || !next.participant(queued->owner) || queued->transport ||
-                        (p.stage==1 && !rules_.units[size_t(queued->type)].foundCity) ||
-                        (p.stage==2 && (rules_.units[size_t(queued->type)].domain!=Domain::Land || role==rules_.rivalSelection.roles.end() || (role->second!=1 && role->second!=2))))
+                        (p.stage==UnitPass::Settlers && !rules_.units[size_t(queued->type)].foundCity) ||
+                        (p.stage==UnitPass::Military && (rules_.units[size_t(queued->type)].domain!=Domain::Land || role==rules_.rivalSelection.roles.end() || (role->second!=1 && role->second!=2))))
                         throw std::runtime_error("Invalid saved rival unit queue");
                 }
                 p.order.push_back(id);
             }
-            if(!rules_.generation.native || (p.stage==1 ? !rules_.rivalOpening.enabled : !rules_.rivalLand.enabled)) throw std::runtime_error("Disabled saved rival phase");
+            if (!rules_.generation.native || (p.stage==UnitPass::Settlers && !rules_.rivalOpening.enabled) || (p.stage==UnitPass::Military && !rules_.rivalLand.enabled))
+                throw std::runtime_error("Disabled saved rival phase");
             uint64_t cursor=0;if(!scrp::Json::readUInt64(phase["cursor"],cursor) || cursor>=p.order.size()) throw std::runtime_error("Invalid saved turn cursor");p.cursor=size_t(cursor);
             if(p.order[p.cursor]!=next.sightProbe_) throw std::runtime_error("Inconsistent saved turn contact");
             const auto* active=next.unit(next.sightProbe_);
-            if(!active || !active->owner || !next.participant(active->owner) || (p.stage==1 && !rules_.units[size_t(active->type)].foundCity) ||
-                (p.stage==2 && rules_.units[size_t(active->type)].domain!=Domain::Land)) throw std::runtime_error("Invalid saved active rival");
+            if(!active || !active->owner || !next.participant(active->owner) || (p.stage==UnitPass::Settlers && !rules_.units[size_t(active->type)].foundCity) ||
+                (p.stage==UnitPass::Military && rules_.units[size_t(active->type)].domain!=Domain::Land)) throw std::runtime_error("Invalid saved active rival");
             for(const auto& row:phase["visited"].array) {
                 uint64_t cell=0;if(!scrp::Json::readUInt64(row,cell) || cell>=next.tiles_.size() || !p.visited.insert(size_t(cell)).second) throw std::runtime_error("Invalid saved movement path");
             }
             if(!p.started && !p.visited.empty()) throw std::runtime_error("Unstarted saved movement path");
             for(const auto& row:phase["postures"].array) {
                 uint64_t owner=0,region=0,value=0;
-                if(p.stage!=2 || !row.isArray() || row.size()!=3 || !scrp::Json::readUInt64(row.at(0),owner) || !owner || owner>=rules_.civilizations.size() || (p.owner>=0 && int(owner)!=p.owner) || next.eliminated(int(owner)) ||
+                if(p.stage==UnitPass::Settlers || !row.isArray() || row.size()!=3 || !scrp::Json::readUInt64(row.at(0),owner) || !owner || owner>=rules_.civilizations.size() || (p.owner>=0 && int(owner)!=p.owner) || next.eliminated(int(owner)) ||
                     !scrp::Json::readUInt64(row.at(1),region) || region>=next.tiles_.size() || !scrp::Json::readUInt64(row.at(2),value) || value>3 ||
                     !p.postures.emplace(std::make_pair(int(owner),size_t(region)),int(value)).second) throw std::runtime_error("Invalid saved regional posture");
             }

@@ -7,9 +7,9 @@ not the fraction of the original game restored.
 
 ## Baseline and progress
 
-The **0.55.0** delivery on 2026-11-15 processes each civilization's cities,
-planning and movement in slot order, including interruptions for diplomacy.
-[Owner and city turn order](ORIGINAL_LOGIC.md#civilization-and-city-turn-order)
+The **0.56.0** delivery on 2026-11-15 dispatches a rival's settlers and land
+military in shared roster order and resumes at the unit that met the human.
+[Unit turns and DOS comparison](ORIGINAL_LOGIC.md#unit-slots-within-a-rival-turn)
 The 2026-11-06 audit remains the baseline for the full scope.
 [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) records delivered slices and
 validation. [parity.json](parity.json) owns requirement statuses;
@@ -72,11 +72,12 @@ Version 0.52 delivers power recording, the World reports and scored ending trans
 Version 0.53 adds GoTo and improved rival city routes. [Travel orders](TRAVEL_ORDERS.md)
 Version 0.54 adds defensive assignments and garrison reinforcement requests. [City missions](RIVAL_MISSIONS.md)
 Version 0.55 compares two consecutive rival meetings and city production on either side of a save. [Playable scenario](../tests/scenarios/owner_turns.json)
+Version 0.56 compares mixed unit slots, first sight and RNG on a one-step route. [Playable encounter](../tests/scenarios/unit_turns.json)
 
 | Order | Priority | Next bounded block | Acceptance / unresolved work |
 | --- | --- | --- | --- |
-| 1 | P0 | Unit order within a rival turn | Trace a settler and a military unit in opposite DOS unit-slot orders. Compare movement, first contact, RNG state and save/resume. Human input at the round boundary, other mission sources, city reserves and naval, air and engineering roles remain open. |
-| 2 | P0 | Original rival routing compatibility | Distant weighted assaults and saved meetings work. Recover the DOS coarse waypoint table and shared-field lifetime and compare a complete native far assault. |
+| 1 | P0 | Original rival routing compatibility | Recover DOS intermediate waypoints and the lifetime of its cached routes. Compare a complete distant assault with the existing weighted route, including arrival turn and behavior after an obstruction. |
+| 2 | P0 | Complete owner and unit phases | Trace human input at the round boundary, other mission sources, city reserves and engineering, naval and air dispatch. |
 | 3 | P1 | World specials, encounters and unit orders | Specials/yields/art, huts/barbarians, ZOC, Goto, home/disband and domain/nuclear exceptions. Preserve existing shield behavior until compared. |
 | 4 | P1 | Complete original city/information paths | City MAP/VIEW/events then menus/advisors/reports/Civilopedia/Help/options; one original screen path with matching state per block. |
 | 5 | P1 | Remaining governments/diplomacy/commerce | Rival/forced government changes, politics/reputation, negotiations, all diplomat/caravan missions and original presentation. |

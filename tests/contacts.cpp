@@ -13,6 +13,7 @@ J read(const char* path){std::ifstream f(path);J j;CHECK(scrp::Json::parse(std::
 J& field(J& j,const char* key){for(auto& p:j.object)if(p.first==key)return p.second;j.object.emplace_back(key,J{});return j.object.back().second;}
 void erase(J& j,const char* key){j.object.erase(std::remove_if(j.object.begin(),j.object.end(),[&](const auto& p){return p.first==key;}),j.object.end());}
 std::string encoded(const J& j){std::string s;CHECK(scrp::Json::stringify(j,s));return s;}
+uint64_t savedNumber(const J& j){uint64_t n=0;CHECK(scrp::Json::readUInt64(j,n));return n;}
 void answer(Game& game,const char* action,Order order=Order::Audience){std::string error;CHECK(game.apply({order,0,game.audience().owner,0,action},error));}
 void ownerTurns(const Rules& rules,const Limits& limits) {
     const auto native=read("tests/fixtures/owner_turns.json");
@@ -45,12 +46,15 @@ void ownerTurns(const Rules& rules,const Limits& limits) {
         CHECK(town && town->id==built->home && town->planningSlot==uint64_t(expected[i]));
     }
     CHECK(encoded(first["cities"].at(1))==encoded(second["cities"].at(1)));
-    auto old=second;erase(field(old,"pending_turn"),"owner_slot");CHECK(legacy.restore(old,error));
+    auto old=second;auto& oldPhase=field(old,"pending_turn");
+    field(oldPhase,"stage")=parse("2");CHECK(loaded.restore(old,error));answer(loaded,"decline");
+    const auto splitMilitary=encoded(loaded.snapshot());
+    erase(oldPhase,"owner_slot");CHECK(legacy.restore(old,error));
     CHECK(encoded(legacy.snapshot())==encoded(old));
     CHECK(loaded.restore(second,error));
     answer(game,"decline");answer(loaded,"decline");answer(legacy,"decline");
     CHECK(game.turn()==1 && !game.turnPending() && encoded(game.snapshot())==encoded(loaded.snapshot()));
-    CHECK(encoded(legacy.snapshot())==encoded(game.snapshot()));
+    CHECK(encoded(legacy.snapshot())==encoded(game.snapshot()) && splitMilitary==encoded(game.snapshot()));
     // The earlier rival has an army and the later one has a settler. The
     // military meeting must happen first, before the later settler can move.
     auto reversed=script;auto& setup=field(reversed,"setup");
@@ -59,9 +63,9 @@ void ownerTurns(const Rules& rules,const Limits& limits) {
     for (auto& town:field(setup,"cities").array)
         if (town["owner"].asInt()==3) field(town,"owner")=parse("2");
     game.newGame(1);CHECK(game.scenario(reversed,error));CHECK(game.apply({Order::EndTurn},error));
-    CHECK(game.audience().owner==2 && game.snapshot()["pending_turn"]["stage"].asInt()==2);
+    CHECK(game.audience().owner==2 && savedNumber(game.snapshot()["sight_probe"])==3);
     CHECK(loaded.restore(game.snapshot(),error));answer(game,"decline");answer(loaded,"decline");
-    CHECK(game.audience().owner==3 && game.snapshot()["pending_turn"]["stage"].asInt()==1);
+    CHECK(game.audience().owner==3 && savedNumber(game.snapshot()["sight_probe"])==2);
     CHECK(encoded(game.snapshot())==encoded(loaded.snapshot()));
     // A checkpoint cannot credit a different owner's cities on resume.
     auto invalid=second;field(field(invalid,"pending_turn"),"owner_slot")=parse("2");
@@ -105,7 +109,7 @@ void ownerTurns(const Rules& rules,const Limits& limits) {
     auto combined=game.snapshot();auto& phase=field(combined,"pending_turn");
     field(phase,"order")=parse("[2,3]");
     CHECK(!loaded.restore(combined,error));
-    erase(phase,"owner_slot");CHECK(legacy.restore(combined,error));
+    field(phase,"stage")=parse("1");erase(phase,"owner_slot");CHECK(legacy.restore(combined,error));
     const auto paid=legacy.cityAt(5,5)->food;answer(legacy,"decline");
     CHECK(legacy.audience().owner==3 && !legacy.snapshot()["pending_turn"].contains("owner_slot"));
     CHECK(loaded.restore(legacy.snapshot(),error));answer(legacy,"decline");answer(loaded,"decline");
@@ -123,11 +127,105 @@ void ownerTurns(const Rules& rules,const Limits& limits) {
     const auto checkpoint=encoded(capped.snapshot());CHECK(!capped.apply({Order::Audience,0,2,0,"decline"},error));
     CHECK(error=="notice.money_limit" && encoded(capped.snapshot())==checkpoint);
 }
+void unitTurns(const Rules& rules,const Limits& limits) {
+    const auto native=read("tests/fixtures/unit_turns.json");
+    auto scenario=read("tests/scenarios/unit_turns.json");
+    field(scenario,"commands")=parse("[]");erase(scenario,"expect");
+    std::string error;
+    Game game(rules,limits),loaded(rules,limits);
+    for (const auto& row:native["dispatch"].array) {
+        auto script=scenario;auto& setup=field(script,"setup");
+        auto& units=field(setup,"units").array;
+        field(units[1],"roster_slot")=row["settler"];field(units[2],"roster_slot")=row["army"];
+        field(units[2],"activity")=row["activity"];
+        if (row["both_adjacent"].boolean) {
+            units.push_back(parse(R"({"id":2,"type":"settlers","x":9,"y":10})"));
+            auto& city=field(setup,"cities").array[0];
+            field(city,"x")=parse("8");field(city,"y")=parse("10");
+        }
+        game.newGame(1);CHECK(game.scenario(script,error));
+        const auto start=game.snapshot();CHECK(start["random_state"].number==native["seed"].number);
+        CHECK(game.apply({Order::EndTurn},error));CHECK(game.audience().owner==3);
+        const auto paused=game.snapshot();const auto& order=paused["pending_turn"]["order"];
+        CHECK(order.size()==row["visits"].size());
+        for (size_t i=0;i<order.size();++i)
+            CHECK(game.unit(savedNumber(order.at(i)))->rosterSlot==uint64_t(row["visits"].at(i).asInt()));
+        const auto& meeting=row["contact"];
+        CHECK(game.unit(savedNumber(paused["sight_probe"]))->rosterSlot==uint64_t(meeting.at(0).asInt()));
+        CHECK(paused["random_state"].number==meeting.at(1).number);
+        CHECK(game.worldActions().size()==size_t(meeting.at(2).asInt()));
+        CHECK(game.unit(20)->moves==row["moves_at_contact"].at(0).asInt());
+        CHECK(game.unit(40)->moves==row["moves_at_contact"].at(1).asInt());
+        std::vector<WorldAction> steps=game.worldActions();
+        auto invalid=paused;
+        auto& reversed=field(field(invalid,"pending_turn"),"order").array;std::reverse(reversed.begin(),reversed.end());
+        field(field(invalid,"pending_turn"),"cursor")=scrp::Json::uint64Value(1-savedNumber(paused["pending_turn"]["cursor"]));
+        const auto previous=encoded(game.snapshot());CHECK(!game.restore(invalid,error) && encoded(game.snapshot())==previous);
+        CHECK(loaded.restore(paused,error));answer(game,"decline");answer(loaded,"decline");
+        steps.insert(steps.end(),game.worldActions().begin(),game.worldActions().end());
+        CHECK(steps.size()==row["steps"].size());
+        for (size_t i=0;i<steps.size();++i) {
+            const auto& expected=row["steps"].at(i);
+            const auto* actor=game.unit(steps[i].actor);
+            CHECK(steps[i].kind==WorldActionKind::Move && actor && actor->rosterSlot==uint64_t(expected.at(0).asInt()));
+            CHECK(steps[i].x==expected.at(1).asInt() && steps[i].y==expected.at(2).asInt());
+        }
+        CHECK(game.turn()==1 && game.snapshot()["random_state"].number==row["final_rng"].number);
+        if (row["activity"].asString()=="sentry") CHECK(game.unit(40)->activity==Activity::Sentry);
+        if (row["activity"].asString()=="fortified") CHECK(game.unit(40)->activity==Activity::Fortified);
+        CHECK(encoded(game.snapshot())==encoded(loaded.snapshot()));
+        auto known=start;field(known,"diplomatic_contacts")=parse(R"([{"owner":3,"turn":0,"received":false}])");
+        CHECK(loaded.restore(known,error));CHECK(loaded.apply({Order::EndTurn},error));
+        CHECK(encoded(game.snapshot())==encoded(loaded.snapshot()));
+        if (row["settler"].asInt()==1 && !row["both_adjacent"].boolean) {
+            // 0.55 paused in the owner's settler-only queue. Its military had
+            // yet to refresh its movement allowance or take its step.
+            auto split=paused;auto& phase=field(split,"pending_turn");
+            field(phase,"stage")=parse("1");field(phase,"started")=parse("true");
+            field(phase,"order")=parse("[20]");field(field(split,"units").array[2],"moves")=parse("0");
+            CHECK(loaded.restore(split,error));answer(loaded,"decline");
+            CHECK(encoded(loaded.snapshot())==encoded(game.snapshot()));
+        }
+    }
+    // Build a new unit after different patterns of vacant slots, including a
+    // vacancy below two older units. Each civilization has its own slot zero.
+    auto allocations=native["allocation"].array;
+    auto extended=parse("[[],128]");
+    for (int slot=0;slot<128;++slot) extended.array[0].array.push_back(scrp::Json::uint64Value(slot));
+    allocations.push_back(std::move(extended));
+    for (const auto& row:allocations) {
+        auto script=scenario;auto& setup=field(script,"setup");
+        auto& units=field(setup,"units").array;units.clear();
+        auto& city=field(setup,"cities").array[0];field(city,"owner")=parse("0");field(city,"id")=parse("501");
+        field(city,"shields")=parse("50");field(city,"production")=parse("\"militia\"");
+        for (const auto& slot:row.at(0).array) {
+            auto guard=parse(R"({"type":"militia","x":40,"y":25})");
+            field(guard,"id")=scrp::Json::uint64Value(units.size()+1);field(guard,"roster_slot")=slot;
+            units.push_back(std::move(guard));
+        }
+        units.push_back(parse(R"({"id":500,"owner":3,"roster_slot":0,"type":"settlers","x":20,"y":20,"activity":"sentry"})"));
+        game.newGame(1);CHECK(game.scenario(script,error));CHECK(game.apply({Order::EndTurn},error));
+        const auto* built=game.unit(502);
+        CHECK(built && built->owner==0 && built->rosterSlot==uint64_t(row.at(1).asInt()));
+    }
+    game.newGame(1);CHECK(game.scenario(scenario,error));
+    auto old=game.snapshot();auto& units=field(old,"units").array;
+    for (auto& unit:units) erase(unit,"roster_slot");
+    std::reverse(units.begin(),units.end());CHECK(loaded.restore(old,error));
+    CHECK(loaded.unit(1)->rosterSlot==0 && loaded.unit(20)->rosterSlot==0 && loaded.unit(40)->rosterSlot==1);
+    const auto wide=UINT64_C(9007199254740995);
+    field(units[0],"roster_slot")=scrp::Json::uint64Value(wide);
+    CHECK(loaded.restore(old,error));CHECK(loaded.unit(40)->rosterSlot==wide && loaded.unit(20)->rosterSlot==0);
+    const auto stable=encoded(loaded.snapshot());field(units[1],"roster_slot")=scrp::Json::uint64Value(wide);
+    CHECK(!loaded.restore(old,error) && encoded(loaded.snapshot())==stable);
+    field(units[1],"roster_slot")=parse("-1");CHECK(!loaded.restore(old,error));
+}
 int main(){try{
     scrp::Vfs::mountDir("assets");Rules rules;Limits limits;std::string error;CHECK(rules.load(error));CHECK(limits.load(error));
     for(const auto& row:read("tests/fixtures/sight_contact.json").array)
         CHECK(sightContactEligible(Domain(row.at(0).asInt()),Domain(row.at(1).asInt()),row.at(2).boolean,row.at(3).boolean)==row.at(4).boolean);
     ownerTurns(rules,limits);
+    unitTurns(rules,limits);
     Game game(rules,limits),loaded(rules,limits);game.newGame(1);
     CHECK(game.scenario(parse(R"({"setup":{"default_terrain":"grassland","units":[{"id":1,"type":"militia","x":9,"y":10},{"id":2,"type":"militia","owner":2,"x":11,"y":10},{"id":3,"type":"militia","owner":3,"x":11,"y":11}],"cities":[]},"commands":[]})"),error));
     CHECK(game.apply({Order::Move,1,1,0},error));CHECK(game.audience().owner>0 && !game.turnPending());
@@ -140,7 +238,7 @@ int main(){try{
     // Two consecutive meetings preserve the human city's completed order and finances.
     game.newGame(1);CHECK(game.scenario(read("tests/scenarios/contact_phases.json"),error));const auto initial=game.snapshot();
     CHECK(game.apply({Order::EndTurn},error));CHECK(game.turnPending() && game.turn()==0 && game.audience().owner==2);
-    const auto paused=game.snapshot();CHECK(paused["pending_turn"]["stage"].asInt()==1);
+    const auto paused=game.snapshot();CHECK(paused["pending_turn"]["stage"].asInt()==3);
     CHECK(paused["pending_turn"]["events"].size()>0);CHECK(game.needsProductionChoice(20));
     const auto treasury=game.money();const auto food=game.cities()[0].food;const auto shields=game.cities()[0].shields;
     CHECK(loaded.restore(paused,error));CHECK(encoded(loaded.snapshot())==encoded(paused));
@@ -148,7 +246,7 @@ int main(){try{
         CHECK(!game.apply({order,1,1,0},error));CHECK(encoded(game.snapshot())==encoded(paused));
     }
     answer(game,"decline");answer(loaded,"decline");CHECK(game.turnPending() && game.audience().owner==3);
-    CHECK(game.snapshot()["pending_turn"]["stage"].asInt()==2);CHECK(game.money()==treasury && game.cities()[0].food==food && game.cities()[0].shields==shields);
+    CHECK(game.snapshot()["pending_turn"]["stage"].asInt()==3);CHECK(game.money()==treasury && game.cities()[0].food==food && game.cities()[0].shields==shields);
     CHECK(encoded(game.snapshot())==encoded(loaded.snapshot()));
     answer(game,"receive");CHECK(game.audience().offer=="peace");answer(game,"accept",Order::Peace);
     CHECK(game.turnPending() && game.audience().offer=="signed" && game.turn()==0);

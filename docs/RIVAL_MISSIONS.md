@@ -96,10 +96,14 @@ completes a three-turn assault. These comparisons do not establish full native
 mission, combat, visibility, route-cache or owner-phase parity.
 
 The remaining comparisons include hidden city-reserve storage, other sources
-of military requests, native unit slots, human admission, and obsolescence
+of military requests, human admission, and obsolescence
 and disbanding. The stock movement policy selects complete weighted city routes.
 [Travel orders and comparison](TRAVEL_ORDERS.md)
 
 Version 0.55 assigns missions after production for each owner and consumes only
 that owner's carried requests. Later rivals plan against the changed map.
 [Owner and city turn order](ORIGINAL_LOGIC.md#civilization-and-city-turn-order)
+
+Version 0.56 assigns defenders in per-owner roster order and dispatches them in
+the same movement pass as settlers. Newly produced units can use a vacant
+earlier slot in that turn. [Unit slots](ORIGINAL_LOGIC.md#unit-slots-within-a-rival-turn)

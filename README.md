@@ -20,10 +20,11 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-In **0.55.0**, each civilization processes its cities in slot order before its
-troops act. If an emissary interrupts a rival, saving and loading resumes that
-unit. Later rivals still have their production and movement ahead of them.
-[Turn order and DOS comparison](docs/ORIGINAL_LOGIC.md#civilization-and-city-turn-order)
+In **0.56.0**, a rival moves its settlers and land armies in their shared unit
+slot order. An army can take its step before a settler meets you. A sentry or
+fortified guard can also trigger a meeting. Saving at the emissary and loading
+resumes that unit with the same movement and random state.
+[Unit turns and DOS comparison](docs/ORIGINAL_LOGIC.md#unit-slots-within-a-rival-turn)
 
 Rival defenders march to vacant cities. A city with too few
 guards can call for reinforcements on the next turn. A field sentry can wake

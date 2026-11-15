@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [0.56.0] - 2026-11-15
+
+- Dispatch rival settlers and land military units by their owner's unit slots.
+  Refresh movement before the first sighting, including for sentries and fortified guards.
+- Reuse the lowest free slot when creating a unit. Saves and scenarios accept
+  exact 64-bit slots. Existing campaigns acquire slots in entity ID order.
+- Resume mixed rosters and earlier settler or military queues at a saved
+  emissary. Compare seven DOS dispatch traces and four slot allocations.
+
 ## [0.55.0] - 2026-11-15
 
 - Process cities, production, rates and mission assignments for each civilization

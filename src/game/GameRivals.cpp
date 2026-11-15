@@ -108,20 +108,17 @@ const WorldSites& Game::turnSites(std::optional<WorldSites>& cache) const {
     }
     return *cache;
 }
-void Game::advanceRivalSettlers(std::optional<WorldSites>& cache) {
+void Game::advanceRivalSettler(Unit& settler,const WorldSites& sites) {
     const auto& config=rules_.rivalOpening;
-    if (!config.enabled || !rules_.generation.native) return;
-    auto hasCity=[&](int owner){return std::any_of(cities_.begin(),cities_.end(),[&](const City& c){return c.owner==owner;});};
-    auto needsCity=[&](int owner) {
-        return (pendingTurn_.owner<0 || owner==pendingTurn_.owner) && (!hasCity(owner) || rules_.rivalExpansion.enabled) &&
-            std::any_of(units_.begin(),units_.end(),[&](const Unit& u){return u.owner==owner &&
-                !u.transport && u.activity==Activity::Active && rules_.units[size_t(u.type)].foundCity;});
+    auto* current=&settler;
+    const auto id=settler.id;
+    const int owner=settler.owner;
+    const bool hasCity=std::any_of(cities_.begin(),cities_.end(),[&](const City& c){return c.owner==owner;});
+    std::map<size_t,int> influence;
+    auto qualityAt=[&](size_t index) {
+        const auto entry=influence.find(index);
+        return entry==influence.end() ? int(sites.quality[index]) : entry->second;
     };
-    std::vector<StartingCivilization> players=participants_;
-    std::sort(players.begin(),players.end(),[](const auto& a,const auto& b){return a.slot<b.slot;});
-    if (std::none_of(players.begin(),players.end(),[&](const auto& p){return p.owner && needsCity(p.owner);})) return;
-    updateVision();
-    auto quality=turnSites(cache).quality;
     auto markCity=[&](const City& c) {
         // Native city influence replaces eligible center/radius scores with owner
         // slots and caps the surrounding ring. Low values are never founding sites.
@@ -131,9 +128,9 @@ void Game::advanceRivalSettlers(std::optional<WorldSites>& cache) {
             for (const auto& d:offsets) {
                 const int x=wrap(int64_t(c.x)+d.first);const int64_t y=int64_t(c.y)+d.second;
                 if (y<0 || y>=rules_.height || !tile(x,int(y))) continue;
-                auto& value=quality[size_t(y)*rules_.width+x];
-                if (excluded) value=slot;
-                else if (value>=config.nearbyQuality) value=config.nearbyQuality;
+                const auto index=size_t(y)*rules_.width+x;
+                if (excluded) influence[index]=slot;
+                else if (qualityAt(index)>config.nearbyQuality) influence[index]=config.nearbyQuality;
             }
         };
         mark(config.nearbyOffsets,false);mark(config.excludedOffsets,true);
@@ -144,91 +141,80 @@ void Game::advanceRivalSettlers(std::optional<WorldSites>& cache) {
         if (rules_.wrapX) dx=std::min(dx,int64_t(rules_.width)-dx);
         return std::max(dx,dy)+std::min(dx,dy)/2;
     };
-    if(pendingTurn_.order.empty()) {
-        for(const auto& p:players) if(p.owner && needsCity(p.owner)) {
-            std::vector<EntityId> ids;
-            for(const auto& u:units_) if(u.owner==p.owner && !u.transport && u.activity==Activity::Active && rules_.units[size_t(u.type)].foundCity) ids.push_back(u.id);
-            std::sort(ids.begin(),ids.end());pendingTurn_.order.insert(pendingTurn_.order.end(),ids.begin(),ids.end());
+    if (!pendingTurn_.started) {
+        if (pendingTurn_.stage!=UnitPass::Roster) current->moves=unitMovement(*current);
+        pendingTurn_.started=true;
+    }
+    if (pendingTurn_.stage==UnitPass::Settlers && requestSightContact(*current)) return;
+    auto& visited=pendingTurn_.visited;
+    for (;;) {
+        if(current->moves<=0) break;
+        const int x=current->x,y=current->y;
+        if (!visited.insert(size_t(y)*rules_.width+x).second) break;
+        int64_t nearest=INT64_MAX/2;
+        for (const auto& c:cities_) nearest=std::min(nearest,distance(x,y,c.x,c.y));
+        bool blocked=false;
+        for (const auto& other:units_) if (other.owner!=owner &&
+            rules_.terrains[size_t(tile(other.x,other.y)->terrain)].land &&
+            distance(x,y,other.x,other.y)<=1) {blocked=true;break;}
+        std::vector<int> values{qualityAt(size_t(y)*rules_.width+x)};
+        for (const auto& d:config.directions) {
+            const int nx=wrap(int64_t(x)+d.first),ny=y+d.second;
+            values.push_back(tile(nx,ny) ? qualityAt(size_t(ny)*rules_.width+nx) : 0);
         }
-    }
-    while(pendingTurn_.cursor<pendingTurn_.order.size()) {
-        const auto id=pendingTurn_.order[pendingTurn_.cursor];
-        auto current=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==id;});
-        if(current==units_.end() || !needsCity(current->owner)) {finishRivalUnit();continue;}
-        const int owner=current->owner;
-        if(!pendingTurn_.started) {current->moves=unitMovement(*current);pendingTurn_.started=true;}
-            auto& visited=pendingTurn_.visited;
-            for (;;) {
-                if(requestSightContact(*current)) return;
-                if(current->moves<=0) break;
-                const int x=current->x,y=current->y;
-                if (!visited.insert(size_t(y)*rules_.width+x).second) break;
-                int64_t nearest=INT64_MAX/2;
-                for (const auto& c:cities_) nearest=std::min(nearest,distance(x,y,c.x,c.y));
-                bool blocked=false;
-                for (const auto& other:units_) if (other.owner!=owner &&
-                    rules_.terrains[size_t(tile(other.x,other.y)->terrain)].land &&
-                    distance(x,y,other.x,other.y)<=1) {blocked=true;break;}
-                std::vector<int> values{quality[size_t(y)*rules_.width+x]};
-                for (const auto& d:config.directions) {
-                    const int nx=wrap(int64_t(x)+d.first),ny=y+d.second;
-                    values.push_back(tile(nx,ny) ? quality[size_t(ny)*rules_.width+nx] : 0);
+        int decision=openingSettlementDecision(config,values,nearest,blocked);
+        if (decision<0 && hasCity && rules_.rivalExpansion.enabled && !blocked) {
+            const auto& policy=rules_.rivalExpansion;int64_t best=INT64_MIN;
+            for (size_t i=0;i<config.directions.size();++i) {
+                const auto d=config.directions[i];const int nx=wrap(int64_t(x)+d.first),ny=y+d.second;
+                const auto* target=tile(nx,ny);if (!target || !rules_.terrains[size_t(target->terrain)].land) continue;
+                const auto* town=cityAt(nx,ny);if (town && town->owner!=owner) continue;
+                int occupants=0;bool foreign=false;
+                for (const auto& u:units_) if (u.x==nx && u.y==ny) {
+                    if (u.owner!=owner) foreign=true;
+                    else if (++occupants>=policy.stackLimit) break;
                 }
-                int decision=openingSettlementDecision(config,values,nearest,blocked);
-                if (decision<0 && hasCity(owner) && rules_.rivalExpansion.enabled && !blocked) {
-                    const auto& policy=rules_.rivalExpansion;int64_t best=INT64_MIN;
-                    for (size_t i=0;i<config.directions.size();++i) {
-                        const auto d=config.directions[i];const int nx=wrap(int64_t(x)+d.first),ny=y+d.second;
-                        const auto* target=tile(nx,ny);if (!target || !rules_.terrains[size_t(target->terrain)].land) continue;
-                        const auto* town=cityAt(nx,ny);if (town && town->owner!=owner) continue;
-                        int occupants=0;bool foreign=false;
-                        for (const auto& u:units_) if (u.x==nx && u.y==ny) {
-                            if (u.owner!=owner) foreign=true;
-                            else if (++occupants>=policy.stackLimit) break;
-                        }
-                        if (foreign || occupants>=policy.stackLimit) continue;
-                        SettlementRoam cell;
-                        if (occupants) cell.friendlyPenalty=rules_.units[size_t(current->type)].defense;
-                        const int fx=x+d.first*policy.lookahead,fy=y+d.second*policy.lookahead;
-                        const auto* ahead=tile(fx,fy);
-                        // Native ahead-domain validation uses unwrapped coordinates;
-                        // only the later neighboring probes wrap across the seam.
-                        if (fx>=0 && fx<rules_.width && ahead && rules_.terrains[size_t(ahead->terrain)].land) {
-                            cell.emptyAhead=std::none_of(units_.begin(),units_.end(),[&](const Unit& u){return u.owner==owner && u.x/policy.sector==fx/policy.sector && u.y/policy.sector==fy/policy.sector;});
-                        }
-                        const auto& explored=rivalExploration_[owner];
-                        for (const auto& neighbor:config.directions) {
-                            const int tx=wrap(int64_t(fx)+neighbor.first),ty=fy+neighbor.second;const auto* t=tile(tx,ty);if (!t) continue;
-                            const auto& terrain=rules_.terrains[size_t(t->terrain)];
-                            if (terrain.yield[0]>uint64_t(INT32_MAX/8)) throw std::runtime_error("Settlement food score overflow");
-                            cell.food+=int(terrain.yield[0]);
-                            if (terrain.land && !explored.count(size_t(ty)*rules_.width+tx)) ++cell.unseen;
-                            if (std::any_of(units_.begin(),units_.end(),[&](const Unit& u){return u.x==tx && u.y==ty;})) ++cell.occupied;
-                        }
-                        const auto score=settlementRoamScore(policy,cell,int(i),current->settlementHeading);
-                        if (score>best) {best=score;decision=int(i)+1;}
-                    }
+                if (foreign || occupants>=policy.stackLimit) continue;
+                SettlementRoam cell;
+                if (occupants) cell.friendlyPenalty=rules_.units[size_t(current->type)].defense;
+                const int fx=x+d.first*policy.lookahead,fy=y+d.second*policy.lookahead;
+                const auto* ahead=tile(fx,fy);
+                // Native ahead-domain validation uses unwrapped coordinates;
+                // only the later neighboring probes wrap across the seam.
+                if (fx>=0 && fx<rules_.width && ahead && rules_.terrains[size_t(ahead->terrain)].land) {
+                    cell.emptyAhead=std::none_of(units_.begin(),units_.end(),[&](const Unit& u){return u.owner==owner && u.x/policy.sector==fx/policy.sector && u.y/policy.sector==fy/policy.sector;});
                 }
-                if (decision<0) break;
-                std::string message;
-                if (!decision) {
-                    const auto before=*current;const bool visible=tile(before.x,before.y)->visible;
-                    if (foundCity(id,suggestedCityName(owner),message)) {
-                        markCity(cities_.back());WorldAction action;action.kind=WorldActionKind::FoundCity;
-                        action.actor=id;action.x=before.x;action.y=before.y;action.visible=visible;
-                        action.before.push_back(before);action.citiesAfter.push_back(cities_.back());worldActions_.push_back(std::move(action));
-                    }
-                    break;
+                const auto& explored=rivalExploration_[owner];
+                for (const auto& neighbor:config.directions) {
+                    const int tx=wrap(int64_t(fx)+neighbor.first),ty=fy+neighbor.second;const auto* t=tile(tx,ty);if (!t) continue;
+                    const auto& terrain=rules_.terrains[size_t(t->terrain)];
+                    if (terrain.yield[0]>uint64_t(INT32_MAX/8)) throw std::runtime_error("Settlement food score overflow");
+                    cell.food+=int(terrain.yield[0]);
+                    if (terrain.land && !explored.count(size_t(ty)*rules_.width+tx)) ++cell.unseen;
+                    if (std::any_of(units_.begin(),units_.end(),[&](const Unit& u){return u.x==tx && u.y==ty;})) ++cell.occupied;
                 }
-                const auto d=config.directions[size_t(decision-1)];
-                const int nx=wrap(int64_t(x)+d.first),ny=y+d.second;
-                if ((cityAt(nx,ny) && cityAt(nx,ny)->owner!=owner) || !rules_.terrains[size_t(tile(nx,ny)->terrain)].land ||
-                    std::any_of(units_.begin(),units_.end(),[&](const Unit& u){return u.owner!=owner && u.x==nx && u.y==ny;})) break;
-                if (!moveRivalUnit(id,d.first,d.second,message) || (current->x==x && current->y==y)) break;
-                current->settlementHeading=decision-1;
+                const auto score=settlementRoamScore(policy,cell,int(i),current->settlementHeading);
+                if (score>best) {best=score;decision=int(i)+1;}
             }
-        finishRivalUnit();
+        }
+        if (decision<0) break;
+        std::string message;
+        if (!decision) {
+            const auto before=*current;const bool visible=tile(before.x,before.y)->visible;
+            if (foundCity(id,suggestedCityName(owner),message)) {
+                WorldAction action;action.kind=WorldActionKind::FoundCity;
+                action.actor=id;action.x=before.x;action.y=before.y;action.visible=visible;
+                action.before.push_back(before);action.citiesAfter.push_back(cities_.back());worldActions_.push_back(std::move(action));
+            }
+            break;
+        }
+        const auto d=config.directions[size_t(decision-1)];
+        const int nx=wrap(int64_t(x)+d.first),ny=y+d.second;
+        if ((cityAt(nx,ny) && cityAt(nx,ny)->owner!=owner) || !rules_.terrains[size_t(tile(nx,ny)->terrain)].land ||
+            std::any_of(units_.begin(),units_.end(),[&](const Unit& u){return u.owner!=owner && u.x==nx && u.y==ny;})) break;
+        if (!moveRivalUnit(id,d.first,d.second,message) || (current->x==x && current->y==y)) break;
+        current->settlementHeading=decision-1;
+        if(requestSightContact(*current)) return;
     }
-    noticeArguments_.clear();
 }
 } // namespace firstdawn

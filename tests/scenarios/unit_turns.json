@@ -1,0 +1,19 @@
+{
+  "setup": {
+    "default_terrain":"ocean", "explored":true, "random_state":12345,
+    "government":"anarchy", "foreign_economies":[{"owner":3,"government":"anarchy","trade_rates":[0,0,10]}],
+    "tiles":[
+      {"x":8,"y":10,"terrain":"grassland"}, {"x":9,"y":10,"terrain":"grassland"},
+      {"x":20,"y":20,"terrain":"grassland"}, {"x":21,"y":20,"terrain":"grassland"},
+      {"x":40,"y":25,"terrain":"grassland"}
+    ],
+    "units":[
+      {"id":1,"type":"settlers","x":21,"y":20},
+      {"id":20,"owner":3,"roster_slot":9,"type":"settlers","x":20,"y":20,"moves":0},
+      {"id":40,"owner":3,"roster_slot":1,"type":"militia","x":8,"y":10,"moves":0}
+    ],
+    "cities":[{"id":50,"owner":3,"x":40,"y":25,"name":"Court","production":"barracks","buildings":["palace"]}]
+  },
+  "commands":[{"order":"end_turn"},{"order":"audience","dx":3,"name":"decline"}],
+  "expect":{"turn":1,"units":3,"cities":1}
+}

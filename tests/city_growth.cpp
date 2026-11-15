@@ -73,11 +73,11 @@ int main() {
 
         fixture(g,0,3,-1);
         CHECK(g.scenario(parsed(R"({"setup":{"units":[
-            {"id":107,"type":"settlers","x":13,"y":10,"home":10},
-            {"id":102,"type":"settlers","x":13,"y":10,"home":10},
+            {"id":107,"type":"settlers","x":13,"y":10,"home":10,"roster_slot":1},
+            {"id":102,"type":"settlers","x":13,"y":10,"home":10,"roster_slot":9},
             {"id":101,"type":"settlers","x":13,"y":10}
         ]},"commands":[]})"),error));
-        CHECK(g.apply({Order::EndTurn},error));CHECK(!g.unit(102) && g.unit(107) && g.unit(101));
+        CHECK(g.apply({Order::EndTurn},error));CHECK(!g.unit(107) && g.unit(102) && g.unit(101));
         CHECK(g.cities()[0].population==3);
         CHECK(g.turnEvents().front().key=="notice.city_settler_starvation");
         fixture(g,0,1,-1);CHECK(g.apply({Order::EndTurn},error));CHECK(g.cities().empty());

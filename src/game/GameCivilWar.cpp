@@ -206,6 +206,7 @@ void Game::divideCivilWarUnits(int parent,int rebel) {
             const auto activity=flags.activity;
             const bool veteran=flags.veteran;
             changedIds.emplace(u->id,nextId_);
+            u->rosterSlot=freeUnitSlot(side,u);
             u->id=nextId_++;u->owner=side;
             if (city) u->home=city->id;
             else if (first || !matching) u->home=leader.home;

@@ -139,7 +139,11 @@ int main() {
         for (auto& node : field(snapshot, "tiles").array) node.array[0].str = "grassland";
         const auto unit = field(snapshot, "units").array.front(); field(snapshot, "units").array.clear();
         field(snapshot, "next_id") = scrp::Json::uint64Value(5001);
-        for (uint64_t id = 1; id <= 5000; ++id) { auto u = unit; field(u, "id") = scrp::Json::uint64Value(id); field(snapshot, "units").array.push_back(std::move(u)); }
+        for (uint64_t id = 1; id <= 5000; ++id) {
+            auto u=unit;field(u,"id")=scrp::Json::uint64Value(id);
+            field(u,"roster_slot")=scrp::Json::uint64Value(id-1);
+            field(snapshot,"units").array.push_back(std::move(u));
+        }
         CHECK(game.restore(snapshot, error)); CHECK(game.units().size() == 5000);
         restricted = limits; restricted.units = 4096; Game cappedUnits(rules, restricted); CHECK(!cappedUnits.restore(snapshot, error));
         game.newGame(1); CHECK(game.apply({Order::FoundCity, 1, 0, 0, "Rome"}, error)); snapshot = game.snapshot();
@@ -341,6 +345,7 @@ int main() {
         auto turnSave=turns.snapshot();
         for (auto& t:field(turnSave,"tiles").array) t.array[0].str="grassland";
         auto second=field(turnSave,"units").array[0];field(second,"id")=scrp::Json::uint64Value(2);
+        field(second,"roster_slot")=scrp::Json::uint64Value(1);
         field(turnSave,"units").array.push_back(second);field(turnSave,"next_id")=scrp::Json::uint64Value(3);
         CHECK(turns.restore(turnSave,error));CHECK(turns.hasReadyUnit());
         CHECK(dispatch(turns,{Order::Skip,1}));CHECK(turns.hasReadyUnit());CHECK(!flow.shouldAdvance(turns,false));

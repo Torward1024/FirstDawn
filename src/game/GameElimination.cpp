@@ -119,7 +119,7 @@ void Game::checkRivalLoss(int owner,int captor) {
             const int type=rules_.unit(rules_.source["start_unit"].asString());
             Unit settler;settler.id=nextId_++;settler.type=type;settler.owner=owner;
             settler.x=site.x;settler.y=site.y;settler.moves=unitMovement(settler);settler.fuel=rules_.units.at(size_t(type)).fuel;
-            units_.push_back(settler);
+            addUnit(std::move(settler));
             replacements_.push_back({owner,captor,site.x,site.y,turn_,previous,player->civilization,generation(owner)});
             pendingElimination_={};(void)researchAdvanceCount(owner);updateVision();
             turnEvents_.push_back(lossNotice());

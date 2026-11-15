@@ -253,8 +253,8 @@ food at the current threshold as an extension.
 
 A negative store first removes the first supported settler in native unit-slot
 order, otherwise one citizen. Size zero destroys the city. FirstDawn chooses the
-lowest persistent unit ID among supported founders, allowing an uncapped unit
-roster. Food debt is stored separately as unsigned `food_deficit`, mutually exclusive
+supported founder with the lowest per-owner roster slot. Food debt is stored
+separately as unsigned `food_deficit`, mutually exclusive
 with positive food, preserving the full counter range. Old saves default it to zero.
 The city panel displays negative stores and existing generic event messages report
 human losses/growth; foreign events do not expose hidden city names.
@@ -967,10 +967,35 @@ during a sighting records which owner and unit to resume. Older FirstDawn saves
 with a global movement queue finish that queue using their already-settled cities.
 [Playable two-meeting scenario](../tests/scenarios/owner_turns.json)
 
-FirstDawn still groups settlers before military units within each rival turn.
-The exact point where interactive human input crosses the DOS round boundary,
-barbarian turns, reserve units, mixed unit-slot order and other strategic calls
-remain open. The DOS saved-game trace is evidence for a future importer.
+The interactive human input boundary, barbarian turns, reserves and other
+strategic calls remain open. The DOS saved-game entry is evidence for a future importer.
+
+### Unit slots within a rival turn
+
+The ordinary DOS unit pass starts at root `0x402A`. It refreshes movement
+before acting (`0x40A0..0x4144`), then visits occupied slots from 0 through
+127. The initial sight call at `0x4210` precedes the order and movement tests.
+The strategy call at `0x44B2` handles settlers and military in the same scan.
+The loop at `0x7C15` can keep the current unit for another step. New units
+take the first empty slot in their owner's table. The ordinary allocator at
+`0x92C7` searches slots 0 through 126.
+
+Seven traces execute both scans and the movement loop with one legal direction
+and controlled sight and strategy inputs. With a settler in slot 1 and militia
+in slot 9, the meeting occurs at RNG state 12345 before the militia moves.
+Swapping slots puts its eastward step before the meeting, at RNG state
+2644521496. Both runs end at the same position and RNG state. The comparisons
+also cover two adjacent observers, sentry and fortified orders, and slot 127.
+Four allocation cases check reuse of holes. [DOS observations](../tests/fixtures/unit_turns.json)
+
+FirstDawn saves each unit's per-owner `roster_slot` independently of its
+entity ID and supports 64-bit slots under the configured unit limit. A campaign
+without slot data assigns the lowest available slots by increasing entity ID.
+A meeting preserves the current slot, its remaining movement and the positions
+of units that already acted. Earlier saves finish their original separate
+settler and military queues. Engineering, naval and air dispatch and the wider
+strategic and visibility services still require comparisons.
+[Playable encounter](../tests/scenarios/unit_turns.json)
 
 Optional `finance_policy` contains `initial`, `rival_rates` and `science_bias`.
 Both policies default disabled when the block is omitted, and are enabled in stock

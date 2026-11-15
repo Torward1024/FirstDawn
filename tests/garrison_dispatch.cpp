@@ -102,6 +102,10 @@ int main() {try {
     auto west=towns.back();field(west,"id").number=42;field(west,"x").number=19;field(west,"name").str="West";towns.push_back(west);
     auto divided=make(rules,pair);turn(divided);
     CHECK(divided.unit(31)->landTargetX==31 && divided.unit(34)->landTargetX==19);
+    guards[2].object.emplace_back("roster_slot",parse("9"));
+    guards[3].object.emplace_back("roster_slot",parse("1"));
+    auto reversed=make(rules,pair);turn(reversed);
+    CHECK(reversed.unit(34)->landTargetX==31 && reversed.unit(31)->landTargetX==19);
 
     // Both cities are occupied. Only the request posted last turn can wake this field sentry.
     auto staffed=scene;auto& setup=field(staffed,"setup");

@@ -48,6 +48,12 @@ void preResearch(J& save) {
 J& cell(J& save,const Rules& rules,int dx=0,int dy=0) {
     return field(save,"tiles").array[size_t(rules.startY+dy)*rules.width+rules.startX+dx];
 }
+J copyWorker(const J& save,uint64_t id) {
+    auto worker=save["units"].array.front();
+    field(worker,"id")=scrp::Json::uint64Value(id);
+    field(worker,"roster_slot")=scrp::Json::uint64Value(id-1);
+    return worker;
+}
 J flat(Game& game,const Rules& rules,const char* terrain="grassland") {
     game.newGame(1);auto save=game.snapshot();
     for (auto& tile:field(save,"tiles").array) {
@@ -157,7 +163,7 @@ int main() {
         CHECK(game.apply({Order::EndTurn},error));CHECK(game.apply({Order::Mine,1},error));CHECK(game.unit(1)->workRemaining==9);
 
         // Multiple independent workers cannot apply a completed bonus twice.
-        save=flat(game,rules);auto extra=field(save,"units").array[0];field(extra,"id")=scrp::Json::uint64Value(2);
+        save=flat(game,rules);auto extra=copyWorker(save,2);
         field(save,"units").array.push_back(extra);field(save,"next_id")=scrp::Json::uint64Value(3);
         CHECK(game.restore(save,error));CHECK(game.apply({Order::Road,1},error));CHECK(game.apply({Order::Road,2},error));
         CHECK(game.apply({Order::EndTurn},error));CHECK(game.turnEvents().size()==1 && game.tileYield(rules.startX,rules.startY)[2]==1);
@@ -222,7 +228,7 @@ int main() {
         CHECK(game.unit(1)->work==Work::None && game.unit(1)->moves==0);
         CHECK(game.apply({Order::EndTurn},error));CHECK(game.unit(1)->moves==3);
         save=flat(game,rules);cell(save,rules).array[5].number=1;
-        extra=field(save,"units").array[0];field(extra,"id")=scrp::Json::uint64Value(2);
+        extra=copyWorker(save,2);
         field(save,"units").array.push_back(extra);field(save,"next_id")=scrp::Json::uint64Value(3);
         CHECK(game.restore(save,error));CHECK(game.apply({Order::CleanPollution,1},error));CHECK(game.apply({Order::CleanPollution,2},error));
         CHECK(game.apply({Order::EndTurn},error));CHECK(game.tile(rules.startX,rules.startY)->pollution);
@@ -284,7 +290,7 @@ int main() {
         for (const auto order:{Order::Railroad,Order::Fortress}) {
             save=flat(game,rules);engineeringKnowledge(save);cell(save,rules).array[2].number=1;
             CHECK(game.restore(save,error));CHECK(game.apply({order,1},error));save=game.snapshot();
-            auto second=save["units"].array.front();field(second,"id")=scrp::Json::uint64Value(2);
+            auto second=copyWorker(save,2);
             field(field(field(save,"units").array.front(),"work"),"remaining")=scrp::Json::uint64Value(1);
             field(save,"units").array.push_back(second);field(save,"next_id")=scrp::Json::uint64Value(3);
             CHECK(game.restore(save,error));CHECK(game.apply({Order::EndTurn},error));
@@ -347,8 +353,8 @@ int main() {
         CHECK(!game.apply({Order::Pillage,3},error) && error=="notice.pillage_city");CHECK(cityBefore==encoded(game.snapshot()));
         // Removing a construction prerequisite cancels just the now-invalid task.
         save=flat(game,rules);engineeringKnowledge(save);cell(save,rules).array[2].number=1;
-        auto helper=save["units"].array[0];field(helper,"id")=scrp::Json::uint64Value(2);
-        field(save,"units").array.push_back(helper);field(helper,"id")=scrp::Json::uint64Value(3);
+        auto helper=copyWorker(save,2);
+        field(save,"units").array.push_back(helper);helper=copyWorker(save,3);
         field(save,"units").array.push_back(helper);field(save,"next_id")=scrp::Json::uint64Value(4);
         CHECK(game.restore(save,error));CHECK(game.apply({Order::Railroad,1},error));CHECK(game.apply({Order::Fortress,2},error));
         CHECK(game.apply({Order::Pillage,3},error));CHECK(game.unit(1)->work==Work::None && !game.unit(1)->moves);
@@ -382,7 +388,7 @@ int main() {
             field(field(save,"knowledge"),"known").array.push_back(explosives);
             if (job.order==Order::Railroad) cell(save,rules).array[2].number=1;
             if (job.order==Order::CleanPollution) cell(save,rules).array[5].number=1;
-            auto other=save["units"].array[0];field(other,"id")=scrp::Json::uint64Value(2);
+            auto other=copyWorker(save,2);
             field(save,"units").array.push_back(other);field(save,"next_id")=scrp::Json::uint64Value(3);
             CHECK(game.restore(save,error));CHECK(game.apply({job.order,1},error));CHECK(game.apply({job.order,2},error));
             CHECK(game.unit(1)->workRemaining==job.duration-1 && game.unit(2)->workRemaining==job.duration-1);
@@ -397,7 +403,7 @@ int main() {
         // A worker that already spent this turn stays exhausted when a later worker finishes.
         save=flat(game,rules);engineeringKnowledge(save);CHECK(game.restore(save,error));
         CHECK(game.apply({Order::Fortress,1},error));save=game.snapshot();
-        helper=save["units"].array[0];field(helper,"id")=scrp::Json::uint64Value(2);
+        helper=copyWorker(save,2);
         field(field(helper,"work"),"remaining")=scrp::Json::uint64Value(1);
         field(save,"units").array.push_back(helper);field(save,"next_id")=scrp::Json::uint64Value(3);
         CHECK(game.restore(save,error));CHECK(game.apply({Order::EndTurn},error));
@@ -418,7 +424,7 @@ int main() {
         for (const bool finisherFirst:{true,false}) {
             save=flat(game,rules,"hills");engineeringKnowledge(save);CHECK(game.restore(save,error));
             CHECK(game.apply({Order::Road,1},error));save=game.snapshot();
-            helper=save["units"].array[0];field(helper,"id")=scrp::Json::uint64Value(2);
+            helper=copyWorker(save,2);
             field(save,"units").array.push_back(helper);field(save,"next_id")=scrp::Json::uint64Value(3);
             const EntityId finisher=finisherFirst ? 1 : 2, follower=finisherFirst ? 2 : 1;
             field(field(field(save,"units").array[size_t(finisher-1)],"work"),"remaining")=scrp::Json::uint64Value(1);
@@ -473,8 +479,7 @@ int main() {
             if (variant==0) {
                 CHECK(!modified.restore(save,error));
                 cell(save,rules).array[2].number=0;
-                auto& finisher=field(save,"units").array[1];finisher=save["units"].array[0];
-                field(finisher,"id")=scrp::Json::uint64Value(2);
+                auto& finisher=field(save,"units").array[1];finisher=copyWorker(save,2);
                 field(field(finisher,"work"),"remaining")=scrp::Json::uint64Value(1);
             }
             CHECK(modified.restore(save,error));const auto unchanged=encoded(modified.snapshot());
@@ -502,7 +507,7 @@ int main() {
             const uint64_t oldDuration=order==Order::Irrigate ? 5 : 15, duration=order==Order::Irrigate ? 5 : 10;
             const EntityId finisher=finisherFirst ? 1 : 2, follower=finisherFirst ? 2 : 1;
             save=flat(game,rules,origin);cell(save,rules,1).array[0].str="ocean";cell(save,rules).array[2].number=1;
-            helper=save["units"].array[0];field(helper,"id")=scrp::Json::uint64Value(2);
+            helper=copyWorker(save,2);
             field(save,"units").array.push_back(helper);field(save,"next_id")=scrp::Json::uint64Value(3);
             CHECK(game.restore(save,error));CHECK(game.apply({Order::Irrigate,finisher},error));CHECK(game.apply({order,follower},error));
             save=game.snapshot();

@@ -33,6 +33,7 @@ struct Unit {
     int landTargetX=-1,landTargetY=-1;
     int landTargetOwner=-1; // Defensive orders keep their intended city's allegiance.
     std::optional<std::pair<int,int>> goTo{};
+    uint64_t rosterSlot=0;
     void clearLandDestination() { landTargetX=landTargetY=landTargetOwner=-1; }
 };
 struct City {
@@ -220,7 +221,7 @@ public:
     const std::map<int,DiplomaticContact>& contacts() const { return contacts_; }
     bool contactDue(int owner) const;
     bool canMeet(int owner) const;
-    bool turnPending() const { return pendingTurn_.stage!=0; }
+    bool turnPending() const { return pendingTurn_.stage!=UnitPass::None; }
     uint64_t attackEstimate(const Unit& attacker,const Unit& defender) const;
     bool hasGarrison(const City& city) const;
     const Tile* tile(int x, int y) const;
@@ -303,8 +304,10 @@ private:
     void checkRetirementDate();
     void advanceCalendar();
     EntityId sightProbe_=0;
+    // The separate settler and military passes also identify queues in older saves.
+    enum class UnitPass { None=0, Settlers=1, Military=2, Roster=3 };
     struct PendingTurn {
-        int stage=0; // 0 idle, 1 settlers, 2 military.
+        UnitPass stage=UnitPass::None;
         int owner=-1; // Older paused saves already processed every owner's cities.
         std::vector<EntityId> order;
         size_t cursor=0;
@@ -342,13 +345,17 @@ private:
     bool advanceRivalProduction(City& city); // True when a completed founder abandons the city.
     void chooseRivalProduction(City& city);
     void createProducedUnit(const City& city,int type);
+    uint64_t freeUnitSlot(int owner,const Unit* releasing=nullptr) const;
+    void addUnit(Unit unit);
     uint64_t cityFoodBox(const City& city) const;
     uint64_t rivalCityCost(uint64_t base, int percent) const;
     bool resolveCityFood(City& city); // False when starvation removes this city.
     const WorldSites& turnSites(std::optional<WorldSites>& cache) const;
     void advanceOwnerUnits(std::optional<WorldSites>& sites);
-    void advanceRivalSettlers(std::optional<WorldSites>& sites);
-    void advanceRivalLand(std::optional<WorldSites>& sites);
+    UnitPass unitPass(const Unit& unit) const;
+    bool canActInRoster(const Unit& unit,UnitPass kind) const;
+    void advanceRivalSettler(Unit& unit,const WorldSites& sites);
+    void advanceRivalLandUnit(Unit& unit,const WorldSites& sites,bool freeRail);
     void assignRivalMissions(int owner,std::optional<WorldSites>& sites);
     void requestGarrison(const City& city);
     void forgetGarrisonRequest(const City& city);
