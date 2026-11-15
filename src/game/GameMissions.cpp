@@ -114,7 +114,7 @@ bool Game::rivalRouteStep(const Unit& u,int direction,int posture) const {
     };
     return !controlled(u.x,u.y) || !controlled(nx,ny);
 }
-int Game::rivalRouteDirection(const Unit& u,int posture,bool freeRail,std::vector<size_t>& path) const {
+int Game::rivalRouteDirection(Unit& u,int posture,bool freeRail,std::vector<size_t>& path) {
     if (rules_.improvedRivalRoutes) {
         const auto here=size_t(u.y)*rules_.width+u.x;
         if (!path.empty() && path.back()==here) path.pop_back();
@@ -129,13 +129,33 @@ int Game::rivalRouteDirection(const Unit& u,int posture,bool freeRail,std::vecto
     int64_t dx=int64_t(u.landTargetX)-u.x;const int64_t dy=int64_t(u.landTargetY)-u.y;
     if(rules_.wrapX && std::abs(dx)>rules_.width/2) dx+=dx<0 ? rules_.width : -rules_.width;
     const auto& nav=rules_.rivalLand.navigation;
-    if(std::abs(dx)<nav.radius && std::abs(dy)<nav.radius) {
-        const int step=localLandRoute(nav,rules_.rivalOpening.directions,rules_.width,rules_.height,rules_.wrapX,u.x,u.y,u.landTargetX,u.landTargetY,
-            rules_.units[size_t(u.type)].movement<=3,[&](int x,int y){
-                LandRouteCell c;const auto* t=tile(x,y);if(!t)return c;c.valid=true;c.land=rules_.terrains[size_t(t->terrain)].land;
-                c.city=cityAt(x,y)!=nullptr;c.road=t->road;c.movement=rules_.terrains[size_t(t->terrain)].movement;
-                c.stackCount=std::count_if(units_.begin(),units_.end(),[&](const Unit& v){return v.owner==u.owner && v.x==x && v.y==y;});return c;
-            });
+    const LandRouteGrid grid{nav,rules_.rivalOpening.directions,rules_.width,rules_.height,rules_.wrapX,[&](int x,int y) {
+        const auto& t=*tile(x,y);
+        const auto& terrain=rules_.terrains[size_t(t.terrain)];
+        LandRouteCell c;c.valid=true;c.land=terrain.land;c.movement=terrain.movement;
+        c.city=cityAt(x,y)!=nullptr;c.road=t.road;
+        c.stackCount=std::count_if(units_.begin(),units_.end(),[&](const Unit& v){return v.owner==u.owner && v.x==x && v.y==y;});
+        return c;
+    }};
+    const RoutePoint start{u.x,u.y},goal{u.landTargetX,u.landTargetY};
+    auto local=[&](RoutePoint target) {
+        return localLandRoute(grid,start,target,rules_.units[size_t(u.type)].movement<=3,landRouteField_).direction;
+    };
+    const bool near=std::abs(dx)<nav.radius && std::abs(dy)<nav.radius;
+    if (near) {
+        const int step=local(goal);
+        if(step>=0) return rivalRouteStep(u,step,posture) ? step : -1;
+    }
+    if (!landSectors_) {
+        auto terrain=grid;
+        terrain.cell=[&](int x,int y) {
+            LandRouteCell c;c.valid=true;c.land=rules_.terrains[size_t(tile(x,y)->terrain)].land;return c;
+        };
+        landSectors_=std::make_shared<LandSectors>(terrain);
+    }
+    const auto via=landSectors_->waypoint(grid,start,goal,landRouteField_);
+    if (via || !near) {
+        const int step=local(via.value_or(goal));
         if(step>=0) return rivalRouteStep(u,step,posture) ? step : -1;
     }
     int chosen=-1;int64_t best=rules_.rivalMissions.scoreLimit;
@@ -149,7 +169,10 @@ int Game::rivalRouteDirection(const Unit& u,int posture,bool freeRail,std::vecto
         if(score<best){best=score;chosen=int(i);}
     }
     // Preserve the original one-based heading test, including its direction8 case.
-    if(chosen<0 || (u.landHeading>=0 && ((u.landHeading+1)^4)==chosen+1)) return -2;
+    if(chosen<0 || (u.landHeading>=0 && ((u.landHeading+1)^4)==chosen+1)) {
+        u.landHeading=-1;return -2;
+    }
+    u.landHeading=chosen;
     return chosen;
 }
 }

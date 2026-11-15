@@ -138,5 +138,6 @@ isolated assessment comparisons.
 
 Ordinary adjacent [rival occupation](RIVAL_OCCUPATION.md) is delivered in0.39.
 Ordinary city targets and saved local/fallback routes are integrated in0.40.
-Remaining coarse/cached routing and task sources stay scheduled. Full dispatcher/visibility and
-remaining negotiation branches stay in the complete [ROADMAP.md](ROADMAP.md).
+Version 0.57 saves the shared land route field when a marching army meets the
+human. Other mission sources, full dispatcher visibility and remaining
+negotiation branches stay in the [roadmap](ROADMAP.md).

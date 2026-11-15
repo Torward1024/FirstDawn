@@ -1,0 +1,26 @@
+{
+  "setup": {
+    "default_terrain":"ocean", "explored":true, "government":"anarchy",
+    "terrain_rectangles":[
+      {"x":19,"y":11,"width":27,"height":24,"terrain":"plains"},
+      {"x":31,"y":14,"width":1,"height":21,"terrain":"ocean"}
+    ],
+    "foreign_economies":[{"owner":3,"government":"anarchy","trade_rates":[0,0,10]}],
+    "foreign_exploration":[{"owner":3,"cells":[1960]}],
+    "units":[
+      {"id":1,"type":"settlers","x":19,"y":34},
+      {"id":30,"type":"chariot","owner":3,"x":23,"y":24,"home":40,"land_destination":{"x":40,"y":24}}
+    ],
+    "cities":[
+      {"id":20,"name":"Target","x":40,"y":24,"planning_slot":1,"population":3,"food":20,"production":"barracks"},
+      {"id":40,"name":"Base","owner":3,"x":23,"y":24,"planning_slot":0,"population":2,"food":20,"production":"barracks"}
+    ]
+  },
+  "commands":[
+    {"order":"research","technology":"bronze_working"},
+    {"order":"end_turn"},{"order":"end_turn"},{"order":"end_turn"},{"order":"end_turn"},
+    {"order":"end_turn"},{"order":"end_turn"},{"order":"end_turn"},{"order":"end_turn"},
+    {"order":"end_turn"},{"order":"end_turn"},{"order":"end_turn"}
+  ],
+  "expect":{"turn":11,"cities":2,"city_owners":[{"x":40,"y":24,"owner":3}],"outcome":"ongoing"}
+}

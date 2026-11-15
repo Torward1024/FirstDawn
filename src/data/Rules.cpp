@@ -164,12 +164,15 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             if(node.contains("local_navigation")) {
                 const auto& n=node["local_navigation"];auto& nav=p.navigation;std::set<std::string> keys;
                 if(!n.isObject()) throw std::runtime_error("Invalid local navigation rules");
-                for(const auto& f:n.object) if(!std::set<std::string>{"radius","queue_budget","cost_limit","road_cost","step_cost","stack_weight","defense_weight"}.count(f.first) || !keys.insert(f.first).second)
+                for(const auto& f:n.object) if(!std::set<std::string>{"radius","queue_budget","cost_limit","road_cost","step_cost","stack_weight","defense_weight","sector_size","sector_link_budget","sector_entry_budget"}.count(f.first) || !keys.insert(f.first).second)
                     throw std::runtime_error("Unknown or duplicate local navigation rule");
                 nav.radius=integer(n,"radius",1,31);nav.queueBudget=integer(n,"queue_budget",1,255);
                 nav.costLimit=integer(n,"cost_limit",1,127);nav.roadCost=integer(n,"road_cost",1,127);
                 if(n.contains("stack_weight") && n.contains("defense_weight")) throw std::runtime_error("Duplicate navigation stack weight");
                 nav.stepCost=integer(n,"step_cost",1,127);nav.stackWeight=integer(n,n.contains("stack_weight") ? "stack_weight" : "defense_weight",0,10000);
+                if(n.contains("sector_size")) nav.sectorSize=integer(n,"sector_size",2,64);
+                if(n.contains("sector_link_budget")) nav.sectorLinkBudget=integer(n,"sector_link_budget",1,127);
+                if(n.contains("sector_entry_budget")) nav.sectorEntryBudget=integer(n,"sector_entry_budget",1,127);
             }
         }
         if(root.contains("rival_missions")) {

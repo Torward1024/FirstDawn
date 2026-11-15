@@ -4,11 +4,13 @@
 #include "CampaignReplay.h"
 #include "Finance.h"
 #include "Happiness.h"
+#include "LandNavigation.h"
 #include "data/Rules.h"
 #include "data/Limits.h"
 #include "scrp/SaveStore.h"
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <optional>
 #include <set>
 
@@ -274,6 +276,8 @@ private:
     std::map<std::string,int> discoveryOrigins_; // -1 is unknown provenance migrated from an older save.
     std::map<int,std::set<size_t>> rivalExploration_;
     std::map<int,std::vector<EntityId>> garrisonRequests_;
+    std::shared_ptr<const LandSectors> landSectors_;
+    LandRouteField landRouteField_;
     std::map<int,std::set<std::string>> startingKnowledge_;
     std::map<int,uint64_t> foreignTreasuries_;
     struct ResearchState { uint64_t progress=0, future=0; };
@@ -360,7 +364,7 @@ private:
     void requestGarrison(const City& city);
     void forgetGarrisonRequest(const City& city);
     bool validLandDestination(const Unit& unit) const;
-    int rivalRouteDirection(const Unit& unit,int posture,bool freeRail,std::vector<size_t>& path) const;
+    int rivalRouteDirection(Unit& unit,int posture,bool freeRail,std::vector<size_t>& path);
     int pathDirection(const Unit& unit,size_t next) const;
     std::vector<size_t> travelPath(const Unit& unit,int x,int y,int posture,bool freeRail=false) const;
     int travelCost(const Unit& unit,const Tile& from,const Tile& to,bool goTo) const;

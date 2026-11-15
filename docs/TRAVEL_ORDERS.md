@@ -31,7 +31,7 @@ checks determine which steps are available. The army may initially move away
 from the target to reach a passage. It rechecks the next step during movement
 and plans again after a saved diplomatic pause.
 
-Setting the switch to false selects the earlier FirstDawn local search
+Setting the switch to false selects the DOS land sectors, shared local search
 and directional fallback. Both modes retain the city assignment and eligibility
 rules. Saves written before this switch adopt the installed movement policy.
 FirstDawn supplies directions, wrapped coordinates, costs and legal edges to
@@ -58,6 +58,23 @@ SDL checks issue the order by keyboard and mouse, then save and reload it.
 Reference inputs and expected steps are numeric, so CI can run without game assets.
 [Matched route fixture](../tests/fixtures/travel_routes.json) · [Model checks](../tests/travel.cpp)
 
-The original coarse waypoint table, lifetime of the shared local cost field,
-all domain and zone-of-control exceptions, and complete DOS order-menu artwork
-still need independent comparisons.
+## Distant land assault
+
+On a synthetic 80 by 50 map a two-move chariot starts at (23,24) with orders
+to take the city at (40,24). An inland lake blocks the direct route. The
+original DOS land-sector builder and direction dispatcher ran against this
+terrain with empty stacks. The recorded directions were then compared with
+the rival's actual moves and capture in FirstDawn.
+
+| Land route | Open passage | Next tile flooded after step eight |
+| --- | --- | --- |
+| DOS-compatible rival | 24 steps, capture on turn 12 | 24 steps, capture on turn 12 |
+| Default rival | 22 steps, capture on turn 11 | 22 steps, capture on turn 11 |
+
+Both routes head for (30,15) on step nine. Flooding it sends both through
+(29,15). The tests follow each campaign from a mid-march save through capture,
+and also resume a DOS-compatible army at a diplomatic meeting. A player using
+GoTo reaches the friendly destination on the flooded map in 22 steps over
+11 movement allowances. Naval and air routing, control-zone exceptions and
+the original order-menu artwork still need comparisons.
+[DOS observations](../tests/fixtures/far_land_routes.json) · [Playable scenario](../tests/scenarios/far_assault.json) · [Land search](LAND_NAVIGATION.md)

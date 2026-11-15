@@ -5906,7 +5906,10 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 10000
-            }
+            },
+            "sector_size": {"type":"integer","minimum":2,"maximum":64},
+            "sector_link_budget": {"type":"integer","minimum":1,"maximum":127},
+            "sector_entry_budget": {"type":"integer","minimum":1,"maximum":127}
           },
           "required": [
             "radius",

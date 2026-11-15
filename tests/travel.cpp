@@ -19,10 +19,99 @@ J& field(J& value,const std::string& name) {
 }
 std::string dump(const J& value) {std::string text;if (!scrp::Json::stringify(value,text)) throw std::runtime_error("JSON");return text;}
 #define CHECK(x) do {if (!(x)) throw std::runtime_error(std::string(#x)+" at "+std::to_string(__LINE__));} while(false)
+
+void checkFarAssault(const Rules& stock,const Limits& limits) {
+    const auto sample=read("tests/fixtures/far_land_routes.json");
+    auto position=read("tests/scenarios/far_assault.json");
+    position.object.erase(std::remove_if(position.object.begin(),position.object.end(),[](const auto& p){return p.first=="expect";}),position.object.end());
+    field(position,"commands").array.resize(1); // Keep the initial research choice.
+    auto point=[](const J& j)->RoutePoint {return {j.at(0).asInt(),j.at(1).asInt()};};
+    const auto goal=point(sample["target"]),obstacle=point(sample["obstacle"]);
+    const auto flood=parse(R"({"setup":{"tiles":[{"x":30,"y":15,"terrain":"ocean"}]},"commands":[]})");
+    for (bool improved:{false,true}) {
+        auto source=stock.source;field(field(source,"movement"),"improved_rival_routes").boolean=improved;
+        Rules rules;std::string error;CHECK(rules.parse(source,error));
+        for (bool obstructed:{false,true}) {
+            Game game(rules,limits);game.newGame(1);
+            if (!game.scenario(position,error)) throw std::runtime_error(error);
+            std::vector<RoutePoint> steps;std::optional<Game> resumed;
+            while (game.cityAt(goal.first,goal.second)->owner!=3 && game.turn()<18) {
+                if (!game.apply({Order::EndTurn},error)) throw std::runtime_error(error);
+                CHECK(game.audience().owner<0);
+                for (const auto& action:game.worldActions()) if (action.actor==30) {
+                    steps.emplace_back(action.x,action.y);
+                    if (obstructed && steps.size()>size_t(sample["block_after"].asInt())) CHECK(steps.back()!=obstacle);
+                }
+                if (resumed) {
+                    CHECK(resumed->apply({Order::EndTurn},error));
+                    CHECK(dump(game.snapshot())==dump(resumed->snapshot()));
+                } else if (steps.size()==size_t(sample["block_after"].asInt())) {
+                    if (obstructed) {
+                        CHECK(game.scenario(flood,error));
+                    }
+                    auto saved=game.snapshot();CHECK(saved.contains("land_route_field")==!improved);
+                    resumed.emplace(rules,limits);CHECK(resumed->restore(saved,error));
+                    if (!improved) {
+                        auto bad=saved;field(field(bad,"land_route_field"),"costs").array.front().number=128;
+                        CHECK(!resumed->restore(bad,error));
+                        bad=saved;field(field(bad,"land_route_field"),"costs").array.pop_back();
+                        CHECK(!resumed->restore(bad,error));
+                        auto old=saved;old.object.erase(std::remove_if(old.object.begin(),old.object.end(),[](const auto& e){return e.first=="land_route_field";}),old.object.end());
+                        auto& nav=field(field(field(old,"rules"),"rival_land"),"local_navigation").object;
+                        nav.erase(std::remove_if(nav.begin(),nav.end(),[](const auto& e){return e.first.rfind("sector_",0)==0;}),nav.end());
+                        Game legacy(rules,limits);CHECK(legacy.restore(old,error));CHECK(!legacy.snapshot().contains("land_route_field"));
+                    }
+                }
+            }
+            CHECK(resumed && game.cityAt(goal.first,goal.second)->owner==3 && !steps.empty() && steps.back()==goal);
+            if (!improved) {
+                const auto& expected=sample[obstructed ? "obstructed" : "ordinary"];
+                CHECK(steps.size()==expected.size() && game.turn()==12);
+                for (size_t i=0;i<steps.size();++i) CHECK(steps[i]==point(expected.at(i)));
+            } else {
+                CHECK(steps.size()==22 && game.turn()==11);
+                CHECK(steps.at(sample["block_after"].asInt())==(obstructed ? RoutePoint(29,15) : obstacle));
+            }
+            std::cout<<(improved ? "Weighted" : "DOS")<<(obstructed ? " blocked" : " ordinary")
+                     <<" assault: "<<steps.size()<<" steps in "<<game.turn()<<" turns\n";
+        }
+        if (!improved) {
+            auto meeting=position;
+            auto& scout=field(field(meeting,"setup"),"units").array.front();
+            field(scout,"x").number=27;field(scout,"y").number=20;
+            Game game(rules,limits);game.newGame(1);CHECK(game.scenario(meeting,error));
+            for (int i=0;i<6 && game.audience().owner<0;++i) CHECK(game.apply({Order::EndTurn},error));
+            CHECK(game.turnPending() && game.audience().owner==3 && game.unit(30)->landTargetX==goal.first);
+            auto paused=game.snapshot();CHECK(paused.contains("land_route_field"));
+            Game loaded(rules,limits);CHECK(loaded.restore(paused,error));
+            const Command reply{Order::Audience,0,3,0,"decline"};
+            CHECK(game.apply(reply,error) && loaded.apply(reply,error));
+            CHECK(dump(game.snapshot())==dump(loaded.snapshot()));
+            loaded.newGame(1);CHECK(!loaded.snapshot().contains("land_route_field"));
+
+            // The rival compatibility switch leaves player GoTo on the weighted path.
+            auto player=position;auto& setup=field(player,"setup");
+            field(setup,"units")=parse(R"([{"id":1,"type":"chariot","x":23,"y":24}])");
+            auto& base=field(setup,"cities").array.back();field(base,"x").number=19;field(base,"y").number=34;
+            CHECK(loaded.scenario(player,error));CHECK(loaded.apply({Order::GoTo,1,goal.first,goal.second},error));
+            std::vector<RoutePoint> path;
+            for (int allowance=1;allowance<=11;++allowance) {
+                for (const auto& action:loaded.worldActions()) if (action.actor==1) path.emplace_back(action.x,action.y);
+                if (allowance==4) {CHECK(path.size()==8 && loaded.unit(1)->goTo);CHECK(loaded.scenario(flood,error));}
+                if (allowance<11) CHECK(loaded.apply({Order::EndTurn},error));
+            }
+            CHECK(!loaded.unit(1)->goTo && path.size()==22 && path.back()==goal && path[8]==RoutePoint(29,15));
+        }
+    }
+    Game invalid(stock,limits);invalid.newGame(1);
+    field(field(field(position,"setup"),"terrain_rectangles").array.front(),"width").number=80;
+    std::string error;CHECK(!invalid.scenario(position,error));
+}
 }
 int main() {try {
     Rules rules;Limits limits;std::string error;
     CHECK(scrp::Vfs::mountDir("assets"));CHECK(rules.load(error));CHECK(limits.load(error));
+    checkFarAssault(rules,limits);
     auto make=[&](const J& scene) {Game g(rules,limits);g.newGame(1);if (!g.scenario(scene,error)) throw std::runtime_error(error);return g;};
     auto turn=[&](Game& g){if (!g.apply({Order::EndTurn},error)) throw std::runtime_error(error);};
     auto reload=[&](const Game& g){Game copy(rules,limits);CHECK(copy.restore(g.snapshot(),error));return copy;};

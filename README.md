@@ -20,7 +20,13 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-In **0.56.0**, a rival moves its settlers and land armies in their shared unit
+In **0.57.0**, rival armies can follow the original DOS land routes. On the
+same map a chariot takes 12 turns to go around a lake and capture a city.
+The default improved route takes 11 turns. Both armies find another crossing
+approach if the next tile floods, and both can resume from a mid-march save.
+[Distant assault comparison](docs/TRAVEL_ORDERS.md#distant-land-assault)
+
+A rival moves its settlers and land armies in their shared unit
 slot order. An army can take its step before a settler meets you. A sentry or
 fortified guard can also trigger a meeting. Saving at the emissary and loading
 resumes that unit with the same movement and random state.

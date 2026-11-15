@@ -574,7 +574,10 @@ void Game::workStep(Unit& u,bool recordEvent) {
     if (kind==Work::Pollution) cell.pollution=false;
     else if (kind==Work::Railroad) cell.railroad=true;
     else if (kind==Work::Fortress) cell.fortress=true;
-    else if (spec.result>=0) { cell.terrain=spec.result;cell.irrigation=false;cell.mine=false; }
+    else if (spec.result>=0) {
+        if (rules_.terrains[size_t(cell.terrain)].land!=rules_.terrains[size_t(spec.result)].land) landSectors_.reset();
+        cell.terrain=spec.result;cell.irrigation=false;cell.mine=false;
+    }
     else if (kind==Work::Road) cell.road=true;
     else if (kind==Work::Irrigation) { cell.irrigation=true;cell.mine=false; }
     else { cell.mine=true;cell.irrigation=false; }
@@ -960,6 +963,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
     government_=rules_.defaultGovernment;revolutionActive_=governmentChoice_=false;futureTechnologies_=freeAdvances_=0;
     capital_=0;spaceship_={};launched_=false;spaceshipLanding_.reset();
     garrisonRequests_.clear();
+    landSectors_.reset();landRouteField_={};
     foreignTreasuries_.clear();foreignEconomies_.clear();foreignResearch_.clear();conquestOwner_=-1;
     if (rules_.financePolicy.initialEnabled) for (const auto& player:participants_) if (player.owner) {
         const auto finance=startingFinances(rules_,level,false,player.civilization);
@@ -1569,6 +1573,12 @@ scrp::JsonValue Game::snapshot() const {
         put(entry,"cells",std::move(cells));exploration.array.push_back(std::move(entry));
     }
     put(root,"foreign_exploration",std::move(exploration));
+    if (!landRouteField_.costs.empty()) {
+        auto field=object(),costs=array();
+        put(field,"x",num(landRouteField_.x));put(field,"y",num(landRouteField_.y));
+        for (auto cost:landRouteField_.costs) costs.array.push_back(num(cost));
+        put(field,"costs",std::move(costs));put(root,"land_route_field",std::move(field));
+    }
     if (!garrisonRequests_.empty()) {
         auto requests=array();
         for (const auto& group:garrisonRequests_) for (const auto city:group.second)
@@ -1769,6 +1779,12 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         if(rules_.source["rival_land"]["local_navigation"].contains("stack_weight"))
             for(auto& item:savedRules.object) if(item.first=="rival_land") for(auto& nav:item.second.object) if(nav.first=="local_navigation" && !nav.second.contains("stack_weight"))
                 for(auto& weight:nav.second.object) if(weight.first=="defense_weight") weight.first="stack_weight";
+        for (auto& block:savedRules.object) if (block.first=="rival_land")
+            for (auto& nav:block.second.object) if (nav.first=="local_navigation")
+                for (const char* key:{"sector_size","sector_link_budget","sector_entry_budget"}) {
+                    const auto& installed=rules_.source["rival_land"]["local_navigation"];
+                    if (!nav.second.contains(key) && installed.contains(key)) put(nav.second,key,installed[key]);
+                }
         if (!savedRules.contains("rival_attacks") && rules_.source.contains("rival_attacks"))
             savedRules.object.emplace_back("rival_attacks",rules_.source["rival_attacks"]);
         if (!savedRules.contains("diplomacy") && rules_.source.contains("diplomacy"))
@@ -2041,6 +2057,20 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         }
         const auto& tiles = root["tiles"];
         if (!tiles.isArray() || tiles.size() != size_t(next.rules_.width) * next.rules_.height) throw std::runtime_error("Invalid saved map dimensions");
+        if (root.contains("land_route_field")) {
+            const auto& field=root["land_route_field"];
+            const int side=2*next.rules_.rivalLand.navigation.radius+1;
+            if (next.rules_.improvedRivalRoutes || !field.isObject() || field.size()!=3 ||
+                !field["costs"].isArray() || field["costs"].size()!=size_t(side)*side)
+                throw std::runtime_error("Invalid saved land route field");
+            next.landRouteField_.x=integer(field,"x",0,next.rules_.width-1);
+            next.landRouteField_.y=integer(field,"y",0,next.rules_.height-1);
+            for (const auto& cost:field["costs"].array) {
+                if (cost.type!=J::Type::Number || !(cost.number>=-128 && cost.number<=127) || std::floor(cost.number)!=cost.number)
+                    throw std::runtime_error("Invalid saved land route cost");
+                next.landRouteField_.costs.push_back(int8_t(cost.number));
+            }
+        }
         for (const auto& node : tiles.array) {
             if (!node.isArray() || (node.size()!=2 && node.size()!=5 && node.size()!=6 && node.size()!=8) || (legacy && node.size()!=2) || node.at(0).type != J::Type::String || node.at(1).type != J::Type::Number ||
                 (node.at(1).number != 0 && node.at(1).number != 1)) throw std::runtime_error("Invalid saved tile");

@@ -8,6 +8,7 @@ Scenarios use the active ruleset and can run without original resources:
 .\firstdawn.exe --simulate tests/scenarios/rival_expansion.json
 .\firstdawn.exe --simulate tests/scenarios/rival_land.json
 .\firstdawn.exe --simulate tests/scenarios/rival_attacks_replay.json
+.\firstdawn.exe --seed 1 --simulate tests/scenarios/far_assault.json
 ```
 
 To play the prepared combat map with local original resources:
@@ -28,6 +29,8 @@ A scenario has a required `commands` array and optional `setup` and `expect`
 objects. An empty command array prepares a map for interactive play. Commands
 execute in order. Any invalid setup, unexpected command result or failed
 expectation rejects the whole scenario and preserves the previous game state.
+The optional `expect.city_owners` array checks the owner at each listed
+`x`, `y` coordinate. The distant assault uses it to check the captured city.
 
 Optional setup `discovery_origins` is an array of `technology`/`owner` records.
 Owner 0 is the human; `null` means an unknown first discoverer. An empty array
@@ -126,6 +129,7 @@ Unknown setup fields and duplicate tile overrides are errors.
 | Field | Meaning |
 | --- | --- |
 | `default_terrain` | Replace every tile's terrain and clear its improvements. |
+| `terrain_rectangles` | Paint in-bounds rectangles in list order after the default terrain and before individual tiles. Each takes `x`, `y`, `width`, `height` and `terrain`. Painting clears improvements. |
 | `explored` | Boolean exploration flag applied to all tiles. |
 | `tiles` | Coordinate overrides applied after the defaults. |
 | `units` | Replace the unit roster. Omission preserves it; `[]` clears it. |
@@ -267,7 +271,7 @@ for the implemented ownership, reward, replay and save behavior.
 optional setup `turn` and `year` values. Both pass the normal save validators;
 they are development-fixture clock inputs, not calendar conversion rules.
 
-Explicit `default_terrain` or `tiles` setup rebuilds the replacement site cache for
+Explicit `default_terrain`, `terrain_rectangles` or `tiles` setup rebuilds the replacement site cache for
 the synthetic map. Other setup changes preserve it. Ordinary save/load retains
 its original quality, eligible counts and regions; see [rival replacement](RIVAL_REPLACEMENT.md).
 

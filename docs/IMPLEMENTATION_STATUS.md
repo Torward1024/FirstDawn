@@ -1,6 +1,6 @@
 # Implementation audit: 2026-11-06
 
-FirstDawn **0.56.0** updates the full 0.42 scope audit, which reviewed
+FirstDawn **0.57.0** updates the full 0.42 scope audit, which reviewed
 all 121 acceptance descriptions, source/test anchors, the 38 commands then declared,
 173 catalog entries, 52 effect keys and 24 native-module records. Subsequent
 deliveries cover military replacement, starvation, human defeat, power standings
@@ -32,8 +32,8 @@ regression/reference evidence:
 | Continued peaceful rival settlement | 136 native score cases; two-owner production, 100-turn synthetic/generated games, saved continuation, fog independence and bounded free-rail movement. | Engineering/strategic/naval paths and full native owner scheduling. |
 | Rival city garrisons and peaceful land patrols | 158 native guard decisions, 256 roaming scores and 66 defensive task, guard request and assignment cases. A field sentry relieves a frontier town and a capital can request additional guards. | Native observer masks, hidden city reserves, remaining mission sources and full owner scheduling. |
 | Favorable adjacent rival attacks and action replay | 192 native estimates and 160 scores; city-destruction/peace/save/overflow checks, three SDL replays and a generated 100-turn game with 16 battles. | Remaining diplomatic branches, distant targets, full native effects/sound/visibility/phase timing. |
-| Ordinary rival city occupation | 908 model checks; 96 native advance selections and 20 empty-city scores; owner treasury/knowledge, capital/home/cargo, replay and saved contact continuation; three SDL paths and CLI replay. | Coarse/cached routing, remaining task/production branches, native cached totals, capital/lifecycle effects and full conquest presentation. |
-| Ordinary city missions and routes | 384 native priority/assignment/insertion/fallback cases and 104 corrected cold searches. Saved destinations, model assaults and three SDL paths also cover meetings. | Coarse waypoints, cache reuse, other task sources, city reserves and remaining owner phases. |
+| Ordinary rival city occupation | 908 model checks, 96 native advance selections and 20 empty-city scores. Owner treasury/knowledge, capital/home/cargo, replay and saved contact continuation, three SDL paths and CLI replay. | Remaining task/production branches, native cached totals, capital/lifecycle effects and full conquest presentation. |
+| Ordinary city missions and routes | 384 native task and fallback cases, 104 cold searches, a 260-sector land graph and two complete distant assault traces. Weighted and DOS-compatible routes reach the city after a saved turn or obstruction. | Other task sources, city reserves, other domains and remaining owner phases. |
 | Late rival military elimination | 120 native gates and16 unit/exploration cleanup cases; saved history/technology choice/contact continuation and3 additional SDL paths. | Remaining initializer/status/observer exceptions, barbarian cleanup and original ending/score/popup flow. |
 | Discovery origins and late replacement knowledge | 3121 checks,64 native grant-metadata cases and 64 complete borrowing loops; exact borrowing RNG, dead-slot count reset, saved capture choice, legacy unknowns, Great Library effects, wide counters and rollback. | Other initializer exceptions, per-owner acquisition-source/status fields and original discovery presentation. |
 | Ordinary early military replacement | 41 native candidate-search/refusal fixtures; paired identities, new settlers, cached sites, success/no-site/reused/late outcomes, saved choices/contacts and three SDL replay paths. | Barbarian cleanup, native status/source/observer exceptions, non-military loss, human outcomes and original ending presentation. |
@@ -106,7 +106,7 @@ Automatic movement/loading foundations are tracked separately from explicit orde
 | --- | --- | --- |
 | P0 | Finish civilization lifecycle. | Military and starvation loss, early replacement, human defeat, civil war and the final rival's conquest trigger work. Observer flags, owner phase timing and barbarian cleanup remain open. |
 | P1 | Complete the other campaign endings. | The graph, replay, score and standings are connected. Palace awards, native ending artwork and spaceship assembly, flight and arrival remain open. |
-| P0 | Close remaining campaign AI/phase branches. | Production, planning and mixed land-unit turns run by owner and survive a saved meeting. Coarse routing, human input at the round boundary, observer masks, other task sources and engineering/naval/air planning remain open. |
+| P0 | Close remaining campaign AI/phase branches. | Production, planning and mixed land-unit turns run by owner and survive a saved meeting. Human input at the round boundary, observer masks, other task sources and engineering/naval/air planning remain open. |
 | P1 | Complete world encounters and controls. | Specials, huts/barbarians, ZOC, remaining GoTo exceptions, home/disband and complete domain/nuclear exceptions remain. Existing shields/movement foundations do not close these contracts. |
 | P1 | Complete governments and diplomacy. | Human revolution, ordinary peace/tribute/contact exist; rival/forced changes, negotiations, diplomats/caravans, political inputs and original scenes remain. |
 | P1 | Complete screens and audio. | City MAP/VIEW/events, menus/advisors/reports/Civilopedia, Help/options, creation/discovery/wonder/endings and music/effects remain required. |
@@ -119,6 +119,14 @@ Remaining city-happiness research is retained in `city-happiness`; it no longer
 occupies the immediate delivery queue unless an observed defect blocks normal play.
 
 ## Validation and audit limits
+
+Version 0.57 compares the original land graph, projected endpoints, local
+field reuse and every move to capture in two synthetic assaults. Each matched
+DOS route takes 12 turns with the chariot's normal movement. The weighted
+route takes 11. The player GoTo order also passes the flooded tile in
+11 movement allowances. All 102 Windows CTest cases passed locally, and the
+release executable ran and rendered the assault with the installed DOS assets.
+[Distant land assault](TRAVEL_ORDERS.md#distant-land-assault)
 
 In 0.56 seven combined settler and militia turns reproduce the DOS slot scan,
 movement allowance, first sighting and RNG on a controlled map. Tests compare

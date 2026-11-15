@@ -46,14 +46,16 @@ Capture, destruction or transfer in a civil war removes the former owner's
 request. A marching defender records the destination's owner and rechecks it
 before continuing. Its home city still supplies the unit.
 
-Under the legacy movement policy, assigned units try the [native local search](LAND_NAVIGATION.md) near the goal.
-Elsewhere they use the restored fallback distance, terrain/road and squared
-heading-change score. This adapter uses the wrapped destination directly; the
-native coarse waypoint grid and cached cost fields remain open. Failed fallback
-and native reverse-heading cancellation end the current attempt. A blocked local
+With the DOS movement policy, assigned units try a local search near the goal.
+For distant destinations and failed near searches, the sector graph supplies an
+intermediate waypoint. Armies moving toward the same waypoint share its local
+cost field. If the searches fail, the fallback scores distance, terrain, roads
+and heading changes. Failed fallback and reverse-heading cancellation end
+the current attempt. A blocked local
 step waits with its destination intact. Routes honor terrain, peace, ordinary
 land control and existing favorable-combat eligibility. Battles and subsequent
 entry remain separate actions, with rewards credited to the actual owner.
+[Land navigation](LAND_NAVIGATION.md)
 
 ## State and configuration
 

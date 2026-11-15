@@ -186,6 +186,7 @@ struct RivalExpansionRules {
 struct LandNavigationRules {
     int radius=7, queueBudget=225, costLimit=99;
     int roadCost=1, stepCost=3, stackWeight=4;
+    int sectorSize=4, sectorLinkBudget=20, sectorEntryBudget=18;
 };
 struct RivalMissionRules {
     bool enabled=false;

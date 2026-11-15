@@ -48,20 +48,33 @@ void defaultField(J& node,const char* key,J value) {
     if (!node.contains(key)) field(node,key)=std::move(value);
 }
 void applySetup(Game& game,const J& setup,std::string& error) {
-    fields(setup,{"default_terrain","explored","tiles","units","cities","random_state","money","capital","government","government_transition","foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","peace_treaties","diplomatic_contacts","audience","known_technologies","turn","year","discovery_origins","power_rankings","peace_turns","future_technologies","spaceship","spaceship_landing","palace_awards"});
+    fields(setup,{"default_terrain","terrain_rectangles","explored","tiles","units","cities","random_state","money","capital","government","government_transition","foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","peace_treaties","diplomatic_contacts","audience","known_technologies","turn","year","discovery_origins","power_rankings","peace_turns","future_technologies","spaceship","spaceship_landing","palace_awards"});
     auto saved=game.snapshot(); const auto& rules=game.rules();
     // A supplied position starts its own history, including any pre-existing cities.
-    saved.object.erase(std::remove_if(saved.object.begin(),saved.object.end(),[](const auto& p){return p.first=="campaign_history" || p.first=="power_history";}),saved.object.end());
-    if(setup.contains("default_terrain") || setup.contains("tiles"))
-        saved.object.erase(std::remove_if(saved.object.begin(),saved.object.end(),[](const auto& p){return p.first=="replacement_sites";}),saved.object.end());
+    const bool newTerrain=setup.contains("default_terrain") || setup.contains("terrain_rectangles");
+    saved.object.erase(std::remove_if(saved.object.begin(),saved.object.end(),[&](const auto& p) {
+        return p.first=="campaign_history" || p.first=="power_history" ||
+               (newTerrain && p.first=="land_route_field") ||
+               ((newTerrain || setup.contains("tiles")) && p.first=="replacement_sites");
+    }),saved.object.end());
     auto& tiles=field(saved,"tiles");
     if (tiles.size()!=size_t(rules.width)*size_t(rules.height)) throw std::runtime_error("Scenario setup requires a game in progress");
-    if (setup.contains("default_terrain")) {
-        const auto terrain=string(setup,"default_terrain");
-        if (rules.terrain(terrain)<0) throw std::runtime_error("Unknown scenario default terrain");
-        for (auto& cell:tiles.array) {
+    auto paint=[&](const std::string& terrain,int x,int y,int width,int height) {
+        if (rules.terrain(terrain)<0) throw std::runtime_error("Unknown scenario terrain");
+        for (int row=y;row<y+height;++row) for (int col=x;col<x+width;++col) {
+            auto& cell=tiles.array[size_t(row)*rules.width+col];
             cell.array[0]=text(terrain);
             for (size_t i=2;i<cell.size();++i) cell.array[i]=number(0);
+        }
+    };
+    if (setup.contains("default_terrain")) paint(string(setup,"default_terrain"),0,0,rules.width,rules.height);
+    if (setup.contains("terrain_rectangles")) {
+        const auto& rectangles=setup["terrain_rectangles"];
+        if (!rectangles.isArray()) throw std::runtime_error("Scenario terrain rectangles must be an array");
+        for (const auto& rect:rectangles.array) {
+            fields(rect,{"x","y","width","height","terrain"});
+            const int x=integer(rect,"x",0,rules.width-1),y=integer(rect,"y",0,rules.height-1);
+            paint(string(rect,"terrain"),x,y,integer(rect,"width",1,rules.width-x),integer(rect,"height",1,rules.height-y));
         }
     }
     if (setup.contains("explored")) {
@@ -196,7 +209,17 @@ bool Game::scenario(const scrp::JsonValue& script,std::string& error) {
             if (accepted!=expected) throw std::runtime_error("Unexpected scenario result: "+error);
         }
         if (script.contains("expect")) {
-            fields(script["expect"],{"turn","units","cities","money","outcome","conquest_score","year_limit_choice","continued_after_year_limit","score","rating"});
+            fields(script["expect"],{"turn","units","cities","city_owners","money","outcome","conquest_score","year_limit_choice","continued_after_year_limit","score","rating"});
+            if (script["expect"].contains("city_owners")) {
+                const auto& owners=script["expect"]["city_owners"];
+                if (!owners.isArray()) throw std::runtime_error("Scenario city owners must be an array");
+                for (const auto& expected:owners.array) {
+                    fields(expected,{"x","y","owner"});
+                    const auto* city=next.cityAt(integer(expected,"x",0,rules_.width-1),integer(expected,"y",0,rules_.height-1));
+                    const int owner=integer(expected,"owner",0,int(rules_.civilizations.size())-1);
+                    if (!city || city->owner!=owner) throw std::runtime_error("Scenario mismatch: city owner");
+                }
+            }
             if (script["expect"].contains("outcome")) {
                 if (string(script["expect"],"outcome")!=next.outcomeName()) throw std::runtime_error("Scenario mismatch: outcome");
             }

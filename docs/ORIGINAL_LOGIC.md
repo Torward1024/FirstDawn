@@ -1225,15 +1225,19 @@ strategy/observer masks and combat effects/phase timing remain partial. See
 path to the actual captor's city, treasury and knowledge state. The owned advance
 selector and empty-city priority have 96 and 20 independent native cases.
 Adjacent occupation, action replay and saved contact continuation are integrated;
-distant routing, native cached totals and civilization lifecycle remain open.
+the original cached totals and further lifecycle comparisons remain open.
 
-## Local land-navigation foundation (unreleased)
+## Local and distant land navigation
 
 Owned root `0x1F0B3..0x1F5B1` supplies a reverse FIFO cost field and next-step
 selection. The independent model compares 104 native answers on synthetic maps,
 including connected roads, terrain costs, water-city passages, wrap/polar edges,
 long detours and stack/distance ties. Ordinary mission assignment and saved
-routing are now integrated in0.40; cached/coarse routing remains open. See [LAND_NAVIGATION.md](LAND_NAVIGATION.md).
+routing were integrated in 0.40. Version 0.57 adds the shared field and
+intermediate waypoints. Overlay 07 at `1142..13DE` tests links between land
+sectors. Root `1EA7C..1F0B2` projects the endpoints and chooses the next
+sector, using `1F5B2..1F630` for bounded land checks. The public comparisons
+follow both paths around a synthetic lake. [Land navigation](LAND_NAVIGATION.md)
 
 ## Ordinary rival city missions (0.40.0)
 
@@ -1243,7 +1247,7 @@ native cases cover priorities/insertion/assignment/fallback. The local query
 mode2 at root0x9821/0x98FA counts stack units, and distance0x1DFE6 uses
 max+min/2; both are corrected before gameplay integration. Saved destinations
 and stable city slots are tested through meetings, capture, razing and founding.
-Full native task sources, cached/coarse navigation and owner timing remain open.
+Further native task sources and owner timing remain open.
 
 ## Late rival elimination (0.41.0)
 

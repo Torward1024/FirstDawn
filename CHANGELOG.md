@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [0.57.0] - 2026-11-15
+
+- Restore land-sector links, intermediate waypoints and the shared local
+  movement field for rival city missions with `improved_rival_routes` disabled.
+  Save the field across turns and diplomatic encounters.
+- Compare 24 DOS chariot steps against the game, then flood its next tile
+  and compare the detour. The default weighted route captures the city in
+  11 turns. The DOS-compatible route takes 12.
+- Add a playable assault scenario with bounded terrain rectangles and a
+  final city ownership check.
+
 ## [0.56.0] - 2026-11-15
 
 - Dispatch rival settlers and land military units by their owner's unit slots.

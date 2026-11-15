@@ -73,7 +73,9 @@ new suffix policies after older optional fields, preserving ordered signatures.
 
 [City missions](RIVAL_MISSIONS.md) now connect the native local search and
 fallback scores to ordinary offensive and defensive land turns, including saved destinations.
-Coarse/cached navigation and the remaining task/owner branches stay open.
+Version 0.57 adds the original land-sector graph and persists the local field
+across units and turns. Other mission sources and owner phases remain open.
+[Distant land assault](TRAVEL_ORDERS.md#distant-land-assault)
 
 Owned root `0x1735F..0x17544` supplies the garrison decision. Root
 `0x189D7..0x19186` supplies role-specific roaming arithmetic and

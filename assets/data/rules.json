@@ -5577,7 +5577,10 @@
       "cost_limit": 99,
       "road_cost": 1,
       "step_cost": 3,
-      "stack_weight": 4
+      "stack_weight": 4,
+      "sector_size": 4,
+      "sector_link_budget": 20,
+      "sector_entry_budget": 18
     }
   },
   "rival_attacks": {
