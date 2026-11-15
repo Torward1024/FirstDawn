@@ -7,6 +7,7 @@ Scenarios use the active ruleset and can run without original resources:
 .\firstdawn.exe --simulate tests/scenarios/combat.json
 .\firstdawn.exe --simulate tests/scenarios/rival_expansion.json
 .\firstdawn.exe --seed 1 --civilization romans --civilizations 3 --simulate tests/scenarios/rival_engineering.json
+.\firstdawn.exe --seed 1 --civilization romans --civilizations 3 --simulate tests/scenarios/settler_escort.json
 .\firstdawn.exe --simulate tests/scenarios/rival_land.json
 .\firstdawn.exe --simulate tests/scenarios/rival_attacks_replay.json
 .\firstdawn.exe --seed 1 --simulate tests/scenarios/far_assault.json
@@ -22,6 +23,11 @@ turns the tile is irrigated. After seven it also has a road. A scenario can
 check individual improvements with `expect.tile_improvements`. Each entry
 gives `x`, `y` and the expected boolean value for any of `road`, `irrigation`,
 `mine`, `railroad`, `fortress` and `pollution`.
+
+In `settler_escort.json` the field phalanx starts four tiles east of the
+settler. After five turns they share the irrigated plain and the fortified
+phalanx still guards Ur. Each entry in `expect.unit_positions` checks a
+specific unit's `id`, `x` and `y`.
 
 Open the resulting map with the Roman observer just west of Ur.
 

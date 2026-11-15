@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [0.60.0] - 2026-11-15
+
+- Rival settlers request protection for the tile where they are working or
+  preparing to move. A nearby unit of the same civilization suppresses the request.
+- A lone land attacker in a city waits for relief. Available field defenders
+  can take either kind of order on the following planning pass. Queued requests
+  and destinations survive saving and loading.
+- Expose the settler's distance threshold and both request priorities in JSON.
+
 ## [0.59.0] - 2026-11-15
 
 - Rival settlers irrigate, mine, build and connect roads, upgrade railroads and

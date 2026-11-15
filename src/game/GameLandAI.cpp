@@ -90,6 +90,16 @@ void Game::advanceRivalLandUnit(Unit& soldier,const WorldSites& sites,bool freeR
     };
     const bool danger=pendingTurn_.started ? pendingTurn_.threat : threatened(*current);
     pendingTurn_.threat=danger;const auto* city=cityAt(current->x,current->y);
+    const auto& missions=rules_.rivalMissions;
+    if (!pendingTurn_.started && pendingTurn_.part!=RoundPart::Legacy && city) {
+        const int priority=localDefensePriority(rules_,*current,units_,*tile(city->x,city->y),city);
+        if (priority) {
+            requestDefense(city->owner,city->x,city->y,priority,city->id);
+            current->clearLandDestination();
+            current->moves=0;
+            return;
+        }
+    }
     if (!pendingTurn_.started && role(*current)==2 && city && city->owner==current->owner) {
         GarrisonContext c;c.population=city->population;c.home=current->home!=0;c.defense=rules_.units[size_t(current->type)].defense;
         c.threat=danger;c.palace=cityEffect(*city,"capital")!=0;c.posture=rivalPosture(*current,sites);
@@ -103,7 +113,7 @@ void Game::advanceRivalLandUnit(Unit& soldier,const WorldSites& sites,bool freeR
         }
         c.bestAfterFortify=defender==id;
         const auto decision=assessGarrison(p,c);
-        if (decision.request) requestGarrison(*city);
+        if (decision.request) requestDefense(city->owner,city->x,city->y,missions.reinforcementPriority,city->id);
         if (decision.hold) {
             current->clearLandDestination();
             current->activity=Activity::Fortified;current->moves=0;return;

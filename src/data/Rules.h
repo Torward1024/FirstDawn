@@ -202,6 +202,7 @@ struct RivalMissionRules {
     int taskLimit=32,unitDivisor=8,minimumBase=3,maximumBase=99;
     int assaultPriority=5,walledPriority=3,cityPeriod=4,hiddenTurns=200;
     int ownDefensePriority=4,foreignDefensePriority=2,reinforcementPriority=2;
+    int escortDistance=0,escortPriority=0,loneCityPriority=0;
     int scoreLimit=9999,distanceFactor=4,routeDistanceWeight=4,routeTurnWeight=1;
 };
 struct RivalLandRules : RivalExpansionRules {

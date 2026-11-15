@@ -7,11 +7,11 @@ not the fraction of the original game restored.
 
 ## Baseline and progress
 
-The **0.59.0** delivery on 2026-11-15 restores rival settlers' local work
-around established cities. Twenty-five DOS traces cover improvement selection,
-timing and changed tiles. Forty shield-yield cases cover the production
-inputs used to decide where to lay railroads.
-[Engineering comparison](ORIGINAL_LOGIC.md#rival-settler-engineering)
+The **0.60.0** delivery on 2026-11-15 restores settler protection requests
+and relief for a lone city attacker. The five-turn Ur scenario exercises both
+the field escort and the guard left at home. Eight DOS reserve cycles identify
+how the original stores additional fortified units in a human city.
+[Defense requests and city reserves](RIVAL_MISSIONS.md#settler-protection-and-city-reserves)
 The 2026-11-06 audit remains the baseline for the full scope.
 [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) records delivered slices and
 validation. [parity.json](parity.json) owns requirement statuses;
@@ -28,7 +28,7 @@ and feedback. Requirement counts are not a completion percentage.
 | New game and world | Expanded maps, generation foundations, civilizations/difficulty/leader choices, sites/bonuses and research offers. | Exact setup/creation screens, remaining generation/start branches and special food, trade and artwork. Grassland/river mask polarity and special shield yields have DOS comparisons. |
 | Research and economy | Advance catalog/prerequisites, owner science/treasuries, tax/luxury/science, maintenance, purchases/sales and production availability. | First-recipient provenance and late replacement borrowing now persist. Remaining owner timing, automatic government reactions, all effects and original discovery/rates/report paths stay open. |
 | Cities | Founding, population/workers/specialists, yields/growth/support/production, completion decisions, native city regions, Rename and HAPPY stages. | Remaining happiness/economy exceptions, native MAP/VIEW, city events and matching whole-city comparisons. |
-| Rivals and phases | Settlement, local settler engineering, production/research/rates, routed defense and assaults, DOS land waypoints and shared fields, garrison reinforcements, occupation, early replacement and late elimination, starvation cleanup, replay, player input in owner order, saved meetings and 100-turn continuation. | Other mission sources, remaining lifecycle, settler escort, naval and air planning and native sight masks. |
+| Rivals and phases | Settlement, local settler engineering and escorts, production/research/rates, routed defense and assaults, DOS land waypoints and shared fields, city relief, occupation, replacement and elimination, replay, player input in owner order, saved meetings and 100-turn continuation. | Other mission sources, remaining lifecycle, naval and air planning and native sight masks. |
 | Units and warfare | Catalog stats, movement, saved GoTo, engineering, activities, transport/air foundations, combat, ordinary occupation and capital civil war. | ZOC, native route comparisons, home/disband, domain exceptions, nuclear combat, remaining initializer/phase branches, DOS stack order and native combat effects/sound. |
 | Diplomacy and trade | Human land reception and ordinary sightings; saved rival-turn pauses, peace/tribute/Senate responses, treaties/contact delays and static native portraits. | Native observer/domain exceptions, AI-to-AI meetings, hidden force/ranking inputs, late political branches, reputation, remaining negotiations, diplomats/caravans and animated leader scenes. |
 | Governments and global systems | Effect sets/prerequisites, voluntary human revolution/choice, many owner-scoped effects and pollution/cleanup. | Rival government reactions, coups/full phase timing, remaining effects, warming and global events. |
@@ -78,11 +78,12 @@ Version 0.56 compares mixed unit slots, first sight and RNG on a one-step route.
 Version 0.57 compares a complete distant land mission in both routing modes, including a flooded passage and save/load. [Playable assault](../tests/scenarios/far_assault.json)
 Version 0.58 places the human city and unit turns between rival turns, including across a year change and saved meetings. [Playable Babylon round](../tests/scenarios/human_round.json)
 Version 0.59 gives rival settlers local engineering projects. [Playable Ur scenario](../tests/scenarios/rival_engineering.json)
+Version 0.60 sends defenders to isolated settlers and keeps a lone attacker in town until relieved. [Escort scenario](../tests/scenarios/settler_escort.json)
 
 | Order | Priority | Next bounded block | Acceptance / unresolved work |
 | --- | --- | --- | --- |
-| 1 | P0 | City reserves and settler escorts | Trace writes to the city-reserve byte and the settler's request for protection. Compare assignments, orders and the remaining garrison across a complete rival turn. |
-| 2 | P0 | Remaining rival missions and unit phases | Trace other mission sources and naval and air dispatch, then compare a full turn for each restored branch. |
+| 1 | P0 | Rival sea transport | Trace the land unit's request for passage and the ship's response. Compare embarkation, passenger movement and disembarkation over successive turns. |
+| 2 | P0 | Remaining rival missions and unit phases | Trace other mission sources, naval combat and air dispatch, then compare a full turn for each restored branch. |
 | 3 | P1 | World specials, encounters and unit orders | Specials/yields/art, huts/barbarians, ZOC, Goto, home/disband and domain/nuclear exceptions. Compare special food and trade with the checked shield cases. |
 | 4 | P1 | Complete original city/information paths | City MAP/VIEW/events then menus/advisors/reports/Civilopedia/Help/options; one original screen path with matching state per block. |
 | 5 | P1 | Remaining governments/diplomacy/commerce | Rival/forced government changes, politics/reputation, negotiations, all diplomat/caravan missions and original presentation. |

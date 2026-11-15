@@ -5,6 +5,7 @@
 #include "Finance.h"
 #include "Happiness.h"
 #include "LandNavigation.h"
+#include "LandMissions.h"
 #include "data/Rules.h"
 #include "data/Limits.h"
 #include "scrp/SaveStore.h"
@@ -36,7 +37,8 @@ struct Unit {
     int landTargetOwner=-1; // Defensive orders keep their intended city's allegiance.
     std::optional<std::pair<int,int>> goTo{};
     uint64_t rosterSlot=0;
-    void clearLandDestination() { landTargetX=landTargetY=landTargetOwner=-1; }
+    bool landFieldTarget=false;
+    void clearLandDestination() { landTargetX=landTargetY=landTargetOwner=-1;landFieldTarget=false; }
 };
 struct City {
     EntityId id = 0; int x = 0, y = 0; uint64_t population = 1;
@@ -275,7 +277,7 @@ private:
     std::map<int,std::set<std::string>> foreignKnowledge_;
     std::map<std::string,int> discoveryOrigins_; // -1 is unknown provenance migrated from an older save.
     std::map<int,std::set<size_t>> rivalExploration_;
-    std::map<int,std::vector<EntityId>> garrisonRequests_;
+    std::map<int,std::vector<LandMission>> garrisonRequests_;
     std::shared_ptr<const LandSectors> landSectors_;
     LandRouteField landRouteField_;
     std::map<int,std::set<std::string>> startingKnowledge_;
@@ -365,7 +367,7 @@ private:
     int rivalPosture(const Unit& unit,const WorldSites& sites);
     void advanceRivalLandUnit(Unit& unit,const WorldSites& sites,bool freeRail);
     void assignRivalMissions(int owner,std::optional<WorldSites>& sites);
-    void requestGarrison(const City& city);
+    void requestDefense(int owner,int x,int y,int priority,EntityId city=0);
     void forgetGarrisonRequest(const City& city);
     bool validLandDestination(const Unit& unit) const;
     int rivalRouteDirection(Unit& unit,int posture,bool freeRail,std::vector<size_t>& path);

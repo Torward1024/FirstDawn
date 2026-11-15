@@ -209,7 +209,18 @@ bool Game::scenario(const scrp::JsonValue& script,std::string& error) {
             if (accepted!=expected) throw std::runtime_error("Unexpected scenario result: "+error);
         }
         if (script.contains("expect")) {
-            fields(script["expect"],{"turn","units","cities","city_owners","tile_improvements","money","outcome","conquest_score","year_limit_choice","continued_after_year_limit","score","rating"});
+            fields(script["expect"],{"turn","units","unit_positions","cities","city_owners","tile_improvements","money","outcome","conquest_score","year_limit_choice","continued_after_year_limit","score","rating"});
+            if (script["expect"].contains("unit_positions")) {
+                const auto& positions=script["expect"]["unit_positions"];
+                if (!positions.isArray()) throw std::runtime_error("Scenario unit positions must be an array");
+                for (const auto& position:positions.array) {
+                    fields(position,{"id","x","y"});
+                    const auto id=counter(position,"id");
+                    const int x=integer(position,"x",0,rules_.width-1),y=integer(position,"y",0,rules_.height-1);
+                    const auto* u=next.unit(id);
+                    if (!u || u->x!=x || u->y!=y) throw std::runtime_error("Scenario position mismatch for unit "+std::to_string(id));
+                }
+            }
             if (script["expect"].contains("tile_improvements")) {
                 const auto& tiles=script["expect"]["tile_improvements"];
                 if (!tiles.isArray()) throw std::runtime_error("Scenario tile improvements must be an array");

@@ -58,6 +58,14 @@
         "home": 40,
         "x": 3,
         "y": 10
+      },
+      {
+        "id": 90,
+        "type": "phalanx",
+        "owner": 3,
+        "x": 3,
+        "y": 10,
+        "activity": "fortified"
       }
     ],
     "cities": [
@@ -87,6 +95,6 @@
   "expect": {
     "turn": 3,
     "cities": 2,
-    "units": 2
+    "units": 3
   }
 }

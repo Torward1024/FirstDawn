@@ -1,2 +1,2 @@
 #pragma once
-#define FIRSTDAWN_VERSION "0.59.0"
+#define FIRSTDAWN_VERSION "0.60.0"

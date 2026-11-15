@@ -5675,7 +5675,10 @@
     "distance_factor": 4,
     "route_distance_weight": 4,
     "route_turn_weight": 1,
-    "reinforcement_priority": 2
+    "reinforcement_priority": 2,
+    "escort_distance": 2,
+    "escort_priority": 2,
+    "lone_city_priority": 4
   },
   "rival_elimination": {
     "enabled": true,

@@ -1,0 +1,16 @@
+{
+  "setup": {
+    "turn":10,"year":-3500,"default_terrain":"grassland","explored":true,
+    "tiles":[{"x":20,"y":20,"terrain":"plains"},{"x":20,"y":19,"terrain":"ocean"},{"x":19,"y":20,"road":true}],
+    "units":[
+      {"id":1,"type":"settlers","x":13,"y":23},
+      {"id":2,"owner":2,"type":"settlers","x":20,"y":20},
+      {"id":3,"owner":2,"type":"phalanx","home":20,"x":18,"y":20,"activity":"fortified"},
+      {"id":4,"owner":2,"type":"phalanx","home":20,"x":24,"y":20,"activity":"sentry"}
+    ],
+    "cities":[{"id":20,"owner":2,"name":"Ur","x":18,"y":20,"population":3,"food":20,"production":"barracks","buildings":["palace"]}]
+  },
+  "commands":[{"order":"end_turn"},{"order":"end_turn"},{"order":"end_turn"},{"order":"end_turn"},{"order":"end_turn"}],
+  "expect":{"turn":15,"outcome":"ongoing","unit_positions":[{"id":3,"x":18,"y":20},{"id":4,"x":20,"y":20}],
+            "tile_improvements":[{"x":20,"y":20,"irrigation":true}]}
+}

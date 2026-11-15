@@ -6,22 +6,39 @@
 #include <stdexcept>
 
 namespace firstdawn {
-void Game::requestGarrison(const City& city) {
+int localDefensePriority(const Rules& rules,const Unit& u,const std::vector<Unit>& units,const Tile& ground,const City* city) {
+    const auto& p=rules.rivalMissions;
+    if (!p.enabled || !rules.terrains[size_t(ground.terrain)].land) return 0;
+    const auto& spec=rules.units[size_t(u.type)];
+    int priority=p.escortPriority,distance=p.escortDistance;
+    if (!spec.foundCity) {
+        const auto role=rules.rivalSelection.roles.find(spec.id);
+        if (!city || city->owner!=u.owner || role==rules.rivalSelection.roles.end() || role->second!=1) return 0;
+        priority=p.loneCityPriority;distance=1;
+    }
+    if (!priority) return 0;
+    for (const auto& other:units)
+        if (other.id!=u.id && other.owner==u.owner && civilWarDistance(rules,u.x,u.y,other.x,other.y)<uint64_t(distance)) return 0;
+    return priority;
+}
+void Game::requestDefense(int owner,int x,int y,int priority,EntityId city) {
     const auto& policy=rules_.rivalMissions;
-    if (!policy.enabled) return;
-    auto& requests=garrisonRequests_[city.owner];
-    if (policy.taskLimit && requests.size()>=size_t(policy.taskLimit)) return;
-    if (std::find(requests.begin(),requests.end(),city.id)==requests.end()) requests.push_back(city.id);
+    if (policy.enabled && priority>0)
+        insertLandMission(policy,garrisonRequests_[owner],{x,y,0,2,priority,0,city});
 }
 void Game::forgetGarrisonRequest(const City& city) {
     auto group=garrisonRequests_.find(city.owner);
     if (group==garrisonRequests_.end()) return;
     auto& requests=group->second;
-    requests.erase(std::remove(requests.begin(),requests.end(),city.id),requests.end());
+    requests.erase(std::remove_if(requests.begin(),requests.end(),[&](const LandMission& task){return task.city==city.id;}),requests.end());
     if (requests.empty()) garrisonRequests_.erase(group);
 }
 bool Game::validLandDestination(const Unit& u) const {
     const auto* town=cityAt(u.landTargetX,u.landTargetY);
+    if (u.landFieldTarget) {
+        const auto* ground=tile(u.landTargetX,u.landTargetY);
+        return ground && rules_.terrains[size_t(ground->terrain)].land && (!town || town->owner==u.owner);
+    }
     if (!town || (u.landTargetOwner>=0 && u.landTargetOwner!=town->owner)) return false;
     if (town->owner==u.owner) return u.landTargetOwner==u.owner;
     return rules_.rivalAttack.enabled && rules_.rivalOccupation.enabled && !atPeace(u.owner,town->owner);
@@ -35,22 +52,23 @@ void Game::assignRivalMissions(int owner,std::optional<WorldSites>& cache) {
         return;
     }
     std::vector<const City*> towns;
-    std::map<EntityId,const City*> byId;
-    for(const auto& c:cities_) {towns.push_back(&c);byId.emplace(c.id,&c);}
+    for(const auto& c:cities_) towns.push_back(&c);
     std::sort(towns.begin(),towns.end(),[](const City* a,const City* b){return a->planningSlot<b->planningSlot;});
     const bool foreignMissions=rules_.rivalAttack.enabled && rules_.rivalOccupation.enabled;
     auto cell=[&](int x,int y){return size_t(y)*rules_.width+x;};
     std::set<size_t> occupied;
     for (const auto& u:units_) occupied.insert(cell(u.x,u.y));
     for(const auto& player:participants_) if(player.owner && (owner<0 || player.owner==owner)) {
+        const auto carried=garrisonRequests_.find(player.owner);
         if(std::none_of(cities_.begin(),cities_.end(),[&](const City& c){return c.owner==player.owner;})) continue;
         const auto& sites=turnSites(cache);
         auto region=[&](int x,int y){return int(sites.region[size_t(y)*rules_.width+x]);};
         std::vector<LandMission> missions;
-        const auto carried=garrisonRequests_.find(player.owner);
-        if (carried!=garrisonRequests_.end()) for (const auto id:carried->second) {
-            const auto& town=*byId.at(id);
-            insertLandMission(p,missions,{town.x,town.y,region(town.x,town.y),2,p.reinforcementPriority,0});
+        if (carried!=garrisonRequests_.end()) for (auto task:carried->second) {
+            const auto* town=cityAt(task.x,task.y);
+            if ((town && town->owner!=player.owner) || !rules_.terrains[size_t(tile(task.x,task.y)->terrain)].land) continue;
+            task.region=region(task.x,task.y);
+            missions.push_back(task);
         }
         std::set<size_t> forbidden;
         for(const auto* city:towns) {
@@ -62,7 +80,7 @@ void Game::assignRivalMissions(int owner,std::optional<WorldSites>& cache) {
             const auto priority=own || !foreignMissions ? 0 : assaultPriority(p,turn_,difficulty_,city->planningSlot,!city->owner,known,peace,city->walls);
             if(priority) insertLandMission(p,missions,{city->x,city->y,region(city->x,city->y),1,priority,0});
             const int defense=vacantCityPriority(p,own,occupied.count(cell(city->x,city->y))!=0);
-            if(defense) insertLandMission(p,missions,{city->x,city->y,region(city->x,city->y),2,defense,0});
+            if(defense) insertLandMission(p,missions,{city->x,city->y,region(city->x,city->y),2,defense,0,city->id});
         }
         // Empty foreign cities enter the native task table even during peace.
         // Apply movement permissions after insertion so the planning limit still counts them.
@@ -88,7 +106,9 @@ void Game::assignRivalMissions(int owner,std::optional<WorldSites>& cache) {
             if(chosen<0) continue;
             auto& task=missions[size_t(chosen)];if(task.assigned==UINT64_MAX) throw std::overflow_error("Land mission quota overflow");
             ++task.assigned;u.landTargetX=task.x;u.landTargetY=task.y;u.activity=Activity::Active;
-            u.landTargetOwner=role->second==2 ? cityAt(task.x,task.y)->owner : -1;
+            u.landFieldTarget=task.role==2 && !task.city;
+            u.landTargetOwner=-1;
+            if (task.role==2) u.landTargetOwner=u.landFieldTarget ? u.owner : cityAt(task.x,task.y)->owner;
         }
     }
     if (owner<0) garrisonRequests_.clear();

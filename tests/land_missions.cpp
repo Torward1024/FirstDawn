@@ -36,12 +36,9 @@ int main(){try{
     for(int i=0;i<150;++i) insertLandMission(unlimited,many,{i,1,0,1,5,3});
     CHECK(many.size()==150);
     bool overflow=false;try{selectLandMission(p,{{79,49,0,1,5,UINT64_MAX}},3,80,false,0,0,0,1,false,false);}catch(const std::overflow_error&){overflow=true;}CHECK(overflow);
-    const auto script=parse(R"({"commands":[],"setup":{"default_terrain":"grassland","explored":false,"government":"anarchy","money":500,
-      "foreign_economies":[{"owner":3,"government":"anarchy","trade_rates":[0,0,10]}],"foreign_treasuries":[{"owner":3,"money":100}],
-      "foreign_exploration":[{"owner":3,"cells":[812]}],
-      "units":[{"id":1,"type":"militia","x":70,"y":40},{"id":30,"type":"armor","owner":3,"home":40,"x":3,"y":10}],
-      "cities":[{"id":20,"planning_slot":1,"name":"Target","x":12,"y":10,"population":3,"shields":0,"production":"barracks"},
-                {"id":40,"planning_slot":0,"name":"Base","owner":3,"x":3,"y":10,"population":2,"shields":0,"production":"barracks"}]}})");
+    std::ifstream scene("tests/scenarios/rival_routes.json");J script;
+    CHECK(scrp::Json::parse(std::string(std::istreambuf_iterator<char>(scene),{}),script));
+    field(script,"commands").array.clear();erase(script,"expect");
     auto setup=[&](const Rules& r,const J& s,unsigned seed=1){Game g(r,limits);g.newGame(seed);if(!g.scenario(s,error)) throw std::runtime_error(error);++checks;return g;};
     auto turn=[&](Game& g){CHECK(g.apply({Order::EndTurn},error));};
     auto roundTrip=[&](const Game& g,const Rules& r){Game loaded(r,limits);CHECK(loaded.restore(g.snapshot(),error));CHECK(encoded(g.snapshot())==encoded(loaded.snapshot()));};
@@ -90,6 +87,7 @@ int main(){try{
     auto off=rules;off.rivalMissions.enabled=false;field(field(off.source,"rival_missions"),"enabled").boolean=false;auto disabled=setup(off,script);turn(disabled);CHECK(disabled.unit(30)->landTargetX<0);
     // A wrapped goal is approached across the seam, not around the full world.
     auto seam=script;auto& ss=field(seam,"setup");field(field(ss,"units").array[1],"x")=parse("78");field(field(ss,"cities").array[1],"x")=parse("78");field(field(ss,"cities").array[0],"x")=parse("2");field(ss,"foreign_exploration")=parse("[{\"owner\":3,\"cells\":[802]}]");
+    field(field(ss,"units").array[2],"x")=parse("78");
     auto wrapped=setup(rules,seam);turn(wrapped);CHECK(wrapped.unit(30)->x<=1 && wrapped.unit(30)->landTargetX==2);roundTrip(wrapped,rules);
     // Ocean separates regions, so an ordinary land assault is not assigned.
     auto island=script;auto& cells=field(field(island,"setup"),"tiles");cells=J{};cells.type=J::Type::Array;

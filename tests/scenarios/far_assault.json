@@ -9,7 +9,8 @@
     "foreign_exploration":[{"owner":3,"cells":[1960]}],
     "units":[
       {"id":1,"type":"settlers","x":19,"y":34},
-      {"id":30,"type":"chariot","owner":3,"x":23,"y":24,"home":40,"land_destination":{"x":40,"y":24}}
+      {"id":30,"type":"chariot","owner":3,"x":23,"y":24,"home":40,"land_destination":{"x":40,"y":24}},
+      {"id":31,"type":"phalanx","owner":3,"x":23,"y":24,"activity":"fortified"}
     ],
     "cities":[
       {"id":20,"name":"Target","x":40,"y":24,"planning_slot":1,"population":3,"food":20,"production":"barracks"},

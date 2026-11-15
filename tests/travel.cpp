@@ -193,6 +193,7 @@ int main() {try {
     auto& cities=field(campaign,"cities").array;
     auto& invader=field(campaign,"units").array[1];
     field(invader,"type").str="chariot";field(invader,"x").number=24;field(invader,"y").number=24;
+    auto& garrison=field(campaign,"units").array[2];field(garrison,"x").number=24;field(garrison,"y").number=24;
     field(cities[0],"x").number=30;field(cities[0],"y").number=24;
     field(cities[1],"x").number=24;field(cities[1],"y").number=24;
     field(field(campaign,"foreign_exploration").array[0],"cells")=parse("[1950]");

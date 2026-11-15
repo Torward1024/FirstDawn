@@ -6229,6 +6229,10 @@
     },
     "rival_missions": {
       "type": "object",
+      "dependentRequired": {
+        "escort_distance": ["escort_priority"],
+        "escort_priority": ["escort_distance"]
+      },
       "properties": {
         "enabled": {
           "type": "boolean"
@@ -6284,6 +6288,21 @@
           "maximum": 127
         },
         "reinforcement_priority": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 127
+        },
+        "escort_distance": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "escort_priority": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 127
+        },
+        "lone_city_priority": {
           "type": "integer",
           "minimum": 1,
           "maximum": 127

@@ -1612,8 +1612,17 @@ scrp::JsonValue Game::snapshot() const {
     }
     if (!garrisonRequests_.empty()) {
         auto requests=array();
-        for (const auto& group:garrisonRequests_) for (const auto city:group.second)
-            requests.array.push_back(scrp::Json::uint64Value(city));
+        for (const auto& [owner,group]:garrisonRequests_) for (const auto& task:group) {
+            if (task.city && task.priority==rules_.rivalMissions.reinforcementPriority) {
+                requests.array.push_back(scrp::Json::uint64Value(task.city));
+            } else {
+                auto entry=object();
+                if (task.city) put(entry,"city",scrp::Json::uint64Value(task.city));
+                else {put(entry,"owner",num(owner));put(entry,"x",num(task.x));put(entry,"y",num(task.y));}
+                put(entry,"priority",num(task.priority));
+                requests.array.push_back(std::move(entry));
+            }
+        }
         put(root,"garrison_requests",std::move(requests));
     }
     if (!contacts_.empty()) {
@@ -1677,6 +1686,7 @@ scrp::JsonValue Game::snapshot() const {
         if(u.landTargetX>=0) {
             auto target=object();put(target,"x",num(u.landTargetX));put(target,"y",num(u.landTargetY));
             if (u.landTargetOwner>=0) put(target,"owner",num(u.landTargetOwner));
+            if (u.landFieldTarget) put(target,"field",boolean(true));
             put(node,"land_destination",std::move(target));
         }
         if (u.goTo) {auto target=object();put(target,"x",num(u.goTo->first));put(target,"y",num(u.goTo->second));put(node,"goto_destination",std::move(target));}
@@ -1842,9 +1852,21 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         if (!savedRules.contains("rival_occupation") && rules_.source.contains("rival_occupation"))
             savedRules.object.emplace_back("rival_occupation",rules_.source["rival_occupation"]);
         if(!savedRules.contains("rival_missions") && rules_.source.contains("rival_missions")) savedRules.object.emplace_back("rival_missions",rules_.source["rival_missions"]);
-        if (rules_.source["rival_missions"].contains("reinforcement_priority"))
-            for (auto& section:savedRules.object) if (section.first=="rival_missions" && !section.second.contains("reinforcement_priority"))
-                put(section.second,"reinforcement_priority",rules_.source["rival_missions"]["reinforcement_priority"]);
+        for (auto& section:savedRules.object) if (section.first=="rival_missions") {
+            const auto& installed=rules_.source["rival_missions"];
+            auto& saved=section.second.object;
+            for (const auto& setting:installed.object) {
+                if (section.second.contains(setting.first.c_str()) || (setting.first!="reinforcement_priority" && setting.first!="escort_distance" &&
+                    setting.first!="escort_priority" && setting.first!="lone_city_priority")) continue;
+                // The save signature preserves JSON member order, including in modded rules.
+                auto place=saved.begin();
+                for (const auto& earlier:installed.object) {
+                    if (earlier.first==setting.first) break;
+                    if (place!=saved.end() && earlier.first==place->first) ++place;
+                }
+                saved.insert(place,setting);
+            }
+        }
         if(!savedRules.contains("rival_elimination") && rules_.source.contains("rival_elimination")) savedRules.object.emplace_back("rival_elimination",rules_.source["rival_elimination"]);
         if(!savedRules.contains("replacement_knowledge") && rules_.source.contains("replacement_knowledge")) savedRules.object.emplace_back("replacement_knowledge",rules_.source["replacement_knowledge"]);
         if(!savedRules.contains("replacement_search") && rules_.source.contains("replacement_search")) savedRules.object.emplace_back("replacement_search",rules_.source["replacement_search"]);
@@ -2166,11 +2188,15 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             if(node.contains("land_destination")) {
                 const auto& destination=node["land_destination"];const auto& spec=rules_.units[size_t(u.type)];const auto role=rules_.rivalSelection.roles.find(spec.id);
                 const bool defensive=role!=rules_.rivalSelection.roles.end() && role->second==2;
+                u.landFieldTarget=destination.contains("field");
                 if(!rules_.rivalMissions.enabled || !rules_.rivalLand.enabled || !rules_.generation.native || !u.owner || u.transport || spec.domain!=Domain::Land ||
                    role==rules_.rivalSelection.roles.end() || (role->second!=1 && !defensive) || (u.activity!=Activity::Active && u.activity!=Activity::Fortified) ||
-                   !destination.isObject() || destination.size()!=(defensive ? 3u : 2u) || !destination.contains("x") || !destination.contains("y"))
+                   !destination.isObject() || destination.size()!=(defensive ? 3u : 2u)+u.landFieldTarget || !destination.contains("x") || !destination.contains("y"))
                     throw std::runtime_error("Invalid saved land destination");
                 if (defensive) u.landTargetOwner=integer(destination,"owner",0,int(rules_.civilizations.size())-1);
+                if (u.landFieldTarget && (!rules_.rivalMissions.escortPriority || u.landTargetOwner!=u.owner ||
+                    destination["field"].type!=J::Type::Bool || !destination["field"].boolean))
+                    throw std::runtime_error("Invalid saved escort destination");
                 u.landTargetX=integer(destination,"x",0,next.rules_.width-1);u.landTargetY=integer(destination,"y",0,next.rules_.height-1);
                 if(!rules_.terrains[size_t(next.tile(u.landTargetX,u.landTargetY)->terrain)].land) throw std::runtime_error("Land destination is on water");
             }
@@ -2320,16 +2346,34 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         if (root.contains("garrison_requests")) {
             const auto& requests=root["garrison_requests"];
             if (!rules_.rivalMissions.enabled || !rules_.rivalLand.enabled || !rules_.generation.native ||
-                !requests.isArray() || requests.size()>next.cities_.size()) throw std::runtime_error("Invalid saved garrison requests");
-            std::map<EntityId,int> owners;
-            for (const auto& c:next.cities_) if (c.owner) owners.emplace(c.id,c.owner);
+                !requests.isArray()) throw std::runtime_error("Invalid saved garrison requests");
+            const auto& policy=rules_.rivalMissions;
+            std::map<EntityId,const City*> towns;
+            for (const auto& c:next.cities_) if (c.owner) towns.emplace(c.id,&c);
+            std::map<int,std::set<std::tuple<int,int,int>>> seen;
             for (const auto& entry:requests.array) {
-                EntityId id=0;
-                if (!scrp::Json::readUInt64(entry,id) || !owners.count(id)) throw std::runtime_error("Invalid saved garrison city");
-                auto& group=next.garrisonRequests_[owners.at(id)];
-                if (rules_.rivalMissions.taskLimit && group.size()>=size_t(rules_.rivalMissions.taskLimit)) throw std::runtime_error("Too many saved garrison requests");
-                group.push_back(id);
-                owners.erase(id);
+                LandMission task;task.role=2;
+                int owner;
+                if (entry.isObject() && !entry.contains("city")) {
+                    owner=integer(entry,"owner",1,int(rules_.civilizations.size())-1);
+                    task.x=integer(entry,"x",0,next.rules_.width-1);task.y=integer(entry,"y",0,next.rules_.height-1);
+                    task.priority=integer(entry,"priority",1,127);
+                    if (entry.size()!=4 || !next.participant(owner) || task.priority!=policy.escortPriority ||
+                        !rules_.terrains[size_t(next.tile(task.x,task.y)->terrain)].land) throw std::runtime_error("Invalid saved escort request");
+                } else {
+                    if (!scrp::Json::readUInt64(entry.isObject() ? entry["city"] : entry,task.city) || !towns.count(task.city))
+                        throw std::runtime_error("Invalid saved garrison city");
+                    const auto& town=*towns.at(task.city);
+                    owner=town.owner;task.x=town.x;task.y=town.y;task.priority=policy.reinforcementPriority;
+                    if (entry.isObject()) {
+                        task.priority=integer(entry,"priority",1,127);
+                        if (entry.size()!=2 || task.priority!=policy.loneCityPriority) throw std::runtime_error("Invalid saved city defense request");
+                    }
+                }
+                auto& group=next.garrisonRequests_[owner];
+                if ((policy.taskLimit && group.size()>=size_t(policy.taskLimit)) || (!group.empty() && group.back().priority<task.priority) ||
+                    !seen[owner].emplace(task.x,task.y,task.priority).second) throw std::runtime_error("Invalid saved defense queue");
+                group.push_back(task);
             }
         }
         if (root.contains("foreign_exploration")) {
@@ -2452,7 +2496,8 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 if(std::any_of(next.units_.begin(),next.units_.end(),[&](const Unit& u){return u.owner==loss.owner;}) ||
                    std::any_of(next.cities_.begin(),next.cities_.end(),[&](const City& c){return c.owner==loss.owner;}) ||
                    next.foreignTreasuries_.count(loss.owner) || next.foreignEconomies_.count(loss.owner) || next.foreignResearch_.count(loss.owner) ||
-                   next.startingKnowledge_.count(loss.owner) || next.rivalExploration_.count(loss.owner) || next.embassies_.count(loss.owner) || next.contacts_.count(loss.owner) || next.conquestOwner_==loss.owner ||
+                   next.startingKnowledge_.count(loss.owner) || next.rivalExploration_.count(loss.owner) || next.garrisonRequests_.count(loss.owner) ||
+                   next.embassies_.count(loss.owner) || next.contacts_.count(loss.owner) || next.conquestOwner_==loss.owner ||
                    std::any_of(next.peaceTreaties_.begin(),next.peaceTreaties_.end(),[&](const auto& pair){return pair.first==loss.owner || pair.second==loss.owner;}))
                     throw std::runtime_error("Inconsistent saved eliminated civilization");
                 const auto borrowed=next.foreignKnowledge_.find(loss.owner);

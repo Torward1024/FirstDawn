@@ -997,8 +997,9 @@ The 25 synthetic cases record 64 decisions from the local DOS planner and
 order handlers. They include tile flags, remaining movement and work-counter
 increments. For a neighboring project the comparison uses the selected adjacent
 destination as one supplied step. The source comparison covers local work
-with ordinary map queries and fixed strategic inputs. Escort requests, remote
-destinations and other strategic missions remain open.
+with ordinary map queries and fixed strategic inputs. The local protection
+request now has separate comparison cases. Remote land and sea missions remain open.
+[Settler protection](RIVAL_MISSIONS.md#settler-protection-and-city-reserves)
 [Planner cases](../tests/fixtures/rival_engineering.json)
 
 The DOS shield calculation at `0x13960..0x13B3A` uses the seeded resource

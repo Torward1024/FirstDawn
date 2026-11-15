@@ -225,6 +225,10 @@ void Game::advanceRivalSettler(Unit& settler,const WorldSites& sites) {
             values.push_back(tile(nx,ny) ? qualityAt(size_t(ny)*rules_.width+nx) : 0);
         }
         int decision=openingSettlementDecision(config,values,nearest,blocked);
+        if (decision<0 && pendingTurn_.part!=RoundPart::Legacy && rules_.rivalLand.enabled) {
+            const int priority=localDefensePriority(rules_,*current,units_,*tile(x,y),nullptr);
+            if (priority) requestDefense(owner,x,y,priority);
+        }
         if (decision<0 && nearestCity && hasCity && !blocked && rules_.rivalEngineering.enabled &&
             pendingTurn_.part!=RoundPart::Legacy && rules_.units[size_t(current->type)].workPerTurn) {
             const auto job=rivalEngineeringOrder(*current,*nearestCity,nearest,sites,decision);

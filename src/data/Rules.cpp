@@ -177,7 +177,7 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
         }
         if(root.contains("rival_missions")) {
             const auto& node=root["rival_missions"];auto& p=next.rivalMissions;std::set<std::string> keys;
-            const std::set<std::string> allowed={"enabled","task_limit","units_per_base","minimum_base","maximum_base","assault_priority","walled_priority","city_period","hidden_turns","own_defense_priority","foreign_defense_priority","reinforcement_priority","score_limit","distance_factor","route_distance_weight","route_turn_weight"};
+            const std::set<std::string> allowed={"enabled","task_limit","units_per_base","minimum_base","maximum_base","assault_priority","walled_priority","city_period","hidden_turns","own_defense_priority","foreign_defense_priority","reinforcement_priority","escort_distance","escort_priority","lone_city_priority","score_limit","distance_factor","route_distance_weight","route_turn_weight"};
             if(!node.isObject()) throw std::runtime_error("Invalid rival mission policy");
             for(const auto& f:node.object) if(!allowed.count(f.first) || !keys.insert(f.first).second) throw std::runtime_error("Unknown or duplicate rival mission rule");
             p.enabled=boolean(node,"enabled");p.taskLimit=integer(node,"task_limit",0,1000000);
@@ -186,6 +186,11 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             p.cityPeriod=integer(node,"city_period",1,1000000);p.hiddenTurns=integer(node,"hidden_turns",0,1000000);
             p.ownDefensePriority=integer(node,"own_defense_priority",1,127);p.foreignDefensePriority=integer(node,"foreign_defense_priority",1,127);
             if (node.contains("reinforcement_priority")) p.reinforcementPriority=integer(node,"reinforcement_priority",1,127);
+            if (node.contains("escort_distance") || node.contains("escort_priority")) {
+                p.escortDistance=integer(node,"escort_distance",1,1000000);
+                p.escortPriority=integer(node,"escort_priority",1,127);
+            }
+            if (node.contains("lone_city_priority")) p.loneCityPriority=integer(node,"lone_city_priority",1,127);
             p.scoreLimit=integer(node,"score_limit",1,1000000000);p.distanceFactor=integer(node,"distance_factor",1,1000000);
             p.routeDistanceWeight=integer(node,"route_distance_weight",0,1000000);p.routeTurnWeight=integer(node,"route_turn_weight",0,1000000);
         }

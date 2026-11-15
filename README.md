@@ -20,11 +20,10 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-In **0.59.0**, rival settlers improve the land around their cities. In the Ur
-scenario, one settler irrigates a coastal plain in five turns and finishes a
-road two turns later. Nearby hills can become mines, and developed tiles can
-receive railroads. Work continues when you load a saved game.
-[Playable example](tests/scenarios/rival_engineering.json)
+In **0.60.0**, an isolated rival settler can call for a defender. In the Ur
+scenario a field phalanx answers on the following turn and reaches the plain
+as the settler finishes irrigation. The fortified phalanx stays in Ur.
+[Playable example](tests/scenarios/settler_escort.json)
 
 You take your turn in your civilization's original slot. As
 Babylon in a three-civilization game, you can meet one rival before the year

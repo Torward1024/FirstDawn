@@ -1,0 +1,48 @@
+{
+  "orders": [
+    {"kind":"settler","x":20,"y":20,"others":[],"terrain":2,"distance":999,"task":[20,20,2,2],"wait":false},
+    {"kind":"settler","x":20,"y":20,"others":[[1,20,20,2]],"terrain":2,"distance":999,"task":[20,20,2,2],"wait":false},
+    {"kind":"settler","x":20,"y":20,"others":[[2,20,20,0]],"terrain":2,"distance":0,"task":[],"wait":false},
+    {"kind":"settler","x":20,"y":20,"others":[[2,21,21,0]],"terrain":2,"distance":1,"task":[],"wait":false},
+    {"kind":"settler","x":20,"y":20,"others":[[2,22,20,2]],"terrain":2,"distance":2,"task":[20,20,2,2],"wait":false},
+    {"kind":"settler","x":20,"y":20,"others":[[2,22,22,2]],"terrain":2,"distance":3,"task":[20,20,2,2],"wait":false},
+    {"kind":"settler","x":0,"y":20,"others":[[2,79,20,2]],"terrain":2,"distance":1,"task":[],"wait":false},
+    {"kind":"settler","x":79,"y":20,"others":[[2,1,20,2],[1,79,20,2]],"terrain":2,"distance":2,"task":[79,20,2,2],"wait":false},
+    {"kind":"settler","x":20,"y":20,"others":[[2,25,20,2],[2,21,20,0]],"terrain":2,"distance":1,"task":[],"wait":false},
+    {"kind":"city","x":20,"y":20,"others":[],"terrain":2,"distance":999,"task":[20,20,2,4],"wait":true},
+    {"kind":"city","x":20,"y":20,"others":[[1,20,20,2]],"terrain":2,"distance":999,"task":[20,20,2,4],"wait":true},
+    {"kind":"city","x":20,"y":20,"others":[[2,20,20,0]],"terrain":2,"distance":0,"task":[],"wait":false},
+    {"kind":"city","x":20,"y":20,"others":[[2,21,21,0]],"terrain":2,"distance":1,"task":[20,20,2,4],"wait":true},
+    {"kind":"city","x":20,"y":20,"others":[[2,22,20,2]],"terrain":2,"distance":2,"task":[20,20,2,4],"wait":true},
+    {"kind":"city","x":20,"y":20,"others":[[2,22,22,2]],"terrain":2,"distance":3,"task":[20,20,2,4],"wait":true},
+    {"kind":"city","x":0,"y":20,"others":[[2,79,20,2]],"terrain":2,"distance":1,"task":[0,20,2,4],"wait":true},
+    {"kind":"city","x":79,"y":20,"others":[[2,1,20,2],[1,79,20,2]],"terrain":2,"distance":2,"task":[79,20,2,4],"wait":true},
+    {"kind":"city","x":20,"y":20,"others":[[2,25,20,2],[2,21,20,0]],"terrain":2,"distance":1,"task":[20,20,2,4],"wait":true},
+    {"kind":"field","x":20,"y":20,"others":[],"terrain":2,"distance":999,"task":[],"wait":false},
+    {"kind":"field","x":20,"y":20,"others":[[1,20,20,2]],"terrain":2,"distance":999,"task":[],"wait":false},
+    {"kind":"field","x":20,"y":20,"others":[[2,20,20,0]],"terrain":2,"distance":0,"task":[],"wait":false},
+    {"kind":"field","x":20,"y":20,"others":[[2,21,21,0]],"terrain":2,"distance":1,"task":[],"wait":false},
+    {"kind":"field","x":20,"y":20,"others":[[2,22,20,2]],"terrain":2,"distance":2,"task":[],"wait":false},
+    {"kind":"field","x":20,"y":20,"others":[[2,22,22,2]],"terrain":2,"distance":3,"task":[],"wait":false},
+    {"kind":"field","x":0,"y":20,"others":[[2,79,20,2]],"terrain":2,"distance":1,"task":[],"wait":false},
+    {"kind":"field","x":79,"y":20,"others":[[2,1,20,2],[1,79,20,2]],"terrain":2,"distance":2,"task":[],"wait":false},
+    {"kind":"field","x":20,"y":20,"others":[[2,25,20,2],[2,21,20,0]],"terrain":2,"distance":1,"task":[],"wait":false},
+    {"kind":"settler","x":20,"y":20,"others":[],"terrain":10,"distance":999,"task":[],"wait":false},
+    {"kind":"city","x":20,"y":20,"others":[],"terrain":2,"distance":999,"task":[20,20,2,4],"wait":true,"target":[40,24]},
+    {"kind":"city","x":20,"y":20,"others":[[2,20,20,2]],"terrain":2,"distance":0,"task":[],"wait":false,"target":[40,24]}
+  ],
+  "reserves": [
+    {"name":"empty","human":true,"roster":[],"before":{"slots":[255,255],"visible":[]},"packed":{"slots":[255,255],"visible":[]},"opened":{"slots":[255,255],"visible":[]},"retry":{"slots":[255,255],"visible":[]}},
+    {"name":"one","human":true,"roster":[[1,8]],"before":{"slots":[255,255],"visible":[[0,1,8]]},"packed":{"slots":[255,255],"visible":[[0,1,8]]},"opened":{"slots":[255,255],"visible":[[0,1,8]]},"retry":{"slots":[255,255],"visible":[[0,1,8]]}},
+    {"name":"mixed_veterans","human":true,"roster":[[1,8],[2,40],[3,8],[4,40]],"before":{"slots":[255,255],"visible":[[0,1,8],[1,2,40],[2,3,8],[3,4,40]]},"packed":{"slots":[66,3],"visible":[[0,1,8],[3,4,40]]},"opened":{"slots":[255,255],"visible":[[0,1,8],[1,2,40],[2,3,8],[3,4,40]]},"retry":{"slots":[255,255],"visible":[[0,1,8],[1,2,40],[2,3,8],[3,4,40]]}},
+    {"name":"rival","human":false,"roster":[[1,8],[2,40],[3,8],[4,40]],"before":{"slots":[255,255],"visible":[[0,1,8],[1,2,40],[2,3,8],[3,4,40]]},"packed":{"slots":[255,255],"visible":[[0,1,8],[1,2,40],[2,3,8],[3,4,40]]},"opened":{"slots":[255,255],"visible":[[0,1,8],[1,2,40],[2,3,8],[3,4,40]]},"retry":{"slots":[255,255],"visible":[[0,1,8],[1,2,40],[2,3,8],[3,4,40]]}},
+    {"name":"partial_allocation","human":true,"roster":[[1,8],[2,40],[3,8],[4,40]],"before":{"slots":[255,255],"visible":[[0,1,8],[1,2,40],[2,3,8],[3,4,40]]},"packed":{"slots":[66,3],"visible":[[0,1,8],[3,4,40]]},"opened":{"slots":[255,3],"visible":[[0,1,8],[1,2,40],[3,4,40]]},"retry":{"slots":[255,255],"visible":[[0,1,8],[1,2,40],[2,3,8],[3,4,40]]}},
+    {"name":"no_allocation","human":true,"roster":[[1,8],[2,40],[3,8],[4,40]],"before":{"slots":[255,255],"visible":[[0,1,8],[1,2,40],[2,3,8],[3,4,40]]},"packed":{"slots":[66,3],"visible":[[0,1,8],[3,4,40]]},"opened":{"slots":[66,3],"visible":[[0,1,8],[3,4,40]]},"retry":{"slots":[255,255],"visible":[[0,1,8],[1,2,40],[2,3,8],[3,4,40]]}},
+    {"name":"existing_slot","human":true,"roster":[[1,8],[2,40],[3,8],[4,40]],"before":{"slots":[72,255],"visible":[[0,1,8],[1,2,40],[2,3,8],[3,4,40]]},"packed":{"slots":[72,66],"visible":[[0,1,8],[2,3,8],[3,4,40]]},"opened":{"slots":[255,255],"visible":[[0,1,8],[1,8,40],[2,3,8],[3,4,40],[4,2,40]]},"retry":{"slots":[255,255],"visible":[[0,1,8],[1,8,40],[2,3,8],[3,4,40],[4,2,40]]}},
+    {"name":"filter","human":true,"roster":[[1,4],[2,40,4],[3,8,3,1],[4,8],[5,40],[6,8]],"before":{"slots":[255,255],"visible":[[0,1,4],[1,2,40],[2,3,8],[3,4,8],[4,5,40],[5,6,8]]},"packed":{"slots":[69,6],"visible":[[0,1,4],[1,2,40],[2,3,8],[3,4,8]]},"opened":{"slots":[255,255],"visible":[[0,1,4],[1,2,40],[2,3,8],[3,4,8],[4,5,40],[5,6,8]]},"retry":{"slots":[255,255],"visible":[[0,1,4],[1,2,40],[2,3,8],[3,4,8],[4,5,40],[5,6,8]]}}
+  ],
+  "ur_assignments": [
+    [[],[]],
+    [[],[20,20]]
+  ]
+}

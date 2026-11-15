@@ -270,7 +270,10 @@ void unitTurns(const Rules& rules,const Limits& limits) {
             field(phase,"stage")=parse("1");field(phase,"started")=parse("true");
             field(phase,"order")=parse("[20]");field(field(split,"units").array[2],"moves")=parse("0");
             CHECK(loaded.restore(split,error));answer(loaded,"decline");
-            CHECK(encoded(loaded.snapshot())==encoded(game.snapshot()));
+            // The legacy split phase completes without posting the later field order.
+            auto expected=game.snapshot();const auto& requests=expected["garrison_requests"];
+            CHECK(requests.size()==1 && requests.at(0)["x"].asInt()==20 && requests.at(0)["y"].asInt()==20);
+            erase(expected,"garrison_requests");CHECK(encoded(loaded.snapshot())==encoded(expected));
         }
     }
     // Build a new unit after different patterns of vacant slots, including a

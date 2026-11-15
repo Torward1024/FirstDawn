@@ -7,7 +7,7 @@ Combat and entry use the same movement and occupation rules as adjacent orders.
 ## Planning and movement
 
 After processing its cities and before moving its settlers, each rival considers requests from the last
-turn in the order the guards made them, then builds city tasks in stable
+turn in priority order, retaining issue order for ties, then builds city tasks in stable
 city-slot order. Foreign cities receive offensive priority 5, or 3 with
 walls. Recorded peace suppresses offense. One quarter of city/turn combinations
 skip offensive task generation. An unseen human city is excluded while
@@ -71,14 +71,38 @@ in saved city order. This does not recover original slots lost before migration.
 Counter arithmetic is widened and checked rather than inheriting signed-word
 limits. Global map, unit and city limits remain independently configurable.
 
-The optional `garrison_requests` list contains city IDs in issue order within
-each civilization. `rival_missions.reinforcement_priority` sets the weight of a
-shortage request. Unit `land_destination` stores coordinates and, for a defensive
-unit, the destination's `owner`. Old offensive orders retain their coordinate pair. Assignment
+The optional `garrison_requests` list accepts the original city ID for a
+shortage, a city ID with a priority for lone-city relief, or an owner, tile
+and priority for a field request. Unit `land_destination` stores coordinates
+and the destination owner for a defender. A field order also records `field: true`. Assignment
 runs once before the movement queue and consumes no random draws. Closing a
 meeting resumes the existing allowance without repeating city food, production
 or money processing. Arrival, loss of the target or peace clears the destination.
 Existing replay, deferred saving and input handling present the committed moves.
+
+## Settler protection and city reserves
+
+When a rival settler reaches the local land-work decision, it requests a
+defender if the closest other unit of its civilization is at least two tiles
+away. A civilian on a neighboring diagonal counts. Horizontal distance wraps
+at the map seam. The request uses priority 2 and records the settler's current
+tile. The settler can work or leave that tile on the same turn. On the next
+planning pass an eligible defender can wake and march to the recorded position.
+A lone ordinary attacker in its own city instead posts a priority-4 request
+and spends its movement waiting, even with an earlier assault order.
+`escort_distance`, `escort_priority` and `lone_city_priority` in
+`rival_missions` configure these decisions.
+
+Thirty DOS decisions cover the friendly roster, land and ocean, same-tile and
+diagonal neighbors, the seam and an outstanding attack order. Eight additional
+reserve cycles cover the original two bytes in a city record. Only human
+cities pack guards. DOS leaves the first fortified home unit on the map and
+can pack two more in roster order. Each stored type retains its veteran bit.
+Reopening the reserve restores successful allocations and retains any entry
+that could not be allocated for a later attempt. FirstDawn keeps each guard
+as a regular saved unit. Its expanded roster matches the combined garrison
+across these cycles. DOS save-file import remains open.
+[Synthetic comparisons](../tests/fixtures/escort_reserves.json)
 
 ## Evidence and remaining work
 
@@ -97,8 +121,7 @@ visible, hidden and zero-duration route replay with save/load, and a CLI scenari
 completes a three-turn assault. These comparisons do not establish full native
 mission, combat, visibility, route-cache or owner-phase parity.
 
-The remaining comparisons include hidden city-reserve storage, other sources
-of military requests, and obsolescence
+The remaining comparisons include other sources of military requests, transport and obsolescence
 and disbanding. The stock movement policy selects complete weighted city routes.
 [Travel orders and comparison](TRAVEL_ORDERS.md)
 

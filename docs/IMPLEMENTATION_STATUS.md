@@ -1,6 +1,6 @@
 # Implementation audit: 2026-11-06
 
-FirstDawn **0.59.0** updates the full 0.42 scope audit, which reviewed
+FirstDawn **0.60.0** updates the full 0.42 scope audit, which reviewed
 all 121 acceptance descriptions, source/test anchors, the 38 commands then declared,
 173 catalog entries, 52 effect keys and 24 native-module records. Subsequent
 deliveries cover military replacement, starvation, human defeat, power standings
@@ -22,9 +22,9 @@ regression/reference evidence:
 | Delivered slice | Evidence | Broader work still open |
 | --- | --- | --- |
 | Civilization and city order | Four DOS dispatcher traces and six human input traces. Saved meetings on either side of the year change, production before human movement, roster-slot input order, confirmation and partial movement on load. | Barbarian dispatch, other owner services and all modal branches. |
-| Rival settler engineering | 25 DOS cases cover local project selection, field movement and work counters. The Ur scenario checks five turns of irrigation followed by two of road work. Two meeting checkpoints cover both sides of the worker slot. | Settler escorts and remote strategic missions. |
+| Rival settler engineering | 25 DOS cases cover local project selection, field movement and work counters. The Ur scenario checks five turns of irrigation followed by two of road work. Two meeting checkpoints cover both sides of the worker slot. | Remote strategic missions and transport. |
 | Terrain shields | 40 DOS cases across all twelve terrains, including special deposits, mask polarity, railroads and pollution. | Special food, trade and map artwork. |
-| Rival unit order | Seven mixed settler/militia reference traces compare first sight, movement and RNG. Four allocator cases check reuse. Model tests cover sleep, fortification, wide slots, old saves and continuation. | Settler escorts, sea/air units, other strategic orders and native observer masks. |
+| Rival unit order | Seven mixed settler/militia reference traces compare first sight, movement and RNG. Four allocator cases check reuse. Model tests cover sleep, fortification, wide slots, old saves and continuation. | Sea/air units, other strategic orders and native observer masks. |
 | Owned executable's catalog fields | Native table checker matches 68 advances, 28 units, 45 products and 14 civilizations; checked again in this audit. | Complete behavior/effects of every catalog entry. |
 | Standalone SCRP integration and pinned builds | Separate runtime repository, lock file, managed cache, synchronization and override tests. | Future reusable facilities and full game-level resource/audio coverage. |
 | Player production-completion decision | Completed improvements/wonders retain their order, flash CHANGE, queue city decisions and survive save/load; production completion/UI tests. | Full city phase order, completion presentation and rival special completions. |
@@ -32,10 +32,10 @@ regression/reference evidence:
 | Native city presentation regions and responsive layout | Original bindings/palette, panel input/resize coverage and a matching-state HAPPY pane with 10,773 identical pixels. | Entire city in the same DOS state, MAP/VIEW, city events and all unit/support details. |
 | Mood normalization and building-knowledge branches | 80 normalization cases and 192 building/knowledge/wonder cases match owned executable results; cause masks, owners, custom rules and saves tested. | Military/away-unit cases, every government/wonder interaction, celebrations and riots. |
 | Continued peaceful rival settlement | 136 native score cases; two-owner production, 100-turn synthetic/generated games, saved continuation, fog independence and bounded free-rail movement. | Engineering/strategic/naval paths and full native owner scheduling. |
-| Rival city garrisons and peaceful land patrols | 158 native guard decisions, 256 roaming scores and 66 defensive task, guard request and assignment cases. A field sentry relieves a frontier town and a capital can request additional guards. | Native observer masks, hidden city reserves, remaining mission sources and full owner scheduling. |
+| Rival city garrisons and peaceful land patrols | 158 native guard decisions, 256 roaming scores and 66 defensive task, guard request and assignment cases. A field sentry relieves a frontier town or an isolated settler. A lone attacker waits for a city guard. | Native observer masks, remaining mission sources and full owner scheduling. |
 | Favorable adjacent rival attacks and action replay | 192 native estimates and 160 scores; city-destruction/peace/save/overflow checks, three SDL replays and a generated 100-turn game with 16 battles. | Remaining diplomatic branches, distant targets, full native effects/sound/visibility/phase timing. |
 | Ordinary rival city occupation | 908 model checks, 96 native advance selections and 20 empty-city scores. Owner treasury/knowledge, capital/home/cargo, replay and saved contact continuation, three SDL paths and CLI replay. | Remaining task/production branches, native cached totals, capital/lifecycle effects and full conquest presentation. |
-| Ordinary city missions and routes | 384 native task and fallback cases, 104 cold searches, a 260-sector land graph and two complete distant assault traces. Weighted and DOS-compatible routes reach the city after a saved turn or obstruction. | Other task sources, city reserves, other domains and remaining owner phases. |
+| Ordinary city missions and routes | 384 native task and fallback cases, 104 cold searches, a 260-sector land graph and two complete distant assault traces. Weighted and DOS-compatible routes reach the city after a saved turn or obstruction. | Other task sources, transport, other domains and remaining owner phases. |
 | Late rival military elimination | 120 native gates and16 unit/exploration cleanup cases; saved history/technology choice/contact continuation and3 additional SDL paths. | Remaining initializer/status/observer exceptions, barbarian cleanup and original ending/score/popup flow. |
 | Discovery origins and late replacement knowledge | 3121 checks,64 native grant-metadata cases and 64 complete borrowing loops; exact borrowing RNG, dead-slot count reset, saved capture choice, legacy unknowns, Great Library effects, wide counters and rollback. | Other initializer exceptions, per-owner acquisition-source/status fields and original discovery presentation. |
 | Ordinary early military replacement | 41 native candidate-search/refusal fixtures; paired identities, new settlers, cached sites, success/no-site/reused/late outcomes, saved choices/contacts and three SDL replay paths. | Barbarian cleanup, native status/source/observer exceptions, non-military loss, human outcomes and original ending presentation. |
@@ -108,7 +108,7 @@ Automatic movement/loading foundations are tracked separately from explicit orde
 | --- | --- | --- |
 | P0 | Finish civilization lifecycle. | Military and starvation loss, early replacement, human defeat, civil war and the final rival's conquest trigger work. Observer flags, owner phase timing and barbarian cleanup remain open. |
 | P1 | Complete the other campaign endings. | The graph, replay, score and standings are connected. Palace awards, native ending artwork and spaceship assembly, flight and arrival remain open. |
-| P0 | Close remaining campaign AI/phase branches. | Human orders, production, planning and mixed land-unit turns run by owner and survive a saved meeting. City reserves, settler escorts, observer masks, other task sources and naval/air planning remain open. |
+| P0 | Close remaining campaign AI/phase branches. | Human orders, production, planning and mixed land-unit turns run by owner and survive a saved meeting. Rival transport, observer masks, other task sources and naval/air planning remain open. |
 | P1 | Complete world encounters and controls. | Specials, huts/barbarians, ZOC, remaining GoTo exceptions, home/disband and complete domain/nuclear exceptions remain. Existing shields/movement foundations do not close these contracts. |
 | P1 | Complete governments and diplomacy. | Human revolution, ordinary peace/tribute/contact exist; rival/forced changes, negotiations, diplomats/caravans, political inputs and original scenes remain. |
 | P1 | Complete screens and audio. | City MAP/VIEW/events, menus/advisors/reports/Civilopedia, Help/options, creation/discovery/wonder/endings and music/effects remain required. |
@@ -121,6 +121,13 @@ Remaining city-happiness research is retained in `city-happiness`; it no longer
 occupies the immediate delivery queue unless an observed defect blocks normal play.
 
 ## Validation and audit limits
+
+Version 0.60 compares 30 local defense decisions, two consecutive assignment
+passes and eight human/rival city-reserve cycles with DOS. In the five-turn Ur
+scenario the field phalanx reaches the irrigated tile and the fortified unit
+stays in town. Save/load tests cover the request and the march to its fixed tile.
+All 105 tests passed locally on Windows in 362 seconds.
+[Escort and reserve evidence](RIVAL_MISSIONS.md#settler-protection-and-city-reserves)
 
 Version 0.59 compares 64 local settler decisions and 40 tile shield yields
 with DOS. Saving a meeting before or after a working settler's slot gives the
