@@ -71,19 +71,19 @@ void drawScore(const Game& game,const scrp::Localization& locale,const ReportInk
     const auto& rules=game.rules();
     const auto& p=rules.civilizationScore;
     ink.gfx.fillRectScreen(0,0,320,200,ink.color(3));
-    ink.text(160,2,locale.text("report.score"),15,true,true);
+    ink.text(160,2,locale.text("report.score"),15,false,true);
     auto translated=[&](const std::string& key,const std::string& fallback) {
         const auto value=locale.text(key);return value==key ? fallback : value;
     };
     const auto& id=game.civilization();
     const auto nation=translated("civilization."+id,id);
     const auto& gov=game.government();
-    ink.text(160,10,locale.text("report.realm",{{"realm",translated("report.realm."+gov,gov)},{"nation",nation}}),15,true,true);
+    ink.text(160,10,locale.text("report.realm",{{"realm",translated("report.realm."+gov,gov)},{"nation",nation}}),15,false,true);
     const auto year=game.year();
     const auto magnitude=year<0 ? uint64_t(-(year+1))+1 : uint64_t(year);
     ink.text(160,18,locale.text("report.leader",{{"title",translated("report.title."+gov,gov)},{"leader",game.leader()},
-        {"date",locale.text(year<0 ? "replay.bc" : "replay.ad",{{"year",std::to_string(magnitude)}})}}),15,true,true);
-    if (game.continuedAfterYearLimit()) {ink.text(160,100,locale.text("report.completed"),15,true,true);return;}
+        {"date",locale.text(year<0 ? "replay.bc" : "replay.ad",{{"year",std::to_string(magnitude)}})}}),15,false,true);
+    if (game.continuedAfterYearLimit()) {ink.text(160,100,locale.text("report.completed"),15,false,true);return;}
     ScoreDetails details;
     CivilizationScore score;
     uint64_t total=0,ship=0;
@@ -120,13 +120,10 @@ void drawScore(const Game& game,const scrp::Localization& locale,const ReportInk
     if (layout.moreWonders) ink.text(298,layout.totalY-10,"...");
     if (hasShip) ink.text(16,layout.shipY,locale.text(possibleShip ? "report.ship_possible" : "report.ship",{{"points",std::to_string(ship)}}),15,true);
     std::string bonuses;
-    auto bonus=[&](const char* key,uint64_t n) {
-        if (!bonuses.empty()) bonuses+="   ";
-        bonuses+=locale.text(key,{{"points",std::to_string(n)}});
-    };
-    if (score.pollution) bonus("report.pollution",score.pollution*p.pollutionPenalty);
-    if (score.peaceTurns) bonus("report.peace",score.peaceBonus(p));
-    if (score.future) bonus("report.future",score.future*p.futurePoints);
+    auto bonus=[&](const char* key,uint64_t n){return locale.text(key,{{"points",std::to_string(n)}});};
+    if (score.pollution) bonuses=bonus("report.pollution",score.pollution*p.pollutionPenalty)+"   ";
+    if (score.peaceTurns) bonuses+=bonus("report.peace",score.peaceBonus(p))+" ";
+    if (score.future) bonuses+=bonus("report.future",score.future*p.futurePoints);
     if (!bonuses.empty()) ink.text(16,layout.bonusesY,bonuses,15,true);
     ink.text(16,layout.totalY,locale.text("report.total",{{"points",std::to_string(total)}}),15,true);
     ink.gfx.fillRectScreen(35,192,250,7,ink.color(8));

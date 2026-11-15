@@ -227,8 +227,24 @@ int main(){try{
                 const auto* pixel=static_cast<const Uint8*>(rgba->pixels)+(rgba->h*4/5)*rgba->pitch+(rgba->w/2)*4;
                 const bool match=page=="score" ? pixel[0]==0 && pixel[1]==170 && pixel[2]==170 :
                                                  pixel[0]==85 && pixel[1]==85 && pixel[2]==85;
+                bool plainHeader=true;
+                if (page=="score") {
+                    const int reportHeight=std::min(rgba->h,rgba->w*200/320);
+                    const int top=(rgba->h-reportHeight)/2;
+                    bool hasText=false;
+                    for (int y=top;y<top+24*reportHeight/200;++y) {
+                        const auto* row=static_cast<const Uint8*>(rgba->pixels)+y*rgba->pitch;
+                        for (int x=rgba->w/4;x<rgba->w*3/4;++x) {
+                            const auto* p=row+x*4;
+                            if (!p[0] && !p[1] && !p[2]) plainHeader=false;
+                            if (p[0]==255 && p[1]==255 && p[2]==255) hasText=true;
+                        }
+                    }
+                    plainHeader=plainHeader && hasText;
+                }
                 SDL_FreeSurface(rgba);
                 if (!match) throw std::runtime_error("Incorrect report background for "+page);
+                if (!plainHeader) throw std::runtime_error("Score header must use plain white lettering");
             }
         }
     }
