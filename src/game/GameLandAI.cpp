@@ -101,6 +101,8 @@ void Game::advanceRivalLand() {
         std::sort(order.begin(),order.end(),[&](EntityId a,EntityId b){const auto* x=unit(a);const auto* y=unit(b);
             return std::make_pair(participant(x->owner)->slot,a)<std::make_pair(participant(y->owner)->slot,b);});
     }
+    const bool freeRail=rules_.improvedRivalRoutes && !order.empty() &&
+        std::any_of(tiles_.begin(),tiles_.end(),[](const Tile& tile){return tile.railroad;});
     while(pendingTurn_.cursor<order.size()) {
         const auto id=order[pendingTurn_.cursor];
         auto current=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==id;});
@@ -124,6 +126,7 @@ void Game::advanceRivalLand() {
         }
         if (!pendingTurn_.started && danger && !rules_.rivalAttack.enabled) {finishRivalUnit();continue;}
         auto& visited=pendingTurn_.visited;
+        std::vector<size_t> route;
         if(!pendingTurn_.started) {
             current->activity=Activity::Active;current->moves=unitMovement(*current);pendingTurn_.started=true;
             visited.insert(size_t(current->y)*rules_.width+current->x);
@@ -139,7 +142,7 @@ void Game::advanceRivalLand() {
             if(current->landTargetX>=0) {
                 const auto* goal=cityAt(current->landTargetX,current->landTargetY);
                 if(!goal || goal->owner==current->owner || atPeace(current->owner,goal->owner)) {current->landTargetX=current->landTargetY=-1;break;}
-                direction=rivalRouteDirection(*current,posture(*current));
+                direction=rivalRouteDirection(*current,posture(*current),freeRail,route);
                 if(direction==-2) current->landTargetX=current->landTargetY=-1;
             } else for (size_t i=0;i<rules_.rivalOpening.directions.size();++i) {
                 const auto d=rules_.rivalOpening.directions[i];const int nx=wrap(int64_t(x)+d.first),ny=y+d.second;const auto* target=tile(nx,ny);

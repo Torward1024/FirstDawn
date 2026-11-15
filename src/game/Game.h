@@ -31,6 +31,7 @@ struct Unit {
     int settlementHeading=-1;
     int landHeading=-1;
     int landTargetX=-1,landTargetY=-1;
+    std::optional<std::pair<int,int>> goTo{};
 };
 struct City {
     EntityId id = 0; int x = 0, y = 0; uint64_t population = 1;
@@ -116,7 +117,7 @@ struct SpaceshipLanding {
     unsigned success=0;
 };
 uint64_t civilizationRating(uint64_t points,int difficulty,const CivilizationScoreRules&);
-enum class Order { Move, FoundCity, RenameCity, Skip, EndTurn, Production, BuyProduction, Sentry, Fortify, Activate, Road, Irrigate, Mine, WorkTile, AutoWorkers, CycleSpecialist, CleanPollution, Research, TradeRates, Government, SellBuilding, Railroad, Fortress, Pillage, Trade, HelpWonder, Embark, Unload, Embassy, Investigate, Sabotage, StealTechnology, Bribe, Incite, Peace, ShipPart, Launch, Audience, Retire, YearLimitChoice };
+enum class Order { Move, FoundCity, RenameCity, Skip, EndTurn, Production, BuyProduction, Sentry, Fortify, Activate, Road, Irrigate, Mine, WorkTile, AutoWorkers, CycleSpecialist, CleanPollution, Research, TradeRates, Government, SellBuilding, Railroad, Fortress, Pillage, Trade, HelpWonder, Embark, Unload, Embassy, Investigate, Sabotage, StealTechnology, Bribe, Incite, Peace, ShipPart, Launch, Audience, Retire, YearLimitChoice, GoTo };
 struct Command { Order order; EntityId unit = 0; int dx = 0, dy = 0; std::string name{}; EntityId city = 0; uint64_t citizen = 0; };
 struct DiplomaticContact { uint64_t turn=0; bool received=false; uint64_t defer=0; };
 struct Audience { int owner=-1; bool received=false; std::string offer{};uint64_t gold=0; };
@@ -343,7 +344,12 @@ private:
     void advanceRivalSettlers();
     void advanceRivalLand();
     void assignRivalMissions(const WorldSites& sites);
-    int rivalRouteDirection(const Unit& unit,int posture) const;
+    int rivalRouteDirection(const Unit& unit,int posture,bool freeRail,std::vector<size_t>& path) const;
+    int pathDirection(const Unit& unit,size_t next) const;
+    std::vector<size_t> travelPath(const Unit& unit,int x,int y,int posture,bool freeRail=false) const;
+    int travelCost(const Unit& unit,const Tile& from,const Tile& to,bool goTo) const;
+    bool followGoTo(EntityId unit,std::string& message);
+    void advanceGoTo();
     bool rivalRouteStep(const Unit& unit,int direction,int posture) const;
     int64_t rivalAttackBonus(const Unit& unit,const Unit& enemy,int posture) const;
     void continueTurn();

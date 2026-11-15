@@ -38,5 +38,5 @@ maps, failure bounds, invalid directions, overflow and older save migration.
 This verifies fresh local searches under the supplied services. It does not
 verify the native cached-field reuse, coarse navigation grid, global fallback,
 strategic mission table, naval/air routing, owner scheduling or observation masks.
-Ordinary rival city destinations now use this search. Human Goto, other mission
-roles and complete routing remain separate open requirements.
+Ordinary rival city destinations now use this search. FirstDawn 0.53 also provides weighted player GoTo and rival city paths.
+[Travel orders and comparison](TRAVEL_ORDERS.md)

@@ -6,7 +6,7 @@ All entries are required for 1.0.0. See [the implementation audit](IMPLEMENTATIO
 Statuses describe complete behavior/presentation, not catalog presence. Broad partial
 items can contain tested subrules. No completion percentage is inferred from this inventory.
 
-Requirements: missing: 32, partial: 86, unresearched: 3, verified: 0.
+Requirements: missing: 31, partial: 87, unresearched: 3, verified: 0.
 See [the extraction strategy](PARITY.md) for evidence and release gates.
 
 ## 1. Startup through the first research decision
@@ -93,7 +93,7 @@ Dependencies: turns, cities.
 | `movement-cost` | rule | partial | Restore native partial-movement chance, terrain/roads/rails, diagonals, wrapping and movement exhaustion. |
 | `zone-of-control` | rule | missing | Restore enemy zone checks, exceptions and interaction with cities, embarkation and diplomacy. |
 | `orders-activity` | rule | partial | Compare skip, sleep/sentry, fortify, wake, movement retention and per-unit turn order. |
-| `orders-goto` | rule | missing | Restore goto/path selection, long-distance movement, interruption and keyboard/mouse flow. |
+| `orders-goto` | rule | partial | Restore goto/path selection, long-distance movement, interruption and keyboard/mouse flow. |
 | `orders-home-disband` | rule | missing | Restore home-city reassignment and disband eligibility, shield effects and confirmations. |
 | `settler-work` | rule | partial | Finish native turn-phase, water routing, parallel-worker and inactive-counter comparisons for every engineering task. |
 | `pillage` | rule | partial | Complete treaty consequences and original confirmation alongside implemented destruction priority. |
@@ -225,6 +225,7 @@ Dependencies: endgame, presentation.
 | Command | Status | Requirement |
 | --- | --- | --- |
 | Move | partial | `movement-cost` |
+| GoTo | partial | `orders-goto` |
 | FoundCity | partial | `city-founding` |
 | Skip | partial | `orders-activity` |
 | EndTurn | partial | `turn-dispatch` |

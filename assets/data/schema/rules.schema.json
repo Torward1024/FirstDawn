@@ -51,6 +51,9 @@
       "properties": {
         "allow_first_step": {
           "type": "boolean"
+        },
+        "improved_rival_routes": {
+          "type": "boolean"
         }
       },
       "required": [

@@ -1083,6 +1083,7 @@ void Game::continueTurn() {
         if (turn_%50==0) recordCensus();
     }
     if (!gameOver()) checkRetirementDate();
+    if (!gameOver() && !awaitingYearLimitChoice()) advanceGoTo();
 }
 bool Game::apply(const Command& command, std::string& message) {
     noticeArguments_.clear();
@@ -1125,7 +1126,12 @@ bool Game::apply(const Command& command, std::string& message) {
         *this=std::move(next);
         noticeArguments_={{"technology",command.name}};message="notice.technology_discovered";return true;
     }
-    if (command.order==Order::Government) return changeGovernment(command,message);
+    if (command.order==Order::Government) {
+        const bool pending=governmentChoice_;
+        if (!changeGovernment(command,message)) return false;
+        if (pending && !governmentChoice_) {worldActions_.clear();advanceGoTo();}
+        return true;
+    }
     if (command.order==Order::Retire) {
         if (!canRetire()) return fail("retirement.unavailable");
         try {recordCivilizationScore();}
@@ -1152,7 +1158,7 @@ bool Game::apply(const Command& command, std::string& message) {
             next.continueTurn();
         } catch(const ResearchLimitError&) {return fail("notice.research_limit");}
         catch(const std::exception&) {return fail("notice.economy_overflow");}
-        const bool paused=next.turnPending();*this=std::move(next);
+        const bool paused=next.turnPending() || next.audience_.owner>=0;*this=std::move(next);
         message=paused ? "notice.audience_requested" : (gameOver() || awaitingYearLimitChoice()) ? endingNotice() : "notice.new_turn";return true;
     }
 
@@ -1261,9 +1267,26 @@ bool Game::apply(const Command& command, std::string& message) {
     }
     auto it = std::find_if(units_.begin(), units_.end(), [&](const Unit& u) { return u.id == command.unit; });
     if (it == units_.end() || it->owner!=0) return fail("notice.no_unit");
-    if (command.order == Order::Activate) { cancelWork(*it); message="notice.unit_active"; return true; }
+    if (command.order == Order::Activate) { cancelWork(*it); it->goTo.reset(); message="notice.unit_active"; return true; }
     if (it->activity!=Activity::Active) return fail("notice.unit_inactive");
     if (it->moves <= 0) return fail("notice.no_movement");
+    if (command.order==Order::GoTo) {
+        if (it->transport || command.dx<0 || command.dx>=rules_.width || command.dy<0 || command.dy>=rules_.height)
+            return fail("notice.goto_unreachable");
+        if (command.dx==it->x && command.dy==it->y) {worldActions_.clear();it->goTo.reset();message="notice.goto_arrived";return true;}
+        auto previousActions=std::move(worldActions_);worldActions_.clear();
+        const auto previous=it->goTo;
+        it->goTo=std::make_pair(command.dx,command.dy);
+        if (followGoTo(it->id,message)) return true;
+        it->goTo=previous;worldActions_=std::move(previousActions);
+        return false;
+    }
+    if (it->goTo) {
+        Game next=*this;
+        next.units_[size_t(it-units_.begin())].goTo.reset();
+        if (!next.apply(command,message)) return false;
+        *this=std::move(next);return true;
+    }
     if (command.order==Order::Sentry || command.order==Order::Fortify) {
         it->activity=command.order==Order::Sentry ? Activity::Sentry : Activity::Fortified;
         it->moves=0; message="notice.unit_waiting"; return true;
@@ -1483,6 +1506,7 @@ scrp::JsonValue Game::snapshot() const {
         if (u.settlementHeading>=0) put(node,"settlement_heading",num(u.settlementHeading));
         if (u.landHeading>=0) put(node,"land_heading",num(u.landHeading));
         if(u.landTargetX>=0) {auto target=object();put(target,"x",num(u.landTargetX));put(target,"y",num(u.landTargetY));put(node,"land_destination",std::move(target));}
+        if (u.goTo) {auto target=object();put(target,"x",num(u.goTo->first));put(target,"y",num(u.goTo->second));put(node,"goto_destination",std::move(target));}
         put(node, "activity", text(u.activity == Activity::Sentry ? "sentry" : u.activity == Activity::Fortified ? "fortified" : u.activity==Activity::Working ? "working" : "active"));
         if (u.activity==Activity::Working) {
             auto task=object();put(task,"kind",text(workName(u.work)));put(task,"remaining",scrp::Json::uint64Value(u.workRemaining));
@@ -1556,6 +1580,9 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         const int saveVersion=integer(root,"schema_version",1,3);
         if (saveVersion>=2 && !root.contains("setup")) throw std::runtime_error("Missing saved setup");
         auto savedRules=root["rules"];
+        for (auto& field:savedRules.object) if (field.first=="movement" && !field.second.contains("improved_rival_routes") &&
+                rules_.source["movement"].contains("improved_rival_routes"))
+            put(field.second,"improved_rival_routes",rules_.source["movement"]["improved_rival_routes"]);
         for (auto& field:savedRules.object) if (field.first=="buildings") for (auto& building:field.second.array) {
             const auto id=building["id"].asString();const auto index=rules_.building(id);
             if ((id=="temple" || id=="cathedral") && !building.contains("content_requires_knowledge") && index>=0 &&
@@ -1927,6 +1954,13 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                    !destination.isObject() || destination.object.size()!=2 || !destination.contains("x") || !destination.contains("y")) throw std::runtime_error("Invalid saved land destination");
                 u.landTargetX=integer(destination,"x",0,rules_.width-1);u.landTargetY=integer(destination,"y",0,rules_.height-1);
                 if(!rules_.terrains[size_t(next.tile(u.landTargetX,u.landTargetY)->terrain)].land) throw std::runtime_error("Land destination is on water");
+            }
+            if (node.contains("goto_destination")) {
+                const auto& goal=node["goto_destination"];
+                if (u.owner || u.transport || u.activity!=Activity::Active || !goal.isObject() || goal.size()!=2)
+                    throw std::runtime_error("Invalid saved GoTo order");
+                u.goTo=std::make_pair(integer(goal,"x",0,rules_.width-1),integer(goal,"y",0,rules_.height-1));
+                if (*u.goTo==std::make_pair(u.x,u.y)) throw std::runtime_error("Completed saved GoTo order");
             }
             if (u.activity==Activity::Working) {
                 const auto& task=node["work"];u.work=workKind(task["kind"].asString());

@@ -175,7 +175,8 @@ struct CompetitionRules {
 struct RivalOpeningRules {
     bool enabled=false;
     int minimumQuality=8, distanceThreshold=15, nearbyQuality=8;
-    std::vector<std::pair<int,int>> directions, excludedOffsets, nearbyOffsets;
+    std::vector<std::pair<int,int>> directions{{0,-1},{1,-1},{1,0},{1,1},{0,1},{-1,1},{-1,0},{-1,-1}};
+    std::vector<std::pair<int,int>> excludedOffsets, nearbyOffsets;
 };
 struct RivalExpansionRules {
     bool enabled=false;
@@ -354,7 +355,7 @@ struct Rules {
     scrp::JsonValue source;
     std::string id;
     int width = 80, height = 50, startX = 16, startY = 25, citySight = 2;
-    bool wrapX = true, allowFirstStep = true;
+    bool wrapX = true, allowFirstStep = true, improvedRivalRoutes = false;
     std::vector<TerrainRule> terrains;
     std::vector<UnitRule> units;
     std::vector<BuildingRule> buildings;

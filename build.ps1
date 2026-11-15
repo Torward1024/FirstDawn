@@ -51,6 +51,7 @@ $extra = @("-I$sdlInclude", "-L$sdlRoot\lib", '-lSDL2', '-static-libgcc', '-stat
 $game += Join-Path $root 'src\game\HallOfFame.cpp'
 $game += Join-Path $root 'src\game\CampaignReplay.cpp'
 $game += Join-Path $root 'src\game\ReportLayout.cpp'
+$game += Join-Path $root 'src\game\GameNavigation.cpp'
 $presentation = @('PixelWindow', 'Assets', 'Gfx', 'MicroFont', 'BitmapFont', 'Window') | ForEach-Object { Join-Path $EngineDir "src\$_.cpp" }
 if ($Test) {
     $cmakeCommand = Get-Command cmake -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1

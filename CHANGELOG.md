@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [0.53.0] - 2026-11-15
+
+- Give units a saved GoTo order from the Orders menu or with G. Use the map,
+  keyboard and minimap to select a destination. Movement replays one tile at a time.
+- Route rival land assaults around distant obstacles using the weighted path
+  search in SCRP. The previous local and fallback policy remains selectable in JSON.
+- Compare both DOS direction dispatches on a mountain and road position.
+  Check the route through movement, contact, save, reload and city capture.
+
 ## [0.52.0] - 2026-11-15
 
 - Save civilization strength by physical slot and display the DOS PowerGraph,

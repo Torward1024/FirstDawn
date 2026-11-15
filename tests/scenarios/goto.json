@@ -1,0 +1,20 @@
+{
+  "setup": {
+    "default_terrain": "plains",
+    "explored": true,
+    "money": 250,
+    "tiles": [
+      {"x":28,"y":23,"terrain":"mountains","road":true},
+      {"x":29,"y":23,"terrain":"plains","road":true}
+    ],
+    "units": [
+      {"id":1,"type":"chariot","x":24,"y":24},
+      {"id":2,"type":"militia","x":12,"y":32}
+    ],
+    "cities": [
+      {"id":10,"name":"Rome","x":12,"y":32,"population":2,"production":"barracks"},
+      {"id":40,"name":"Base","owner":3,"x":66,"y":40,"population":2,"production":"barracks"}
+    ]
+  },
+  "commands":[]
+}

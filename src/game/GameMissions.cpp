@@ -66,7 +66,18 @@ bool Game::rivalRouteStep(const Unit& u,int direction,int posture) const {
     };
     return !controlled(u.x,u.y) || !controlled(nx,ny);
 }
-int Game::rivalRouteDirection(const Unit& u,int posture) const {
+int Game::rivalRouteDirection(const Unit& u,int posture,bool freeRail,std::vector<size_t>& path) const {
+    if (rules_.improvedRivalRoutes) {
+        const auto here=size_t(u.y)*rules_.width+u.x;
+        if (!path.empty() && path.back()==here) path.pop_back();
+        if (!path.empty()) {
+            const int direction=pathDirection(u,path.back());
+            if (direction>=0 && rivalRouteStep(u,direction,posture)) return direction;
+        }
+        path=travelPath(u,u.landTargetX,u.landTargetY,posture,freeRail);
+        std::reverse(path.begin(),path.end());
+        return path.empty() ? -1 : pathDirection(u,path.back());
+    }
     int64_t dx=int64_t(u.landTargetX)-u.x;const int64_t dy=int64_t(u.landTargetY)-u.y;
     if(rules_.wrapX && std::abs(dx)>rules_.width/2) dx+=dx<0 ? rules_.width : -rules_.width;
     const auto& nav=rules_.rivalLand.navigation;

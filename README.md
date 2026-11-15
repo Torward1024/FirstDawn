@@ -1,6 +1,6 @@
 # FirstDawn (work in progress)
 
-[![SCRP 0.2.0](https://img.shields.io/badge/SCRP-0.2.0-blue)](https://github.com/Torward1024/SCRP/tree/1a839c9ef9c5b9bc099e17ef41c65653979b4f3e)
+[![SCRP 0.2.0](https://img.shields.io/badge/SCRP-0.2.0-blue)](https://github.com/Torward1024/SCRP/tree/a1dbfb914e99c5777db1d6d612a484c17f6265fa)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C)](CMakeLists.txt)
 [![SDL2](https://img.shields.io/badge/SDL-2-194B6A)](https://www.libsdl.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
@@ -20,7 +20,13 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-In **0.52.0**, open **World → PowerGraph** to follow each civilization's
+In **0.53.0**, press **G** or choose **Orders → GoTo**, then click a map square.
+The unit uses its remaining movement and continues in later turns. Rival land
+armies also plan complete routes to their city targets. On a matched six-tile
+journey, the new route gets a chariot there one turn earlier.
+[Travel orders and DOS comparison](docs/TRAVEL_ORDERS.md)
+
+Open **World → PowerGraph** to follow each civilization's
 strength, or **World → Civilization Score** to see citizens, wonders and the
 current total. F11 opens World. Both reports also appear at scored endings.
 [Campaign reports](docs/CAMPAIGN_REPORTS.md)

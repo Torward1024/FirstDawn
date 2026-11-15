@@ -16,6 +16,13 @@
     }
   ],
   "messages": {
+    "order.goto": "GoTo",
+    "activity.goto": "GoTo ({x}, {y})",
+    "notice.goto_pick": "Choose a destination. Click or press Enter. Esc cancels.",
+    "notice.goto_unreachable": "No passable route to that destination.",
+    "notice.goto_travelling": "Following GoTo orders.",
+    "notice.goto_arrived": "Destination reached.",
+    "notice.goto_cancelled": "Destination selection cancelled.",
     "menu.replay": "View Replay",
     "replay.title": "See Replay?",
     "replay.skip": "No replay",

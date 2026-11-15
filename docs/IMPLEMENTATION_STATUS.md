@@ -1,6 +1,6 @@
 # Implementation audit: 2026-11-06
 
-FirstDawn **0.52.0** updates the full 0.42 scope audit, which reviewed
+FirstDawn **0.53.0** updates the full 0.42 scope audit, which reviewed
 all 121 acceptance descriptions, source/test anchors, the 38 commands then declared,
 173 catalog entries, 52 effect keys and 24 native-module records. Subsequent
 deliveries cover military replacement, starvation, human defeat, power standings
@@ -53,7 +53,7 @@ regression/reference evidence:
 
 These are the useful results already delivered. Fully closing a broad inventory
 requirement requires all its acceptance clauses, original branches and screens.
-The current inventory has **0 verified, 86 partial, 32 missing and 3 unresearched**
+The current inventory has **0 verified, 87 partial, 31 missing and 3 unresearched**
 requirements. These counts describe coverage categories; they are not a game
 completion percentage.
 
@@ -64,7 +64,7 @@ completion percentage.
 | Startup through the first research decision | 0 | 14 | 2 | 1 |
 | Independent civilizations and rival turns | 0 | 8 | 3 | 0 |
 | Complete cities and the original city screen | 0 | 17 | 0 | 0 |
-| All unit orders and combat outcomes | 0 | 15 | 4 | 0 |
+| All unit orders and combat outcomes | 0 | 16 | 3 | 0 |
 | Diplomacy, espionage and caravan trade | 0 | 4 | 11 | 0 |
 | Governments, wonders and global events | 0 | 8 | 3 | 1 |
 | Spaceships and every ending | 0 | 5 | 3 | 0 |
@@ -72,7 +72,7 @@ completion percentage.
 | Close graphics, input and audio comparisons | 0 | 8 | 2 | 1 |
 | Persistence and full-game release validation | 0 | 4 | 2 | 0 |
 
-All 40 declared commands are accounted for. 29 have partial implementations and
+All 41 declared commands are accounted for. 30 have partial implementations and
 11 remain missing. A declared enum/parser option does not make an action usable.
 For example, explicit Embark, Trade, HelpWonder, diplomat actions,
 ShipPart and Launch still lack their complete command implementations.
@@ -104,8 +104,8 @@ Automatic movement/loading foundations are tracked separately from explicit orde
 | --- | --- | --- |
 | P0 | Finish civilization lifecycle. | Military and starvation loss, early replacement, human defeat, civil war and the final rival's conquest trigger work. Observer flags, owner phase timing and barbarian cleanup remain open. |
 | P1 | Complete the other campaign endings. | The graph, replay, score and standings are connected. Palace awards, native ending artwork and spaceship assembly, flight and arrival remain open. |
-| P0 | Close remaining campaign AI/phase branches. | Ordinary local/fallback city assaults are integrated. Coarse/cache/task roles, engineering/naval/air planning, owner/city interleaving and observer masks remain open. |
-| P1 | Complete world encounters and controls. | Specials, huts/barbarians, ZOC, Goto, home/disband and complete domain/nuclear exceptions remain. Existing shields/movement foundations do not close these contracts. |
+| P0 | Close remaining campaign AI/phase branches. | Local and weighted city assaults are integrated. Native coarse/cache behavior and remaining task roles, engineering/naval/air planning, owner/city interleaving and observer masks remain open. |
+| P1 | Complete world encounters and controls. | Specials, huts/barbarians, ZOC, remaining GoTo exceptions, home/disband and complete domain/nuclear exceptions remain. Existing shields/movement foundations do not close these contracts. |
 | P1 | Complete governments and diplomacy. | Human revolution, ordinary peace/tribute/contact exist; rival/forced changes, negotiations, diplomats/caravans, political inputs and original scenes remain. |
 | P1 | Complete screens and audio. | City MAP/VIEW/events, menus/advisors/reports/Civilopedia, Help/options, creation/discovery/wonder/endings and music/effects remain required. |
 | P1 | Deliver the spaceship path. | Assembly/parts, launch/transit/capital consequences, arrival/space victory and its screens remain missing. |
@@ -117,6 +117,11 @@ Remaining city-happiness research is retained in `city-happiness`; it no longer
 occupies the immediate delivery queue unless an observed defect blocks normal play.
 
 ## Validation and audit limits
+
+The 0.53 route fixture records both DOS direction sequences on the same two-road
+map. The weighted path saves one turn with a chariot. Model and SDL checks cover
+saved destinations, both input methods and a distant rival assault.
+[Travel orders](TRAVEL_ORDERS.md)
 
 The 0.52 fixtures execute the DOS recording and plotting routines and the
 score renderer on supplied positions. They cover a 600-turn boundary, an

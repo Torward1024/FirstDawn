@@ -28,7 +28,10 @@ void Game::resumeContact() {
     const auto probe=sightProbe_;sightProbe_=0;
     if(turnPending()) {
         worldActions_.clear();continueTurn();
-    } else if(const auto* moving=unit(probe)) requestSightContact(*moving);
+    } else {
+        if (const auto* moving=unit(probe); moving && requestSightContact(*moving)) return;
+        worldActions_.clear();advanceGoTo();
+    }
 }
 bool Game::contactDue(int owner) const {
     if (!rules_.diplomacy.enabled || owner<=0 || size_t(owner)>=rules_.civilizations.size()) return false;

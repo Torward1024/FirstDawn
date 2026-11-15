@@ -10,7 +10,8 @@
     "start_y": 25
   },
   "movement": {
-    "allow_first_step": true
+    "allow_first_step": true,
+    "improved_rival_routes": true
   },
   "cities": {
     "sight": 2,

@@ -22,10 +22,11 @@ void write(const std::filesystem::path& path,const J& j){std::filesystem::create
 int main(){try{
     SDL_SetMainReady();SDL_setenv("SDL_VIDEODRIVER","dummy",1);
     const auto run=std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
-    for(const std::string mode:{"instant_confirmations","visible","hidden","disabled","route_visible","route_hidden","route_disabled","elimination_visible","elimination_hidden","elimination_disabled","replacement_visible","replacement_hidden","replacement_disabled","starvation_early","starvation_late","defeat_replay","defeat_disabled","defeat_saved","civil_war_player","civil_war_rival","conquest_reward","conquest_direct","retire_menu","deadline_finish","deadline_continue_mouse","deadline_escape","deadline_warning"}) {
+    for(const std::string mode:{"goto_mouse","goto_keys","instant_confirmations","visible","hidden","disabled","route_visible","route_hidden","route_disabled","elimination_visible","elimination_hidden","elimination_disabled","replacement_visible","replacement_hidden","replacement_disabled","starvation_early","starvation_late","defeat_replay","defeat_disabled","defeat_saved","civil_war_player","civil_war_rival","conquest_reward","conquest_direct","retire_menu","deadline_finish","deadline_continue_mouse","deadline_escape","deadline_warning"}) {
         firstdawn::PlayOptions options;options.base=std::filesystem::current_path().u8string();options.resources="unavailable-originals";options.diagnostic=true;
         options.saveDirectory="build/occupation-ui-"+run+"-"+mode;options.script=options.saveDirectory+"/scenario.json";
         const bool route=mode.find("route_")==0;
+        const bool goTo=mode.find("goto_")==0;
         const bool elimination=mode.find("elimination_")==0;
         const bool replacement=mode.find("replacement_")==0;
         const bool starvation=mode.find("starvation_")==0,defeat=mode.find("defeat_")==0;
@@ -33,7 +34,7 @@ int main(){try{
         const bool conquest=mode.find("conquest_")==0;
         const bool deadline=mode.find("deadline_")==0,voluntary=mode=="retire_menu";
         options.reveal=mode=="route_visible" || mode=="elimination_visible" || mode=="replacement_visible" || mode=="civil_war_rival";
-        auto script=read((deadline || voluntary) ? "tests/scenarios/retirement.json" : conquest ? "tests/scenarios/conquest.json" : civilWar ? "tests/scenarios/civil_war.json" : (elimination || replacement || starvation || defeat) ? "tests/scenarios/late_elimination.json" : route ? "tests/scenarios/rival_routes.json" : "tests/scenarios/rival_occupation.json");
+        auto script=read(goTo ? "tests/scenarios/goto.json" : (deadline || voluntary) ? "tests/scenarios/retirement.json" : conquest ? "tests/scenarios/conquest.json" : civilWar ? "tests/scenarios/civil_war.json" : (elimination || replacement || starvation || defeat) ? "tests/scenarios/late_elimination.json" : route ? "tests/scenarios/rival_routes.json" : "tests/scenarios/rival_occupation.json");
         if (mode=="deadline_warning") field(field(script,"setup"),"year").number=2079;
         if (mode=="conquest_direct") field(field(script,"setup"),"foreign_knowledge").array.clear();
         if(civilWar) {
@@ -79,11 +80,14 @@ int main(){try{
         firstdawn::Game expected(rules,limits);expected.newGame(1);
         if(!expected.scenario(script,error))throw std::runtime_error(error);
         firstdawn::Command command{firstdawn::Order::EndTurn};
+        if (goTo) command={firstdawn::Order::GoTo,1,30,24};
         if (conquest || mode=="civil_war_player") command={firstdawn::Order::Move,conquest ? 6u : 1u,1,0};
         if (voluntary) command={firstdawn::Order::Retire};
         if(mode!="defeat_saved" && !expected.apply(command,error))throw std::runtime_error(error);
         std::string pendingDecision;
-        if(voluntary) {
+        if (goTo) {
+            if (!expected.unit(1)->goTo || expected.unit(1)->x!=26) throw std::runtime_error("Missing player route");
+        } else if(voluntary) {
             if(expected.outcome()!=firstdawn::GameOutcome::Retired)throw std::runtime_error("Missing retirement outcome");
         } else if(deadline) {
             if (mode=="deadline_warning") {
@@ -141,7 +145,22 @@ int main(){try{
                     },"expected saved turn");
                 };
                 keys({}); // The first draw must finish before submitting input.
-                if(voluntary || mode=="deadline_warning") {
+                if (goTo) {
+                    keys({SDLK_g,SDLK_ESCAPE}); // Cancel without leaving the campaign.
+                    if (mode=="goto_keys") {
+                        keys({SDLK_g,SDLK_RIGHT,SDLK_RIGHT,SDLK_RIGHT,SDLK_RIGHT,SDLK_RIGHT,SDLK_RIGHT,SDLK_RETURN});
+                    } else {
+                        keys({},true,36,4);keys({},true,45,25); // Orders menu and GoTo row.
+                        keys({},true,8,100); // Sidebar must not commit the destination.
+                        keys({},true,30,40); // Minimap centers the destination in the viewport.
+                        const int tile=config["layout"]["tile_size"].asInt(), side=config["layout"]["sidebar"].asInt();
+                        const int top=config["layout"]["top"].asInt(), bottom=config["layout"]["bottom"].asInt();
+                        const int cols=(config["window"]["width"].asInt()-side)/tile;
+                        const int rows=(config["window"]["height"].asInt()-top-bottom)/tile;
+                        keys({},true,side+(cols/2)*tile+tile/2,top+(rows/2)*tile+tile/2);
+                    }
+                    keys({SDLK_F5});
+                } else if(voluntary || mode=="deadline_warning") {
                     if (!voluntary) {keys({SDLK_RETURN});keys({SDLK_RIGHT,SDLK_RETURN,SDLK_SPACE});}
                     if (voluntary) {
                         keys({},true,116,4);keys({},true,128,config["layout"]["top"].asInt()+9);
@@ -248,5 +267,5 @@ int main(){try{
             }
         }
     }
-    std::cout<<"Occupation and ending UI: 27 input and save/reload paths passed\n";return 0;
+    std::cout<<"Occupation, ending and GoTo UI: 29 input and save/reload paths passed\n";return 0;
 }catch(const std::exception& e){std::cerr<<"Occupation UI failure: "<<e.what()<<'\n';return 1;}}

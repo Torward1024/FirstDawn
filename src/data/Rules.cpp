@@ -518,6 +518,8 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
         next.startX = integer(world, "start_x", 0, next.width - 1); next.startY = integer(world, "start_y", 1, next.height - 2);
         next.wrapX = boolean(world, "wrap_x");
         next.allowFirstStep = boolean(root["movement"], "allow_first_step");
+        if (root["movement"].contains("improved_rival_routes"))
+            next.improvedRivalRoutes = boolean(root["movement"], "improved_rival_routes");
         next.citySight = integer(root["cities"], "sight", 0, std::numeric_limits<int>::max());
         const auto& names = root["cities"]["names"];
         if (!names.isArray() || names.array.empty()) throw std::runtime_error("Missing city names");

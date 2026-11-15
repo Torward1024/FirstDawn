@@ -27,7 +27,7 @@ Fortified troops in towns stay out of offensive assignment. Defensive task
 dispatch, sentry wakeup, obsolescence/disband and other mission sources remain
 open. Unit traversal uses stable entity order, pending full native unit slots.
 
-Assigned units try the [native local search](LAND_NAVIGATION.md) near the goal.
+Under the legacy movement policy, assigned units try the [native local search](LAND_NAVIGATION.md) near the goal.
 Elsewhere they use the restored fallback distance, terrain/road and squared
 heading-change score. This adapter uses the wrapped destination directly; the
 native coarse waypoint grid and cached cost fields remain open. Failed fallback
@@ -69,3 +69,6 @@ slots, older/malformed saves and saved meetings. Three additional SDL paths chec
 visible, hidden and zero-duration route replay with save/load, and a CLI scenario
 completes a three-turn assault. These comparisons do not establish full native
 mission, combat, visibility, route-cache or owner-phase parity.
+
+In 0.53 the stock movement policy selects complete weighted city routes.
+[Travel orders and comparison](TRAVEL_ORDERS.md)

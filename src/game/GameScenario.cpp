@@ -89,7 +89,7 @@ void applySetup(Game& game,const J& setup,std::string& error) {
         if (!setup["units"].isArray()) throw std::runtime_error("Scenario units must be an array");
         auto units=array();
         for (auto node:setup["units"].array) {
-            fields(node,{"id","type","x","y","owner","moves","activity","veteran","fuel","home","transport","land_destination"});
+            fields(node,{"id","type","x","y","owner","moves","activity","veteran","fuel","home","transport","land_destination","goto_destination"});
             const int type=rules.unit(string(node,"type"));
             if (type<0) throw std::runtime_error("Unknown scenario unit type");
             defaultField(node,"owner",number(0));
@@ -153,12 +153,13 @@ bool Game::scenario(const scrp::JsonValue& script,std::string& error) {
         Game next=*this;
         if (script.contains("setup")) applySetup(next,script["setup"],error);
         for (const auto& node:script["commands"].array) {
-            fields(node,{"order","unit","city","dx","dy","name","item","technology","luxury","tax","index","accepted"});
+            fields(node,{"order","unit","city","dx","dy","x","y","name","item","technology","luxury","tax","index","accepted"});
             Command command{Order::EndTurn}; const auto kind=string(node,"order");
             if (kind=="move" || kind=="work_tile") {
                 command.order=kind=="move" ? Order::Move : Order::WorkTile;
                 command.dx=integer(node,"dx",INT32_MIN,INT32_MAX);command.dy=integer(node,"dy",INT32_MIN,INT32_MAX);
             }
+            else if (kind=="goto") {command.order=Order::GoTo;command.dx=integer(node,"x",0,rules_.width-1);command.dy=integer(node,"y",0,rules_.height-1);}
             else if (kind=="found_city") {command.order=Order::FoundCity;command.name=node.contains("name") ? string(node,"name") : std::string{};}
             else if (kind=="rename_city") {command.order=Order::RenameCity;command.name=string(node,"name");}
             else if (kind=="audience") {command.order=Order::Audience;command.dx=integer(node,"dx",1,int(rules_.civilizations.size())-1);command.name=string(node,"name");}

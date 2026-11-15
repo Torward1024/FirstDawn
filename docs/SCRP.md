@@ -58,6 +58,8 @@ FirstDawn keeps Civ decoders, gameplay and its own JSON documents: `game.json`,
 SCRP accepts decoded indexed textures and atlas regions without knowing Civ file
 formats or coordinates. Shared JSON serialization and exact unsigned counters
 support FirstDawn saves without putting game rules into the engine.
+SCRP Core also finds weighted paths on caller-supplied edges. FirstDawn supplies
+the map wrap, legal moves, terrain costs and destinations for GoTo and rival city missions.
 
 Original resources are read-only in ignored `Source_Resources/`. Analysis and
 exports go into ignored `local/`. Neither originals, derived assets nor bundled

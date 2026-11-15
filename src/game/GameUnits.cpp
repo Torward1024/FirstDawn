@@ -2,6 +2,12 @@
 #include <algorithm>
 
 namespace firstdawn {
+int Game::travelCost(const Unit& unit,const Tile& from,const Tile& to,bool goTo) const {
+    const auto& ground=rules_.terrains[size_t(to.terrain)];
+    if (rules_.units[size_t(unit.type)].domain!=Domain::Land || !ground.land) return 3;
+    if (from.road && to.road) return to.railroad && !goTo ? 0 : rules_.improvements.roadMovement;
+    return ground.movement*3;
+}
 bool Game::moveUnit(const Command& command,std::string& message,bool automated) {
     auto it=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==command.unit;});
     auto fail=[&](const char* key){message=key;return false;};
@@ -44,11 +50,7 @@ bool Game::moveUnit(const Command& command,std::string& message,bool automated) 
         if (!transport) return fail("notice.needs_ship");
     }
     if (spec.domain==Domain::Sea && terrain.land && !cityAt(x,y)) return fail("notice.needs_coast");
-    int cost=3;
-    if (spec.domain==Domain::Land && terrain.land) {
-        const auto* from=tile(it->x,it->y);
-        cost=from->road && target->road ? (target->railroad ? 0 : rules_.improvements.roadMovement) : terrain.movement*3;
-    }
+    const int cost=travelCost(*it,*tile(it->x,it->y),*target,command.order==Order::GoTo);
     if (cost>it->moves && !(rules_.allowFirstStep && it->moves==unitMovement(*it))) {
         it->moves=0;message="notice.insufficient_movement";return true;
     }
