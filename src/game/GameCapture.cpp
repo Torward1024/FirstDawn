@@ -44,6 +44,7 @@ void Game::destroyCity(EntityId id) {
     auto& cell=tiles_[size_t(city->y)*rules_.width+city->x];
     cell.road=cell.railroad=cell.irrigation=cell.mine=cell.pollution=cell.fortress=false;
     recordCity(HistoryKind::Destroy,*city);
+    forgetGarrisonRequest(*city);
     cities_.erase(city);
     for (auto& c:cities_) c.tradeRoutes.erase(std::remove(c.tradeRoutes.begin(),c.tradeRoutes.end(),id),c.tradeRoutes.end());
     if (capital_==id) capital_=0;
@@ -92,6 +93,7 @@ bool Game::occupyCity(EntityId unitId,EntityId cityId,int cost,std::string& mess
     if (razed) destroyCity(cityId);
     else {
         city->population-=rules_.capture.populationLoss;
+        forgetGarrisonRequest(*city);
         city->owner=captor;
         recordCity(HistoryKind::Capture,*city);
         city->inheritedProduction=!captor && !canProduce(cityId,city->production);

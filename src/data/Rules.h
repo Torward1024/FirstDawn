@@ -191,7 +191,7 @@ struct RivalMissionRules {
     bool enabled=false;
     int taskLimit=32,unitDivisor=8,minimumBase=3,maximumBase=99;
     int assaultPriority=5,walledPriority=3,cityPeriod=4,hiddenTurns=200;
-    int ownDefensePriority=4,foreignDefensePriority=2;
+    int ownDefensePriority=4,foreignDefensePriority=2,reinforcementPriority=2;
     int scoreLimit=9999,distanceFactor=4,routeDistanceWeight=4,routeTurnWeight=1;
 };
 struct RivalLandRules : RivalExpansionRules {
@@ -199,7 +199,7 @@ struct RivalLandRules : RivalExpansionRules {
     int randomBound=5, terrainDefenseUnit=50, terrainDefenseWeight=4;
     int unseenRandomBound=3, attackMovementWeight=2, defenseTerrainPenalty=1;
     int attackStackWeight=4, defenseStackWeight=2;
-    int garrisonDivisor=4, threatDivisor=3, wallsReduction=1, peacefulIncrease=1;
+    int garrisonDivisor=4, threatDivisor=3, palaceReduction=1, peacefulIncrease=1;
 };
 struct RivalAttackRules {
     bool enabled=false;

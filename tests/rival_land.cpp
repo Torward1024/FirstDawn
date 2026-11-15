@@ -22,9 +22,9 @@ int main(){try{
     rules.rivalAttack.enabled=false;field(field(rules.source,"rival_attacks"),"enabled").boolean=false;
     for(const auto& row:fixture("tests/fixtures/land_garrison.json").array) {
         GarrisonContext c;c.home=row.at(0).asInt();c.defense=row.at(1).asInt();c.otherDefense=row.at(2).asInt();
-        c.threat=row.at(3).asInt();c.walls=row.at(4).asInt();c.posture=row.at(5).asInt();c.population=row.at(6).asInt();
+        c.threat=row.at(3).asInt();c.palace=row.at(4).asInt();c.posture=row.at(5).asInt();c.population=row.at(6).asInt();
         c.defenders=row.at(7).asInt();c.bestAfterFortify=row.at(8).asInt();c.earlierDefenders=row.at(9).asInt();
-        CHECK(retainGarrison(rules.rivalLand,c)==(row.at(10).asInt()!=0));
+        CHECK(assessGarrison(rules.rivalLand,c).hold==(row.at(10).asInt()!=0));
     }
     for(const auto& row:fixture("tests/fixtures/land_roaming.json").array) {
         LandRoam c;c.observed=row.at(1).asInt();c.movement=row.at(2).asInt();c.terrainDefense=row.at(4).asInt();
@@ -73,8 +73,8 @@ int main(){try{
     for(const auto* key:{"random_bound","unseen_random_bound","sector","lookahead","stack_limit","terrain_defense_unit","garrison_divisor"}) {
         auto source=rules.source;field(field(source,"rival_land"),key).number=0;Rules rejected;CHECK(!rejected.parse(source,error));
     }
-    auto source=rules.source;field(field(source,"rival_land"),"walls_reduction").number=3;Rules rejected;CHECK(!rejected.parse(source,error));
-    GarrisonContext huge;huge.home=true;huge.population=UINT64_MAX;huge.defenders=20;CHECK(retainGarrison(rules.rivalLand,huge));
+    auto source=rules.source;field(field(source,"rival_land"),"palace_reduction").number=3;Rules rejected;CHECK(!rejected.parse(source,error));
+    GarrisonContext huge;huge.home=true;huge.population=UINT64_MAX;huge.defenders=20;CHECK(assessGarrison(rules.rivalLand,huge).hold);
     // A free-rail patrol is bounded by visited cells rather than a move-count cap.
     auto rails=start;for(auto& t:field(rails,"tiles").array){t.array[2].number=1;t.array[6].number=1;}
     CHECK(old.restore(rails,error));CHECK(old.apply({Order::EndTurn},error));

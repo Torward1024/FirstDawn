@@ -1,0 +1,21 @@
+{
+  "setup": {
+    "default_terrain": "grassland",
+    "explored": true,
+    "government": "anarchy",
+    "foreign_economies": [{"owner":3,"government":"anarchy","trade_rates":[0,0,10]}],
+    "foreign_exploration": [],
+    "units": [
+      {"id":1,"type":"militia","x":65,"y":40},
+      {"id":30,"owner":3,"type":"phalanx","home":40,"x":20,"y":20},
+      {"id":31,"owner":3,"type":"phalanx","home":40,"x":26,"y":20,"activity":"sentry"}
+    ],
+    "cities": [
+      {"id":10,"name":"Rome","x":65,"y":40,"population":2,"production":"barracks"},
+      {"id":40,"owner":3,"name":"Capital","x":20,"y":20,"population":8,"food":20,"production":"barracks","buildings":["palace"]},
+      {"id":41,"owner":3,"name":"Frontier","x":28,"y":20,"population":2,"production":"barracks"}
+    ]
+  },
+  "commands": [{"order":"end_turn"},{"order":"end_turn"},{"order":"end_turn"}],
+  "expect": {"turn":3,"cities":3}
+}

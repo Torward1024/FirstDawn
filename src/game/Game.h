@@ -31,7 +31,9 @@ struct Unit {
     int settlementHeading=-1;
     int landHeading=-1;
     int landTargetX=-1,landTargetY=-1;
+    int landTargetOwner=-1; // Defensive orders keep their intended city's allegiance.
     std::optional<std::pair<int,int>> goTo{};
+    void clearLandDestination() { landTargetX=landTargetY=landTargetOwner=-1; }
 };
 struct City {
     EntityId id = 0; int x = 0, y = 0; uint64_t population = 1;
@@ -270,6 +272,7 @@ private:
     std::map<int,std::set<std::string>> foreignKnowledge_;
     std::map<std::string,int> discoveryOrigins_; // -1 is unknown provenance migrated from an older save.
     std::map<int,std::set<size_t>> rivalExploration_;
+    std::map<int,std::vector<EntityId>> garrisonRequests_;
     std::map<int,std::set<std::string>> startingKnowledge_;
     std::map<int,uint64_t> foreignTreasuries_;
     struct ResearchState { uint64_t progress=0, future=0; };
@@ -344,6 +347,9 @@ private:
     void advanceRivalSettlers();
     void advanceRivalLand();
     void assignRivalMissions(const WorldSites& sites);
+    void requestGarrison(const City& city);
+    void forgetGarrisonRequest(const City& city);
+    bool validLandDestination(const Unit& unit) const;
     int rivalRouteDirection(const Unit& unit,int posture,bool freeRail,std::vector<size_t>& path) const;
     int pathDirection(const Unit& unit,size_t next) const;
     std::vector<size_t> travelPath(const Unit& unit,int x,int y,int posture,bool freeRail=false) const;

@@ -19,15 +19,16 @@ int64_t landAttackScore(const RivalAttackRules& p,const LandAttack& c) {
     if (c.role==1 && checkedMultiply(c.attack,uint64_t(p.forceRatio))<c.force) value=checkedMultiply(value,uint64_t(p.overwhelmingMultiplier));
     return value>=uint64_t(p.threshold) ? int64_t(checkedMultiply(value,uint64_t(p.favorableWeight))) : -int64_t(p.unfavorablePenalty);
 }
-bool retainGarrison(const RivalLandRules& p,const GarrisonContext& c) {
-    if (!c.home || (c.otherDefense>=0 && c.otherDefense<c.defense)) return true;
+GarrisonDecision assessGarrison(const RivalLandRules& p,const GarrisonContext& c) {
+    if (!c.home || (c.otherDefense>=0 && c.otherDefense<c.defense)) return {true,false};
     int divisor=c.threat ? p.threatDivisor : p.garrisonDivisor;
-    if (c.walls) divisor-=p.wallsReduction;
+    if (c.palace) divisor-=p.palaceReduction;
     else if (!c.posture) divisor+=p.peacefulIncrease;
     if (divisor<=0) throw std::invalid_argument("Invalid garrison divisor");
     const uint64_t base=c.population/uint64_t(divisor);
-    if (base>=c.defenders || c.defenders-base<=1) return true;
-    return c.bestAfterFortify && c.earlierDefenders<base+1;
+    if (base>=c.defenders) return {true,true};
+    const auto wanted=base+1;
+    return {c.defenders==wanted || (c.bestAfterFortify && c.earlierDefenders<wanted),false};
 }
 int64_t landOccupationScore(const RivalOccupationRules& p,int64_t base,bool city,bool foreign) {
     return city && foreign ? p.emptyCityScore : base;
@@ -66,9 +67,9 @@ void Game::advanceRivalLand() {
     auto role=[&](const Unit& u){const auto it=rules_.rivalSelection.roles.find(rules_.units[size_t(u.type)].id);return it==rules_.rivalSelection.roles.end() ? -1 : it->second;};
     auto eligible=[&](const Unit& u){const auto& s=rules_.units[size_t(u.type)];return u.owner && !u.transport && s.domain==Domain::Land &&
         rules_.terrains[size_t(tile(u.x,u.y)->terrain)].land &&
-        (role(u)==1 || role(u)==2) && (u.activity==Activity::Active || u.activity==Activity::Fortified) &&
+        (role(u)==1 || role(u)==2) && u.activity!=Activity::Working &&
         std::any_of(cities_.begin(),cities_.end(),[&](const City& c){return c.owner==u.owner;});};
-    if (std::none_of(units_.begin(),units_.end(),eligible)) return;
+    if (std::none_of(units_.begin(),units_.end(),eligible)) {garrisonRequests_.clear();return;}
     updateVision();
     std::vector<int> terrain;for (const auto& t:tiles_) terrain.push_back(t.terrain);
     const auto sites=evaluateWorldSites(rules_,seed_,terrain);
@@ -97,7 +98,7 @@ void Game::advanceRivalLand() {
     auto& order=pendingTurn_.order;
     if(order.empty()) {
         assignRivalMissions(sites);
-        for(const auto& player:participants_) if(player.owner) for(const auto& u:units_) if(u.owner==player.owner && eligible(u)) order.push_back(u.id);
+        for(const auto& player:participants_) if(player.owner) for(const auto& u:units_) if(u.owner==player.owner && u.activity!=Activity::Sentry && eligible(u)) order.push_back(u.id);
         std::sort(order.begin(),order.end(),[&](EntityId a,EntityId b){const auto* x=unit(a);const auto* y=unit(b);
             return std::make_pair(participant(x->owner)->slot,a)<std::make_pair(participant(y->owner)->slot,b);});
     }
@@ -112,7 +113,7 @@ void Game::advanceRivalLand() {
         pendingTurn_.threat=danger;const auto* city=cityAt(current->x,current->y);
         if (!pendingTurn_.started && role(*current)==2 && city && city->owner==current->owner) {
             GarrisonContext c;c.population=city->population;c.home=current->home!=0;c.defense=rules_.units[size_t(current->type)].defense;
-            c.threat=danger;c.walls=city->walls;c.posture=posture(*current);
+            c.threat=danger;c.palace=cityEffect(*city,"capital")!=0;c.posture=posture(*current);
             const auto& ground=*tile(current->x,current->y);uint64_t best=0,otherBest=0;EntityId defender=0;bool other=false;
             for (const auto& u:units_) if (u.owner==current->owner && u.x==current->x && u.y==current->y) {
                 if (role(u)==2) {++c.defenders;if (u.id<id) ++c.earlierDefenders;}
@@ -122,7 +123,12 @@ void Game::advanceRivalLand() {
                 if (u.id!=id && (!other || score>otherBest)) {other=true;otherBest=score;c.otherDefense=rules_.units[size_t(u.type)].defense;}
             }
             c.bestAfterFortify=defender==id;
-            if (retainGarrison(p,c)) {current->activity=Activity::Fortified;current->moves=0;finishRivalUnit();continue;}
+            const auto decision=assessGarrison(p,c);
+            if (decision.request) requestGarrison(*city);
+            if (decision.hold) {
+                current->clearLandDestination();
+                current->activity=Activity::Fortified;current->moves=0;finishRivalUnit();continue;
+            }
         }
         if (!pendingTurn_.started && danger && !rules_.rivalAttack.enabled) {finishRivalUnit();continue;}
         auto& visited=pendingTurn_.visited;
@@ -132,7 +138,7 @@ void Game::advanceRivalLand() {
             visited.insert(size_t(current->y)*rules_.width+current->x);
         }
         for (;;) {
-            if(current->landTargetX>=0 && current->x==current->landTargetX && current->y==current->landTargetY) {current->landTargetX=current->landTargetY=-1;break;}
+            if(current->landTargetX>=0 && current->x==current->landTargetX && current->y==current->landTargetY) {current->clearLandDestination();break;}
             if(requestSightContact(*current)) return;
             if(current->moves<=0 || (!rules_.rivalAttack.enabled && threatened(*current))) break;
             const int x=current->x,y=current->y;
@@ -140,10 +146,9 @@ void Game::advanceRivalLand() {
             for (const auto& memory:rivalExploration_) if (memory.first!=current->owner && memory.second.count(position)) observed=true;
             int direction=-1;int64_t best=INT64_MIN;
             if(current->landTargetX>=0) {
-                const auto* goal=cityAt(current->landTargetX,current->landTargetY);
-                if(!goal || goal->owner==current->owner || atPeace(current->owner,goal->owner)) {current->landTargetX=current->landTargetY=-1;break;}
+                if(!validLandDestination(*current)) {current->clearLandDestination();break;}
                 direction=rivalRouteDirection(*current,posture(*current),freeRail,route);
-                if(direction==-2) current->landTargetX=current->landTargetY=-1;
+                if(direction==-2) current->clearLandDestination();
             } else for (size_t i=0;i<rules_.rivalOpening.directions.size();++i) {
                 const auto d=rules_.rivalOpening.directions[i];const int nx=wrap(int64_t(x)+d.first),ny=y+d.second;const auto* target=tile(nx,ny);
                 if (!target || !rules_.terrains[size_t(target->terrain)].land) continue;

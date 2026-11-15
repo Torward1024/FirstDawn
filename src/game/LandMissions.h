@@ -7,6 +7,7 @@ struct LandMission {
     int x=0,y=0,region=0,role=1,priority=0;
     uint64_t assigned=0;
 };
+int vacantCityPriority(const RivalMissionRules& rules,bool own,bool occupied);
 int assaultPriority(const RivalMissionRules&,uint64_t turn,int difficulty,uint64_t slot,
                     bool human,bool known,bool peace,bool walls);
 void insertLandMission(const RivalMissionRules&,std::vector<LandMission>&,LandMission);

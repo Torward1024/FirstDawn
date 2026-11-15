@@ -20,7 +20,12 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-In **0.53.0**, press **G** or choose **Orders → GoTo**, then click a map square.
+In **0.54.0**, rival defenders march to vacant cities. A city with too few
+guards can call for reinforcements on the next turn. A field sentry can wake
+for the order, while a needed city guard stays to defend its post.
+[Rival city missions](docs/RIVAL_MISSIONS.md)
+
+Press **G** or choose **Orders → GoTo**, then click a map square.
 The unit uses its remaining movement and continues in later turns. Rival land
 armies also plan complete routes to their city targets. On a matched six-tile
 journey, the new route gets a chariot there one turn earlier.

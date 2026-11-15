@@ -3,23 +3,28 @@
 Version 0.33.0 adds a bounded non-combat turn for military land roles 1 and 2.
 These roles come from the existing JSON unit-role table. Active civilizations
 with cities can retain guards, fortify them and send other eligible troops on
-local patrols. Settlers keep their separate founding path. Sentries, workers,
-transported units, ships, aircraft and special civilian roles are excluded.
+local patrols. Settlers keep their separate founding path. Sentries can wake for
+an assigned land mission. Workers, passengers, ships, aircraft and special
+civilian roles have separate movement paths.
 
 ## Garrisons
 
 The owned city-defense branch retains a defender without a home assignment and
 retains a uniquely stronger defender rather than leaving weaker protection.
 Otherwise the desired guard count is population divided by a configured divisor,
-plus one. Adjacent foreign land units, walls and the current continent posture
-adjust the divisor. The native count and strict comparisons include the current
+plus one. Adjacent foreign land units, the palace and the current continent posture
+adjust the divisor. The DOS guard tests bit 0 of the city's building mask. City
+walls use bit 7 in the separate assault-priority calculation. The native count and strict comparisons include the current
 unit. Selection also considers whether fortifying the current defender makes it
 the strongest and how many earlier defender slots are present.
 
 The adapter reuses the combat defender-selection score, including terrain,
 fortification and veteran effects. Retained units have the existing Fortified
 activity, zero remaining movement and the normal map border. Every subsequent
-turn reassesses fortified military units; a city can release surplus troops.
+turn reassesses fortified military units. A city can release surplus troops or
+request reinforcements for the following turn. The guard divisor uses
+`palace_reduction` in JSON. Older rules and saves accept `walls_reduction`
+as its former name.
 Home/support assignments survive movement. Population and army sizes remain
 subject to the existing configurable resource limits, which default to unlimited.
 
@@ -67,7 +72,7 @@ new suffix policies after older optional fields, preserving ordered signatures.
 ## Original evidence and tests
 
 [City missions](RIVAL_MISSIONS.md) now connect the native local search and
-fallback scores to ordinary offensive land turns, including saved destinations.
+fallback scores to ordinary offensive and defensive land turns, including saved destinations.
 Coarse/cached navigation and the remaining task/owner branches stay open.
 
 Owned root `0x1735F..0x17544` supplies the garrison decision. Root

@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [0.54.0] - 2026-11-15
+
+- Assign rival defenders to vacant cities and carry requests from understaffed
+  garrisons into the next military phase. Eligible field sentries can wake for
+  city orders. Defenders keep their destinations across diplomatic meetings.
+- Use the palace building flag when calculating how many troops a city should
+  retain. Older saves and the previous JSON field name remain readable.
+- Include the existing PowerGraph settings in the rules schema so the complete
+  stock configuration validates.
+- Compare guard requests, empty-city priorities and defensive assignments on
+  66 positions from the DOS executable.
+
 ## [0.53.0] - 2026-11-15
 
 - Give units a saved GoTo order from the Orders menu or with G. Use the map,

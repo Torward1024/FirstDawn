@@ -5,9 +5,10 @@ namespace firstdawn {
 struct GarrisonContext {
     uint64_t population=1, defenders=0, earlierDefenders=0;
     int defense=0, otherDefense=-1, posture=0;
-    bool home=false, threat=false, walls=false, bestAfterFortify=false;
+    bool home=false, threat=false, palace=false, bestAfterFortify=false;
 };
-bool retainGarrison(const RivalLandRules& rules,const GarrisonContext& city);
+struct GarrisonDecision { bool hold, request; };
+GarrisonDecision assessGarrison(const RivalLandRules& rules,const GarrisonContext& city);
 struct LandRoam : SettlementRoam {
     int terrainDefense=2;
     int movement=1;

@@ -120,6 +120,7 @@ void applySetup(Game& game,const J& setup,std::string& error) {
             cities.array.push_back(std::move(node));
         }
         field(saved,"cities")=std::move(cities);
+        if (saved.contains("garrison_requests")) field(saved,"garrison_requests")=array();
         field(saved,"capital")=scrp::Json::uint64Value(0);
     }
     for (const auto* key:{"random_state","money","capital","turn","peace_turns","future_technologies"}) if (setup.contains(key)) {

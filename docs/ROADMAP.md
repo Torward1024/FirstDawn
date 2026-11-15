@@ -7,9 +7,8 @@ not the fraction of the original game restored.
 
 ## Baseline and progress
 
-The **0.53.0** delivery on 2026-11-15 adds saved player GoTo orders and weighted
-routes for distant rival city assaults. A matched DOS chariot position covers
-both owners. [Travel orders](TRAVEL_ORDERS.md)
+The **0.54.0** delivery on 2026-11-15 adds defensive city assignments, field
+sentry activation and saved reinforcement requests. [City missions](RIVAL_MISSIONS.md)
 The 2026-11-06 audit remains the baseline for the full scope.
 [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) records delivered slices and
 validation. [parity.json](parity.json) owns requirement statuses;
@@ -26,7 +25,7 @@ and feedback. Requirement counts are not a completion percentage.
 | New game and world | Expanded maps, generation foundations, civilizations/difficulty/leader choices, sites/bonuses and research offers. | Exact setup/creation screens, remaining generation/start branches and special resources. Grassland/river shield adjustments already exist. |
 | Research and economy | Advance catalog/prerequisites, owner science/treasuries, tax/luxury/science, maintenance, purchases/sales and production availability. | First-recipient provenance and late replacement borrowing now persist. Remaining owner timing, automatic government reactions, all effects and original discovery/rates/report paths stay open. |
 | Cities | Founding, population/workers/specialists, yields/growth/support/production, completion decisions, native city regions, Rename and HAPPY stages. | Remaining happiness/economy exceptions, native MAP/VIEW, city events and matching whole-city comparisons. |
-| Rivals and phases | Settlement, production/research/rates, garrisons/patrols, ordinary routed city assaults/occupation, late military elimination, early paired replacement, starvation cleanup, replay, saved meetings and100-turn continuation. | Complete interleaved phases, coarse/cache/other route tasks, remaining lifecycle, engineering/naval/air planning and native sight masks. |
+| Rivals and phases | Settlement, production/research/rates, routed defense and assaults, garrison reinforcements, occupation, early replacement and late elimination, starvation cleanup, replay, saved meetings and 100-turn continuation. | Complete interleaved phases, other mission sources, coarse routing and cache use, remaining lifecycle, engineering/naval/air planning and native sight masks. |
 | Units and warfare | Catalog stats, movement, saved GoTo, engineering, activities, transport/air foundations, combat, ordinary occupation and capital civil war. | ZOC, native route comparisons, home/disband, domain exceptions, nuclear combat, remaining initializer/phase branches, DOS stack order and native combat effects/sound. |
 | Diplomacy and trade | Human land reception and ordinary sightings; saved rival-turn pauses, peace/tribute/Senate responses, treaties/contact delays and static native portraits. | Native observer/domain exceptions, AI-to-AI meetings, hidden force/ranking inputs, late political branches, reputation, remaining negotiations, diplomats/caravans and animated leader scenes. |
 | Governments and global systems | Effect sets/prerequisites, voluntary human revolution/choice, many owner-scoped effects and pollution/cleanup. | Rival government reactions, coups/full phase timing, remaining effects, warming and global events. |
@@ -70,10 +69,11 @@ Version 0.51 adds the historical replay menu, map and report. [Historical replay
 Version 0.52 delivers power recording, the World reports and scored ending transitions.
 [Campaign reports](CAMPAIGN_REPORTS.md)
 Version 0.53 adds GoTo and improved rival city routes. [Travel orders](TRAVEL_ORDERS.md)
+Version 0.54 adds defensive assignments and garrison reinforcement requests. [City missions](RIVAL_MISSIONS.md)
 
 | Order | Priority | Next bounded block | Acceptance / unresolved work |
 | --- | --- | --- | --- |
-| 1 | P0 | Remaining rival dispatcher and mission roles | Restore defensive city assignments and garrison movement, then compare owner/city scheduling, observation and the other mission sources. Naval, air and engineering roles remain required. |
+| 1 | P0 | Rival owner and city scheduling | Compare when each owner processes cities, observes moves and dispatches units. Use a multi-owner sequence with a saved contact. Other mission sources, city reserves and naval, air and engineering roles remain open. |
 | 2 | P0 | Original rival routing compatibility | Distant weighted assaults and saved meetings work. Recover the DOS coarse waypoint table and shared-field lifetime and compare a complete native far assault. |
 | 3 | P1 | World specials, encounters and unit orders | Specials/yields/art, huts/barbarians, ZOC, Goto, home/disband and domain/nuclear exceptions. Preserve existing shield behavior until compared. |
 | 4 | P1 | Complete original city/information paths | City MAP/VIEW/events then menus/advisors/reports/Civilopedia/Help/options; one original screen path with matching state per block. |

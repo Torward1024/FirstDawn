@@ -145,7 +145,7 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
         }
         if (root.contains("rival_land")) {
             const auto& node=root["rival_land"];auto& p=next.rivalLand;
-            const std::set<std::string> fields={"enabled","lookahead","sector","stack_limit","turn_penalty","empty_sector_bonus","unseen_bonus","occupied_penalty","random_bound","unseen_random_bound","attack_movement_weight","defense_terrain_penalty","terrain_defense_unit","terrain_defense_weight","attack_stack_weight","defense_stack_weight","garrison_divisor","threat_divisor","walls_reduction","peaceful_increase","local_navigation"};
+            const std::set<std::string> fields={"enabled","lookahead","sector","stack_limit","turn_penalty","empty_sector_bonus","unseen_bonus","occupied_penalty","random_bound","unseen_random_bound","attack_movement_weight","defense_terrain_penalty","terrain_defense_unit","terrain_defense_weight","attack_stack_weight","defense_stack_weight","garrison_divisor","threat_divisor","palace_reduction","walls_reduction","peaceful_increase","local_navigation"};
             std::set<std::string> seen;
             for (const auto& field:node.object) if (!fields.count(field.first) || !seen.insert(field.first).second) throw std::runtime_error("Unknown or duplicate rival land field");
             p.enabled=boolean(node,"enabled");p.lookahead=integer(node,"lookahead",1,64);p.sector=integer(node,"sector",1,64);
@@ -153,12 +153,14 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             p.unseenRandomBound=integer(node,"unseen_random_bound",1,32768);
             p.terrainDefenseUnit=integer(node,"terrain_defense_unit",1,10000);
             p.garrisonDivisor=integer(node,"garrison_divisor",1,10000);p.threatDivisor=integer(node,"threat_divisor",1,10000);
+            if (node.contains("palace_reduction") && node.contains("walls_reduction")) throw std::runtime_error("Duplicate palace garrison reduction");
+            p.palaceReduction=integer(node,node.contains("palace_reduction") ? "palace_reduction" : "walls_reduction",0,10000);
             for (const auto& field:std::vector<std::pair<const char*,int*>>{{"turn_penalty",&p.turnPenalty},{"empty_sector_bonus",&p.emptySectorBonus},
                 {"unseen_bonus",&p.unseenBonus},{"occupied_penalty",&p.occupiedPenalty},{"terrain_defense_weight",&p.terrainDefenseWeight},
-                {"attack_stack_weight",&p.attackStackWeight},{"defense_stack_weight",&p.defenseStackWeight},{"walls_reduction",&p.wallsReduction},{"peaceful_increase",&p.peacefulIncrease},
+                {"attack_stack_weight",&p.attackStackWeight},{"defense_stack_weight",&p.defenseStackWeight},{"peaceful_increase",&p.peacefulIncrease},
                 {"attack_movement_weight",&p.attackMovementWeight},{"defense_terrain_penalty",&p.defenseTerrainPenalty}})
                 *field.second=integer(node,field.first,0,10000);
-            if (p.wallsReduction>=std::min(p.garrisonDivisor,p.threatDivisor)) throw std::runtime_error("Invalid rival garrison divisor");
+            if (p.palaceReduction>=std::min(p.garrisonDivisor,p.threatDivisor)) throw std::runtime_error("Invalid rival garrison divisor");
             if(node.contains("local_navigation")) {
                 const auto& n=node["local_navigation"];auto& nav=p.navigation;std::set<std::string> keys;
                 if(!n.isObject()) throw std::runtime_error("Invalid local navigation rules");
@@ -172,7 +174,7 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
         }
         if(root.contains("rival_missions")) {
             const auto& node=root["rival_missions"];auto& p=next.rivalMissions;std::set<std::string> keys;
-            const std::set<std::string> allowed={"enabled","task_limit","units_per_base","minimum_base","maximum_base","assault_priority","walled_priority","city_period","hidden_turns","own_defense_priority","foreign_defense_priority","score_limit","distance_factor","route_distance_weight","route_turn_weight"};
+            const std::set<std::string> allowed={"enabled","task_limit","units_per_base","minimum_base","maximum_base","assault_priority","walled_priority","city_period","hidden_turns","own_defense_priority","foreign_defense_priority","reinforcement_priority","score_limit","distance_factor","route_distance_weight","route_turn_weight"};
             if(!node.isObject()) throw std::runtime_error("Invalid rival mission policy");
             for(const auto& f:node.object) if(!allowed.count(f.first) || !keys.insert(f.first).second) throw std::runtime_error("Unknown or duplicate rival mission rule");
             p.enabled=boolean(node,"enabled");p.taskLimit=integer(node,"task_limit",0,1000000);
@@ -180,6 +182,7 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             p.assaultPriority=integer(node,"assault_priority",1,127);p.walledPriority=integer(node,"walled_priority",1,127);
             p.cityPeriod=integer(node,"city_period",1,1000000);p.hiddenTurns=integer(node,"hidden_turns",0,1000000);
             p.ownDefensePriority=integer(node,"own_defense_priority",1,127);p.foreignDefensePriority=integer(node,"foreign_defense_priority",1,127);
+            if (node.contains("reinforcement_priority")) p.reinforcementPriority=integer(node,"reinforcement_priority",1,127);
             p.scoreLimit=integer(node,"score_limit",1,1000000000);p.distanceFactor=integer(node,"distance_factor",1,1000000);
             p.routeDistanceWeight=integer(node,"route_distance_weight",0,1000000);p.routeTurnWeight=integer(node,"route_turn_weight",0,1000000);
         }

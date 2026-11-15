@@ -9,6 +9,9 @@ uint64_t multiply(uint64_t a,uint64_t b) {
     return a*b;
 }
 }
+int vacantCityPriority(const RivalMissionRules& rules,bool own,bool occupied) {
+    return occupied ? 0 : (own ? rules.ownDefensePriority : rules.foreignDefensePriority);
+}
 int assaultPriority(const RivalMissionRules& p,uint64_t turn,int difficulty,uint64_t slot,bool human,bool known,bool peace,bool walls) {
     if(difficulty<0 || !p.cityPeriod) throw std::invalid_argument("Invalid assault scheduling input");
     if(peace || (human && !known && (!difficulty || turn<=uint64_t(p.hiddenTurns)/uint64_t(difficulty))) ||

@@ -5566,7 +5566,7 @@
     "defense_stack_weight": 2,
     "garrison_divisor": 4,
     "threat_divisor": 3,
-    "walls_reduction": 1,
+    "palace_reduction": 1,
     "peaceful_increase": 1,
     "unseen_random_bound": 3,
     "attack_movement_weight": 2,
@@ -5639,7 +5639,8 @@
     "score_limit": 9999,
     "distance_factor": 4,
     "route_distance_weight": 4,
-    "route_turn_weight": 1
+    "route_turn_weight": 1,
+    "reinforcement_priority": 2
   },
   "rival_elimination": {
     "enabled": true,
