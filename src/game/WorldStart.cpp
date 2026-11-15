@@ -28,6 +28,8 @@ void validateMap(const Rules& rules,const std::vector<int>& terrain) {
 }
 }
 
+bool worldSpecial(uint32_t seed,int x,int y,int height) {return pattern(seed,x,y,height,false);}
+
 std::vector<size_t> worldRegions(const Rules& rules,const std::vector<int>& terrain) {
     validateMap(rules,terrain);
     const int w=rules.width,h=rules.height;
@@ -75,7 +77,7 @@ WorldSites evaluateWorldSites(const Rules& rules,uint32_t seed,const std::vector
             const int64_t nx=int64_t(x)+offset[0],ny=int64_t(y)+offset[1];
             if (nx<0 || nx>=w || ny<0 || ny>=h) continue;
             const int t=terrain[index(int(nx),int(ny))];
-            int value=config.terrainScores[size_t(t)][pattern(seed,int(nx),int(ny),h,false) ? 1 : 0];
+            int value=config.terrainScores[size_t(t)][worldSpecial(seed,int(nx),int(ny),h) ? 1 : 0];
             if ((t==grassland || t==river) && !shieldPattern(int(nx),int(ny))) value+=config.shieldBonus;
             score+=int64_t(value)*offset[2];
         }

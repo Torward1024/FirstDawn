@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [0.59.0] - 2026-11-15
+
+- Rival settlers irrigate, mine, build and connect roads, upgrade railroads and
+  clean pollution during their own unit turns. Local orders account for water,
+  technology, city size, special deposits, nearby workers and existing roads.
+- Preserve work progress when saving during a project or a diplomatic meeting.
+- Correct grassland and river shield placement and apply special shield yields
+  on plains, hills and swamps. City production and rival rail planning share
+  the same tile yields.
+
 ## [0.58.0] - 2026-11-15
 
 - Give the player control in the civilization's physical slot, including on the

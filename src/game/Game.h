@@ -361,6 +361,8 @@ private:
     UnitPass unitPass(const Unit& unit) const;
     bool canActInRoster(const Unit& unit,UnitPass kind) const;
     void advanceRivalSettler(Unit& unit,const WorldSites& sites);
+    Work rivalEngineeringOrder(const Unit& unit,const City& nearest,int64_t distance,const WorldSites& sites,int& direction);
+    int rivalPosture(const Unit& unit,const WorldSites& sites);
     void advanceRivalLandUnit(Unit& unit,const WorldSites& sites,bool freeRail);
     void assignRivalMissions(int owner,std::optional<WorldSites>& sites);
     void requestGarrison(const City& city);
@@ -390,7 +392,7 @@ private:
     void advanceGovernment();
     bool foundCity(EntityId unit,const std::string& name,std::string& message);
     void advanceResearch();
-    void advanceWork();
+    void advanceWork(bool legacy);
     void advanceUnits();
     void clampMovement();
     void discover(const std::string& id,int owner=0);

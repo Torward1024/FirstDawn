@@ -217,14 +217,14 @@ int main() {
         save=flat(game,rules);CHECK(game.restore(save,error));
         CHECK(!game.apply({Order::CleanPollution,1},error) && error=="notice.no_pollution");
         cell(save,rules).array[5].number=1;CHECK(game.restore(save,error));
-        CHECK(game.tileYield(rules.startX,rules.startY)==(std::array<uint64_t,3>{1,1,0}));
+        CHECK(game.tileYield(rules.startX,rules.startY)==(std::array<uint64_t,3>{1,0,0}));
         CHECK(dispatch({Order::CleanPollution,1}));CHECK(flow.shouldAdvance(game,false));
         CHECK(game.unit(1)->work==Work::Pollution && game.unit(1)->workRemaining==3);
         CHECK(restored.restore(game.snapshot(),error));
         for (int i=0;i<2;++i) CHECK(game.apply({Order::EndTurn},error));
         CHECK(game.tile(rules.startX,rules.startY)->pollution && game.unit(1)->workRemaining==1);
         CHECK(game.apply({Order::EndTurn},error));CHECK(!game.tile(rules.startX,rules.startY)->pollution);
-        CHECK(game.tileYield(rules.startX,rules.startY)==(std::array<uint64_t,3>{2,1,0}));
+        CHECK(game.tileYield(rules.startX,rules.startY)==(std::array<uint64_t,3>{2,0,0}));
         CHECK(game.unit(1)->work==Work::None && game.unit(1)->moves==0);
         CHECK(game.apply({Order::EndTurn},error));CHECK(game.unit(1)->moves==3);
         save=flat(game,rules);cell(save,rules).array[5].number=1;

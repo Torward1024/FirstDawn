@@ -231,9 +231,16 @@ std::array<uint64_t,3> Game::tileYield(int x,int y,bool center,EntityId workedCi
     const auto& gov=rules_.governments[size_t(rules_.government(government(city==cities_.end() ? 0 : city->owner)))].effects;
     for (size_t i=0;i<3;++i) {
         out[i]=terrain.yield[i];
-        if (i==1 && terrain.shieldPattern[2] && !((uint64_t(wrap(x))*terrain.shieldPattern[0]+uint64_t(y)*terrain.shieldPattern[1])&uint64_t(terrain.shieldPattern[2]))) out[i]=0;
         if (i==0 && cell->irrigation) out[i]=add(out[i],terrain.work[1].bonus);
-        if (i==1 && cell->mine) out[i]=add(out[i],terrain.work[2].bonus);
+        if (i==1) {
+            const auto& pattern=terrain.shieldPattern;
+            const bool bitSet=((uint64_t(wrap(x))*pattern[0]+uint64_t(y)*pattern[1])&uint64_t(pattern[2]))!=0;
+            const bool masked=pattern[2] && bitSet==terrain.shieldMaskExcludes;
+            if (masked) out[i]=0;
+            else if (terrain.specialShields && worldSpecial(seed_,wrap(x),y,rules_.height)) out[i]=*terrain.specialShields;
+            // Older mod patterns mask the base yield only. DOS masks the mine as well.
+            if (cell->mine && !(masked && terrain.shieldMaskExcludes)) out[i]=add(out[i],terrain.work[2].bonus);
+        }
         if (i==2 && cell->road) out[i]=add(out[i],terrain.work[0].bonus);
         if (center) out[i]=std::max(out[i],rules_.economy.centerMinimum[i]);
         if (i==2 && out[i] && city!=cities_.end()) out[i]=add(out[i],uint64_t(cityEffect(*city,"trade_bonus")));
@@ -525,7 +532,7 @@ std::string Game::workTechnology(Work kind,int terrain) const {
 }
 bool Game::obsoleteWork(const Unit& u) const {
     const auto& c=*tile(u.x,u.y);
-    return !rules_.terrains[size_t(c.terrain)].land || cityAt(u.x,u.y) ||
+    return !rules_.terrains[size_t(c.terrain)].land || (u.work!=Work::Pollution && cityAt(u.x,u.y)) ||
         (c.terrain!=u.workTerrain && !canRetargetWork(u)) ||
         (u.work==Work::Road && c.road && !canContinueRoad(u)) || (u.work==Work::Railroad && (!c.road || c.railroad)) ||
         (u.work==Work::Fortress && c.fortress) || (u.work==Work::Irrigation && c.irrigation) ||
@@ -584,8 +591,11 @@ void Game::workStep(Unit& u,bool recordEvent) {
     if (recordEvent) turnEvents_.push_back({"notice.work_complete",{{"job",workName(kind)},{"unit",std::to_string(u.id)}}});
     cancelWork(u);
 }
-void Game::advanceWork() {
-    for (auto& u:units_) if (u.activity==Activity::Working) workStep(u);
+void Game::advanceWork(bool legacy) {
+    for (auto& u:units_) if (u.activity==Activity::Working &&
+            (legacy || !rules_.generation.native || !rules_.rivalExpansion.enabled || !rules_.rivalEngineering.enabled ||
+             !participant(u.owner) || unitPass(u)!=UnitPass::Settlers))
+        workStep(u,!u.owner);
     // Another worker may have completed or converted this cell later in saved order.
     // Pending upgrades/terrain changes retain their old counters until the next slot.
     for (auto& u:units_) if (u.activity==Activity::Working) {
@@ -1093,7 +1103,9 @@ Game::UnitPass Game::unitPass(const Unit& u) const {
     return role!=rules_.rivalSelection.roles.end() && (role->second==1 || role->second==2) ? UnitPass::Military : UnitPass::None;
 }
 bool Game::canActInRoster(const Unit& u,UnitPass kind) const {
-    if (u.activity==Activity::Sentry || u.activity==Activity::Working ||
+    if (u.activity==Activity::Working)
+        return kind==UnitPass::Settlers && rules_.rivalExpansion.enabled && rules_.rivalEngineering.enabled && pendingTurn_.part!=RoundPart::Legacy;
+    if (u.activity==Activity::Sentry ||
         (pendingTurn_.stage==UnitPass::Roster && u.activity==Activity::Fortified)) return false;
     const bool hasCity=std::any_of(cities_.begin(),cities_.end(),[&](const City& c){return c.owner==u.owner;});
     if (kind==UnitPass::Settlers) return u.activity==Activity::Active && (!hasCity || rules_.rivalExpansion.enabled);
@@ -1113,7 +1125,7 @@ void Game::advanceOwnerUnits(std::optional<WorldSites>& sites) {
                 const auto* player=participant(u.owner);
                 if (kind==UnitPass::None || !player) continue;
                 if (phase.stage!=UnitPass::Roster && (phase.stage!=kind || !canActInRoster(u,kind))) continue;
-                if (phase.stage==UnitPass::Roster && u.activity!=Activity::Working) u.moves=unitMovement(u);
+                if (phase.stage==UnitPass::Roster && (u.activity!=Activity::Working || canActInRoster(u,kind))) u.moves=unitMovement(u);
                 order.emplace_back(player->slot,phase.stage==UnitPass::Roster ? u.rosterSlot : u.id,u.id);
             }
             std::sort(order.begin(),order.end());
@@ -1208,7 +1220,7 @@ void Game::continueTurn(RoundPart part) {
     if (!turn_) {updateVision();return;}
     advanceGovernment();
     advanceUnits();
-    advanceWork();
+    advanceWork(part==RoundPart::Legacy);
     advanceEnvironment();
     if (part==RoundPart::Legacy) advanceCalendar();
     if (!(turn_%50)) {
@@ -1461,7 +1473,7 @@ bool Game::apply(const Command& command, std::string& message) {
         if (!rules_.terrains[size_t(cell.terrain)].land) return fail("notice.work_unavailable");
         WorkRule spec;
         try {spec=workRule(kind,cell.terrain);} catch (const std::exception&) {return fail("notice.work_overflow");}
-        if (cityAt(it->x,it->y)) return fail("notice.work_city");
+        if (kind!=Work::Pollution && cityAt(it->x,it->y)) return fail("notice.work_city");
         if (!spec.turns) return fail("notice.work_unavailable");
         if (kind==Work::Pollution && !cell.pollution) return fail("notice.no_pollution");
         if (kind==Work::Railroad && !cell.road) return fail("notice.railroad_needs_road");
@@ -1741,6 +1753,17 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         const int saveVersion=integer(root,"schema_version",1,3);
         if (saveVersion>=2 && !root.contains("setup")) throw std::runtime_error("Missing saved setup");
         auto savedRules=root["rules"];
+        for (auto& item:savedRules.object) {
+            if (item.first=="rival_expansion" && !item.second.contains("engineering") && rules_.source["rival_expansion"].contains("engineering"))
+                put(item.second,"engineering",rules_.source["rival_expansion"]["engineering"]);
+            if (item.first=="terrains") for (auto& terrain:item.second.array) {
+                const int index=rules_.terrain(terrain["id"].asString());
+                if (index<0) continue;
+                const auto& installed=rules_.source["terrains"].at(size_t(index));
+                for (const char* key:{"special_shields","shield_mask_excludes"})
+                    if (!terrain.contains(key) && installed.contains(key)) put(terrain,key,installed[key]);
+            }
+        }
         for (auto& field:savedRules.object) if (field.first=="movement" && !field.second.contains("improved_rival_routes") &&
                 rules_.source["movement"].contains("improved_rival_routes"))
             put(field.second,"improved_rival_routes",rules_.source["movement"]["improved_rival_routes"]);
@@ -2163,7 +2186,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 u.workTerrain=rules_.terrain(task["terrain"].asString());
                 if (legacy || !task.isObject() || task["kind"].type!=J::Type::String || task["terrain"].type!=J::Type::String ||
                     u.work==Work::None || u.workTerrain<0 ||
-                    !scrp::Json::readUInt64(task["remaining"],u.workRemaining) || !u.workRemaining || u.moves || !rules_.units[u.type].workPerTurn)
+                    !scrp::Json::readUInt64(task["remaining"],u.workRemaining) || !u.workRemaining || (!u.owner && u.moves) || !rules_.units[u.type].workPerTurn)
                     throw std::runtime_error("Invalid saved worker task");
                 const auto& spec=next.workRule(u.work,u.workTerrain);
                 const auto& cell=*next.tile(u.x,u.y);
@@ -2561,6 +2584,13 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             }
         } else if(next.sightProbe_ && next.unit(next.sightProbe_)->owner) throw std::runtime_error("Missing saved rival phase");
         const bool conquered=rules_.conquestVictory.enabled && rules_.generation.native && next.conquestReady();
+        for (const auto& u:next.units_) if (u.activity==Activity::Working && u.moves>0) {
+            const auto& phase=next.pendingTurn_;
+            if (phase.stage!=UnitPass::Roster || !next.canActInRoster(u,next.unitPass(u)) ||
+                phase.owner!=u.owner || u.moves!=next.unitMovement(u) ||
+                std::find(phase.order.begin()+phase.cursor,phase.order.end(),u.id)==phase.order.end())
+                throw std::runtime_error("Invalid saved worker movement");
+        }
         if (root.contains("year_limit")) {
             const auto& boundary=root["year_limit"];uint64_t decision=0;
             const int last=rules_.retirement.finalYear(next.difficulty_);

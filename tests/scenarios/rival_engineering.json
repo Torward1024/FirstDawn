@@ -1,0 +1,13 @@
+{
+  "setup": {
+    "turn":10, "year":-3500, "default_terrain":"grassland", "explored":true,
+    "tiles":[{"x":20,"y":20,"terrain":"plains"},{"x":20,"y":19,"terrain":"ocean"},{"x":19,"y":20,"road":true}],
+    "units":[{"id":1,"owner":2,"type":"settlers","x":20,"y":20},{"id":2,"type":"settlers","x":17,"y":20}],
+    "cities":[{"id":20,"owner":2,"name":"Ur","x":19,"y":20,"population":2,"food":12,"production":"barracks","buildings":["palace"]}]
+  },
+  "commands":[
+    {"order":"end_turn"},{"order":"end_turn"},{"order":"end_turn"},{"order":"end_turn"},
+    {"order":"end_turn"},{"order":"end_turn"},{"order":"end_turn"}
+  ],
+  "expect":{"turn":17,"outcome":"ongoing","tile_improvements":[{"x":20,"y":20,"irrigation":true,"road":true,"railroad":false}]}
+}

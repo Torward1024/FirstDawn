@@ -20,7 +20,13 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-In **0.58.0**, you take your turn in your civilization's original slot. As
+In **0.59.0**, rival settlers improve the land around their cities. In the Ur
+scenario, one settler irrigates a coastal plain in five turns and finishes a
+road two turns later. Nearby hills can become mines, and developed tiles can
+receive railroads. Work continues when you load a saved game.
+[Playable example](tests/scenarios/rival_engineering.json)
+
+You take your turn in your civilization's original slot. As
 Babylon in a three-civilization game, you can meet one rival before the year
 changes and another in the new year. Your city then finishes production and its
 new unit can move immediately. You can save and resume at either meeting.

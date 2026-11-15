@@ -1100,6 +1100,22 @@
                 "maxItems": 3
               }
             ]
+          },
+          "special_shields": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)$"
+              }
+            ]
+          },
+          "shield_mask_excludes": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -5738,6 +5754,82 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 10000
+        },
+        "engineering": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "city_radius",
+            "search_distance",
+            "minimum_population",
+            "small_city_terrain",
+            "terrain_technology",
+            "early_terrains",
+            "advanced_terrains",
+            "farm_road_terrains",
+            "city_road_terrains"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "city_radius": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 64
+            },
+            "search_distance": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 64
+            },
+            "minimum_population": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "small_city_terrain": {
+              "type": "string",
+              "minLength": 1
+            },
+            "terrain_technology": {
+              "type": "string",
+              "minLength": 1
+            },
+            "early_terrains": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "advanced_terrains": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "farm_road_terrains": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "city_road_terrains": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
         }
       }
     },

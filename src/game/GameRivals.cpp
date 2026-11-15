@@ -100,6 +100,65 @@ int64_t settlementRoamScore(const RivalExpansionRules& p,const SettlementRoam& c
         int64_t(p.foodWeight)*c.food-int64_t(p.occupiedPenalty)*c.occupied-c.friendlyPenalty;
 }
 
+Work Game::rivalEngineeringOrder(const Unit& u,const City& nearest,int64_t distance,const WorldSites& sites,int& direction) {
+    const auto& p=rules_.rivalEngineering;
+    const auto& cell=*tile(u.x,u.y);
+    const auto& steps=rules_.rivalOpening.directions;
+    const auto& eligible=knows(p.terrainTechnology,u.owner) ? p.advancedTerrains : p.earlyTerrains;
+    auto includes=[](const std::vector<int>& list,int terrain){return std::find(list.begin(),list.end(),terrain)!=list.end();};
+    auto suitable=[&](int x,int y,int terrain) {
+        return terrain!=p.smallCityTerrain || nearest.population>=uint64_t(p.minimumPopulation) || worldSpecial(seed_,wrap(x),y,rules_.height);
+    };
+    auto improvement=[&](int x,int y,const Tile& t) {
+        if (cityAt(x,y) || t.irrigation || t.mine) return Work::None;
+        const auto& works=rules_.terrains[size_t(t.terrain)].work;
+        if (works[2].turns && works[2].result<0 && works[2].bonus>=2) return Work::Mine;
+        if (works[1].turns && works[1].result<0 && works[1].bonus==1 && irrigationWater(x,y)) return Work::Irrigation;
+        return Work::None;
+    };
+    const bool own=nearest.owner==u.owner;
+    const bool inCity=cityAt(u.x,u.y)!=nullptr;
+    const auto roadTech=workTechnology(Work::Road,cell.terrain);
+    const bool canRoad=!inCity && workRule(Work::Road,cell.terrain).turns;
+    if (own && distance>0 && distance<=p.radius && suitable(u.x,u.y,cell.terrain) &&
+        (includes(eligible,cell.terrain) || rivalPosture(u,sites)==5)) {
+        const auto work=improvement(u.x,u.y,cell);
+        if (work!=Work::None) return work;
+        if (canRoad && !cell.road && (cell.irrigation || cell.mine) && includes(p.farmRoadTerrains,cell.terrain)) return Work::Road;
+        if (canRoad && !cell.railroad && knows(rules_.improvements.railroadTechnology,u.owner) &&
+            tileYield(u.x,u.y,false,nearest.id)[1]>=(cell.road ? 1u : 2u))
+            return cell.road ? Work::Railroad : Work::Road;
+    }
+    if (cell.pollution && rules_.improvements.pollutionCleanup.turns) return Work::Pollution;
+    if (!own) return Work::None;
+    if (distance<=p.searchDistance) {
+        // The original shifts the first candidate one direction each round.
+        for (size_t i=1;i<=steps.size();++i) {
+            const auto index=size_t((turn_%steps.size()+i)%steps.size());const auto& d=steps[index];
+            const int x=u.x+d.first,y=u.y+d.second;
+            const auto* t=tile(x,y);
+            if (!t || !includes(eligible,t->terrain) || !suitable(x,y,t->terrain)) continue;
+            const int dx=std::abs(x-nearest.x),dy=std::abs(y-nearest.y);
+            if (std::max(dx,dy)+std::min(dx,dy)/2>p.radius ||
+                std::any_of(units_.begin(),units_.end(),[&](const Unit& other){return other.x==wrap(x) && other.y==y;})) continue;
+            if (improvement(x,y,*t)!=Work::None) {direction=int(index)+1;return Work::None;}
+        }
+    }
+    if (!canRoad || cell.road || (!roadTech.empty() && !knows(roadTech,u.owner))) return Work::None;
+    if (distance<=p.radius && includes(p.cityRoadTerrains,cell.terrain)) return Work::Road;
+    unsigned roads=0;int count=0;bool extension=false;
+    for (size_t i=0;i<steps.size();++i) {
+        const auto& d=steps[i];const auto* near=tile(u.x+d.first,u.y+d.second);
+        if (!near || !near->road) continue;
+        roads|=1u<<i;++count;
+        const auto* far=tile(u.x+2*d.first,u.y+2*d.second);
+        if (far && far->road) extension=true;
+    }
+    if (count<4 && ((roads & (roads>>4)) || (distance==1 && includes(p.farmRoadTerrains,cell.terrain)))) return Work::Road;
+    if (count==1 && extension && rules_.terrains[size_t(cell.terrain)].movement==1) return Work::Road;
+    return Work::None;
+}
+
 const WorldSites& Game::turnSites(std::optional<WorldSites>& cache) const {
     if (!cache) {
         std::vector<int> terrain;terrain.reserve(tiles_.size());
@@ -151,8 +210,11 @@ void Game::advanceRivalSettler(Unit& settler,const WorldSites& sites) {
         if(current->moves<=0) break;
         const int x=current->x,y=current->y;
         if (!visited.insert(size_t(y)*rules_.width+x).second) break;
-        int64_t nearest=INT64_MAX/2;
-        for (const auto& c:cities_) nearest=std::min(nearest,distance(x,y,c.x,c.y));
+        int64_t nearest=INT64_MAX/2;const City* nearestCity=nullptr;
+        for (const auto& c:cities_) {
+            const auto range=distance(x,y,c.x,c.y);
+            if (!nearestCity || range<nearest || (range==nearest && c.planningSlot<nearestCity->planningSlot)) {nearest=range;nearestCity=&c;}
+        }
         bool blocked=false;
         for (const auto& other:units_) if (other.owner!=owner &&
             rules_.terrains[size_t(tile(other.x,other.y)->terrain)].land &&
@@ -163,6 +225,29 @@ void Game::advanceRivalSettler(Unit& settler,const WorldSites& sites) {
             values.push_back(tile(nx,ny) ? qualityAt(size_t(ny)*rules_.width+nx) : 0);
         }
         int decision=openingSettlementDecision(config,values,nearest,blocked);
+        if (decision<0 && nearestCity && hasCity && !blocked && rules_.rivalEngineering.enabled &&
+            pendingTurn_.part!=RoundPart::Legacy && rules_.units[size_t(current->type)].workPerTurn) {
+            const auto job=rivalEngineeringOrder(*current,*nearestCity,nearest,sites,decision);
+            if (job!=Work::None) {
+                if (job==Work::Road || job==Work::Railroad) {
+                    // R checks the crossing technology even on an existing river road.
+                    const auto crossing=workTechnology(Work::Road,tile(x,y)->terrain);
+                    if (!crossing.empty() && !knows(crossing,owner)) {cancelWork(*current);break;}
+                }
+                if (current->work!=job || current->activity!=Activity::Working) {
+                    const auto accrued=current->activity==Activity::Working ?
+                        workRule(current->work,current->workTerrain).turns-current->workRemaining : 0;
+                    const auto duration=workRule(job,tile(x,y)->terrain).turns;
+                    current->work=job;current->workTerrain=tile(x,y)->terrain;current->activity=Activity::Working;
+                    current->workRemaining=duration-std::min(duration,accrued);
+                }
+                workStep(*current,false);
+                // A save at the next sighting must already reflect this tile change.
+                for (auto& other:units_) if (other.activity==Activity::Working && other.x==x && other.y==y && obsoleteWork(other)) cancelWork(other);
+                break;
+            }
+        }
+        if (current->activity==Activity::Working) cancelWork(*current);
         if (decision<0 && hasCity && rules_.rivalExpansion.enabled && !blocked) {
             const auto& policy=rules_.rivalExpansion;int64_t best=INT64_MIN;
             for (size_t i=0;i<config.directions.size();++i) {

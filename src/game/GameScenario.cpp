@@ -209,7 +209,21 @@ bool Game::scenario(const scrp::JsonValue& script,std::string& error) {
             if (accepted!=expected) throw std::runtime_error("Unexpected scenario result: "+error);
         }
         if (script.contains("expect")) {
-            fields(script["expect"],{"turn","units","cities","city_owners","money","outcome","conquest_score","year_limit_choice","continued_after_year_limit","score","rating"});
+            fields(script["expect"],{"turn","units","cities","city_owners","tile_improvements","money","outcome","conquest_score","year_limit_choice","continued_after_year_limit","score","rating"});
+            if (script["expect"].contains("tile_improvements")) {
+                const auto& tiles=script["expect"]["tile_improvements"];
+                if (!tiles.isArray()) throw std::runtime_error("Scenario tile improvements must be an array");
+                for (const auto& expected:tiles.array) {
+                    fields(expected,{"x","y","road","irrigation","mine","pollution","railroad","fortress"});
+                    const auto* tile=next.tile(integer(expected,"x",0,rules_.width-1),integer(expected,"y",0,rules_.height-1));
+                    for (const auto& item:std::initializer_list<std::pair<const char*,bool>>{
+                            {"road",tile->road},{"irrigation",tile->irrigation},{"mine",tile->mine},
+                            {"pollution",tile->pollution},{"railroad",tile->railroad},{"fortress",tile->fortress}}) {
+                        if (expected.contains(item.first) && flag(expected,item.first)!=item.second)
+                            throw std::runtime_error(std::string("Scenario tile mismatch: ")+item.first);
+                    }
+                }
+            }
             if (script["expect"].contains("city_owners")) {
                 const auto& owners=script["expect"]["city_owners"];
                 if (!owners.isArray()) throw std::runtime_error("Scenario city owners must be an array");

@@ -133,7 +133,7 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
         next.policies.emplace("rival_initial_content",3);
         if (root.contains("rival_expansion")) {
             const auto& node=root["rival_expansion"];auto& p=next.rivalExpansion;
-            const std::set<std::string> fields={"enabled","lookahead","sector","stack_limit","turn_penalty","empty_sector_bonus","unseen_bonus","food_weight","occupied_penalty"};
+            const std::set<std::string> fields={"enabled","lookahead","sector","stack_limit","turn_penalty","empty_sector_bonus","unseen_bonus","food_weight","occupied_penalty","engineering"};
             std::set<std::string> seen;
             for (const auto& field:node.object) if (!fields.count(field.first) || !seen.insert(field.first).second) throw std::runtime_error("Unknown or duplicate rival expansion field");
             p.enabled=boolean(node,"enabled");
@@ -542,6 +542,8 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             t.movement = integer(node, "movement", 1, std::numeric_limits<int>::max() / 3); t.land = boolean(node, "land");
             t.defensePercent=integer(node,"defense_percent",0,10000);
             if (!node["shield_pattern"].isNull()) arrayInts(node,"shield_pattern",t.shieldPattern.data(),3,10000);
+            if (node.contains("special_shields")) t.specialShields=counter(node,"special_shields");
+            if (node.contains("shield_mask_excludes")) t.shieldMaskExcludes=boolean(node,"shield_mask_excludes");
             arrayInts(node, "color", t.color, 3, 255);
             for (int i = 0; i < 3; ++i) {
                 const char* fields[] = {"food","shields","trade"};
@@ -608,6 +610,18 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
         terrainList(improvements["city_irrigation"],next.improvements.cityIrrigation);
         terrainList(water["terrains"],next.improvements.waterTerrains);
         terrainList(water["self_terrains"],next.improvements.selfWaterTerrains);
+        if (root["rival_expansion"].contains("engineering")) {
+            const auto& config=root["rival_expansion"]["engineering"];auto& p=next.rivalEngineering;
+            if (!config.isObject() || config.size()!=10) throw std::runtime_error("Invalid rival engineering fields");
+            p.enabled=boolean(config,"enabled");p.radius=integer(config,"city_radius",1,64);
+            p.searchDistance=integer(config,"search_distance",0,p.radius);
+            p.minimumPopulation=integer(config,"minimum_population",1,10000);
+            p.smallCityTerrain=next.terrain(string(config,"small_city_terrain"));
+            p.terrainTechnology=string(config,"terrain_technology");
+            if (p.smallCityTerrain<0 || next.technology(p.terrainTechnology)<0) throw std::runtime_error("Invalid rival engineering rules");
+            terrainList(config["early_terrains"],p.earlyTerrains);terrainList(config["advanced_terrains"],p.advancedTerrains);
+            terrainList(config["farm_road_terrains"],p.farmRoadTerrains);terrainList(config["city_road_terrains"],p.cityRoadTerrains);
+        }
         for (const int id:next.improvements.cityIrrigation)
             if (!next.terrains[size_t(id)].work[1].turns || next.terrains[size_t(id)].work[1].result>=0)
                 throw std::runtime_error("City irrigation requires an irrigable terrain");

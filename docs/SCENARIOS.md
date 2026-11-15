@@ -6,6 +6,7 @@ Scenarios use the active ruleset and can run without original resources:
 .\firstdawn.exe --simulate tests/scenarios/first_city.json
 .\firstdawn.exe --simulate tests/scenarios/combat.json
 .\firstdawn.exe --simulate tests/scenarios/rival_expansion.json
+.\firstdawn.exe --seed 1 --civilization romans --civilizations 3 --simulate tests/scenarios/rival_engineering.json
 .\firstdawn.exe --simulate tests/scenarios/rival_land.json
 .\firstdawn.exe --simulate tests/scenarios/rival_attacks_replay.json
 .\firstdawn.exe --seed 1 --simulate tests/scenarios/far_assault.json
@@ -15,6 +16,18 @@ Scenarios use the active ruleset and can run without original resources:
 In `human_round.json` the Babylonian chariot spends its last movement in round
 10. The player declines two emissaries, one in each round. Babylon then
 completes a militia and selects barracks for its next project.
+
+In `rival_engineering.json` a settler works the plain east of Ur. After five
+turns the tile is irrigated. After seven it also has a road. A scenario can
+check individual improvements with `expect.tile_improvements`. Each entry
+gives `x`, `y` and the expected boolean value for any of `road`, `irrigation`,
+`mine`, `railroad`, `fortress` and `pollution`.
+
+Open the resulting map with the Roman observer just west of Ur.
+
+```powershell
+.\firstdawn.exe --seed 1 --civilization romans --civilizations 3 --reveal-map --script tests/scenarios/rival_engineering.json
+```
 
 To play the prepared combat map with local original resources:
 

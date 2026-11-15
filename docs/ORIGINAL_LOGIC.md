@@ -967,6 +967,48 @@ during a sighting records which owner and unit to resume. Older FirstDawn saves
 with a global movement queue finish that queue using their already-settled cities.
 [Playable two-meeting scenario](../tests/scenarios/owner_turns.json)
 
+### Rival settler engineering
+
+After the founding decision, root `0x17FB2..0x184D5` tests local work before
+the peaceful settler movement fallback. The nearest city is measured in the
+original distance metric. Equal distances retain the first physical city
+slot. On an eligible tile one or two squares from its own city, a settler
+checks work on its square first. Plains and hills qualify early. Knowing
+Monarchy adds grassland and river. Strategic posture 5 also admits other
+current terrain. Ordinary hills require a city of size three or larger. A
+special deposit on the hills qualifies at smaller sizes.
+
+The project helper at `0x7F38` excludes cities and tiles already irrigated or
+mined. It tests mining before irrigation. Water at `0x7FA0` comes from the
+river tile itself or a cardinal neighbor with water or irrigation. A city
+on the neighboring tile cannot pass water. The current-tile checks continue
+with roads on improved farmland and rail upgrades. Rail Road requires at
+least one shield on a road or two shields before building the road. The R
+handler checks Bridge Building on a river crossing, including an existing
+road. Pollution cleanup precedes the search for another tile and can clear a polluted city center.
+
+Within one square of the city, the settler rotates the starting direction by
+turn, excludes occupied neighbors and picks the first suitable project in the
+city radius. Road fallbacks connect opposite roads or extend a straight road
+on one-movement terrain. The DOS work counter advances on the issuing turn.
+The same unit slot handles the next increment, including after a saved meeting.
+
+The 25 synthetic cases record 64 decisions from the local DOS planner and
+order handlers. They include tile flags, remaining movement and work-counter
+increments. For a neighboring project the comparison uses the selected adjacent
+destination as one supplied step. The source comparison covers local work
+with ordinary map queries and fixed strategic inputs. Escort requests, remote
+destinations and other strategic missions remain open.
+[Planner cases](../tests/fixtures/rival_engineering.json)
+
+The DOS shield calculation at `0x13960..0x13B3A` uses the seeded resource
+lattice and clears grassland and river shields when coordinate mask bit 1 is
+set. The base shields on specials are three for plains, two for hills and
+four for swamps. Forty comparisons cover all twelve terrain types, both
+grassland/river mask outcomes and mined rail tiles with and without pollution
+under despotism. Special food, trade and artwork still need their own
+comparisons. [Yield cases](../tests/fixtures/tile_shields.json)
+
 ### When the player gets control
 
 Six local traces follow the dispatcher through two rounds. They execute the

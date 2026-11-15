@@ -1,6 +1,6 @@
 # Implementation audit: 2026-11-06
 
-FirstDawn **0.58.0** updates the full 0.42 scope audit, which reviewed
+FirstDawn **0.59.0** updates the full 0.42 scope audit, which reviewed
 all 121 acceptance descriptions, source/test anchors, the 38 commands then declared,
 173 catalog entries, 52 effect keys and 24 native-module records. Subsequent
 deliveries cover military replacement, starvation, human defeat, power standings
@@ -22,7 +22,9 @@ regression/reference evidence:
 | Delivered slice | Evidence | Broader work still open |
 | --- | --- | --- |
 | Civilization and city order | Four DOS dispatcher traces and six human input traces. Saved meetings on either side of the year change, production before human movement, roster-slot input order, confirmation and partial movement on load. | Barbarian dispatch, other owner services and all modal branches. |
-| Rival unit order | Seven mixed settler/militia reference traces compare first sight, movement and RNG. Four allocator cases check reuse. Model tests cover sleep, fortification, wide slots, old saves and continuation. | Engineering, sea/air units, other strategic orders and native observer masks. |
+| Rival settler engineering | 25 DOS cases cover local project selection, field movement and work counters. The Ur scenario checks five turns of irrigation followed by two of road work. Two meeting checkpoints cover both sides of the worker slot. | Settler escorts and remote strategic missions. |
+| Terrain shields | 40 DOS cases across all twelve terrains, including special deposits, mask polarity, railroads and pollution. | Special food, trade and map artwork. |
+| Rival unit order | Seven mixed settler/militia reference traces compare first sight, movement and RNG. Four allocator cases check reuse. Model tests cover sleep, fortification, wide slots, old saves and continuation. | Settler escorts, sea/air units, other strategic orders and native observer masks. |
 | Owned executable's catalog fields | Native table checker matches 68 advances, 28 units, 45 products and 14 civilizations; checked again in this audit. | Complete behavior/effects of every catalog entry. |
 | Standalone SCRP integration and pinned builds | Separate runtime repository, lock file, managed cache, synchronization and override tests. | Future reusable facilities and full game-level resource/audio coverage. |
 | Player production-completion decision | Completed improvements/wonders retain their order, flash CHANGE, queue city decisions and survive save/load; production completion/UI tests. | Full city phase order, completion presentation and rival special completions. |
@@ -106,7 +108,7 @@ Automatic movement/loading foundations are tracked separately from explicit orde
 | --- | --- | --- |
 | P0 | Finish civilization lifecycle. | Military and starvation loss, early replacement, human defeat, civil war and the final rival's conquest trigger work. Observer flags, owner phase timing and barbarian cleanup remain open. |
 | P1 | Complete the other campaign endings. | The graph, replay, score and standings are connected. Palace awards, native ending artwork and spaceship assembly, flight and arrival remain open. |
-| P0 | Close remaining campaign AI/phase branches. | Human orders, production, planning and mixed land-unit turns run by owner and survive a saved meeting. Rival settler engineering, observer masks, other task sources and naval/air planning remain open. |
+| P0 | Close remaining campaign AI/phase branches. | Human orders, production, planning and mixed land-unit turns run by owner and survive a saved meeting. City reserves, settler escorts, observer masks, other task sources and naval/air planning remain open. |
 | P1 | Complete world encounters and controls. | Specials, huts/barbarians, ZOC, remaining GoTo exceptions, home/disband and complete domain/nuclear exceptions remain. Existing shields/movement foundations do not close these contracts. |
 | P1 | Complete governments and diplomacy. | Human revolution, ordinary peace/tribute/contact exist; rival/forced changes, negotiations, diplomats/caravans, political inputs and original scenes remain. |
 | P1 | Complete screens and audio. | City MAP/VIEW/events, menus/advisors/reports/Civilopedia, Help/options, creation/discovery/wonder/endings and music/effects remain required. |
@@ -119,6 +121,11 @@ Remaining city-happiness research is retained in `city-happiness`; it no longer
 occupies the immediate delivery queue unless an observed defect blocks normal play.
 
 ## Validation and audit limits
+
+Version 0.59 compares 64 local settler decisions and 40 tile shield yields
+with DOS. Saving a meeting before or after a working settler's slot gives the
+same counters and tile changes on resume. The Windows suite passed all 104
+tests in 300 seconds, including the seven-turn Ur scenario.
 
 Version 0.58 compares the human keyboard requests and movement values across
 two DOS rounds. The playable model covers outgoing and incoming meetings,

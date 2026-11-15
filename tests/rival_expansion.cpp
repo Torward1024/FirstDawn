@@ -14,9 +14,135 @@ J parsed(const std::string& s){J j;CHECK(scrp::Json::parse(s,j));return j;}
 J& field(J& j,const std::string& key){for(auto& p:j.object)if(p.first==key)return p.second;throw std::runtime_error(key);}
 std::string encoded(const J& j){std::string s;CHECK(scrp::Json::stringify(j,s));return s;}
 size_t towns(const Game& g,int owner){return size_t(std::count_if(g.cities().begin(),g.cities().end(),[&](const City& c){return c.owner==owner;}));}
+J fixture(const char* path) {
+    std::ifstream file(path);CHECK(bool(file));return parsed(std::string(std::istreambuf_iterator<char>(file),{}));
+}
+J engineeringTile(int x,int y,const J& terrain,int flags) {
+    auto tile=parsed(R"({"x":0,"y":0,"terrain":"","irrigation":false,"mine":false,"road":false,"railroad":false,"pollution":false})");
+    field(tile,"x").number=x;field(tile,"y").number=y;field(tile,"terrain")=terrain;
+    for (const auto& entry:std::initializer_list<std::pair<const char*,int>>{
+            {"irrigation",2},{"mine",4},{"road",8},{"railroad",16},{"pollution",64}})
+        field(tile,entry.first).boolean=(flags&entry.second)!=0;
+    return tile;
+}
+void nativeEngineering(Rules rules,const Limits& limits) {
+    // As in the DOS probes, keep the city size and strategic posture fixed.
+    rules.cityGrowth.enabled=false;field(field(rules.source,"city_growth"),"enabled").boolean=false;
+    rules.rivalStrategy.enabled=false;field(field(rules.source,"rival_strategy"),"enabled").boolean=false;
+    CHECK(rules.rivalSelection.strategy!=5);
+    std::string error;
+    const auto cases=fixture("tests/fixtures/rival_engineering.json");
+    for (const auto& c:cases.array) {
+        try {
+            rules.rivalSelection.strategy=c["posture"].asInt();
+            field(field(field(rules.source,"rival_selection"),"weights"),"strategy").number=rules.rivalSelection.strategy;
+            Game game(rules,limits);
+            game.newGame(c.contains("seed") ? c["seed"].asInt() : 1,"romans",-1,{},std::nullopt,3);
+            auto script=parsed(R"({"setup":{"turn":10,"year":-3500,"default_terrain":"tundra",
+                "tiles":[],"units":[{"id":1,"type":"settlers","owner":2,"x":20,"y":20},{"id":2,"type":"settlers","x":2,"y":4}],
+                "cities":[{"id":20,"name":"Ur","owner":2,"x":19,"y":20,"population":3,"production":"barracks"},
+                {"id":30,"name":"Outpost","owner":2,"x":45,"y":32,"production":"barracks"}],
+                "foreign_knowledge":[{"owner":2,"known":[]}]},"commands":[]})");
+            auto& setup=field(script,"setup");auto& tiles=field(setup,"tiles").array;auto& town=field(setup,"cities").array.front();
+            if (c.contains("turn")) field(setup,"turn")=c["turn"];
+            const int cx=20+c["city"].at(0).asInt(),cy=20+c["city"].at(1).asInt();
+            field(town,"x").number=cx;field(town,"y").number=cy;
+            if (c.contains("population")) field(town,"population")=c["population"];
+            if (c.contains("city_owner")) field(town,"owner")=c["city_owner"];
+            bool cityTile=false;
+            for (const auto& t:c["tiles"].array) {
+                const int x=20+t.at(0).asInt(),y=20+t.at(1).asInt();
+                const bool center=x==cx && y==cy;cityTile|=center;
+                tiles.push_back(engineeringTile(x,y,t.at(2),t.at(3).asInt()|(center ? 8 : 0)));
+            }
+            if (!cityTile) tiles.push_back(engineeringTile(cx,cy,setup["default_terrain"],8));
+            const std::map<int,std::string> technologies{{5,"monarchy"},{19,"bridge_building"},{49,"rail_road"}};
+            for (const auto& t:c["techs"].array) {
+                auto id=parsed(R"("")");id.str=technologies.at(t.asInt());field(field(setup,"foreign_knowledge").array.front(),"known").array.push_back(id);
+            }
+            for (const auto& p:c["occupied"].array) {
+                auto unit=parsed(R"({"id":3,"owner":2,"type":"militia","activity":"fortified","x":0,"y":0})");
+                field(unit,"x").number=20+p.at(0).asInt();field(unit,"y").number=20+p.at(1).asInt();
+                field(setup,"units").array.push_back(unit);
+            }
+            if (!game.scenario(script,error)) throw std::runtime_error(error);
+            for (const auto& step:c["trace"].array) {
+                if (!game.apply({Order::EndTurn},error)) throw std::runtime_error(error);
+                const auto* u=game.unit(1);CHECK(u);const auto command=step.at(0).asString();
+                if (command=="pass") {CHECK(u->activity!=Activity::Working);continue;}
+                CHECK(u->x==20+step.at(1).asInt() && u->y==20+step.at(2).asInt());
+                if (command=="move") {CHECK(u->activity==Activity::Active);continue;}
+                const auto& t=*game.tile(u->x,u->y);const auto& terrain=rules.terrains[size_t(t.terrain)];
+                const int flags=(game.cityAt(u->x,u->y) ? 1 : 0)+2*t.irrigation+4*t.mine+8*t.road+16*t.railroad+64*t.pollution;
+                CHECK(flags==step.at(4).asInt());
+                CHECK(u->moves==step.at(5).asInt());
+                const auto count=step.at(3).asInt();
+                if (!count) {CHECK(u->activity==Activity::Active && u->work==Work::None);continue;}
+                const auto work=command=="i" ? Work::Irrigation : command=="m" ? Work::Mine :
+                    command=="p" ? Work::Pollution : t.road ? Work::Railroad : Work::Road;
+                const auto duration=work==Work::Pollution ? rules.improvements.pollutionCleanup.turns :
+                    work==Work::Railroad ? rules.improvements.railroad.turns*terrain.movement : terrain.work[size_t(work)-1].turns;
+                CHECK(u->activity==Activity::Working && u->work==work && u->workRemaining+count==duration);
+                // The next turn is played from the saved state, including the worker counter.
+                const auto saved=game.snapshot();if (!game.restore(saved,error)) throw std::runtime_error(error);
+            }
+        } catch (const std::exception& e) {throw std::runtime_error(c["name"].str+": "+e.what());}
+    }
+    const auto yields=fixture("tests/fixtures/tile_shields.json");
+    for (int seed:{1,8}) {
+        Game game(rules,limits);game.newGame(seed,"romans");
+        for (const auto& row:yields.array) if (row.at(1).asInt()==seed) {
+            const int x=row.at(2).asInt(),y=row.at(3).asInt();
+            auto script=parsed(R"({"setup":{"tiles":[],"cities":[],"units":[]},"commands":[]})");
+            field(field(script,"setup"),"tiles").array.push_back(engineeringTile(x,y,row.at(0),row.at(4).asInt()));
+            if (!game.scenario(script,error)) throw std::runtime_error(error);
+            if (game.tileYield(x,y)[1]!=uint64_t(row.at(5).asInt())) throw std::runtime_error("Shield yield: "+encoded(row));
+        }
+    }
+}
+void engineeringCheckpoint(const Rules& rules,const Limits& limits) {
+    auto erase=[](J& node,const char* key) {
+        node.object.erase(std::remove_if(node.object.begin(),node.object.end(),[&](const auto& f){return f.first==key;}),node.object.end());
+    };
+    auto script=fixture("tests/scenarios/rival_engineering.json");field(script,"commands")=parsed("[]");erase(script,"expect");
+    auto& units=field(field(script,"setup"),"units").array;
+    units.front().object.emplace_back("roster_slot",parsed("1"));
+    units.push_back(parsed(R"({"id":3,"owner":2,"type":"militia","activity":"fortified","x":10,"y":4,"roster_slot":0})"));
+    for (int guardSlot:{0,2}) {
+        field(units.back(),"roster_slot").number=guardSlot;
+        Game game(rules,limits),loaded(rules,limits);std::string error;
+        game.newGame(1,"romans",-1,{},std::nullopt,3);CHECK(game.scenario(script,error));
+        auto old=game.snapshot();auto& oldRules=field(old,"rules");erase(field(oldRules,"rival_expansion"),"engineering");
+        for (auto& t:field(oldRules,"terrains").array) {erase(t,"special_shields");erase(t,"shield_mask_excludes");}
+        CHECK(loaded.restore(old,error));CHECK(encoded(loaded.snapshot())==encoded(game.snapshot()));
+        CHECK(game.apply({Order::EndTurn},error));CHECK(game.unit(1)->workRemaining==4);
+        auto position=game.snapshot();CHECK(game.unit(3));
+        for (auto& node:field(position,"units").array) if (node["id"].str=="2") {
+            field(node,"x").number=game.unit(3)->x-1;field(node,"y").number=game.unit(3)->y;
+        }
+        CHECK(game.restore(position,error));CHECK(game.unit(2)->x==game.unit(3)->x-1 && game.unit(2)->y==game.unit(3)->y);
+        CHECK(game.apply({Order::EndTurn},error));CHECK(game.audience().owner==2);
+        const auto paused=game.snapshot();
+        const auto* worker=game.unit(1);CHECK(worker->workRemaining==(guardSlot==0 ? 4u : 3u));
+        CHECK(worker->moves==(guardSlot==0 ? game.unitMovement(*worker) : 0));
+        if (!loaded.restore(paused,error)) throw std::runtime_error(error);
+        auto invalid=paused;
+        for (auto& node:field(invalid,"units").array) if (node["id"].str=="1") field(node,"moves").number=1;
+        CHECK(!loaded.restore(invalid,error));CHECK(encoded(loaded.snapshot())==encoded(paused));
+        for (auto* path:{&game,&loaded}) {
+            CHECK(path->apply({Order::Audience,0,2,0,"decline"},error));
+            CHECK(path->unit(1)->workRemaining==3 && path->unit(1)->moves==0);
+        }
+        CHECK(encoded(game.snapshot())==encoded(loaded.snapshot()));
+    }
+    auto invalid=rules.source;field(field(field(invalid,"rival_expansion"),"engineering"),"search_distance").number=3;
+    Rules rejected;std::string error;CHECK(!rejected.parse(invalid,error));
+}
 int main(){try{
     CHECK(scrp::Vfs::mountDir("assets"));Rules rules;Limits limits;std::string error;
     CHECK(rules.load(error));CHECK(limits.load(error));
+    nativeEngineering(rules,limits);
+    engineeringCheckpoint(rules,limits);
     // Isolated settlement fixtures intentionally omit a viable human civilization.
     rules.civilizationLifecycle.humanDefeat=false;field(field(rules.source,"civilization_lifecycle"),"human_defeat").boolean=false;
     rules.rivalLand.enabled=false;field(field(rules.source,"rival_land"),"enabled").boolean=false;

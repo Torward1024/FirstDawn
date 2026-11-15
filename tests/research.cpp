@@ -99,7 +99,9 @@ int main() {
         field(save,"trade_rates")=parsed("[0,0,10]");
         for(auto& t:field(save,"tiles").array)t.array[2].number=1;
         CHECK(game.restore(save,error));CHECK(game.cityOutput(2).trade==6 && game.cityOutput(2).science==9);
-        CHECK(game.apply({Order::WorkTile,0,-1,-2,{},2},error));
+        const auto worked=game.cityOutput(2).worked;
+        CHECK(worked.size()==5);
+        CHECK(game.apply({Order::WorkTile,0,worked.front().first-game.cities()[0].x,worked.front().second-game.cities()[0].y,{},2},error));
         CHECK(game.apply({Order::CycleSpecialist,0,0,0,{},2,0},error));CHECK(game.apply({Order::CycleSpecialist,0,0,0,{},2,0},error));
         CHECK(game.cityOutput(2).science==10); // 5 trade + 2 specialist + floor(7/2).
         // Treasury shortages remove a paid building without underflowing gold.
@@ -183,9 +185,9 @@ int main() {
         CHECK(game.research()>0 && game.researchTarget().empty());
         CHECK(offered(game,"writing") && !offered(game,"alphabet") && !offered(game,"literacy"));
         // Grassland shields follow the executable's coordinate pattern; pollution rounds upward.
-        save=fixture(game);CHECK(game.tileYield(16,25)[1]==1 && game.tileYield(16,27)[1]==0);
-        auto& dirty=field(save,"tiles").array[size_t(25)*rules.width+16];dirty.array[5].number=1;
-        CHECK(game.restore(save,error));CHECK(game.tileYield(16,25)==(std::array<uint64_t,3>{1,1,0}));
+        save=fixture(game);CHECK(game.tileYield(16,25)[1]==0 && game.tileYield(16,27)[1]==1);
+        auto& dirty=field(save,"tiles").array[size_t(27)*rules.width+16];dirty.array[5].number=1;
+        CHECK(game.restore(save,error));CHECK(game.tileYield(16,27)==(std::array<uint64_t,3>{1,1,0}));
         std::cout<<"FirstDawn research: "<<checks<<" checks passed\n";scrp::Vfs::unmountAll();return 0;
     } catch(const std::exception& e) {scrp::Vfs::unmountAll();std::cerr<<"Research test failure: "<<e.what()<<'\n';return 1;}
 }

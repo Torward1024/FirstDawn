@@ -6,6 +6,7 @@
 #include <utility>
 #include <array>
 #include <map>
+#include <optional>
 #include <set>
 
 namespace firstdawn {
@@ -33,6 +34,8 @@ struct TerrainRule {
     int defensePercent = 100;
     std::array<int,3> shieldPattern{}; // x multiplier, y multiplier, required mask.
     uint64_t yield[3]{}; // food, shields, trade
+    std::optional<uint64_t> specialShields{};
+    bool shieldMaskExcludes=false;
     std::array<WorkRule,3> work{}; // road, irrigation, mine
 };
 struct ProductionRule {
@@ -182,6 +185,12 @@ struct RivalExpansionRules {
     bool enabled=false;
     int lookahead=4, sector=4, turnPenalty=2;
     int emptySectorBonus=8, unseenBonus=2, foodWeight=1, occupiedPenalty=2, stackLimit=2;
+};
+struct RivalEngineeringRules {
+    bool enabled=false;
+    int radius=2, searchDistance=1, smallCityTerrain=-1, minimumPopulation=3;
+    std::string terrainTechnology;
+    std::vector<int> earlyTerrains, advancedTerrains, farmRoadTerrains, cityRoadTerrains;
 };
 struct LandNavigationRules {
     int radius=7, queueBudget=225, costLimit=99;
@@ -377,6 +386,7 @@ struct Rules {
     CaptureRules capture;
     RivalOpeningRules rivalOpening;
     RivalExpansionRules rivalExpansion;
+    RivalEngineeringRules rivalEngineering;
     RivalLandRules rivalLand;
     RivalMissionRules rivalMissions;
     RivalAttackRules rivalAttack;

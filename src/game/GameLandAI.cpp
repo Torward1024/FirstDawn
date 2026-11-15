@@ -61,26 +61,26 @@ int64_t Game::rivalAttackBonus(const Unit& attacker,const Unit& enemy,int postur
     return landAttackScore(policy,target);
 }
 
+int Game::rivalPosture(const Unit& unit,const WorldSites& sites) {
+    auto& postures=pendingTurn_.postures;
+    const auto region=sites.region[size_t(unit.y)*rules_.width+unit.x];const auto key=std::make_pair(unit.owner,region);
+    const auto known=postures.find(key);if (known!=postures.end()) return known->second;
+    if (!rules_.rivalStrategy.enabled) return rules_.rivalSelection.strategy;
+    std::map<int,ContinentForce> forces;ContinentContext context;
+    for (const auto& u:units_) if (sites.region[size_t(u.y)*rules_.width+u.x]==region && rules_.terrains[size_t(tile(u.x,u.y)->terrain)].land) {
+        forces[u.owner].attack+=rules_.units[size_t(u.type)].attack;forces[u.owner].defense+=rules_.units[size_t(u.type)].defense;
+    }
+    for (const auto& c:cities_) if (sites.region[size_t(c.y)*rules_.width+c.x]==region) ++forces[c.owner].cities;
+    context.own=forces[unit.owner];context.area=std::count(sites.region.begin(),sites.region.end(),region);context.sites=sites.siteCounts[region];
+    context.technology=knows(rules_.rivalStrategy.technology,unit.owner);
+    for (auto& f:forces) {f.second.human=!f.first;context.players.push_back(f.second);}
+    return postures[key]=continentStrategy(rules_.rivalStrategy,context);
+}
 void Game::advanceRivalLandUnit(Unit& soldier,const WorldSites& sites,bool freeRail) {
     const auto& p=rules_.rivalLand;
     const auto id=soldier.id;
     auto* current=&soldier;
     auto role=[&](const Unit& u){const auto it=rules_.rivalSelection.roles.find(rules_.units[size_t(u.type)].id);return it==rules_.rivalSelection.roles.end() ? -1 : it->second;};
-    auto& postures=pendingTurn_.postures;
-    auto posture=[&](const Unit& unit) {
-        const auto region=sites.region[size_t(unit.y)*rules_.width+unit.x];const auto key=std::make_pair(unit.owner,region);
-        const auto known=postures.find(key);if (known!=postures.end()) return known->second;
-        if (!rules_.rivalStrategy.enabled) return rules_.rivalSelection.strategy;
-        std::map<int,ContinentForce> forces;ContinentContext context;
-        for (const auto& u:units_) if (sites.region[size_t(u.y)*rules_.width+u.x]==region && rules_.terrains[size_t(tile(u.x,u.y)->terrain)].land) {
-            forces[u.owner].attack+=rules_.units[size_t(u.type)].attack;forces[u.owner].defense+=rules_.units[size_t(u.type)].defense;
-        }
-        for (const auto& c:cities_) if (sites.region[size_t(c.y)*rules_.width+c.x]==region) ++forces[c.owner].cities;
-        context.own=forces[unit.owner];context.area=std::count(sites.region.begin(),sites.region.end(),region);context.sites=sites.siteCounts[region];
-        context.technology=knows(rules_.rivalStrategy.technology,unit.owner);
-        for (auto& f:forces) {f.second.human=!f.first;context.players.push_back(f.second);}
-        return postures[key]=continentStrategy(rules_.rivalStrategy,context);
-    };
     auto threatened=[&](const Unit& u) {
         return std::any_of(units_.begin(),units_.end(),[&](const Unit& other) {
             if (other.owner==u.owner || !rules_.terrains[size_t(tile(other.x,other.y)->terrain)].land) return false;
@@ -92,7 +92,7 @@ void Game::advanceRivalLandUnit(Unit& soldier,const WorldSites& sites,bool freeR
     pendingTurn_.threat=danger;const auto* city=cityAt(current->x,current->y);
     if (!pendingTurn_.started && role(*current)==2 && city && city->owner==current->owner) {
         GarrisonContext c;c.population=city->population;c.home=current->home!=0;c.defense=rules_.units[size_t(current->type)].defense;
-        c.threat=danger;c.palace=cityEffect(*city,"capital")!=0;c.posture=posture(*current);
+        c.threat=danger;c.palace=cityEffect(*city,"capital")!=0;c.posture=rivalPosture(*current,sites);
         const auto& ground=*tile(current->x,current->y);uint64_t best=0,otherBest=0;EntityId defender=0;bool other=false;
         for (const auto& u:units_) if (u.owner==current->owner && u.x==current->x && u.y==current->y) {
             if (role(u)==2) {++c.defenders;if (u.rosterSlot<current->rosterSlot) ++c.earlierDefenders;}
@@ -126,7 +126,7 @@ void Game::advanceRivalLandUnit(Unit& soldier,const WorldSites& sites,bool freeR
         int direction=-1;int64_t best=INT64_MIN;
         if(current->landTargetX>=0) {
             if(!validLandDestination(*current)) {current->clearLandDestination();break;}
-            direction=rivalRouteDirection(*current,posture(*current),freeRail,route);
+            direction=rivalRouteDirection(*current,rivalPosture(*current,sites),freeRail,route);
             if(direction==-2) current->clearLandDestination();
         } else for (size_t i=0;i<rules_.rivalOpening.directions.size();++i) {
             const auto d=rules_.rivalOpening.directions[i];const int nx=wrap(int64_t(x)+d.first),ny=y+d.second;const auto* target=tile(nx,ny);
@@ -159,7 +159,7 @@ void Game::advanceRivalLandUnit(Unit& soldier,const WorldSites& sites,bool freeR
             }
             auto score=landRoamScore(p,c,role(*current),random(observed ? p.randomBound : p.unseenRandomBound),int(i),current->landHeading);
             if (enemy) {
-                const auto bonus=rivalAttackBonus(*current,*enemy,posture(*current));
+                const auto bonus=rivalAttackBonus(*current,*enemy,rivalPosture(*current,sites));
                 if (bonus<=0) continue;
                 if (score>INT64_MAX-bonus) throw std::overflow_error("Attack preference overflow");
                 score+=bonus;

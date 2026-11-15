@@ -526,7 +526,8 @@
         7,
         11,
         2
-      ]
+      ],
+      "shield_mask_excludes": true
     },
     {
       "id": "plains",
@@ -561,7 +562,8 @@
         }
       },
       "defense_percent": 100,
-      "shield_pattern": null
+      "shield_pattern": null,
+      "special_shields": 3
     },
     {
       "id": "desert",
@@ -666,7 +668,8 @@
         }
       },
       "defense_percent": 200,
-      "shield_pattern": null
+      "shield_pattern": null,
+      "special_shields": 2
     },
     {
       "id": "mountains",
@@ -771,7 +774,8 @@
         }
       },
       "defense_percent": 150,
-      "shield_pattern": null
+      "shield_pattern": null,
+      "special_shields": 4
     },
     {
       "id": "tundra",
@@ -880,7 +884,8 @@
         7,
         11,
         2
-      ]
+      ],
+      "shield_mask_excludes": true
     }
   ],
   "units": [
@@ -5548,7 +5553,34 @@
     "empty_sector_bonus": 8,
     "unseen_bonus": 2,
     "food_weight": 1,
-    "occupied_penalty": 2
+    "occupied_penalty": 2,
+    "engineering": {
+      "enabled": true,
+      "city_radius": 2,
+      "search_distance": 1,
+      "minimum_population": 3,
+      "small_city_terrain": "hills",
+      "terrain_technology": "monarchy",
+      "early_terrains": [
+        "plains",
+        "hills"
+      ],
+      "advanced_terrains": [
+        "plains",
+        "grassland",
+        "hills",
+        "river"
+      ],
+      "farm_road_terrains": [
+        "desert",
+        "plains",
+        "grassland"
+      ],
+      "city_road_terrains": [
+        "plains",
+        "grassland"
+      ]
+    }
   },
   "rival_land": {
     "enabled": true,
