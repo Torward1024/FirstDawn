@@ -310,8 +310,10 @@ private:
     EntityId sightProbe_=0;
     // The separate settler and military passes also identify queues in older saves.
     enum class UnitPass { None=0, Settlers=1, Military=2, Roster=3 };
+    enum class RoundPart { Legacy, AfterInput, BeforeInput };
     struct PendingTurn {
         UnitPass stage=UnitPass::None;
+        RoundPart part=RoundPart::Legacy;
         int owner=-1; // Older paused saves already processed every owner's cities.
         std::vector<EntityId> order;
         size_t cursor=0;
@@ -372,7 +374,8 @@ private:
     void advanceGoTo();
     bool rivalRouteStep(const Unit& unit,int direction,int posture) const;
     int64_t rivalAttackBonus(const Unit& unit,const Unit& enemy,int posture) const;
-    void continueTurn();
+    void continueTurn(RoundPart part=RoundPart::AfterInput);
+    void runOwnerSlots(int first,int end,int humanSlot,RoundPart part,std::optional<WorldSites>& sites);
     void finishRivalUnit();
     bool requestSightContact(const Unit& moving);
     void resumeContact();

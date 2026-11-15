@@ -1,0 +1,8 @@
+{
+  "middle": [["city", 10, 1], ["rival", 10, 1], ["city", 10, 2], ["moves", 10, 6], ["input", 10, 2], ["city", 10, 3], ["rival", 10, 3], ["round", 11], ["city", 11, 1], ["rival", 11, 1], ["city", 11, 2], ["moves", 11, 6, 3], ["input", 11, 0], ["input", 11, 2]],
+  "first": [["city", 10, 1], ["moves", 10, 6], ["input", 10, 2], ["city", 10, 2], ["rival", 10, 2], ["city", 10, 3], ["rival", 10, 3], ["round", 11], ["city", 11, 1], ["moves", 11, 6], ["input", 11, 2]],
+  "last": [["city", 10, 1], ["rival", 10, 1], ["city", 10, 2], ["rival", 10, 2], ["city", 10, 3], ["moves", 10, 6], ["input", 10, 2], ["round", 11], ["city", 11, 1], ["rival", 11, 1], ["city", 11, 2], ["rival", 11, 2], ["city", 11, 3], ["moves", 11, 6], ["input", 11, 2]],
+  "confirm": [["city", 10, 1], ["rival", 10, 1], ["city", 10, 2], ["moves", 10, 6], ["input", 10, 2], ["input", 10, -1], ["city", 10, 3], ["rival", 10, 3], ["round", 11], ["city", 11, 1], ["rival", 11, 1], ["city", 11, 2], ["moves", 11, 6], ["input", 11, 2]],
+  "idle": [["city", 10, 1], ["rival", 10, 1], ["city", 10, 2], ["moves", 10, 6], ["input", 10, -1], ["city", 10, 3], ["rival", 10, 3], ["round", 11], ["city", 11, 1], ["rival", 11, 1], ["city", 11, 2], ["moves", 11, 6], ["input", 11, -1]],
+  "loaded": [["moves", 10, 1], ["input", 10, 2], ["city", 10, 3], ["rival", 10, 3], ["round", 11], ["city", 11, 1], ["rival", 11, 1], ["city", 11, 2], ["moves", 11, 6], ["input", 11, 2]]
+}

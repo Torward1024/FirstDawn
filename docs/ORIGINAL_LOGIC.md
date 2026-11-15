@@ -967,8 +967,26 @@ during a sighting records which owner and unit to resume. Older FirstDawn saves
 with a global movement queue finish that queue using their already-settled cities.
 [Playable two-meeting scenario](../tests/scenarios/owner_turns.json)
 
-The interactive human input boundary, barbarian turns, reserves and other
-strategic calls remain open. The DOS saved-game entry is evidence for a future importer.
+### When the player gets control
+
+Six local traces follow the dispatcher through two rounds. They execute the
+human movement refresh, unit selection and Space handling. The keyboard hook
+at `0x4692` supplies Space and records the selected unit slot. City production
+and rival movement use controlled inputs. In the middle-slot trace, slot 3
+acts after the human orders in round 10. The round increments at `0x26DF`,
+slot 1 acts in round 11, then the human city completes a unit. Both units have
+their full movement before the first keyboard request. The newly occupied
+slot 0 receives orders before the older chariot in slot 2.
+[DOS input traces](../tests/fixtures/human_rounds.json)
+
+With confirmation enabled, Space skips the last active unit and the game then
+asks for an end-turn input. The game also waits if it began with only a sentry.
+A loaded human turn skips the city pass and retains the chariot's single
+remaining movement point until the following round. FirstDawn saves at either
+rival meeting retain the side of the year change, including when the new year
+has reached a configured turn limit. Barbarian dispatch, other strategic
+services and original campaign save import remain open.
+[Playable Babylon scenario](../tests/scenarios/human_round.json)
 
 ### Unit slots within a rival turn
 

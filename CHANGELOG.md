@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [0.58.0] - 2026-11-15
+
+- Give the player control in the civilization's physical slot, including on the
+  first turn. Later rivals act in the outgoing year and earlier rivals act in
+  the incoming year before the player's cities settle and units receive orders.
+- Resume a saved meeting on either side of the year change. Campaigns saved
+  during an older movement queue finish that queue once.
+- Select ready units by their original roster slots, including a unit that has
+  just finished production. Compare Space, end-turn confirmation and saved
+  movement with six DOS input traces.
+
 ## [0.57.0] - 2026-11-15
 
 - Restore land-sector links, intermediate waypoints and the shared local

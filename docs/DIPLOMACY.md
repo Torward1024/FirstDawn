@@ -46,18 +46,21 @@ or after a step reveals a contact with the human. The active owner's production,
 budget and assignments have already run. Later civilizations still have their
 city and movement phases ahead of them. Unit order, cursor, remaining movement,
 visited cells, initial threat, regional postures and accumulated events survive
-save/load. A reply resumes the interrupted unit. The calendar, unit refresh,
-engineering, environment and final research step run once after the last owner.
+save/load. A reply resumes the interrupted unit. Later physical slots finish
+the outgoing year. Earlier slots act in the new year before the player's cities
+and units take their turn. A second emissary can therefore arrive in a new year.
 
 Visible actions committed before a meeting replay first. Its reply can produce
 another replay segment. Loading resumes the model checkpoint without replaying
 old actions. Research and production attention wait until the turn finishes;
 queued confirmations and duplicate Yes/No clicks cannot answer the next emissary.
+While an emissary is on screen the sidebar keeps the save/load controls and
+hides the unit and end-turn prompts.
 
 Each exposed segment is transactional. A rejected reply or failed continuation
 keeps its previous checkpoint. Earlier committed city work is retained across a
 meeting. Settlers, sentries and military units check for contact in roster order.
-The human input boundary, AI-to-AI meetings and full per-unit observer masks remain open. The current human-facing
+AI-to-AI meetings and full per-unit observer masks remain open. The current human-facing
 entry still requires a visible foreign land unit; all airborne, naval and port/cargo
 contact exceptions have not been integrated.
 

@@ -98,7 +98,7 @@ completes a three-turn assault. These comparisons do not establish full native
 mission, combat, visibility, route-cache or owner-phase parity.
 
 The remaining comparisons include hidden city-reserve storage, other sources
-of military requests, human admission, and obsolescence
+of military requests, and obsolescence
 and disbanding. The stock movement policy selects complete weighted city routes.
 [Travel orders and comparison](TRAVEL_ORDERS.md)
 

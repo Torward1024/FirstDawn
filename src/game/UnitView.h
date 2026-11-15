@@ -1,6 +1,7 @@
 #pragma once
 #include "Game.h"
 #include <algorithm>
+#include <utility>
 
 namespace firstdawn {
 inline bool playerCanSelect(const Unit& unit) {
@@ -14,11 +15,19 @@ inline bool cityKnownOnMap(const City& city, const Tile* tile, bool reveal) {
 }
 inline EntityId nextPlayerUnit(const std::vector<Unit>& units, EntityId selected, bool cycle) {
     const auto current = std::find_if(units.begin(), units.end(), [&](const Unit& unit) { return unit.id == selected; });
-    const auto start = current == units.end() ? size_t(0) : size_t(current - units.begin()) + (cycle ? 1 : 0);
-    for (size_t n = 0; n < units.size(); ++n) {
-        const auto& unit = units[(start + n) % units.size()];
-        if (playerCanSelect(unit) && unit.moves > 0 && unit.activity == Activity::Active) return unit.id;
+    const Unit* first=nullptr;
+    const Unit* next=nullptr;
+    auto precedes=[](const Unit& a,const Unit& b) {
+        return std::make_pair(a.rosterSlot,a.id)<std::make_pair(b.rosterSlot,b.id);
+    };
+    for (const auto& unit:units) {
+        if (!playerCanSelect(unit) || unit.moves<=0 || unit.activity!=Activity::Active) continue;
+        if (unit.id==selected && !cycle) return unit.id;
+        if (!first || precedes(unit,*first)) first=&unit;
+        if (current!=units.end() && playerCanSelect(*current) && precedes(*current,unit) && (!next || precedes(unit,*next))) next=&unit;
     }
+    if (next) return next->id;
+    if (first) return first->id;
     if (current != units.end() && playerCanSelect(*current)) return current->id;
     const auto fallback = std::find_if(units.begin(), units.end(), playerCanSelect);
     return fallback == units.end() ? 0 : fallback->id;

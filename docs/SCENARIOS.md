@@ -9,7 +9,12 @@ Scenarios use the active ruleset and can run without original resources:
 .\firstdawn.exe --simulate tests/scenarios/rival_land.json
 .\firstdawn.exe --simulate tests/scenarios/rival_attacks_replay.json
 .\firstdawn.exe --seed 1 --simulate tests/scenarios/far_assault.json
+.\firstdawn.exe --seed 1 --civilization babylonians --civilizations 3 --simulate tests/scenarios/human_round.json
 ```
+
+In `human_round.json` the Babylonian chariot spends its last movement in round
+10. The player declines two emissaries, one in each round. Babylon then
+completes a militia and selects barracks for its next project.
 
 To play the prepared combat map with local original resources:
 

@@ -1,0 +1,21 @@
+{
+  "setup": {
+    "default_terrain":"grassland", "explored":true, "turn":10, "year":-3500,
+    "units":[
+      {"id":1,"type":"chariot","x":10,"y":10,"moves":1,"roster_slot":2},
+      {"id":2,"owner":1,"type":"militia","x":11,"y":10,"activity":"fortified"},
+      {"id":3,"owner":3,"type":"militia","x":9,"y":10,"activity":"fortified"}
+    ],
+    "cities":[
+      {"id":20,"name":"Babylon","x":25,"y":25,"production":"militia","shields":10,"population":2},
+      {"id":30,"name":"East","owner":1,"x":50,"y":20,"production":"barracks","population":2},
+      {"id":40,"name":"West","owner":3,"x":60,"y":30,"production":"barracks","population":2}
+    ]
+  },
+  "commands":[
+    {"order":"skip","unit":1},{"order":"end_turn"},
+    {"order":"audience","dx":3,"name":"decline"},{"order":"audience","dx":1,"name":"decline"},
+    {"order":"production","city":20,"item":"barracks"}
+  ],
+  "expect":{"turn":11,"units":4,"cities":3,"outcome":"ongoing"}
+}

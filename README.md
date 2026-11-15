@@ -20,7 +20,13 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-In **0.57.0**, rival armies can follow the original DOS land routes. On the
+In **0.58.0**, you take your turn in your civilization's original slot. As
+Babylon in a three-civilization game, you can meet one rival before the year
+changes and another in the new year. Your city then finishes production and its
+new unit can move immediately. You can save and resume at either meeting.
+[Playable example](tests/scenarios/human_round.json)
+
+Rival armies can follow the original DOS land routes. On the
 same map a chariot takes 12 turns to go around a lake and capture a city.
 The default improved route takes 11 turns. Both armies find another crossing
 approach if the next tile floods, and both can resume from a mid-march save.

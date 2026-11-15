@@ -18,6 +18,7 @@ int main() {
         CHECK(rules.load(error));CHECK(limits.load(error));
         // Keep the identity/placement oracle independent of subsequent compensation.
         rules.startingBonuses.enabled=false;field(field(rules.source,"starting_bonuses"),"enabled").boolean=false;
+        rules.rivalOpening.enabled=false;field(field(rules.source,"rival_opening"),"enabled").boolean=false;
         // Isolated native identity rejection draws and placement, after the polar pass.
         // Public fixtures contain outcomes only; no original executable is required.
         const uint32_t seeds[]={1,42,12345,0,0xffffffff};

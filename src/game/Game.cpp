@@ -205,7 +205,7 @@ const Unit* Game::unit(EntityId id) const {
     return nullptr;
 }
 bool Game::hasReadyUnit() const {
-    return !gameOver() && !awaitingYearLimitChoice() && std::any_of(units_.begin(),units_.end(),[](const Unit& unit) {
+    return !turnPending() && !gameOver() && !awaitingYearLimitChoice() && std::any_of(units_.begin(),units_.end(),[](const Unit& unit) {
         return unit.owner==0 && !unit.transport && unit.activity==Activity::Active && unit.moves>0;
     });
 }
@@ -1046,6 +1046,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
         unit.owner=package.owner;addUnit(std::move(unit));
     }
     updateVision();
+    if (const auto* human=participant(0); human && human->slot>1) continueTurn(RoundPart::BeforeInput);
 }
 void Game::updateVision() {
     for (auto& t : tiles_) t.visible = false;
@@ -1145,29 +1146,15 @@ void Game::advanceOwnerUnits(std::optional<WorldSites>& sites) {
         phase={};phase.stage=UnitPass::Military;phase.owner=owner;
     }
 }
-void Game::continueTurn() {
-    // Terrain stays fixed during owner dispatch. Occupancy, cities, visibility
-    // and missions are live and can change between consecutive owners.
-    std::optional<WorldSites> sites;
-    const auto* human=participant(0);
-    const int humanSlot=human ? human->slot : 0;
-    const int end=std::max(humanSlot+1,int(rules_.civilizations.size()));
-    int first=0;
-    if (turnPending() && !gameOver()) {
-        const int owner=pendingTurn_.owner;
-        advanceOwnerUnits(sites);
-        if (audience_.owner>=0) return;
-        // Legacy checkpoints used a single movement queue for every owner.
-        first=owner<0 ? end : owner+1;
-    }
+void Game::runOwnerSlots(int first,int end,int humanSlot,RoundPart part,std::optional<WorldSites>& sites) {
     auto startOwner=[&](int owner) {
-        pendingTurn_={};pendingTurn_.stage=UnitPass::Roster;pendingTurn_.owner=owner;
+        pendingTurn_={};pendingTurn_.stage=UnitPass::Roster;pendingTurn_.owner=owner;pendingTurn_.part=part;
         advanceCities(owner);
         if (!Limits::allows(limits_.money,money(owner))) throw TreasuryLimitError{};
         if (!Limits::allows(limits_.research,research(owner))) throw ResearchLimitError{};
     };
     for (int slot=first;slot<end && !gameOver();++slot) {
-        if (slot==humanSlot) startOwner(0);
+        if (part==RoundPart::Legacy && slot==humanSlot) startOwner(0);
         if (!slot || gameOver()) continue;
         // Scenarios can include owner IDs without a generated participant.
         const bool alive=std::any_of(cities_.begin(),cities_.end(),[&](const City& c){return c.owner==slot;}) ||
@@ -1182,14 +1169,48 @@ void Game::continueTurn() {
         advanceOwnerUnits(sites);
         if (audience_.owner>=0) return;
     }
+}
+void Game::continueTurn(RoundPart part) {
+    std::optional<WorldSites> sites;
+    const auto* human=participant(0);
+    const int humanSlot=human ? human->slot : 0;
+    const int end=std::max(humanSlot+1,int(rules_.civilizations.size()));
+    if (!human) part=RoundPart::Legacy; // Development maps have no physical owner roster.
+    // Unregistered scenario owners can also use the human's physical slot.
+    int first=part==RoundPart::AfterInput ? humanSlot : 0;
+    if (turnPending()) {
+        part=pendingTurn_.part;
+        first=pendingTurn_.owner<0 ? end : pendingTurn_.owner+1;
+        advanceOwnerUnits(sites);
+        if (audience_.owner>=0) return;
+    }
+    if (part!=RoundPart::BeforeInput) {
+        runOwnerSlots(first,end,humanSlot,part,sites);
+        if (audience_.owner>=0) return;
+        if (outcome_==GameOutcome::Conquest) {finishConquestRound();return;}
+        ++turn_;
+        if (part==RoundPart::AfterInput) advanceCalendar();
+        first=0;
+    }
+    if (part!=RoundPart::Legacy) {
+        runOwnerSlots(first,humanSlot,humanSlot,RoundPart::BeforeInput,sites);
+        if (audience_.owner>=0) return;
+        if (!gameOver()) advanceCities(0);
+    }
     if (outcome_==GameOutcome::Conquest) {finishConquestRound();return;}
     pendingTurn_={};
-    ++turn_;
+    // DOS 02569..02583 checks the city and settler census before restoring movement.
+    const bool checkDefeat=rules_.civilizationLifecycle.humanDefeat && rules_.generation.native;
+    if (part!=RoundPart::Legacy && checkDefeat && humanDefeatReady()) {
+        outcome_=GameOutcome::Defeat;turnEvents_.push_back({endingNotice(),{}});updateVision();return;
+    }
+    // A generated opening already has fresh human units and no human cities.
+    if (!turn_) {updateVision();return;}
     advanceGovernment();
     advanceUnits();
     advanceWork();
     advanceEnvironment();
-    advanceCalendar();
+    if (part==RoundPart::Legacy) advanceCalendar();
     if (!(turn_%50)) {
         uint64_t maxCount=researchAdvanceCount();
         for (const auto& nation:foreignKnowledge_) maxCount=std::max(maxCount,researchAdvanceCount(nation.first));
@@ -1203,9 +1224,7 @@ void Game::continueTurn() {
         if (!Limits::allows(limits_.research,nation.second.progress)) throw ResearchLimitError();
     advanceResearch();
     updateVision();
-    // Native 02569..02583 checks cities and the live settler census at human
-    // admission, not at the instant a city falls. Military units do not count.
-    if(rules_.civilizationLifecycle.humanDefeat && rules_.generation.native && humanDefeatReady()) {
+    if(part==RoundPart::Legacy && checkDefeat && humanDefeatReady()) {
         outcome_=GameOutcome::Defeat;turnEvents_.push_back({endingNotice(),{}});
     }
     if(!gameOver()) {
@@ -1237,8 +1256,8 @@ bool Game::apply(const Command& command, std::string& message) {
                 next.resumeContact();
                 if(next.gameOver()) message=next.endingNotice();
                 else if(next.awaitingYearLimitChoice()) message="retirement.question";
-                else if(next.turn_!=turn_) message="notice.new_turn";
                 else if(next.audience_.owner>=0) message="notice.audience_requested";
+                else if(next.turn_!=turn_ || (turnPending() && !next.turnPending())) message="notice.new_turn";
             }
         }
         catch(const TreasuryLimitError&) {return fail("notice.money_limit");}
@@ -1604,6 +1623,8 @@ scrp::JsonValue Game::snapshot() const {
     if(turnPending()) {
         auto phase=object();put(phase,"stage",num(int(pendingTurn_.stage)));put(phase,"cursor",scrp::Json::uint64Value(pendingTurn_.cursor));
         if (pendingTurn_.owner>=0) put(phase,"owner_slot",num(pendingTurn_.owner));
+        if (pendingTurn_.part!=RoundPart::Legacy)
+            put(phase,"round_part",text(pendingTurn_.part==RoundPart::BeforeInput ? "before_input" : "after_input"));
         put(phase,"started",boolean(pendingTurn_.started));put(phase,"threat",boolean(pendingTurn_.threat));auto order=array(),visited=array(),postures=array(),events=array();
         for(const auto id:pendingTurn_.order) order.array.push_back(scrp::Json::uint64Value(id));
         for(const auto cell:pendingTurn_.visited) visited.array.push_back(scrp::Json::uint64Value(cell));
@@ -2477,7 +2498,17 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 if (!next.participant(p.owner) || next.eliminated(p.owner) || next.audience_.owner!=p.owner)
                     throw std::runtime_error("Inconsistent saved turn owner");
             }
-            if(!rules_.contactScheduling || !phase.isObject() || !next.sightProbe_ || next.audience_.owner<0 || next.turn_==UINT64_MAX || !Limits::allows(limits_.turns,next.turn_+1))
+            if (phase.contains("round_part")) {
+                fields.insert("round_part");
+                const auto* human=next.participant(0);
+                if (!human || p.owner<0 || phase["stage"].asInt()!=int(UnitPass::Roster))
+                    throw std::runtime_error("Invalid human turn boundary");
+                p.part=p.owner<human->slot ? RoundPart::BeforeInput : RoundPart::AfterInput;
+                if (phase["round_part"].asString()!=(p.part==RoundPart::BeforeInput ? "before_input" : "after_input"))
+                    throw std::runtime_error("Inconsistent saved round part");
+            }
+            if(!rules_.contactScheduling || !phase.isObject() || !next.sightProbe_ || next.audience_.owner<0 ||
+               (p.part!=RoundPart::BeforeInput && (next.turn_==UINT64_MAX || !Limits::allows(limits_.turns,next.turn_+1))))
                 throw std::runtime_error("Unavailable saved turn continuation");
             for(const auto& field:phase.object) if(!fields.count(field.first) || !names.insert(field.first).second) throw std::runtime_error("Unknown or duplicate turn field");
             if(names!=fields || phase["started"].type!=J::Type::Bool || phase["threat"].type!=J::Type::Bool || !phase["order"].isArray() || !phase["visited"].isArray() || !phase["postures"].isArray() || !phase["events"].isArray())

@@ -16,6 +16,8 @@ int main() {
     try {
         CHECK(scrp::Vfs::mountDir("assets"));Rules rules;Limits limits;std::string error;
         CHECK(rules.load(error));CHECK(limits.load(error));
+        // Measure the generated packages before settlers in earlier slots can act.
+        rules.rivalOpening.enabled=false;field(field(rules.source,"rival_opening"),"enabled").boolean=false;
         // Outcomes of isolated native compensation and weighted-grant routines.
         // No executable bytes or resource files are needed by these fixtures.
         const uint32_t seeds[]={1,42,12345,0,0xffffffff};

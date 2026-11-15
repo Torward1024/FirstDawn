@@ -50,7 +50,8 @@ int main() {
         };
         for (const auto& test:cases) {
             Game game(rules,limits);game.newGame(test.seed,test.human,2,{},test.world,test.count);
-            const auto start=game.snapshot();const auto human=*game.unit(1);const auto count=game.units().size();
+            const auto start=game.snapshot();const auto human=*game.unit(1);
+            const auto count=game.units().size()+game.cities().size();
             for (int turn=0;turn<5;++turn) {
                 Game resumed(rules,limits);CHECK(resumed.restore(game.snapshot(),error));
                 CHECK(game.apply({Order::EndTurn},error));CHECK(resumed.apply({Order::EndTurn},error));

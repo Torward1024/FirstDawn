@@ -254,7 +254,7 @@ int play(const PlayOptions& options) {
         return text;
     };
     EntityId selected = nextPlayerUnit(game.units(), 0, false);
-    std::string message = locale.text(game.endingNotice()), name;
+    std::string message = locale.text(game.audience().owner>=0 ? "notice.audience_requested" : game.endingNotice()), name;
     int focusX = rules.startX, focusY = rules.startY;
     auto beginGoTo=[&](){
         const auto* unit=game.unit(selected);
@@ -442,6 +442,11 @@ int play(const PlayOptions& options) {
         if(game.gameOver() || game.awaitingYearLimitChoice()) {
             researchOpen=false;productionAttention.clear();yearLimitIndex=0;message=locale.text(game.endingNotice());return;
         }
+        selected=nextPlayerUnit(game.units(),0,false);
+        if (const auto* unit=game.unit(selected)) {
+            focusX=unit->x;focusY=unit->y;
+            if (!view.contains(focusX,focusY)) center();
+        }
         if (!game.turnEvents().empty()) {const auto& e=game.turnEvents().back();message=locale.text(e.key,translatedArguments(e.arguments));}
         if (game.researchTarget().empty() && game.research()>0)
             for (const auto& t:rules.technologies) if (game.canResearch(t.id)) {openResearch();break;}
@@ -481,7 +486,7 @@ int play(const PlayOptions& options) {
         }
         // Queued confirmations belong to the displayed turn, including manual
         // boundaries whose replay is too short to consume those events itself.
-        if(accepted && game.turn()!=beforeTurn) discardTurnConfirmations();
+        if(accepted && (game.turn()!=beforeTurn || (wasPending && !game.turnPending()))) discardTurnConfirmations();
         turnFlow.observe(command.order,accepted,hadReadyUnit,game);
         message = locale.text(key, translatedArguments(game.noticeArguments()));
         if (key.rfind("terrain.", 0) == 0) {
@@ -1035,7 +1040,7 @@ int play(const PlayOptions& options) {
         label(gfx, 4, info + 20, locale.text("panel.cities", {}, uint64_t(ownedCities)), {239,232,182,255}, sidebar/4-2);
         const auto population=game.population();
         label(gfx,4,info+30,locale.text(population.inhabitants ? "panel.population" : "panel.population_points",{{"total",std::to_string(population.inhabitants.value_or(population.citizens))}}),{239,232,182,255},sidebar/4-2,"small");
-        if(!game.gameOver()) {
+        if(!game.gameOver() && !game.turnPending() && game.audience().owner<0) {
             if (!game.hasReadyUnit() && !motion.active(now)) {
                 if (selectionVisible(now-blinkStart,blinkMs,!options.smoke))
                     label(gfx,4,info+45,locale.text("panel.end_of_turn"),{255,255,255,255},sidebar/4-2);

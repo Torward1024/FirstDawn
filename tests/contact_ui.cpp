@@ -4,6 +4,7 @@
 #include "scrp/Json.h"
 #include "scrp/Vfs.h"
 #include <SDL.h>
+#include <algorithm>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
@@ -18,10 +19,15 @@ void write(const std::filesystem::path& path,const J& j){std::filesystem::create
 int main(){try{
     SDL_SetMainReady();SDL_setenv("SDL_VIDEODRIVER","dummy",1);
     const auto run=std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
-    for(const std::string mode:{"checkpoint","chained","signed","moving"}) {
+    for(const std::string mode:{"checkpoint","chained","signed","moving","round"}) {
         firstdawn::PlayOptions options;options.base=std::filesystem::current_path().u8string();options.resources="unavailable-originals";options.diagnostic=true;
         options.seed=mode=="moving" ? 28 : 1;options.saveDirectory="build/contact-ui-"+run+"-"+mode;options.script=options.saveDirectory+"/scenario.json";
         auto script=read(mode=="moving" ? "tests/scenarios/contact_movement.json" : "tests/scenarios/contact_phases.json");
+        if(mode=="round") {
+            options.civilization="babylonians";options.competition=3;
+            script=read("tests/scenarios/human_round.json");field(script,"commands").array.clear();
+            script.object.erase(std::remove_if(script.object.begin(),script.object.end(),[](const auto& p){return p.first=="expect";}),script.object.end());
+        }
         if(mode=="signed") {auto& city=field(field(script,"setup"),"cities").array[0];field(city,"food").str.clear();field(city,"food").number=0;field(city,"shields").number=0;}
         write(options.script,script);
         auto config=read("assets/data/game.json");field(field(config,"turn_flow"),"confirm_end_of_turn").boolean=false;
@@ -29,12 +35,22 @@ int main(){try{
         const auto mod=std::filesystem::path(options.saveDirectory)/"mod";write(mod/"data/game.json",config);
         firstdawn::Rules rules;firstdawn::Limits limits;std::string error;
         scrp::Vfs::unmountAll();scrp::Vfs::mountDir("assets");if(!rules.load(error)||!limits.load(error))throw std::runtime_error(error);
-        firstdawn::Game expected(rules,limits);expected.newGame(options.seed);if(!expected.scenario(script,error)||!expected.apply({firstdawn::Order::EndTurn},error))throw std::runtime_error(error);
+        firstdawn::Game expected(rules,limits);
+        expected.newGame(options.seed,options.civilization,options.difficulty,{},std::nullopt,options.competition);
+        if(!expected.scenario(script,error))throw std::runtime_error(error);
+        if(mode=="round" && !expected.apply({firstdawn::Order::Skip,1},error))throw std::runtime_error(error);
+        if(!expected.apply({firstdawn::Order::EndTurn},error))throw std::runtime_error(error);
         if(!expected.turnPending())throw std::runtime_error("Missing contact checkpoint");
         auto answer=[&](const char* action,firstdawn::Order order=firstdawn::Order::Audience) {
             if(!expected.apply({order,0,expected.audience().owner,0,action},error))throw std::runtime_error(error);
         };
         if(mode!="checkpoint") answer("decline");
+        if(mode=="round") {
+            if(expected.turn()!=11 || expected.audience().owner!=1)throw std::runtime_error("Missing incoming meeting");
+            answer("decline");
+            if(!expected.unit(41) || expected.unit(41)->home!=20)throw std::runtime_error("Missing completed human unit");
+            if(!expected.apply({firstdawn::Order::Skip,41},error))throw std::runtime_error(error);
+        }
         if(mode=="signed") {answer("receive");answer("accept",firstdawn::Order::Peace);answer("leave");}
         if(!scrp::Vfs::mountDir(mod.string()))throw std::runtime_error("Cannot mount contact UI configuration");
         bool inputReady=true;
@@ -51,8 +67,9 @@ int main(){try{
             };
             auto loaded=[&]() {key(SDLK_F9);saved();};
             // A completed save is an input barrier, including after a load/replay.
-            pause(500);key(SDLK_RETURN);saved();loaded();
+            pause(500);key(mode=="round" ? SDLK_SPACE : SDLK_RETURN);saved();loaded();
             if(mode!="checkpoint") {key(SDLK_n);key(SDLK_n);saved();}
+            if(mode=="round") {loaded();key(SDLK_n);key(SDLK_n);saved();key(SDLK_SPACE);saved();}
             if(mode=="signed") {
                 key(SDLK_y);saved();key(SDLK_DOWN);key(SDLK_RETURN);saved();loaded();
                 key(SDLK_RETURN);key(SDLK_RETURN);saved();
@@ -68,5 +85,5 @@ int main(){try{
         std::string a,b;scrp::Json::stringify(actual.snapshot(),a);scrp::Json::stringify(expected.snapshot(),b);
         if(a!=b)throw std::runtime_error("Contact UI changed continuation: "+mode);
     }
-    std::cout<<"Contact UI: 4 input/replay/save continuations passed\n";return 0;
+    std::cout<<"Contact UI: 5 input/replay/save continuations passed\n";return 0;
 }catch(const std::exception& e){std::cerr<<"Contact UI failure: "<<e.what()<<'\n';return 1;}}
