@@ -7,8 +7,9 @@ not the fraction of the original game restored.
 
 ## Baseline and progress
 
-The **0.54.0** delivery on 2026-11-15 adds defensive city assignments, field
-sentry activation and saved reinforcement requests. [City missions](RIVAL_MISSIONS.md)
+The **0.55.0** delivery on 2026-11-15 processes each civilization's cities,
+planning and movement in slot order, including interruptions for diplomacy.
+[Owner and city turn order](ORIGINAL_LOGIC.md#civilization-and-city-turn-order)
 The 2026-11-06 audit remains the baseline for the full scope.
 [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) records delivered slices and
 validation. [parity.json](parity.json) owns requirement statuses;
@@ -70,10 +71,11 @@ Version 0.52 delivers power recording, the World reports and scored ending trans
 [Campaign reports](CAMPAIGN_REPORTS.md)
 Version 0.53 adds GoTo and improved rival city routes. [Travel orders](TRAVEL_ORDERS.md)
 Version 0.54 adds defensive assignments and garrison reinforcement requests. [City missions](RIVAL_MISSIONS.md)
+Version 0.55 compares two consecutive rival meetings and city production on either side of a save. [Playable scenario](../tests/scenarios/owner_turns.json)
 
 | Order | Priority | Next bounded block | Acceptance / unresolved work |
 | --- | --- | --- | --- |
-| 1 | P0 | Rival owner and city scheduling | Compare when each owner processes cities, observes moves and dispatches units. Use a multi-owner sequence with a saved contact. Other mission sources, city reserves and naval, air and engineering roles remain open. |
+| 1 | P0 | Unit order within a rival turn | Trace a settler and a military unit in opposite DOS unit-slot orders. Compare movement, first contact, RNG state and save/resume. Human input at the round boundary, other mission sources, city reserves and naval, air and engineering roles remain open. |
 | 2 | P0 | Original rival routing compatibility | Distant weighted assaults and saved meetings work. Recover the DOS coarse waypoint table and shared-field lifetime and compare a complete native far assault. |
 | 3 | P1 | World specials, encounters and unit orders | Specials/yields/art, huts/barbarians, ZOC, Goto, home/disband and domain/nuclear exceptions. Preserve existing shield behavior until compared. |
 | 4 | P1 | Complete original city/information paths | City MAP/VIEW/events then menus/advisors/reports/Civilopedia/Help/options; one original screen path with matching state per block. |

@@ -304,7 +304,8 @@ private:
     void advanceCalendar();
     EntityId sightProbe_=0;
     struct PendingTurn {
-        int stage=0; // 0 idle, 1 settlers, 2 military; economy has already run.
+        int stage=0; // 0 idle, 1 settlers, 2 military.
+        int owner=-1; // Older paused saves already processed every owner's cities.
         std::vector<EntityId> order;
         size_t cursor=0;
         bool started=false;
@@ -333,20 +334,22 @@ private:
     std::vector<std::pair<std::string, std::string>> noticeArguments_;
     std::vector<TurnEvent> turnEvents_;
     std::vector<WorldAction> worldActions_; // Transient presentation of the last committed turn segment.
-    std::vector<CityOutput> cityOutputs(bool economy = true,const std::array<int,3>* humanRates=nullptr) const;
-    void advanceCities();
-    void advanceRivalBudgets();
-    void payCityFinances(City& city);
+    std::vector<CityOutput> cityOutputs(bool economy = true,const std::array<int,3>* humanRates=nullptr,EntityId only=0) const;
+    void advanceCities(int owner);
+    void advanceRivalBudget(int owner,bool disorder,bool balanced);
+    void payCityFinances(City& city,const CityOutput& output);
     void collectRivalResearch(const City& city,uint64_t science);
     bool advanceRivalProduction(City& city); // True when a completed founder abandons the city.
     void chooseRivalProduction(City& city);
     void createProducedUnit(const City& city,int type);
     uint64_t cityFoodBox(const City& city) const;
     uint64_t rivalCityCost(uint64_t base, int percent) const;
-    void resolveCityFood();
-    void advanceRivalSettlers();
-    void advanceRivalLand();
-    void assignRivalMissions(const WorldSites& sites);
+    bool resolveCityFood(City& city); // False when starvation removes this city.
+    const WorldSites& turnSites(std::optional<WorldSites>& cache) const;
+    void advanceOwnerUnits(std::optional<WorldSites>& sites);
+    void advanceRivalSettlers(std::optional<WorldSites>& sites);
+    void advanceRivalLand(std::optional<WorldSites>& sites);
+    void assignRivalMissions(int owner,std::optional<WorldSites>& sites);
     void requestGarrison(const City& city);
     void forgetGarrisonRequest(const City& city);
     bool validLandDestination(const Unit& unit) const;

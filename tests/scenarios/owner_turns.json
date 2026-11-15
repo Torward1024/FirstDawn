@@ -1,0 +1,21 @@
+{
+  "setup": {
+    "default_terrain":"grassland", "explored":true, "money":1000,
+    "units":[
+      {"id":1,"type":"militia","x":10,"y":10},
+      {"id":2,"owner":2,"type":"settlers","x":11,"y":10},
+      {"id":3,"owner":3,"type":"armor","home":30,"x":9,"y":10}
+    ],
+    "cities":[
+      {"id":30,"planning_slot":9,"name":"West","owner":3,"x":50,"y":20,"production":"militia","shields":100,"buildings":["palace"]},
+      {"id":20,"planning_slot":7,"name":"Rome","x":5,"y":5,"population":2,"production":"barracks","food":100,"shields":40,"buildings":["palace"]},
+      {"id":40,"planning_slot":4,"name":"East","owner":3,"x":60,"y":30,"production":"militia","shields":100}
+    ]
+  },
+  "commands":[
+    {"order":"end_turn"},
+    {"order":"audience","dx":2,"name":"decline"},
+    {"order":"audience","dx":3,"name":"decline"}
+  ],
+  "expect":{"turn":1,"units":4,"cities":3}
+}

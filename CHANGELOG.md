@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [0.55.0] - 2026-11-15
+
+- Process cities, production, rates and mission assignments for each civilization
+  before its settlers and armies move. A captured city uses its current owner
+  when the next civilization takes its turn.
+- Save the active rival at diplomatic meetings. Games saved during a meeting
+  in earlier versions finish their outstanding movement queue exactly once.
+- Compare the original owner and city loops on four synthetic rosters. Test
+  two consecutive meetings, out-of-order city records, capture before production
+  and playing the human in the middle of the turn order.
+
 ## [0.54.0] - 2026-11-15
 
 - Assign rival defenders to vacant cities and carry requests from understaffed

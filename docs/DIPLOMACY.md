@@ -41,13 +41,13 @@ unit. A completed human step keeps its position and remaining movement while an
 emissary is answered. Other eligible neighbors are offered in succession; closing
 a meeting does not repeat the human step or imply an attack.
 
-Rival settler and military processing can stop at the current unit, before its
-next decision or after a step reveals a contact with the human. The existing city
-and budget work runs once. Unit order/cursor, initialization, remaining movement,
-visited cells, initial threat, cached regional postures and accumulated events
-survive save/load. A reply resumes that phase; another meeting can interrupt it
-again. The turn counter/calendar, unit refresh, engineering, environment and final
-research step run once after both rival movement phases finish.
+Rival settler and military processing can stop before a unit's next decision
+or after a step reveals a contact with the human. The active owner's production,
+budget and assignments have already run. Later civilizations still have their
+city and movement phases ahead of them. Unit order, cursor, remaining movement,
+visited cells, initial threat, regional postures and accumulated events survive
+save/load. A reply resumes the interrupted unit. The calendar, unit refresh,
+engineering, environment and final research step run once after the last owner.
 
 Visible actions committed before a meeting replay first. Its reply can produce
 another replay segment. Loading resumes the model checkpoint without replaying
@@ -56,8 +56,7 @@ queued confirmations and duplicate Yes/No clicks cannot answer the next emissary
 
 Each exposed segment is transactional. A rejected reply or failed continuation
 keeps its previous checkpoint. Earlier committed city work is retained across a
-meeting. This continues the existing city/budget/settler/military sequence; the
-complete original interleaved owner dispatcher has not been restored. AI-to-AI
+meeting. Mixed DOS unit-slot order and the human input boundary remain open. AI-to-AI
 meetings and full per-unit observer masks remain open. The current human-facing
 entry still requires a visible foreign land unit; all airborne, naval and port/cargo
 contact exceptions have not been integrated.
@@ -94,8 +93,10 @@ current quote with `name: "accept"` or `"reject"` and the same owner in `dx`.
 It is not yet a complete remote communication or treaty-breaking command.
 
 Schema-3 saves retain the earlier contact/audience fields. Automatic meetings add
-`sight_probe`; paused rivals also save `pending_turn` with phase/queue/path/cache
-and events. Restore rejects human units in rival queues, wrong probes/cursors,
+`sight_probe`. Paused rivals save `pending_turn` with the active `owner_slot`,
+unit phase, queue, path, regional postures and events. Older saves without an
+owner slot finish the global queue once. Restore rejects another owner's queued
+unit or regional posture, human units in rival queues, wrong probes/cursors,
 impossible neighbors and malformed paths/events before publishing any state. Contact history can
 add exact `defer_turns`; a received audience can add `offer` and tribute `gold`.
 Offers are immutable through save/load. Validation rejects bad types/owners,

@@ -20,7 +20,12 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-In **0.54.0**, rival defenders march to vacant cities. A city with too few
+In **0.55.0**, each civilization processes its cities in slot order before its
+troops act. If an emissary interrupts a rival, saving and loading resumes that
+unit. Later rivals still have their production and movement ahead of them.
+[Turn order and DOS comparison](docs/ORIGINAL_LOGIC.md#civilization-and-city-turn-order)
+
+Rival defenders march to vacant cities. A city with too few
 guards can call for reinforcements on the next turn. A field sentry can wake
 for the order, while a needed city guard stays to defend its post.
 [Rival city missions](docs/RIVAL_MISSIONS.md)

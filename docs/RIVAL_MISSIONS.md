@@ -6,7 +6,7 @@ Combat and entry use the same movement and occupation rules as adjacent orders.
 
 ## Planning and movement
 
-At the start of the military phase, each rival considers requests from the last
+After processing its cities and before moving its settlers, each rival considers requests from the last
 turn in the order the guards made them, then builds city tasks in stable
 city-slot order. Foreign cities receive offensive priority 5, or 3 with
 walls. Recorded peace suppresses offense. One quarter of city/turn combinations
@@ -96,6 +96,10 @@ completes a three-turn assault. These comparisons do not establish full native
 mission, combat, visibility, route-cache or owner-phase parity.
 
 The remaining comparisons include hidden city-reserve storage, other sources
-of military requests, native unit slots and owner scheduling, and obsolescence
+of military requests, native unit slots, human admission, and obsolescence
 and disbanding. The stock movement policy selects complete weighted city routes.
 [Travel orders and comparison](TRAVEL_ORDERS.md)
+
+Version 0.55 assigns missions after production for each owner and consumes only
+that owner's carried requests. Later rivals plan against the changed map.
+[Owner and city turn order](ORIGINAL_LOGIC.md#civilization-and-city-turn-order)

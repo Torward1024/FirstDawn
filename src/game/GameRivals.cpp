@@ -100,12 +100,20 @@ int64_t settlementRoamScore(const RivalExpansionRules& p,const SettlementRoam& c
         int64_t(p.foodWeight)*c.food-int64_t(p.occupiedPenalty)*c.occupied-c.friendlyPenalty;
 }
 
-void Game::advanceRivalSettlers() {
+const WorldSites& Game::turnSites(std::optional<WorldSites>& cache) const {
+    if (!cache) {
+        std::vector<int> terrain;terrain.reserve(tiles_.size());
+        for (const auto& t:tiles_) terrain.push_back(t.terrain);
+        cache=evaluateWorldSites(rules_,seed_,terrain);
+    }
+    return *cache;
+}
+void Game::advanceRivalSettlers(std::optional<WorldSites>& cache) {
     const auto& config=rules_.rivalOpening;
     if (!config.enabled || !rules_.generation.native) return;
     auto hasCity=[&](int owner){return std::any_of(cities_.begin(),cities_.end(),[&](const City& c){return c.owner==owner;});};
     auto needsCity=[&](int owner) {
-        return (!hasCity(owner) || rules_.rivalExpansion.enabled) &&
+        return (pendingTurn_.owner<0 || owner==pendingTurn_.owner) && (!hasCity(owner) || rules_.rivalExpansion.enabled) &&
             std::any_of(units_.begin(),units_.end(),[&](const Unit& u){return u.owner==owner &&
                 !u.transport && u.activity==Activity::Active && rules_.units[size_t(u.type)].foundCity;});
     };
@@ -113,9 +121,7 @@ void Game::advanceRivalSettlers() {
     std::sort(players.begin(),players.end(),[](const auto& a,const auto& b){return a.slot<b.slot;});
     if (std::none_of(players.begin(),players.end(),[&](const auto& p){return p.owner && needsCity(p.owner);})) return;
     updateVision();
-    std::vector<int> terrain;terrain.reserve(tiles_.size());
-    for (const auto& t:tiles_) terrain.push_back(t.terrain);
-    auto quality=evaluateWorldSites(rules_,seed_,terrain).quality;
+    auto quality=turnSites(cache).quality;
     auto markCity=[&](const City& c) {
         // Native city influence replaces eligible center/radius scores with owner
         // slots and caps the surrounding ring. Low values are never founding sites.

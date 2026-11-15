@@ -52,7 +52,11 @@ int main(){try{
         if(replacement) {field(field(script,"setup"),"turn").number=100;field(field(script,"setup"),"year").number=-1000;}
         if(starvation) {
             auto& scene=field(script,"setup");J deficit;deficit.type=J::Type::Number;deficit.number=1;field(scene,"cities").array[0].object.emplace_back("food_deficit",deficit);field(field(scene,"cities").array[0],"population").number=1;
-            for(auto& u:field(scene,"units").array) if(u["owner"].asInt()==3 && u["type"].asString()=="settlers") {
+            // Slot 2 acts before the starving city in slot 3. Omit the
+            // adjacent attacker from this fixture to exercise a civilian loss.
+            auto& units=field(scene,"units").array;
+            units.erase(std::remove_if(units.begin(),units.end(),[](const J& u){return u["id"].asInt()==10;}),units.end());
+            for(auto& u:units) if(u["owner"].asInt()==3 && u["type"].asString()=="settlers") {
                 if(u.contains("home"))field(u,"home").number=0;else {J home;home.type=J::Type::Number;home.number=0;u.object.emplace_back("home",home);}
             }
             if(mode=="starvation_early") {field(scene,"turn").number=100;field(scene,"year").number=-1000;}

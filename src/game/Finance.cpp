@@ -132,27 +132,13 @@ std::array<int,3> rivalBudgetRates(const FinancePolicy& p,const std::array<int,3
     science=stopResearch ? 0 : std::clamp(science,0,10-luxury);
     return {luxury,10-luxury-science,science};
 }
-void Game::advanceRivalBudgets() {
+void Game::advanceRivalBudget(int owner,bool disorder,bool balanced) {
     if (!rules_.financePolicy.rivalRatesEnabled) return;
     const auto& p=rules_.financePolicy;
-    std::set<int> owners;
-    for (const auto& u:units_) if (u.owner) owners.insert(u.owner);
-    for (const auto& c:cities_) if (c.owner) owners.insert(c.owner);
-    if (owners.empty()) return;
-    std::map<int,std::pair<bool,bool>> signals;
-    const auto outputs=cityOutputs();
-    for (size_t i=0;i<cities_.size();++i) if (cities_[i].owner) {
-        auto& flags=signals[cities_[i].owner];const auto& out=outputs[i];
-        flags.first=flags.first || out.disorder;
-        flags.second=flags.second || (cities_[i].population>uint64_t(p.balancedCitySize) && out.happy==out.unhappy);
-    }
-    for (const int owner:owners) {
-        const auto* player=participant(owner);
-        const int bias=player ? p.scienceBias.at(player->civilization) : 0;
-        const auto flags=signals[owner];
-        const auto rates=rivalBudgetRates(p,tradeRates(owner),turn_,money(owner),bias,flags.first,flags.second,knows(p.stopTechnology,owner));
-        foreignEconomies_[owner]={government(owner),rates};
-    }
+    const auto* player=participant(owner);
+    const int bias=player ? p.scienceBias.at(player->civilization) : 0;
+    const auto rates=rivalBudgetRates(p,tradeRates(owner),turn_,money(owner),bias,disorder,balanced,knows(p.stopTechnology,owner));
+    foreignEconomies_[owner]={government(owner),rates};
 }
 BudgetSummary Game::budget(int owner,const std::array<int,3>* rates) const {
     if (rates) {
@@ -175,8 +161,7 @@ BudgetSummary Game::budget(int owner,const std::array<int,3>* rates) const {
     }
     return result;
 }
-void Game::payCityFinances(City& city) {
-    const auto output=cityOutput(city.id);
+void Game::payCityFinances(City& city,const CityOutput& output) {
     // Keep this city's allocation; discoveries affect upkeep and later cities.
     collectRivalResearch(city,output.science);
     if (city.owner && !rules_.rivalFinances) return;

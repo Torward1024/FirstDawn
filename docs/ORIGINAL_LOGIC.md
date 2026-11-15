@@ -942,8 +942,35 @@ collects current city happiness and the post-finance treasury, changes rates for
 the following city phase, and leaves the human's choice unchanged. Living rivals
 without cities still adjust rates; historical owner records without units/cities
 do not. Scenario owners without a civilization identity use neutral bias zero.
-Full native happiness/worker and per-owner phase interleaving remain unverified.
-The existing all-city phase is retained; it is not a complete native turn scheduler.
+The detailed happiness and worker rules still have open comparisons.
+
+### Civilization and city turn order
+
+The DOS loop at root `0x24B9..0x2612` reads the active mask as it visits each
+physical civilization slot. For an ordinary round the call at `0x24FF` scans
+occupied city records in ascending slot order and tests their current owner.
+The city service runs at `0xADA3`. The budget branch follows the scan.
+The caller then invokes mission assignment at `0x2528`, resets that owner's task
+table at `0x2533` and dispatches units at `0x25A1`. The separate DOS saved-game
+entry can skip earlier slots and the admitted human's city pass.
+
+Four local traces execute both loops. They cover a human in the first and
+middle slots, a city transferred between passes, and the DOS saved-game entry.
+The city update, movement, planning and display calls receive synthetic inputs.
+The recorded events establish dispatch order. [Reference events](../tests/fixtures/owner_turns.json)
+
+FirstDawn uses the human civilization's configured slot in each End Turn round.
+Each owner processes the current cities in saved planning-slot order, updates
+rates, assigns units and consumes carried garrison requests. A later owner sees
+earlier captures. A completed unit is eligible for its owner's movement. Saving
+during a sighting records which owner and unit to resume. Older FirstDawn saves
+with a global movement queue finish that queue using their already-settled cities.
+[Playable two-meeting scenario](../tests/scenarios/owner_turns.json)
+
+FirstDawn still groups settlers before military units within each rival turn.
+The exact point where interactive human input crosses the DOS round boundary,
+barbarian turns, reserve units, mixed unit-slot order and other strategic calls
+remain open. The DOS saved-game trace is evidence for a future importer.
 
 Optional `finance_policy` contains `initial`, `rival_rates` and `science_bias`.
 Both policies default disabled when the block is omitted, and are enabled in stock

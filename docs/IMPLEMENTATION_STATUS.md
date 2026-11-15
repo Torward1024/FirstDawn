@@ -1,6 +1,6 @@
 # Implementation audit: 2026-11-06
 
-FirstDawn **0.54.0** updates the full 0.42 scope audit, which reviewed
+FirstDawn **0.55.0** updates the full 0.42 scope audit, which reviewed
 all 121 acceptance descriptions, source/test anchors, the 38 commands then declared,
 173 catalog entries, 52 effect keys and 24 native-module records. Subsequent
 deliveries cover military replacement, starvation, human defeat, power standings
@@ -21,6 +21,7 @@ regression/reference evidence:
 
 | Delivered slice | Evidence | Broader work still open |
 | --- | --- | --- |
+| Civilization and city order | Four DOS dispatcher traces, two consecutive saved meetings, slot-ordered production and capture before the former owner's income. | Mixed unit slots, human input timing and barbarian dispatch. |
 | Owned executable's catalog fields | Native table checker matches 68 advances, 28 units, 45 products and 14 civilizations; checked again in this audit. | Complete behavior/effects of every catalog entry. |
 | Standalone SCRP integration and pinned builds | Separate runtime repository, lock file, managed cache, synchronization and override tests. | Future reusable facilities and full game-level resource/audio coverage. |
 | Player production-completion decision | Completed improvements/wonders retain their order, flash CHANGE, queue city decisions and survive save/load; production completion/UI tests. | Full city phase order, completion presentation and rival special completions. |
@@ -104,7 +105,7 @@ Automatic movement/loading foundations are tracked separately from explicit orde
 | --- | --- | --- |
 | P0 | Finish civilization lifecycle. | Military and starvation loss, early replacement, human defeat, civil war and the final rival's conquest trigger work. Observer flags, owner phase timing and barbarian cleanup remain open. |
 | P1 | Complete the other campaign endings. | The graph, replay, score and standings are connected. Palace awards, native ending artwork and spaceship assembly, flight and arrival remain open. |
-| P0 | Close remaining campaign AI/phase branches. | Routed assaults and defensive assignments include saved garrison requests. Owner/city interleaving, observer masks, coarse routing, other task sources and engineering/naval/air planning remain open. |
+| P0 | Close remaining campaign AI/phase branches. | City production, planning and movement run by owner and survive a saved meeting. Mixed unit-slot order, human input at the round boundary, observer masks, coarse routing, other task sources and engineering/naval/air planning remain open. |
 | P1 | Complete world encounters and controls. | Specials, huts/barbarians, ZOC, remaining GoTo exceptions, home/disband and complete domain/nuclear exceptions remain. Existing shields/movement foundations do not close these contracts. |
 | P1 | Complete governments and diplomacy. | Human revolution, ordinary peace/tribute/contact exist; rival/forced changes, negotiations, diplomats/caravans, political inputs and original scenes remain. |
 | P1 | Complete screens and audio. | City MAP/VIEW/events, menus/advisors/reports/Civilopedia, Help/options, creation/discovery/wonder/endings and music/effects remain required. |
@@ -117,6 +118,12 @@ Remaining city-happiness research is retained in `city-happiness`; it no longer
 occupies the immediate delivery queue unless an observed defect blocks normal play.
 
 ## Validation and audit limits
+
+In 0.55 four DOS traces establish the outer owner and city scan order. Model
+checks cover consecutive settler and military meetings in both orders, production
+at a saved meeting, capture before production, a later human slot and loading
+a previous global military queue. All 100 Windows CTest cases passed locally.
+[Turn order](ORIGINAL_LOGIC.md#civilization-and-city-turn-order)
 
 In 0.54 the DOS city scan and military planner supply eight vacancy cases,
 28 guard decisions and 30 defensive assignments. Game-level checks cover

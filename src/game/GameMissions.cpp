@@ -26,10 +26,14 @@ bool Game::validLandDestination(const Unit& u) const {
     if (town->owner==u.owner) return u.landTargetOwner==u.owner;
     return rules_.rivalAttack.enabled && rules_.rivalOccupation.enabled && !atPeace(u.owner,town->owner);
 }
-void Game::assignRivalMissions(const WorldSites& sites) {
+void Game::assignRivalMissions(int owner,std::optional<WorldSites>& cache) {
     const auto& p=rules_.rivalMissions;
-    for(auto& u:units_) if(u.landTargetX>=0 && (!p.enabled || !validLandDestination(u))) u.clearLandDestination();
-    if(!p.enabled) {garrisonRequests_.clear();return;}
+    for(auto& u:units_) if((owner<0 || u.owner==owner) && u.landTargetX>=0 && (!p.enabled || !validLandDestination(u))) u.clearLandDestination();
+    if(!p.enabled) {
+        if (owner<0) garrisonRequests_.clear();
+        else garrisonRequests_.erase(owner);
+        return;
+    }
     std::vector<const City*> towns;
     std::map<EntityId,const City*> byId;
     for(const auto& c:cities_) {towns.push_back(&c);byId.emplace(c.id,&c);}
@@ -38,9 +42,10 @@ void Game::assignRivalMissions(const WorldSites& sites) {
     auto cell=[&](int x,int y){return size_t(y)*rules_.width+x;};
     std::set<size_t> occupied;
     for (const auto& u:units_) occupied.insert(cell(u.x,u.y));
-    auto region=[&](int x,int y){return int(sites.region[size_t(y)*rules_.width+x]);};
-    for(const auto& player:participants_) if(player.owner) {
+    for(const auto& player:participants_) if(player.owner && (owner<0 || player.owner==owner)) {
         if(std::none_of(cities_.begin(),cities_.end(),[&](const City& c){return c.owner==player.owner;})) continue;
+        const auto& sites=turnSites(cache);
+        auto region=[&](int x,int y){return int(sites.region[size_t(y)*rules_.width+x]);};
         std::vector<LandMission> missions;
         const auto carried=garrisonRequests_.find(player.owner);
         if (carried!=garrisonRequests_.end()) for (const auto id:carried->second) {
@@ -86,7 +91,8 @@ void Game::assignRivalMissions(const WorldSites& sites) {
             u.landTargetOwner=role->second==2 ? cityAt(task.x,task.y)->owner : -1;
         }
     }
-    garrisonRequests_.clear();
+    if (owner<0) garrisonRequests_.clear();
+    else garrisonRequests_.erase(owner);
 }
 bool Game::rivalRouteStep(const Unit& u,int direction,int posture) const {
     const auto d=rules_.rivalOpening.directions[size_t(direction)];const int nx=wrap(int64_t(u.x)+d.first),ny=u.y+d.second;

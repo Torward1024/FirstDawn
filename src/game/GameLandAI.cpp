@@ -61,18 +61,20 @@ int64_t Game::rivalAttackBonus(const Unit& attacker,const Unit& enemy,int postur
     return landAttackScore(policy,target);
 }
 
-void Game::advanceRivalLand() {
+void Game::advanceRivalLand(std::optional<WorldSites>& cache) {
     const auto& p=rules_.rivalLand;
     if (!p.enabled || !rules_.generation.native) return;
     auto role=[&](const Unit& u){const auto it=rules_.rivalSelection.roles.find(rules_.units[size_t(u.type)].id);return it==rules_.rivalSelection.roles.end() ? -1 : it->second;};
-    auto eligible=[&](const Unit& u){const auto& s=rules_.units[size_t(u.type)];return u.owner && !u.transport && s.domain==Domain::Land &&
+    auto eligible=[&](const Unit& u){const auto& s=rules_.units[size_t(u.type)];return u.owner && (pendingTurn_.owner<0 || u.owner==pendingTurn_.owner) && !u.transport && s.domain==Domain::Land &&
         rules_.terrains[size_t(tile(u.x,u.y)->terrain)].land &&
         (role(u)==1 || role(u)==2) && u.activity!=Activity::Working &&
         std::any_of(cities_.begin(),cities_.end(),[&](const City& c){return c.owner==u.owner;});};
-    if (std::none_of(units_.begin(),units_.end(),eligible)) {garrisonRequests_.clear();return;}
+    if (std::none_of(units_.begin(),units_.end(),eligible)) {
+        if (pendingTurn_.owner<0) garrisonRequests_.clear();
+        return;
+    }
     updateVision();
-    std::vector<int> terrain;for (const auto& t:tiles_) terrain.push_back(t.terrain);
-    const auto sites=evaluateWorldSites(rules_,seed_,terrain);
+    const auto& sites=turnSites(cache);
     auto& postures=pendingTurn_.postures;
     auto posture=[&](const Unit& unit) {
         const auto region=sites.region[size_t(unit.y)*rules_.width+unit.x];const auto key=std::make_pair(unit.owner,region);
@@ -97,14 +99,17 @@ void Game::advanceRivalLand() {
     };
     auto& order=pendingTurn_.order;
     if(order.empty()) {
-        assignRivalMissions(sites);
-        for(const auto& player:participants_) if(player.owner) for(const auto& u:units_) if(u.owner==player.owner && u.activity!=Activity::Sentry && eligible(u)) order.push_back(u.id);
-        std::sort(order.begin(),order.end(),[&](EntityId a,EntityId b){const auto* x=unit(a);const auto* y=unit(b);
-            return std::make_pair(participant(x->owner)->slot,a)<std::make_pair(participant(y->owner)->slot,b);});
+        if (pendingTurn_.owner<0) assignRivalMissions(-1,cache);
+        std::vector<std::pair<int,EntityId>> bySlot;
+        for (const auto& u:units_) if (u.activity!=Activity::Sentry && eligible(u)) {
+            if (const auto* player=participant(u.owner)) bySlot.emplace_back(player->slot,u.id);
+        }
+        std::sort(bySlot.begin(),bySlot.end());
+        for (const auto& entry:bySlot) order.push_back(entry.second);
     }
     const bool freeRail=rules_.improvedRivalRoutes && !order.empty() &&
         std::any_of(tiles_.begin(),tiles_.end(),[](const Tile& tile){return tile.railroad;});
-    while(pendingTurn_.cursor<order.size()) {
+    while(!gameOver() && pendingTurn_.cursor<order.size()) {
         const auto id=order[pendingTurn_.cursor];
         auto current=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==id;});
         if(current==units_.end()) {finishRivalUnit();continue;}
@@ -191,7 +196,7 @@ void Game::advanceRivalLand() {
             if (direction<0) break;
             const auto d=rules_.rivalOpening.directions[size_t(direction)];std::string message;
             const int previousMoves=current->moves;
-            if (!moveRivalUnit(id,d.first,d.second,message)) break;
+            if (!moveRivalUnit(id,d.first,d.second,message) || gameOver()) break;
             current=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==id;});
             if (current==units_.end()) break;
             if (current->x==x && current->y==y && current->moves>=previousMoves) break;

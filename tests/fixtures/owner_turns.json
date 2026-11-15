@@ -1,0 +1,6 @@
+{
+  "contact": [["cities", 1], ["city", 1, 7], ["plan", 1], ["reset", 1], ["units", 1], ["cities", 2], ["rates", 2], ["plan", 2], ["reset", 2], ["units", 2], ["cities", 3], ["city", 3, 4], ["city", 3, 9], ["rates", 3], ["plan", 3], ["reset", 3], ["units", 3]],
+  "middle_human": [["cities", 1], ["city", 1, 1], ["rates", 1], ["plan", 1], ["reset", 1], ["units", 1], ["cities", 2], ["city", 2, 3], ["plan", 2], ["reset", 2], ["units", 2], ["cities", 7], ["city", 7, 127], ["rates", 7], ["plan", 7], ["reset", 7], ["units", 7]],
+  "transferred_city": [["cities", 1], ["city", 1, 4], ["rates", 1], ["plan", 1], ["reset", 1], ["units", 1], ["cities", 2], ["city", 2, 6], ["plan", 2], ["reset", 2], ["units", 2], ["cities", 3], ["rates", 3], ["plan", 3], ["reset", 3], ["units", 3]],
+  "loaded_human": [["plan", 2], ["reset", 2], ["units", 2], ["cities", 3], ["city", 3, 4], ["city", 3, 9], ["rates", 3], ["plan", 3], ["reset", 3], ["units", 3]]
+}
