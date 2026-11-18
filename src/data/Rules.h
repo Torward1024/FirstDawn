@@ -216,6 +216,13 @@ struct RivalFleetRules {
     bool enabled=false;
     int passagePriority=3, landingPriority=5, signalMoves=3, interceptionTurns=1;
 };
+struct AirCampaignRules {
+    bool rivalSorties=false;
+    int fighterReturnDivisor=2, bomberReturnFuel=1;
+    bool recall(bool interceptor,int moves,int allowance,int fuel) const {
+        return interceptor ? moves<=3*((allowance/3)/fighterReturnDivisor) : fuel<=bomberReturnFuel;
+    }
+};
 struct RivalLandRules : RivalExpansionRules {
     LandNavigationRules navigation;
     int randomBound=5, terrainDefenseUnit=50, terrainDefenseWeight=4;
@@ -403,6 +410,7 @@ struct Rules {
     RivalMissionRules rivalMissions;
     RivalTransportRules rivalTransport;
     RivalFleetRules rivalFleet;
+    AirCampaignRules airCampaign;
     RivalAttackRules rivalAttack;
     RivalOccupationRules rivalOccupation;
     RivalEliminationRules rivalElimination;

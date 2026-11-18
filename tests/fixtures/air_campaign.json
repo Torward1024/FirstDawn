@@ -1,0 +1,52 @@
+{
+  "fuel": [
+    ["fighter", 1, 1, "open", 0],
+    ["fighter", 1, 1, "city", 1],
+    ["fighter", 1, 1, "carrier", 1],
+    ["fighter", 2, 1, "open", 0],
+    ["fighter", 2, 1, "city", 1],
+    ["fighter", 2, 1, "carrier", 1],
+    ["bomber", 1, 1, "open", 0],
+    ["bomber", 1, 1, "city", 2],
+    ["bomber", 1, 1, "carrier", 2],
+    ["bomber", 1, 2, "open", 1],
+    ["bomber", 1, 2, "city", 2],
+    ["bomber", 1, 2, "carrier", 2],
+    ["bomber", 2, 1, "open", 0],
+    ["bomber", 2, 1, "city", 2],
+    ["bomber", 2, 1, "carrier", 2],
+    ["bomber", 2, 2, "open", 1],
+    ["bomber", 2, 2, "city", 2],
+    ["bomber", 2, 2, "carrier", 2]
+  ],
+  "landing": [
+    ["fighter", "open", 9],
+    ["fighter", "city", 0],
+    ["fighter", "carrier", 0],
+    ["bomber", "open", 9],
+    ["bomber", "city", 0],
+    ["bomber", "carrier", 0]
+  ],
+  "recall": [
+    ["fighter", 30, 1, false],
+    ["fighter", 18, 1, false],
+    ["fighter", 16, 1, false],
+    ["fighter", 15, 1, true],
+    ["fighter", 12, 1, true],
+    ["bomber", 24, 2, false],
+    ["bomber", 24, 1, true]
+  ],
+  "bases": [
+    [20, 24, 23, 21, 23],
+    [20, 22, 23, 21, 22],
+    [20, 24, 16, null, 24],
+    [1, 77, 79, 0, 79],
+    [20, null, 24, 21, 24]
+  ],
+  "contacts": [
+    [false, 4, null, null],
+    [true, 4, null, [24, 20]],
+    [true, 9, null, [29, 20]],
+    [true, 11, 6, [26, 20]]
+  ]
+}

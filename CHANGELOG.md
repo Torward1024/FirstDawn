@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.63.0] - 2026-11-18
+
+- Fighters and bombers fly player and rival combat missions from cities and carriers. Fighters can intercept a bomber and return in one turn. A bomber spends its remaining movement on the attack and can return the next turn.
+- The Orders menu supports a targeted strike and a return to base. The flight planner reserves fuel and checks the current position of each friendly deck. Fuel loss, landings and combat appear in the world replay.
+- Five playable encounters cover a carrier strike, interception by either side and diversion to Antium after a carrier sinks or an airfield falls. A saved flight resumes with its remaining fuel and orders. [Air campaign](docs/AIR_CAMPAIGN.md)
+
 ## [0.62.0] - 2026-11-18
 
 - Rival warships respond to transports at sea, intercept hostile ships in sight

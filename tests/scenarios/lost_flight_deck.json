@@ -1,0 +1,22 @@
+{
+  "setup":{
+    "turn":10,"year":-3500,"random_state":7000,"default_terrain":"ocean","explored":true,
+    "terrain_rectangles":[{"terrain":"grassland","x":25,"y":17,"width":6,"height":5}],
+    "tiles":[{"terrain":"grassland","x":18,"y":20}],
+    "diplomatic_contacts":[{"owner":2,"turn":10,"received":false}],
+    "cities":[
+      {"id":20,"name":"Antium","x":18,"y":20,"population":3,"production":"barracks","buildings":["palace"]},
+      {"id":21,"owner":2,"name":"Ur","x":25,"y":20,"population":4,"production":"barracks","buildings":["palace","city_walls"]}
+    ],
+    "units":[
+      {"id":1,"type":"bomber","x":20,"y":20},
+      {"id":2,"type":"carrier","x":20,"y":20,"activity":"sentry"},
+      {"id":3,"type":"cruiser","x":24,"y":21,"activity":"sentry"},
+      {"id":4,"owner":2,"type":"militia","x":25,"y":20,"activity":"fortified"},
+      {"id":5,"owner":2,"type":"battleship","x":19,"y":20,"veteran":true},
+      {"id":6,"type":"fighter","x":20,"y":20,"activity":"sentry"}
+    ]
+  },
+  "commands":[{"order":"air_strike","unit":1,"x":25,"y":20},{"order":"end_turn"}],
+  "expect":{"turn":11,"absent_units":[2,4,6],"unit_positions":[{"id":1,"x":18,"y":20,"moves":0,"fuel":2,"return_to_base":false}]}
+}

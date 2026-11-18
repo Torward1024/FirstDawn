@@ -17,7 +17,7 @@ public:
         // Consume a failed automatic attempt too: caps/errors must not retry on idle frames.
         if (order==Order::EndTurn) { reset(); return; }
         if (!accepted) return;
-        if (order==Order::Move || order==Order::GoTo || order==Order::Skip || order==Order::Sentry ||
+        if (order==Order::Move || order==Order::GoTo || order==Order::AirStrike || order==Order::ReturnToBase || order==Order::Skip || order==Order::Sentry ||
             order==Order::Fortify || order==Order::FoundCity || order==Order::Road || order==Order::Irrigate || order==Order::Mine || order==Order::CleanPollution || order==Order::Railroad || order==Order::Fortress || order==Order::Pillage)
             pending_=hadReadyUnit && !game.hasReadyUnit();
     }

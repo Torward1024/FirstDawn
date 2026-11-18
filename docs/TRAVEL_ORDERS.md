@@ -12,9 +12,11 @@ saved and movement continues after the next turn begins. The route is
 recalculated against the current map. Unknown squares have an estimated
 ordinary movement cost. Newly encountered obstacles can change the route.
 The order stops if there is no passage or a diplomatic audience interrupts
-the unit. Combat, capturing a foreign city and boarding a ship require player
-input. Ships can enter friendly ports and carry their existing passengers.
-Aircraft keep their normal fuel and basing rules; GoTo does not plan refuelling stops.
+the unit. Ground units need a manual order to attack, take a city or board a
+ship. Ships can enter friendly ports and carry their existing passengers.
+A fighter or bomber sent to a visible enemy launches a strike and reserves
+fuel for recovery. Ordinary flight to empty terrain can exhaust fuel. Choose
+**Return to base** to route to a reachable city or carrier. [Air campaign](AIR_CAMPAIGN.md)
 
 Ground costs use terrain and connected roads. A unit entitled to a full first
 step can use an entire allowance to enter expensive terrain. Ordered human

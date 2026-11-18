@@ -1,0 +1,25 @@
+{
+  "setup": {
+    "turn": 10, "year": -3500, "random_state": 7000, "default_terrain": "ocean", "explored": true,
+    "terrain_rectangles": [{"terrain":"grassland","x":25,"y":17,"width":6,"height":5}],
+    "tiles": [{"terrain":"grassland","x":45,"y":30}],
+    "diplomatic_contacts": [{"owner":2,"turn":10,"received":false}],
+    "cities": [
+      {"id":20,"name":"Rome","x":45,"y":30,"population":2,"production":"barracks","buildings":["palace"]},
+      {"id":21,"owner":2,"name":"Ur","x":25,"y":20,"population":4,"production":"barracks","buildings":["palace","city_walls"]}
+    ],
+    "units": [
+      {"id":1,"type":"bomber","x":20,"y":20},
+      {"id":2,"type":"carrier","x":20,"y":20},
+      {"id":3,"type":"cruiser","x":24,"y":21,"activity":"sentry"},
+      {"id":4,"owner":2,"type":"militia","x":25,"y":20,"activity":"fortified"}
+    ]
+  },
+  "commands": [
+    {"order":"air_strike","unit":1,"x":25,"y":20},
+    {"order":"goto","unit":2,"x":17,"y":20},
+    {"order":"end_turn"}
+  ],
+  "expect": {"turn":11,"absent_units":[4],"city_owners":[{"x":25,"y":20,"owner":2}],
+             "unit_positions":[{"id":1,"x":17,"y":20,"fuel":2,"moves":0,"return_to_base":false},{"id":2,"x":17,"y":20}]}
+}

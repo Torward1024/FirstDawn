@@ -219,7 +219,7 @@ void Game::divideCivilWarUnits(int parent,int rebel) {
             u->activity=copyFlags && (activity==Activity::Sentry || activity==Activity::Fortified) ? activity : Activity::Active;
             u->work=Work::None;u->workTerrain=-1;u->workRemaining=0;
             u->settlementHeading=u->landHeading=-1;u->clearLandDestination();u->voyage.reset();u->navalStation.reset();
-            u->goTo.reset();
+            u->goTo.reset();u->returningToBase=false;u->fuelCharged=false;
             u->fuel=std::max(0,type.fuel-1);
             u->moves=u->activity==Activity::Active ? unitMovement(*u) : 0;
         }

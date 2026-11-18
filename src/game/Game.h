@@ -47,6 +47,8 @@ struct Unit {
     bool portTarget=false;
     std::optional<Voyage> voyage{};
     std::optional<std::pair<int,int>> navalStation{};
+    bool returningToBase=false;
+    bool fuelCharged=false; // The exhausted aircraft has paid for this turn aloft.
     void clearLandDestination() { landTargetX=landTargetY=landTargetOwner=-1;landFieldTarget=portTarget=false; }
 };
 struct City {
@@ -94,7 +96,7 @@ struct CivilWarSuccession {
     std::string previous,civilization;
 };
 bool permanentRivalLoss(const RivalEliminationRules&,uint64_t turn,int difficulty,bool human,bool barbarian,bool hasCity);
-enum class WorldActionKind { Move, Battle, FoundCity, Capture };
+enum class WorldActionKind { Move, Battle, FoundCity, Capture, FuelLoss };
 struct WorldAction {
     WorldActionKind kind=WorldActionKind::Move;
     EntityId actor=0;
@@ -133,7 +135,7 @@ struct SpaceshipLanding {
     unsigned success=0;
 };
 uint64_t civilizationRating(uint64_t points,int difficulty,const CivilizationScoreRules&);
-enum class Order { Move, FoundCity, RenameCity, Skip, EndTurn, Production, BuyProduction, Sentry, Fortify, Activate, Road, Irrigate, Mine, WorkTile, AutoWorkers, CycleSpecialist, CleanPollution, Research, TradeRates, Government, SellBuilding, Railroad, Fortress, Pillage, Trade, HelpWonder, Embark, Unload, Embassy, Investigate, Sabotage, StealTechnology, Bribe, Incite, Peace, ShipPart, Launch, Audience, Retire, YearLimitChoice, GoTo };
+enum class Order { Move, FoundCity, RenameCity, Skip, EndTurn, Production, BuyProduction, Sentry, Fortify, Activate, Road, Irrigate, Mine, WorkTile, AutoWorkers, CycleSpecialist, CleanPollution, Research, TradeRates, Government, SellBuilding, Railroad, Fortress, Pillage, Trade, HelpWonder, Embark, Unload, Embassy, Investigate, Sabotage, StealTechnology, Bribe, Incite, Peace, ShipPart, Launch, Audience, Retire, YearLimitChoice, GoTo, AirStrike, ReturnToBase };
 struct Command { Order order; EntityId unit = 0; int dx = 0, dy = 0; std::string name{}; EntityId city = 0; uint64_t citizen = 0; };
 struct DiplomaticContact { uint64_t turn=0; bool received=false; uint64_t defer=0; };
 struct Audience { int owner=-1; bool received=false; std::string offer{};uint64_t gold=0; };
@@ -205,6 +207,8 @@ public:
     bool buildingContentAvailable(const City& city,const BuildingRule& building) const;
     bool hasWonder(const std::string& id,int owner = 0) const;
     int unitMovement(const Unit& unit) const;
+    bool fliesSorties(const Unit& unit) const;
+    bool observes(int owner,int x,int y) const;
     uint64_t researchCost(int owner=0) const;
     uint64_t researchAdvanceCount(int owner=0) const;
     bool knows(const std::string& id,int owner=0) const;
@@ -321,7 +325,7 @@ private:
     void advanceCalendar();
     EntityId sightProbe_=0;
     // The separate settler and military passes also identify queues in older saves.
-    enum class UnitPass { None=0, Settlers=1, Military=2, Roster=3, SeaTransport, Passenger, Warship };
+    enum class UnitPass { None=0, Settlers=1, Military=2, Roster=3, SeaTransport, Passenger, Warship, Aircraft };
     enum class RoundPart { Legacy, AfterInput, BeforeInput };
     struct PendingTurn {
         UnitPass stage=UnitPass::None;
@@ -387,6 +391,16 @@ private:
     void signalNavalEscort(const Unit& ship,const WorldSites& sites,bool landing);
     void assignNavalStation(Unit& vessel,std::vector<LandMission>& missions,uint64_t base,int region);
     void advanceWarship(EntityId id);
+    bool airbaseAt(int owner,int x,int y) const;
+    bool airTarget(const Unit& plane,int x,int y) const;
+    Unit* editableUnit(EntityId id);
+    bool flyAirRoute(EntityId id,const std::vector<size_t>& route,std::string& message);
+    bool flyAirStrike(EntityId id,int x,int y,std::string& message);
+    bool returnToBase(EntityId id,std::string& message);
+    void advanceAircraft(EntityId id);
+    void serviceAircraft(int owner);
+    bool consumeFlightFuel(Unit& plane);
+    void finishFlight(EntityId id,std::string& message);
     int64_t navalAttackValue(const Unit& ship,int x,int y,bool offshore) const;
     std::vector<size_t> navalRoute(const Unit& ship,bool intercept) const;
     void advanceRivalLandUnit(Unit& unit,const WorldSites& sites,bool freeRail);
@@ -409,7 +423,7 @@ private:
     void resumeContact();
     uint64_t defenderScore(const Unit& unit,const Tile& tile) const;
     const Unit* strongestDefender(const Unit& attacker,int x,int y) const;
-    bool moveRivalUnit(EntityId unit,int dx,int dy,std::string& message);
+    bool moveWithReplay(EntityId unit,int dx,int dy,std::string& message);
     bool ridesWith(const Unit& passenger,const Unit& ship) const;
     bool diplomaticAudience(const Command& command,std::string& message);
     bool peaceResponse(const Command& command,std::string& message);

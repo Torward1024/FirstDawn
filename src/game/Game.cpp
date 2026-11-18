@@ -1103,6 +1103,7 @@ Game::UnitPass Game::unitPass(const Unit& u) const {
     }
     if (rivalTransport(u)) return UnitPass::SeaTransport;
     if (rivalWarship(u)) return UnitPass::Warship;
+    if (rules_.airCampaign.rivalSorties && fliesSorties(u)) return UnitPass::Aircraft;
     if (rules_.rivalOpening.enabled && spec.foundCity) return UnitPass::Settlers;
     if (!rules_.rivalLand.enabled || spec.domain!=Domain::Land || !rules_.terrains[size_t(tile(u.x,u.y)->terrain)].land) return UnitPass::None;
     const auto role=rules_.rivalSelection.roles.find(spec.id);
@@ -1113,7 +1114,7 @@ bool Game::canActInRoster(const Unit& u,UnitPass kind) const {
         const auto* ship=unit(u.transport);
         return ship && ship->voyage && ship->voyage->stage==VoyageStage::Landing;
     }
-    if (kind==UnitPass::SeaTransport || kind==UnitPass::Warship) return u.activity==Activity::Active;
+    if (kind==UnitPass::SeaTransport || kind==UnitPass::Warship || kind==UnitPass::Aircraft) return u.activity==Activity::Active;
     if (u.activity==Activity::Working)
         return kind==UnitPass::Settlers && rules_.rivalExpansion.enabled && rules_.rivalEngineering.enabled && pendingTurn_.part!=RoundPart::Legacy;
     if (u.activity==Activity::Sentry ||
@@ -1159,6 +1160,7 @@ void Game::advanceOwnerUnits(std::optional<WorldSites>& sites) {
                 if (canActInRoster(*unit,kind)) {
                     if (kind==UnitPass::SeaTransport) advanceRivalTransport(*unit,turnSites(sites));
                     else if (kind==UnitPass::Warship) advanceWarship(id);
+                    else if (kind==UnitPass::Aircraft) {advanceAircraft(id);std::string message;finishFlight(id,message);}
                     else if (unit->portTarget) advancePortReinforcement(*unit,turnSites(sites));
                     else if (kind==UnitPass::Settlers) advanceRivalSettler(*unit,turnSites(sites));
                     else {
@@ -1172,6 +1174,7 @@ void Game::advanceOwnerUnits(std::optional<WorldSites>& sites) {
             finishRivalUnit();
         }
         noticeArguments_.clear();
+        if (phase.stage==UnitPass::Roster && phase.owner>0 && !gameOver()) serviceAircraft(phase.owner);
         if (phase.stage!=UnitPass::Settlers || gameOver()) return;
         // Continue a saved pre-0.56 settler pass with its original military queue.
         const int owner=phase.owner;
@@ -1327,6 +1330,7 @@ bool Game::apply(const Command& command, std::string& message) {
             // Count the outgoing AD turn before rival actions. A later battle in
             // this same round must still clear the bonus before the final score.
             if (next.rules_.civilizationScore.enabled && next.year_>0 && !next.humanDefeatReady()) ++next.peaceTurns_;
+            next.serviceAircraft(0);
             next.continueTurn();
         } catch(const TreasuryLimitError&) {return fail("notice.money_limit");}
         catch(const ResearchLimitError&) {return fail("notice.research_limit");}
@@ -1440,9 +1444,23 @@ bool Game::apply(const Command& command, std::string& message) {
     }
     auto it = std::find_if(units_.begin(), units_.end(), [&](const Unit& u) { return u.id == command.unit; });
     if (it == units_.end() || it->owner!=0) return fail("notice.no_unit");
-    if (command.order == Order::Activate) { cancelWork(*it); it->goTo.reset(); message="notice.unit_active"; return true; }
+    if (command.order == Order::Activate) { cancelWork(*it); it->goTo.reset(); it->returningToBase=false; message="notice.unit_active"; return true; }
     if (it->activity!=Activity::Active) return fail("notice.unit_inactive");
     if (it->moves <= 0) return fail("notice.no_movement");
+    const bool strike=command.order==Order::AirStrike || (command.order==Order::GoTo && fliesSorties(*it) &&
+        observes(0,command.dx,command.dy) && strongestDefender(*it,command.dx,command.dy));
+    if (strike || command.order==Order::ReturnToBase) {
+        if (!fliesSorties(*it)) return fail("notice.aircraft_required");
+        Game next=*this;next.worldActions_.clear();
+        if (!(strike ? next.flyAirStrike(it->id,command.dx,command.dy,message) : next.returnToBase(it->id,message))) return false;
+        next.finishFlight(command.unit,message);
+        *this=std::move(next);return true;
+    }
+    if (it->returningToBase) {
+        Game next=*this;next.units_[size_t(it-units_.begin())].returningToBase=false;
+        if (!next.apply(command,message)) return false;
+        *this=std::move(next);return true;
+    }
     if (command.order==Order::GoTo) {
         if (it->transport || command.dx<0 || command.dx>=rules_.width || command.dy<0 || command.dy>=rules_.height)
             return fail("notice.goto_unreachable");
@@ -1450,7 +1468,7 @@ bool Game::apply(const Command& command, std::string& message) {
         auto previousActions=std::move(worldActions_);worldActions_.clear();
         const auto previous=it->goTo;
         it->goTo=std::make_pair(command.dx,command.dy);
-        if (followGoTo(it->id,message)) return true;
+        if (followGoTo(it->id,message)) {finishFlight(command.unit,message);return true;}
         it->goTo=previous;worldActions_=std::move(previousActions);
         return false;
     }
@@ -1461,10 +1479,14 @@ bool Game::apply(const Command& command, std::string& message) {
         *this=std::move(next);return true;
     }
     if (command.order==Order::Sentry || command.order==Order::Fortify) {
+        if (fliesSorties(*it)) worldActions_.clear();
         it->activity=command.order==Order::Sentry ? Activity::Sentry : Activity::Fortified;
-        it->moves=0; message="notice.unit_waiting"; return true;
+        it->moves=0; message="notice.unit_waiting"; finishFlight(command.unit,message);return true;
     }
-    if (command.order == Order::Skip) { it->moves = 0; message = "notice.skipped"; return true; }
+    if (command.order == Order::Skip) {
+        if (fliesSorties(*it)) worldActions_.clear();
+        it->moves=0;message="notice.skipped";finishFlight(command.unit,message);return true;
+    }
     if (command.order==Order::Pillage) {
         if (!rules_.units[size_t(it->type)].canPillage || it->transport) return fail("notice.cannot_pillage");
         if (cityAt(it->x,it->y)) return fail("notice.pillage_city");
@@ -1503,6 +1525,17 @@ bool Game::apply(const Command& command, std::string& message) {
         it->activity=Activity::Working;it->work=kind;it->workTerrain=cell.terrain;it->workRemaining=spec.turns;
         workStep(*it,false);
         message=it->work==Work::None ? "notice.work_complete" : "notice.work_started";return true;
+    }
+    if (command.order==Order::Move && fliesSorties(*it)) {
+        if (command.dx<-1 || command.dx>1 || command.dy<-1 || command.dy>1 || (!command.dx && !command.dy))
+            return fail("notice.invalid_direction");
+        const bool bombing=rules_.units[size_t(it->type)].attackExhaustsMovement &&
+            strongestDefender(*it,wrap(int64_t(it->x)+command.dx),it->y+command.dy);
+        auto previous=std::move(worldActions_);worldActions_.clear();
+        if (!moveWithReplay(command.unit,command.dx,command.dy,message)) {worldActions_=std::move(previous);return false;}
+        if (auto* survivor=editableUnit(command.unit);survivor && bombing && !airbaseAt(0,survivor->x,survivor->y))
+            survivor->returningToBase=true;
+        finishFlight(command.unit,message);return true;
     }
     if (command.order==Order::Move) return moveUnit(command,message);
     if (command.order==Order::Unload) return specialOrder(command,message);
@@ -1723,6 +1756,8 @@ scrp::JsonValue Game::snapshot() const {
             put(node,"naval_station",std::move(station));
         }
         if (u.goTo) {auto target=object();put(target,"x",num(u.goTo->first));put(target,"y",num(u.goTo->second));put(node,"goto_destination",std::move(target));}
+        if (u.returningToBase) put(node,"return_to_base",boolean(true));
+        if (u.fuelCharged) put(node,"flight_fuel_charged",boolean(true));
         put(node, "activity", text(u.activity == Activity::Sentry ? "sentry" : u.activity == Activity::Fortified ? "fortified" : u.activity==Activity::Working ? "working" : "active"));
         if (u.activity==Activity::Working) {
             auto task=object();put(task,"kind",text(workName(u.work)));put(task,"remaining",scrp::Json::uint64Value(u.workRemaining));
@@ -1917,12 +1952,13 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         if(!savedRules.contains("civilization_score") && rules_.source.contains("civilization_score")) savedRules.object.emplace_back("civilization_score",rules_.source["civilization_score"]);
         if(!savedRules.contains("rival_transport") && rules_.source.contains("rival_transport")) savedRules.object.emplace_back("rival_transport",rules_.source["rival_transport"]);
         if(!savedRules.contains("rival_fleet") && rules_.source.contains("rival_fleet")) savedRules.object.emplace_back("rival_fleet",rules_.source["rival_fleet"]);
+        if(!savedRules.contains("air_campaign") && rules_.source.contains("air_campaign")) savedRules.object.emplace_back("air_campaign",rules_.source["air_campaign"]);
         // Restore suffix policies from right to left, after all older migrations.
         static const std::set<std::string> suffixPolicies{
             "rival_expansion","rival_land","rival_attacks","diplomacy","government_transition","peace_meetings",
             "contact_scheduling","rival_occupation","rival_missions","rival_elimination","replacement_knowledge",
             "replacement_search","civilization_lifecycle","power_standings","civil_war_planning","civil_war",
-            "conquest_victory","retirement","civilization_score","rival_transport","rival_fleet"
+            "conquest_victory","retirement","civilization_score","rival_transport","rival_fleet","air_campaign"
         };
         for (auto it=rules_.source.object.rbegin();it!=rules_.source.object.rend();++it) {
             if (!suffixPolicies.count(it->first)) continue;
@@ -2275,6 +2311,19 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                     throw std::runtime_error("Invalid saved GoTo order");
                 u.goTo=std::make_pair(integer(goal,"x",0,next.rules_.width-1),integer(goal,"y",0,next.rules_.height-1));
                 if (*u.goTo==std::make_pair(u.x,u.y)) throw std::runtime_error("Completed saved GoTo order");
+            }
+            if (node.contains("return_to_base")) {
+                const auto& order=node["return_to_base"];
+                if (order.type!=J::Type::Bool || !order.boolean || u.goTo || !next.fliesSorties(u) ||
+                    u.transport || u.activity!=Activity::Active) throw std::runtime_error("Invalid saved aircraft return order");
+                u.returningToBase=true;
+            }
+            if (node.contains("flight_fuel_charged")) {
+                const auto& charged=node["flight_fuel_charged"];
+                const auto& type=rules_.units[size_t(u.type)];
+                if (charged.type!=J::Type::Bool || !charged.boolean || type.domain!=Domain::Air || u.moves ||
+                    !u.fuel || u.fuel>=type.fuel) throw std::runtime_error("Invalid saved flight fuel charge");
+                u.fuelCharged=true;
             }
             if (u.activity==Activity::Working) {
                 const auto& task=node["work"];u.work=workKind(task["kind"].asString());

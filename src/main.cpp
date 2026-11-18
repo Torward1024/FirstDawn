@@ -65,7 +65,8 @@ int run(int argc, char** argv) {
                       << "  --export FILE.bmp Export selected image, no window\n"
                       << "  --smoke-test      Render once and exit\n"
                       << "Play: arrows/keypad move, B found city, R road, I agriculture, M mining/forest,\n"
-                      << "      G GoTo, P clean pollution, F1 population, F2 trade rates, F6 research,\n"
+                      << "      G GoTo or air strike, H return aircraft to base, P clean pollution,\n"
+                      << "      F1 population, F2 trade rates, F6 research,\n"
                       << "      Space skip/continue, Enter end turn, F5/F9 save/load.\n"
                       << "Gallery: Left/Right, Home/End, Escape to exit.\n";
             return 0;

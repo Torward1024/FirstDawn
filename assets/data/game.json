@@ -41,6 +41,7 @@
     "game_menu": ["F10"],
     "world_menu": ["F11"],
     "goto": ["G"],
+    "return_to_base": ["H"],
     "north": [
       "Up",
       "Keypad 8"

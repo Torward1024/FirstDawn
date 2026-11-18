@@ -67,5 +67,5 @@ using synthetic rosters, terrain lookups, movement and random results.
 Carriers take friendly aircraft from their square at sea. A sentried aircraft
 can board in port. A carried plane refuels, appears in movement replay and can
 fly off under its own orders. Original linked-stack ordering for mixed port
-stacks, complete air missions, DOS sea exploration choices, battle visuals and
-audio still need comparison. [Native observations](../tests/fixtures/naval_campaign.json) · [Campaign tests](../tests/naval_campaign.cpp)
+stacks, DOS sea exploration choices, battle visuals and audio still need
+comparison. [Aircraft missions and fuel](AIR_CAMPAIGN.md). [Native observations](../tests/fixtures/naval_campaign.json) · [Campaign tests](../tests/naval_campaign.cpp)

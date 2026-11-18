@@ -163,13 +163,6 @@ void Game::advanceUnits() {
     for (auto& u:units_) {
         const auto& r=rules_.units[size_t(u.type)];
         if (u.owner!=0) continue;
-        if (r.domain==Domain::Air && r.fuel) {
-            bool base=cityAt(u.x,u.y) && cityAt(u.x,u.y)->owner==u.owner;
-            for (const auto& carrier:units_) if (carrier.owner==u.owner && carrier.x==u.x && carrier.y==u.y && rules_.units[size_t(carrier.type)].carrier) base=true;
-            if (base) u.fuel=r.fuel;
-            else if (u.fuel>0) --u.fuel;
-            if (!base && !u.fuel) lost.push_back(u.id);
-        }
         if (r.trireme && !u.moves && !cityAt(u.x,u.y)) {
             City probe;probe.x=u.x;probe.y=u.y;probe.owner=u.owner;
             const int risk=effect(rules_.policies,"trireme_loss_percent");

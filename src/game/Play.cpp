@@ -43,11 +43,11 @@ constexpr char memorialHeading[] = "In memory of my father";
 constexpr char memorialName[] = "Georgij Rudnitskij";
 constexpr const char* memorialLines[] = {"13.VII.1946 - 13.VII.2020", "Your love of Civilization", "started this journey.", "Thank you for every adventure."};
 constexpr char memorialHint[] = "Enter or Esc to return";
-enum class Action { North, South, West, East, NW, NE, SW, SE, Found, End, Skip, Next, Center, Save, Load, New, Quit, Sentry, Fortify, Continue, Road, Irrigate, Mine, Population, CleanPollution, Science, Rates, GameMenu, WorldMenu, GoTo, Count };
+enum class Action { North, South, West, East, NW, NE, SW, SE, Found, End, Skip, Next, Center, Save, Load, New, Quit, Sentry, Fortify, Continue, Road, Irrigate, Mine, Population, CleanPollution, Science, Rates, GameMenu, WorldMenu, GoTo, ReturnToBase, Count };
 constexpr std::array<std::pair<int,int>,8> keyDirections{{{0,-1},{0,1},{-1,0},{1,0},{-1,-1},{1,-1},{-1,1},{1,1}}};
 const char* actionName(Action value) {
     static const char* names[] = {"north", "south", "west", "east", "northwest", "northeast", "southwest", "southeast",
-                                  "found_city", "end_turn", "skip", "next_unit", "center", "save", "load", "new_game", "quit", "sentry", "fortify", "continue_turn", "road", "irrigate", "mine", "population", "clean_pollution", "science", "trade_rates", "game_menu", "world_menu", "goto"};
+                                  "found_city", "end_turn", "skip", "next_unit", "center", "save", "load", "new_game", "quit", "sentry", "fortify", "continue_turn", "road", "irrigate", "mine", "population", "clean_pollution", "science", "trade_rates", "game_menu", "world_menu", "goto", "return_to_base"};
     return names[size_t(value)];
 }
 int dimension(const J& value, const char* field, int min, int max) {
@@ -162,7 +162,8 @@ int play(const PlayOptions& options) {
     int worldRow=0;
     SDL_Rect worldButton{},ordersButton{};
     bool ordersMenuOpen=false,pickingGoTo=false;
-    auto ordersRect=[&](){return SDL_Rect{std::min(ordersButton.x,width-76),top,76,20};};
+    int ordersRow=0;
+    Order mapOrder=Order::GoTo;
     auto goToLabel=[&](const Unit& u){return locale.text("activity.goto",
         {{"x",std::to_string(u.goTo->first)},{"y",std::to_string(u.goTo->second)}});};
     std::vector<ReportPage> worldReports;
@@ -254,17 +255,19 @@ int play(const PlayOptions& options) {
         return text;
     };
     EntityId selected = nextPlayerUnit(game.units(), 0, false);
+    auto orderRows=[&](){const auto* u=game.unit(selected);return u && game.fliesSorties(*u) ? 3 : 1;};
+    auto ordersRect=[&](){return SDL_Rect{std::min(ordersButton.x,width-76),top,76,8+12*orderRows()};};
     std::string message = locale.text(game.audience().owner>=0 ? "notice.audience_requested" : game.endingNotice()), name;
     int focusX = rules.startX, focusY = rules.startY;
-    auto beginGoTo=[&](){
+    auto beginGoTo=[&](Order selectedOrder=Order::GoTo){
         const auto* unit=game.unit(selected);
         if (!unit || !playerCanSelect(*unit) || unit->activity!=Activity::Active || !unit->moves) {
             message=locale.text("notice.no_movement");return;
         }
-        pickingGoTo=true;focusX=unit->x;focusY=unit->y;
+        pickingGoTo=true;mapOrder=selectedOrder;focusX=unit->x;focusY=unit->y;
         if (!goToCursor) goToCursor.reset(SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_CROSSHAIR));
         if (goToCursor) SDL_SetCursor(goToCursor.get());
-        message=locale.text("notice.goto_pick");
+        message=locale.text(mapOrder==Order::AirStrike ? "notice.air_pick" : "notice.goto_pick");
     };
     auto endGoToPick=[&](){pickingGoTo=false;if (goToCursor) SDL_SetCursor(SDL_GetDefaultCursor());};
     int& cameraX = view.x; int& cameraY = view.y;
@@ -494,15 +497,16 @@ int play(const PlayOptions& options) {
             if (id >= 0) message = dataName(key, rules.terrains[id].name);
         }
         if (accepted) {
+            const bool airMove=command.order==Order::Move && before.id && game.fliesSorties(before);
             const bool resumedTravel=!wasPending && !game.worldActions().empty() &&
                 ((beforeAudience.owner>=0 && game.audience().owner<0) || (hadGovernmentChoice && !game.governmentChoice()));
-            if ((command.order==Order::GoTo || resumedTravel) && !options.smoke) {
+            if ((airMove || key=="notice.air_fuel_lost" || command.order==Order::GoTo || command.order==Order::AirStrike || command.order==Order::ReturnToBase || resumedTravel) && !options.smoke) {
                 replay.begin(game,SDL_GetTicks64(),moveMs,battleMs,options.reveal);
                 replayShown=std::numeric_limits<size_t>::max();
             }
             if (key=="notice.audience_requested" || command.order==Order::Audience || command.order==Order::Peace) audienceChoice=0;
             bool moving = false;
-            if (command.order == Order::Move && moveMs && !options.smoke) {
+            if (command.order == Order::Move && !airMove && moveMs && !options.smoke) {
                 if (const auto* after = game.unit(before.id); after && (before.x != after->x || before.y != after->y)) {
                     motion = {before.id,SDL_GetTicks64(),moveMs,command.dx,command.dy};
                     if (!view.contains(after->x,after->y)) view.center(before.x,before.y);
@@ -1048,11 +1052,13 @@ int play(const PlayOptions& options) {
                 if (const auto* unit=game.unit(selected);unit && unit->activity==Activity::Working)
                     label(gfx,4,info+69,locale.text("panel.work_remaining",{{"job",dataName(std::string("work.")+workName(unit->work),workName(unit->work))}},unit->workRemaining),{239,232,182,255},sidebar/4-2,"small");
                 else if (unit && unit->goTo) label(gfx,4,info+69,goToLabel(*unit),{239,232,182,255},sidebar/4-2,"small");
+                else if (unit && unit->returningToBase) label(gfx,4,info+69,locale.text("activity.air_return"),{239,232,182,255},sidebar/4-2,"small");
             } else if (const auto* unit = game.unit(selected)) {
                 label(gfx, 4, info + 45, dataName("unit."+rules.units[unit->type].id, rules.units[unit->type].name), {255, 255, 255, 255}, sidebar / 4 - 2);
                 label(gfx, 4, info + 55, locale.text("panel.moves", {{"whole",std::to_string(unit->moves/3)},{"fraction",std::to_string(unit->moves%3)}}), {239,232,182,255}, sidebar/4-2);
                 label(gfx, 4, info + 65, dataName("terrain."+rules.terrains[game.tile(unit->x, unit->y)->terrain].id, rules.terrains[game.tile(unit->x, unit->y)->terrain].name), {209, 207, 188, 255}, sidebar / 4 - 2);
-                if (unit->veteran) label(gfx,4,info+75,locale.text("panel.veteran"),{239,232,182,255},sidebar/4-2,"small");
+                if (game.fliesSorties(*unit)) label(gfx,4,info+75,locale.text("panel.air_fuel",{{"fuel",std::to_string(unit->fuel)},{"max",std::to_string(rules.units[unit->type].fuel)}}),{239,232,182,255},sidebar/4-2,"small");
+                else if (unit->veteran) label(gfx,4,info+75,locale.text("panel.veteran"),{239,232,182,255},sidebar/4-2,"small");
             } else label(gfx, 4, info + 45, locale.text("panel.no_units"), {239,232,182,255}, sidebar/4-2, "small");
             label(gfx, 4, height - bottom - 30, locale.text("hint.found", {{"key",config["keys"]["found_city"].at(0).asString()}}), {239,232,182,255}, sidebar/4-2, "small");
             label(gfx, 4, height - bottom - 20, locale.text("hint.end_turn", {{"key",config["keys"]["end_turn"].at(0).asString()}}), {239,232,182,255}, sidebar/4-2, "small");
@@ -1515,7 +1521,7 @@ int play(const PlayOptions& options) {
                 if (index==pickerIndex) gfx.fillRectScreen(pickerX+4,y-1,pickerWidth-8,18,{77,76,60,255});
                 unitIcon(*unit,pickerX+8,y,16);
                 label(gfx,pickerX+32,y+4,dataName("unit."+rules.units[unit->type].id,rules.units[unit->type].name),{239,232,182,255},(pickerWidth-120)/4,"small");
-                const auto activity=unit->goTo ? goToLabel(*unit) : locale.text(unit->activity==Activity::Sentry ? "activity.sentry" : unit->activity==Activity::Fortified ? "activity.fortified" : unit->activity==Activity::Working ? "activity.working" : "activity.active");
+                const auto activity=unit->goTo ? goToLabel(*unit) : locale.text(unit->returningToBase ? "activity.air_return" : unit->activity==Activity::Sentry ? "activity.sentry" : unit->activity==Activity::Fortified ? "activity.fortified" : unit->activity==Activity::Working ? "activity.working" : "activity.active");
                 label(gfx,pickerX+pickerWidth-88,y+4,activity,{239,232,182,255},20,"small");
             }
             label(gfx,pickerX+8,pickerY+pickerHeight-12,locale.text("unit_picker.hint"),{239,232,182,255},(pickerWidth-16)/4,"small");
@@ -1679,8 +1685,12 @@ int play(const PlayOptions& options) {
         }
         if (ordersMenuOpen) {
             const auto r=ordersRect();nativeDialog(r);
-            gfx.fillRectScreen(r.x+4,r.y+4,r.w-8,12,{0,215,215,255});
-            label(gfx,r.x+8,r.y+5,locale.text("order.goto"),{0,0,0,255},16,"small");
+            const char* entries[]{"order.goto","order.air_strike","order.return_to_base"};
+            for (int row=0;row<orderRows();++row) {
+                const int y=r.y+4+12*row;
+                if (row==ordersRow) gfx.fillRectScreen(r.x+4,y,r.w-8,12,{0,215,215,255});
+                label(gfx,r.x+8,y+1,locale.text(entries[row]),{0,0,0,255},16,"small");
+            }
         }
         if (worldMenuOpen) {
             const auto r=worldRect();nativeDialog(r);
@@ -1949,16 +1959,22 @@ int play(const PlayOptions& options) {
             const bool key=event.type==SDL_KEYDOWN && !event.key.repeat;
             const auto r=ordersRect();
             if (key && event.key.keysym.sym==SDLK_ESCAPE) ordersMenuOpen=false;
+            else if (key && event.key.keysym.sym==SDLK_UP) ordersRow=(ordersRow+orderRows()-1)%orderRows();
+            else if (key && event.key.keysym.sym==SDLK_DOWN) ordersRow=(ordersRow+1)%orderRows();
             else if ((key && event.key.keysym.sym==SDLK_RETURN) || event.type==SDL_MOUSEBUTTONDOWN) {
                 ordersMenuOpen=false;
                 if (key || (event.button.button==SDL_BUTTON_LEFT && event.button.x>=r.x+4 && event.button.x<r.x+r.w-4 &&
-                            event.button.y>=r.y+4 && event.button.y<r.y+r.h-4)) beginGoTo();
+                            event.button.y>=r.y+4 && event.button.y<r.y+r.h-4)) {
+                    const int row=key ? ordersRow : (event.button.y-r.y-4)/12;
+                    if (row==2) order({Order::ReturnToBase});
+                    else beginGoTo(row==1 ? Order::AirStrike : Order::GoTo);
+                }
             }
         } else if (pickingGoTo) {
             if (event.type==SDL_KEYDOWN && !event.key.repeat) {
                 const auto key=event.key.keysym.scancode;
                 if (event.key.keysym.sym==SDLK_ESCAPE) {endGoToPick();message=locale.text("notice.goto_cancelled");}
-                else if (event.key.keysym.sym==SDLK_RETURN) {endGoToPick();order({Order::GoTo,0,focusX,focusY});}
+                else if (event.key.keysym.sym==SDLK_RETURN) {endGoToPick();order({mapOrder,0,focusX,focusY});}
                 else if (keys.isBound(Action::Load,key)) {endGoToPick();loadSession();}
                 else if (keys.isBound(Action::Save,key)) saveSession();
                 else for (int i=0;i<8;++i) if (keys.isBound(Action(i),key)) {
@@ -1975,7 +1991,7 @@ int play(const PlayOptions& options) {
                     std::tie(focusX,focusY)=view.minimapPoint(event.button.x,event.button.y);view.center(focusX,focusY);
                 } else if (event.button.button==SDL_BUTTON_LEFT && area==MapArea::World) {
                     const auto point=view.worldPoint(event.button.x,event.button.y);
-                    if (game.tile(point.first,point.second)) {endGoToPick();order({Order::GoTo,0,point.first,point.second});}
+                    if (game.tile(point.first,point.second)) {endGoToPick();order({mapOrder,0,point.first,point.second});}
                 }
             }
         } else if (worldMenuOpen) {
@@ -2357,6 +2373,7 @@ int play(const PlayOptions& options) {
                 else if (action == Action::Population) populationOpen=true;
                 else if (action == Action::Science) openResearch();
                 else if (action == Action::GoTo) beginGoTo();
+                else if (action == Action::ReturnToBase) order({Order::ReturnToBase});
                 else if (action == Action::GameMenu) {gameMenuOpen=true;menuIndex=0;}
                 else if (action == Action::WorldMenu && !worldReports.empty()) {worldMenuOpen=true;worldRow=0;}
                 else if (action == Action::Rates) { draftRates=game.tradeRates();refreshBudget();rateIndex=0;ratesOpen=true; }
@@ -2377,7 +2394,7 @@ int play(const PlayOptions& options) {
             const int lx = event.button.x, ly = event.button.y;
             if (event.button.button==SDL_BUTTON_LEFT && ly>=0 && ly<top && lx>=worldButton.x && lx<worldButton.x+worldButton.w &&
                 !worldReports.empty()) {worldMenuOpen=true;worldRow=0;}
-            else if (event.button.button==SDL_BUTTON_LEFT && ly>=0 && ly<top && lx>=ordersButton.x && lx<ordersButton.x+ordersButton.w) ordersMenuOpen=true;
+            else if (event.button.button==SDL_BUTTON_LEFT && ly>=0 && ly<top && lx>=ordersButton.x && lx<ordersButton.x+ordersButton.w) {ordersRow=0;ordersMenuOpen=true;}
             else if (event.button.button==SDL_BUTTON_LEFT && lx>=0 && lx<64 && ly>=0 && ly<top) {gameMenuOpen=true;menuIndex=0;}
             else if (view.area(lx, ly) == MapArea::Minimap && event.button.button == SDL_BUTTON_LEFT) {
                 const auto point = view.minimapPoint(lx, ly);

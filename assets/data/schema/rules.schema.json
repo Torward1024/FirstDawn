@@ -6227,6 +6227,16 @@
         }
       }
     },
+    "air_campaign": {
+      "type": "object",
+      "properties": {
+        "rival_sorties": { "type": "boolean" },
+        "fighter_return_divisor": { "type": "integer", "minimum": 1, "maximum": 1000000 },
+        "bomber_return_fuel": { "type": "integer", "minimum": 0, "maximum": 1000000 }
+      },
+      "required": ["rival_sorties", "fighter_return_divisor", "bomber_return_fuel"],
+      "additionalProperties": false
+    },
     "rival_fleet": {
       "type": "object",
       "additionalProperties": false,

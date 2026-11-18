@@ -177,7 +177,7 @@ void Game::advancePortReinforcement(Unit& u,const WorldSites& sites) {
         const auto d=rules_.rivalOpening.directions[size_t(heading)];
         if (strongestDefender(u,wrap(int64_t(u.x)+d.first),u.y+d.second)) break;
         std::string message;
-        if (!moveRivalUnit(u.id,d.first,d.second,message)) break;
+        if (!moveWithReplay(u.id,d.first,d.second,message)) break;
         if (rules_.improvedRivalRoutes) u.landHeading=heading;
         if (requestSightContact(u)) return;
     }
@@ -230,7 +230,7 @@ void Game::advanceRivalTransport(Unit& ship,const WorldSites& sites) {
             if (!ship.moves) break;
             const int direction=pathDirection(ship,next);if (direction<0) break;
             const auto d=rules_.rivalOpening.directions[size_t(direction)];std::string message;
-            if (!moveRivalUnit(ship.id,d.first,d.second,message)) break;
+            if (!moveWithReplay(ship.id,d.first,d.second,message)) break;
         }
         return;
     }
@@ -246,7 +246,7 @@ void Game::advanceRivalTransport(Unit& ship,const WorldSites& sites) {
         signalNavalEscort(ship,sites,false);
         const int direction=pathDirection(ship,next);if (direction<0) return;
         const auto d=rules_.rivalOpening.directions[size_t(direction)];std::string message;
-        if (!moveRivalUnit(ship.id,d.first,d.second,message) || size_t(ship.y)*rules_.width+ship.x!=next) return;
+        if (!moveWithReplay(ship.id,d.first,d.second,message) || size_t(ship.y)*rules_.width+ship.x!=next) return;
     }
     if (ship.moves>0) {
         signalNavalEscort(ship,sites,true);
@@ -261,6 +261,6 @@ void Game::landPassenger(Unit& u) {
     if ((town && town->owner!=u.owner) || strongestDefender(u,target.x,target.y)) return;
     const int direction=pathDirection(u,size_t(target.y)*rules_.width+target.x);if (direction<0) return;
     const auto d=rules_.rivalOpening.directions[size_t(direction)];std::string message;
-    if (moveRivalUnit(u.id,d.first,d.second,message) && !u.transport) requestSightContact(u);
+    if (moveWithReplay(u.id,d.first,d.second,message) && !u.transport) requestSightContact(u);
 }
 }

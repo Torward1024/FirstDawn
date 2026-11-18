@@ -125,6 +125,7 @@ bool Game::followGoTo(EntityId id,std::string& message) {
             worldActions_.push_back(std::move(action));
             if (audience_.owner>=0) return true;
             if (arrived) {message="notice.goto_arrived";return true;}
+            if (!u.goTo && domain==Domain::Air) {message="notice.air_landed";return true;}
             if (!u.moves) {message="notice.goto_travelling";return true;}
         }
     }
@@ -132,12 +133,21 @@ bool Game::followGoTo(EntityId id,std::string& message) {
 }
 
 void Game::advanceGoTo() {
-    for (const auto& u:units_) {
+    std::vector<EntityId> ordered;
+    for (const auto& u:units_)
+        if (!u.owner && u.moves && (u.goTo || u.returningToBase)) ordered.push_back(u.id);
+    for (const auto id:ordered) {
         if (audience_.owner>=0 || governmentChoice_ || conquestChoice()) break;
-        if (!u.goTo || !u.moves) continue;
+        const auto* u=unit(id);
+        if (!u || !u->moves) continue;
         std::string message;
-        followGoTo(u.id,message);
-        if (message=="notice.goto_unreachable") turnEvents_.push_back({message,{}});
+        if (u->returningToBase) {
+            if (!returnToBase(id,message)) turnEvents_.push_back({message,{}});
+        } else if (u->goTo) {
+            followGoTo(id,message);
+            if (message=="notice.goto_unreachable") turnEvents_.push_back({message,{}});
+        }
+        finishFlight(id,message);
     }
 }
 } // namespace firstdawn

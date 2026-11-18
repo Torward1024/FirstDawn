@@ -27,6 +27,12 @@ scripted commands and end-state checks run with `--script` or `--simulate`.
 The naval examples use this to check battle losses and colony founding.
 [Convoy and coastal assault](NAVAL_CAMPAIGN.md)
 
+The air scenarios use `air_strike` with a unit ID and target coordinates and
+`return_to_base` with a unit ID. A `goto` order to a visible occupied hostile
+tile also dispatches an eligible aircraft. Entries in `expect.unit_positions`
+can check `fuel`, `moves` and `return_to_base` alongside the landing position.
+[Five playable air encounters](AIR_CAMPAIGN.md)
+
 In `human_round.json` the Babylonian chariot spends its last movement in round
 10. The player declines two emissaries, one in each round. Babylon then
 completes a militia and selects barracks for its next project.

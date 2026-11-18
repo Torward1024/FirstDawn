@@ -102,7 +102,7 @@ void applySetup(Game& game,const J& setup,std::string& error) {
         if (!setup["units"].isArray()) throw std::runtime_error("Scenario units must be an array");
         auto units=array();
         for (auto node:setup["units"].array) {
-            fields(node,{"id","type","x","y","owner","moves","activity","veteran","fuel","home","transport","land_destination","goto_destination","roster_slot"});
+            fields(node,{"id","type","x","y","owner","moves","activity","veteran","fuel","home","transport","land_destination","goto_destination","return_to_base","roster_slot"});
             const int type=rules.unit(string(node,"type"));
             if (type<0) throw std::runtime_error("Unknown scenario unit type");
             defaultField(node,"owner",number(0));
@@ -174,7 +174,11 @@ bool Game::scenario(const scrp::JsonValue& script,std::string& error,bool setupO
                 command.order=kind=="move" ? Order::Move : Order::WorkTile;
                 command.dx=integer(node,"dx",INT32_MIN,INT32_MAX);command.dy=integer(node,"dy",INT32_MIN,INT32_MAX);
             }
-            else if (kind=="goto") {command.order=Order::GoTo;command.dx=integer(node,"x",0,rules_.width-1);command.dy=integer(node,"y",0,rules_.height-1);}
+            else if (kind=="goto" || kind=="air_strike") {
+                command.order=kind=="goto" ? Order::GoTo : Order::AirStrike;
+                command.dx=integer(node,"x",0,rules_.width-1);command.dy=integer(node,"y",0,rules_.height-1);
+            }
+            else if (kind=="return_to_base") command.order=Order::ReturnToBase;
             else if (kind=="found_city") {command.order=Order::FoundCity;command.name=node.contains("name") ? string(node,"name") : std::string{};}
             else if (kind=="rename_city") {command.order=Order::RenameCity;command.name=string(node,"name");}
             else if (kind=="audience") {command.order=Order::Audience;command.dx=integer(node,"dx",1,int(rules_.civilizations.size())-1);command.name=string(node,"name");}
@@ -224,11 +228,15 @@ bool Game::scenario(const scrp::JsonValue& script,std::string& error,bool setupO
                 const auto& positions=script["expect"]["unit_positions"];
                 if (!positions.isArray()) throw std::runtime_error("Scenario unit positions must be an array");
                 for (const auto& position:positions.array) {
-                    fields(position,{"id","x","y"});
+                    fields(position,{"id","x","y","fuel","moves","return_to_base"});
                     const auto id=counter(position,"id");
                     const int x=integer(position,"x",0,rules_.width-1),y=integer(position,"y",0,rules_.height-1);
                     const auto* u=next.unit(id);
                     if (!u || u->x!=x || u->y!=y) throw std::runtime_error("Scenario position mismatch for unit "+std::to_string(id));
+                    if ((position.contains("fuel") && u->fuel!=integer(position,"fuel",0,INT32_MAX)) ||
+                        (position.contains("moves") && u->moves!=integer(position,"moves",0,INT32_MAX)) ||
+                        (position.contains("return_to_base") && u->returningToBase!=flag(position,"return_to_base")))
+                        throw std::runtime_error("Scenario flight state mismatch for unit "+std::to_string(id));
                 }
             }
             if (script["expect"].contains("tile_improvements")) {

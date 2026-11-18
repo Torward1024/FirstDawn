@@ -5773,5 +5773,10 @@
     "landing_priority": 5,
     "signal_movement_thirds": 3,
     "interception_turns": 1
+  },
+  "air_campaign": {
+    "rival_sorties": true,
+    "fighter_return_divisor": 2,
+    "bomber_return_fuel": 1
   }
 }

@@ -12,10 +12,10 @@ bool sameVisual(const Unit& a,const Unit& b) {
 bool Game::atPeace(int first,int second) const {
     return first==second || peaceTreaties_.count(std::minmax(first,second))!=0;
 }
-bool Game::moveRivalUnit(EntityId id,int dx,int dy,std::string& message) {
+bool Game::moveWithReplay(EntityId id,int dx,int dy,std::string& message) {
     const auto* actor=unit(id);if (!actor) return false;
     WorldAction action;action.actor=id;action.dx=dx;action.dy=dy;action.x=wrap(int64_t(actor->x)+dx);action.y=actor->y+dy;
-    const auto* destination=tile(action.x,action.y);if (!destination) return false;
+    const auto* destination=tile(action.x,action.y);if (!destination) {message="notice.world_edge";return false;}
     action.visible=tile(actor->x,actor->y)->visible || destination->visible;
     const auto* defender=strongestDefender(*actor,action.x,action.y);
     const bool battle=defender!=nullptr;const auto attackerType=rules_.units[size_t(actor->type)].id;
@@ -34,12 +34,13 @@ bool Game::moveRivalUnit(EntityId id,int dx,int dy,std::string& message) {
         action.kind=battle ? WorldActionKind::Battle : WorldActionKind::Capture;action.visible=action.visible || human;
         if(city) action.citiesBefore.push_back(*city);
     }
-    if (!moveUnit({Order::Move,id,dx,dy},message,true)) return false;
+    if (!moveUnit({Order::Move,id,dx,dy},message,actor->owner!=0)) return false;
     if (!battle && !capture) {
         const auto* after=unit(id);
         if (!after || (previous.front().x==after->x && previous.front().y==after->y)) return true;
         action.before=std::move(previous);
         for (const auto& member:action.before) action.after.push_back(*unit(member.id));
+        if (message=="notice.air_landed") action.event={message,{}};
     } else {
         for (const auto& before:previous) {
             const auto* after=unit(before.id);

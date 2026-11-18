@@ -20,7 +20,18 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-In **0.62.0**, you can intercept an overseas expedition. You command a Roman
+In **0.63.0**, you can fly a bomber from a Roman carrier, strike the garrison at
+Ur and move the ship before the bomber returns. Press **G** and select the
+garrison to launch. **H** recalls a selected aircraft to a friendly city or deck.
+
+```powershell
+.\firstdawn.exe --civilization romans --civilizations 3 --scenario-start tests/scenarios/carrier_strike.json
+```
+
+You can also intercept a Babylonian bomber over Antium or divert after losing
+the carrier. [Air campaign and controls](docs/AIR_CAMPAIGN.md)
+
+In the naval campaign, you can intercept an overseas expedition. You command a Roman
 ironclad east of Ur. Babylon gathers three passengers, sails with a cruiser
 and tries to settle the eastern island. Leave the ironclad in position to see
 the escort in action, or sail west and attack the loaded ship before help arrives.

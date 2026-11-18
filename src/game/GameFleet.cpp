@@ -87,12 +87,7 @@ std::vector<size_t> Game::navalRoute(const Unit& ship,bool intercept) const {
         const int x=other.x,y=other.y;const auto at=cell(x,y);
         if (blocked.count(at) || known==rivalExploration_.end() || !known->second.count(at)) continue;
         if (intercept && distance(ship.x,ship.y,x,y)>range) continue;
-        const bool seen=std::any_of(units_.begin(),units_.end(),[&](const Unit& u){
-            return u.owner==ship.owner && distance(u.x,u.y,x,y)<=rules_.units[size_t(u.type)].sight;
-        }) || std::any_of(cities_.begin(),cities_.end(),[&](const City& c){
-            return c.owner==ship.owner && distance(c.x,c.y,x,y)<=rules_.citySight;
-        });
-        if (!seen) continue;
+        if (!observes(ship.owner,x,y)) continue;
         blocked.insert(at);
         if (!intercept || navalAttackValue(ship,x,y,true)<=0) continue;
         for (const auto& d:rules_.rivalOpening.directions) {
@@ -156,7 +151,7 @@ void Game::advanceWarship(EntityId id) {
         const auto d=rules_.rivalOpening.directions[size_t(direction)];std::string message;
         // A contact newly revealed along a planned route still passes the ordinary attack test.
         if (!best && strongestDefender(*ship,wrap(int64_t(ship->x)+d.first),ship->y+d.second)) return;
-        if (!moveRivalUnit(id,d.first,d.second,message)) return;
+        if (!moveWithReplay(id,d.first,d.second,message)) return;
     }
 }
 } // namespace firstdawn

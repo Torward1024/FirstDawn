@@ -301,7 +301,7 @@ void Game::advanceRivalSettler(Unit& settler,const WorldSites& sites) {
         const int nx=wrap(int64_t(x)+d.first),ny=y+d.second;
         if ((cityAt(nx,ny) && cityAt(nx,ny)->owner!=owner) || !rules_.terrains[size_t(tile(nx,ny)->terrain)].land ||
             std::any_of(units_.begin(),units_.end(),[&](const Unit& u){return u.owner!=owner && u.x==nx && u.y==ny;})) break;
-        if (!moveRivalUnit(id,d.first,d.second,message) || (current->x==x && current->y==y)) break;
+        if (!moveWithReplay(id,d.first,d.second,message) || (current->x==x && current->y==y)) break;
         current->settlementHeading=decision-1;
         if(requestSightContact(*current)) return;
     }

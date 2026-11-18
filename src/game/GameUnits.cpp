@@ -70,10 +70,14 @@ bool Game::moveUnit(const Command& command,std::string& message,bool automated) 
     if (spec.capacity || spec.carrier) for (auto& cargo:units_) if (ridesWith(cargo,*it)) {
         cargo.x=x;cargo.y=y;
         const auto& carried=rules_.units[size_t(cargo.type)];
-        if (carried.domain==Domain::Air) cargo.fuel=carried.fuel;
+        if (carried.domain==Domain::Air) {cargo.fuel=carried.fuel;cargo.fuelCharged=false;cargo.returningToBase=false;}
         if (it->owner) revealVision(cargo.owner,x,y,carried.sight);
     }
     it->x=x;it->y=y;it->transport=transport;it->moves=std::max(0,it->moves-cost);
+    const bool landed=spec.domain==Domain::Air && spec.fuel && airbaseAt(it->owner,x,y);
+    if (landed) {
+        it->fuel=spec.fuel;it->moves=0;it->goTo.reset();it->returningToBase=false;it->fuelCharged=false;
+    }
     if (transport) it->activity=Activity::Sentry;
     if (it->owner) {
         revealVision(it->owner,it->x,it->y,spec.sight);
@@ -81,7 +85,7 @@ bool Game::moveUnit(const Command& command,std::string& message,bool automated) 
         updateVision();
         if(requestSightContact(*it)) {message="notice.audience_requested";return true;}
     }
-    message="terrain."+terrain.id;return true;
+    message=landed ? "notice.air_landed" : "terrain."+terrain.id;return true;
 }
 bool Game::specialOrder(const Command& command,std::string& message) {
     if (command.order==Order::Unload) {

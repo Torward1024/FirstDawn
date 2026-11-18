@@ -232,8 +232,10 @@ int main() {
         f.reject(save, "notice.submarine_target");
         save = f.battle(1, "militia", "bomber"); f.reject(save, "notice.needs_interceptor");
         field(field(save, "units").array[0], "type").str = "fighter";
+        number(field(save,"units").array[0],"moves",6);
         game = f.load(save); attack(game); CHECK(game.unit(1));
         save = f.battle(1, "fighter", "bomber"); f.tile(save).array[0].str = "ocean";
+        number(field(save,"units").array[0],"moves",6);
         game = f.load(save); attack(game); CHECK(game.unit(1)); // A lone aircraft is retained over ocean.
         save = f.battle(); f.tile(save, 9, 10).array[0].str = "ocean";
         field(save, "units").array.push_back(unit(3, "transport", 0, 9, 10));

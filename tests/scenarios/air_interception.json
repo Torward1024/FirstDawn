@@ -1,0 +1,18 @@
+{
+  "setup": {
+    "turn":10,"year":-3500,"random_state":1,"default_terrain":"grassland","explored":true,
+    "diplomatic_contacts":[{"owner":2,"turn":10,"received":false}],
+    "cities":[
+      {"id":20,"name":"Rome","x":45,"y":30,"population":2,"production":"barracks","buildings":["palace"]},
+      {"id":21,"owner":2,"name":"Ur","x":20,"y":20,"population":3,"production":"barracks","buildings":["palace"]}
+    ],
+    "units":[
+      {"id":1,"type":"bomber","x":24,"y":20,"fuel":2},
+      {"id":2,"owner":2,"type":"fighter","x":20,"y":20,"roster_slot":0},
+      {"id":3,"owner":2,"type":"militia","x":24,"y":21,"activity":"sentry"},
+      {"id":4,"type":"militia","x":19,"y":20,"activity":"sentry"}
+    ]
+  },
+  "commands":[{"order":"end_turn"}],
+  "expect":{"turn":11,"absent_units":[1],"unit_positions":[{"id":2,"x":20,"y":20,"moves":0,"fuel":1},{"id":4,"x":19,"y":20}]}
+}
