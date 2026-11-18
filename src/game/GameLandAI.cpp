@@ -12,7 +12,7 @@ uint64_t checkedMultiply(uint64_t a,uint64_t b) {
 }
 }
 int64_t landAttackScore(const RivalAttackRules& p,const LandAttack& c) {
-    if (!c.attackerCost || c.stackCost>=uint64_t(INT64_MAX) || (c.role!=1 && c.role!=2)) throw std::invalid_argument("Invalid attack score input");
+    if (!c.attackerCost || c.stackCost>=uint64_t(INT64_MAX) || c.role<1 || c.role>3) throw std::invalid_argument("Invalid attack score input");
     uint64_t value=checkedMultiply(c.estimate,c.stackCost+1)/c.attackerCost;
     if (c.city) value=checkedMultiply(value,uint64_t(p.cityMultiplier));
     if (c.role==1 && c.posture==1) value=checkedMultiply(value,uint64_t(p.offensiveMultiplier));

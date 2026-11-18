@@ -117,7 +117,7 @@
     "catalog.garrison": "Garrison",
     "catalog.walls": "Walls",
     "catalog.both": "Both",
-    "notice.await_orders": "Your settlers await orders",
+    "notice.await_orders": "Awaiting your orders",
     "notice.no_game": "No game in progress",
     "notice.turn_limit": "Turn limit reached",
     "notice.new_turn": "A new turn begins",

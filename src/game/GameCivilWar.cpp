@@ -94,7 +94,7 @@ void Game::clearRivalSlot(int owner) {
     removeUnits(std::move(removed));
     foreignTreasuries_.erase(owner);foreignEconomies_.erase(owner);foreignResearch_.erase(owner);
     foreignKnowledge_.erase(owner);startingKnowledge_.erase(owner);rivalExploration_.erase(owner);
-    garrisonRequests_.erase(owner);
+    rivalMissionRequests_.erase(owner);
     embassies_.erase(owner);contacts_.erase(owner);
     for (auto it=peaceTreaties_.begin();it!=peaceTreaties_.end();) {
         if (it->first==owner || it->second==owner) it=peaceTreaties_.erase(it); else ++it;
@@ -218,7 +218,7 @@ void Game::divideCivilWarUnits(int parent,int rebel) {
             u->veteran=copyFlags && veteran;
             u->activity=copyFlags && (activity==Activity::Sentry || activity==Activity::Fortified) ? activity : Activity::Active;
             u->work=Work::None;u->workTerrain=-1;u->workRemaining=0;
-            u->settlementHeading=u->landHeading=-1;u->clearLandDestination();u->voyage.reset();
+            u->settlementHeading=u->landHeading=-1;u->clearLandDestination();u->voyage.reset();u->navalStation.reset();
             u->goTo.reset();
             u->fuel=std::max(0,type.fuel-1);
             u->moves=u->activity==Activity::Active ? unitMovement(*u) : 0;

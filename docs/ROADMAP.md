@@ -7,11 +7,11 @@ not the fraction of the original game restored.
 
 ## Baseline and progress
 
-The **0.61.0** delivery on 2026-11-18 restores a rival sea expedition. A ship
-requests passengers at Ur, lands them on another island and returns to port.
-The settler founds a city there. The twelve-turn comparison covers orders on
-both sides of the ship's roster slot and a saved meeting during disembarkation.
-[Rival sea transport](RIVAL_TRANSPORT.md)
+The **0.62.0** delivery on 2026-11-18 adds opposition to a sea expedition.
+A cruiser answers the transport from Ur and can protect its settlers all the
+way to a new colony. An early interception can sink the ship with everyone on
+board. At Ostia a battleship and cavalry can take a defended port in one turn.
+[Play the two engagements](NAVAL_CAMPAIGN.md)
 The 2026-11-06 audit remains the baseline for the full scope.
 [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) records delivered slices and
 validation. [parity.json](parity.json) owns requirement statuses;
@@ -28,7 +28,7 @@ and feedback. Requirement counts are not a completion percentage.
 | New game and world | Expanded maps, generation foundations, civilizations/difficulty/leader choices, sites/bonuses and research offers. | Exact setup/creation screens, remaining generation/start branches and special food, trade and artwork. Grassland/river mask polarity and special shield yields have DOS comparisons. |
 | Research and economy | Advance catalog/prerequisites, owner science/treasuries, tax/luxury/science, maintenance, purchases/sales and production availability. | First-recipient provenance and late replacement borrowing now persist. Remaining owner timing, automatic government reactions, all effects and original discovery/rates/report paths stay open. |
 | Cities | Founding, population/workers/specialists, yields/growth/support/production, completion decisions, native city regions, Rename and HAPPY stages. | Remaining happiness/economy exceptions, native MAP/VIEW, city events and matching whole-city comparisons. |
-| Rivals and phases | Settlement, local engineering and escorts, production/research/rates, routed defense and assaults, DOS land waypoints, city relief, occupation, replacement and elimination, inter-island expeditions, replay, owner order and saved meetings. | Other mission sources, remaining lifecycle, naval combat, air planning and native sight masks. |
+| Rivals and phases | Settlement, engineering, production/research/rates, routed assaults, city relief, occupation, replacement, elimination, escorted overseas expeditions, interception, coastal fire, replay and saved meetings. | Air campaigns, remaining strategic missions and lifecycle, original sea patrol routes and sight masks. |
 | Units and warfare | Catalog stats, movement, saved GoTo, engineering, activities, transport/air foundations, combat, ordinary occupation and capital civil war. | ZOC, native route comparisons, home/disband, domain exceptions, nuclear combat, remaining initializer/phase branches, DOS stack order and native combat effects/sound. |
 | Diplomacy and trade | Human land reception and ordinary sightings; saved rival-turn pauses, peace/tribute/Senate responses, treaties/contact delays and static native portraits. | Native observer/domain exceptions, AI-to-AI meetings, hidden force/ranking inputs, late political branches, reputation, remaining negotiations, diplomats/caravans and animated leader scenes. |
 | Governments and global systems | Effect sets/prerequisites, voluntary human revolution/choice, many owner-scoped effects and pollution/cleanup. | Rival government reactions, coups/full phase timing, remaining effects, warming and global events. |
@@ -80,11 +80,12 @@ Version 0.58 places the human city and unit turns between rival turns, including
 Version 0.59 gives rival settlers local engineering projects. [Playable Ur scenario](../tests/scenarios/rival_engineering.json)
 Version 0.60 sends defenders to isolated settlers and keeps a lone attacker in town until relieved. [Escort scenario](../tests/scenarios/settler_escort.json)
 Version 0.61 adds inter-island expeditions and colony founding. [Transport scenario](../tests/scenarios/sea_transport.json)
+Version 0.62 adds convoy defense, interception and capture of a port under naval fire. [Campaigns](NAVAL_CAMPAIGN.md)
 
-| Order | Priority | Next bounded block | Acceptance / unresolved work |
+| Order | Priority | Next playable milestone | Acceptance / unresolved work |
 | --- | --- | --- | --- |
-| 1 | P0 | Naval escorts and combat | Follow a transport's role-3 escort request through assignment, interception and combat. Compare an escorted crossing and the loss of a laden ship. |
-| 2 | P0 | Remaining rival missions and unit phases | Trace air dispatch and other strategic mission sources. Compare a full turn for each restored branch. |
+| 1 | P0 | Air campaign | Follow fighters and bombers from a city or carrier through target selection, interception, combat and return. Exercise a lost base and fuel exhaustion, with visible results and a resumed sortie. |
+| 2 | P0 | Remaining rival missions and unit phases | Trace the remaining strategic mission sources, original naval patrols and frontier sampling. Compare their effect in a contested multi-owner campaign. |
 | 3 | P1 | World specials, encounters and unit orders | Specials/yields/art, huts/barbarians, ZOC, Goto, home/disband and domain/nuclear exceptions. Compare special food and trade with the checked shield cases. |
 | 4 | P1 | Complete original city/information paths | City MAP/VIEW/events then menus/advisors/reports/Civilopedia/Help/options; one original screen path with matching state per block. |
 | 5 | P1 | Remaining governments/diplomacy/commerce | Rival/forced government changes, politics/reputation, negotiations, all diplomat/caravan missions and original presentation. |
@@ -100,8 +101,9 @@ blocks a current path.
 
 ## Transfer and validation process
 
-1. Select one bounded behavior and stable backlog IDs. State native evidence,
-   playable acceptance and neighboring branches that remain open.
+1. Choose a playable outcome and its backlog IDs. Group the rules, opponent
+   decisions, controls and presentation needed to reach it. Define what the
+   player can do to change the outcome and how to reproduce both branches.
 2. Inspect the owned executable/resources. Reference navigation locates owned
    code; preserve integer order, RNG, ownership and original consequences.
 3. Put reusable facilities in SCRP; Civ rules/decoders/UI/JSON in FirstDawn.

@@ -44,6 +44,7 @@ int run(int argc, char** argv) {
                       << "  --setup-screen ID Inspect a startup or world configuration screen\n"
                       << "  --report ID       Open the power or score report for the current position\n"
                       << "  --script FILE     Execute a JSON command scenario\n"
+                      << "  --scenario-start FILE  Play a scenario before its first command\n"
                       << "  --simulate FILE   Verify a scenario without SDL or original assets\n"
                       << "  --diagnostic      Use placeholder graphics for independent testing\n"
                       << "  --reveal-map      Development map preview\n"
@@ -83,7 +84,7 @@ int run(int argc, char** argv) {
         else if (arg == "--city") play.city = true;
         else if (arg == "--smoke-test") smoke = true;
         else if (arg == "--resources" || arg == "--assets" || arg == "--mod" || arg == "--image" || arg == "--export" ||
-                 arg == "--production-help" || arg == "--sale" || arg == "--script" || arg == "--simulate" || arg == "--capture" || arg == "--seed" || arg == "--save-dir" || arg == "--language" || arg=="--civilization" ||
+                 arg == "--production-help" || arg == "--sale" || arg == "--script" || arg == "--simulate" || arg == "--scenario-start" || arg == "--capture" || arg == "--seed" || arg == "--save-dir" || arg == "--language" || arg=="--civilization" ||
                   arg=="--difficulty" || arg=="--civilizations" || arg=="--leader" || arg=="--setup-screen" || arg=="--map-size" || arg=="--report") {
             if (++i == argc) { std::cerr << "Missing value for " << arg << '\n'; return 2; }
             if (arg == "--resources") resourceDir = argv[i];
@@ -91,8 +92,10 @@ int run(int argc, char** argv) {
             if (arg == "--mod") mods.emplace_back(argv[i]);
             if (arg == "--image") { imageName = argv[i]; gallery = true; }
             if (arg == "--export") { exportPath = argv[i]; gallery = true; }
-            if (arg == "--script" || arg == "--simulate") play.script = argv[i];
-            if (arg == "--simulate") play.simulate = true;
+            if (arg=="--script" || arg=="--simulate" || arg=="--scenario-start") {
+                if (!play.script.empty()) {std::cerr<<"Select one scenario mode\n";return 2;}
+                play.script=argv[i];play.simulate=arg=="--simulate";play.scenarioStart=arg=="--scenario-start";
+            }
             if (arg == "--capture") play.capture = argv[i];
             if (arg == "--save-dir") play.saveDirectory = argv[i];
             if (arg == "--sale") play.saleBuilding = argv[i];

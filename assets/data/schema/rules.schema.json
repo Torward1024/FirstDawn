@@ -6227,6 +6227,18 @@
         }
       }
     },
+    "rival_fleet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "passage_priority", "landing_priority", "signal_movement_thirds", "interception_turns"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "passage_priority": {"type": "integer", "minimum": 1, "maximum": 127},
+        "landing_priority": {"type": "integer", "minimum": 1, "maximum": 127},
+        "signal_movement_thirds": {"type": "integer", "minimum": 1, "maximum": 1000000},
+        "interception_turns": {"type": "integer", "minimum": 0, "maximum": 1000000}
+      }
+    },
     "rival_transport": {
       "type": "object",
       "additionalProperties": false,

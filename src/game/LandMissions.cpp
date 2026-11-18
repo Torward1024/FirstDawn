@@ -34,7 +34,7 @@ int selectLandMission(const RivalMissionRules& p,const std::vector<LandMission>&
     if(!base || width<1) throw std::invalid_argument("Invalid land mission assignment");
     uint64_t best=uint64_t(p.scoreLimit);int chosen=-1;
     for(size_t i=0;i<missions.size();++i) {
-        const auto& task=missions[i];if(task.role!=role || task.region!=region) continue;
+        const auto& task=missions[i];if(task.role!=role || (region>=0 && task.region!=region)) continue;
         if(task.priority<=0 || !task.assigned) throw std::invalid_argument("Invalid land mission quota");
         int64_t dx=std::abs(int64_t(x)-task.x);if(wrapX) dx=std::min(dx,int64_t(width)-dx);
         const auto dy=std::abs(int64_t(y)-task.y);

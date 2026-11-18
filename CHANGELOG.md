@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [0.62.0] - 2026-11-18
+
+- Rival warships respond to transports at sea, intercept hostile ships in sight
+  and bombard coastal defenders. Ground troops can take the port after the guns
+  fall silent. Queued escort requests and assigned stations survive saving.
+- Carriers take aircraft with them at sea and collect sentried aircraft in port.
+  Movement replay includes the aircraft. An exhausted human trireme checks for
+  loss offshore. Rivals can cross open water without this roll.
+- Added playable battles at Ur and Ostia. Use `--scenario-start FILE` to take
+  control before the first scripted move. [Naval campaign](docs/NAVAL_CAMPAIGN.md)
+
 ## [0.61.0] - 2026-11-18
 
 - Rival transports choose a port, request passengers by role and sail to a

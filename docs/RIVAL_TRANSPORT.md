@@ -56,7 +56,8 @@ remaining movement. The runs supplied synthetic stacks and map lookups.
 The game tests check these boundary cases and compare uninterrupted play
 with loading after each turn, including the interval between two passengers
 landing. A second run saves during first contact on the beach. Movement replay
-also checks all three passengers on each sailing step. Original escort
-dispatch, naval battles, offshore trireme loss for rivals and turn-by-turn
-comparison of a complete DOS voyage remain open.
+also checks all three passengers on each sailing step. Escorts now respond to
+water stations, fight and cover landings. The offshore trireme loss check in
+the DOS image applies to the human owner. Original frontier routes and a
+turn-by-turn comparison of a complete DOS voyage remain open. [Naval campaign](NAVAL_CAMPAIGN.md)
 [Model tests](../tests/sea_transport.cpp) · [Reference cases](../tests/fixtures/sea_transport.json)

@@ -161,11 +161,12 @@ void applySetup(Game& game,const J& setup,std::string& error) {
 }
 } // namespace
 
-bool Game::scenario(const scrp::JsonValue& script,std::string& error) {
+bool Game::scenario(const scrp::JsonValue& script,std::string& error,bool setupOnly) {
     try {
         if (!script.isObject() || !script["commands"].isArray()) throw std::runtime_error("Invalid scenario");
         Game next=*this;
         if (script.contains("setup")) applySetup(next,script["setup"],error);
+        if (setupOnly) {*this=std::move(next);error.clear();return true;}
         for (const auto& node:script["commands"].array) {
             fields(node,{"order","unit","city","dx","dy","x","y","name","item","technology","luxury","tax","index","accepted"});
             Command command{Order::EndTurn}; const auto kind=string(node,"order");
@@ -209,7 +210,16 @@ bool Game::scenario(const scrp::JsonValue& script,std::string& error) {
             if (accepted!=expected) throw std::runtime_error("Unexpected scenario result: "+error);
         }
         if (script.contains("expect")) {
-            fields(script["expect"],{"turn","units","unit_positions","cities","city_owners","tile_improvements","money","outcome","conquest_score","year_limit_choice","continued_after_year_limit","score","rating"});
+            fields(script["expect"],{"turn","units","unit_positions","absent_units","cities","city_owners","tile_improvements","money","outcome","conquest_score","year_limit_choice","continued_after_year_limit","score","rating"});
+            if (script["expect"].contains("absent_units")) {
+                const auto& absent=script["expect"]["absent_units"];
+                if (!absent.isArray()) throw std::runtime_error("Scenario absent units must be an array");
+                for (const auto& value:absent.array) {
+                    EntityId id=0;
+                    if (!scrp::Json::readUInt64(value,id) || !id) throw std::runtime_error("Invalid scenario absent unit");
+                    if (next.unit(id)) throw std::runtime_error("Scenario expected unit to be absent: "+std::to_string(id));
+                }
+            }
             if (script["expect"].contains("unit_positions")) {
                 const auto& positions=script["expect"]["unit_positions"];
                 if (!positions.isArray()) throw std::runtime_error("Scenario unit positions must be an array");

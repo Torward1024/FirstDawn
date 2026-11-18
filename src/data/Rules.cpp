@@ -194,6 +194,15 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             p.scoreLimit=integer(node,"score_limit",1,1000000000);p.distanceFactor=integer(node,"distance_factor",1,1000000);
             p.routeDistanceWeight=integer(node,"route_distance_weight",0,1000000);p.routeTurnWeight=integer(node,"route_turn_weight",0,1000000);
         }
+        if (root.contains("rival_fleet")) {
+            const auto& node=root["rival_fleet"];auto& fleet=next.rivalFleet;
+            if (!node.isObject() || node.size()!=5) throw std::runtime_error("Invalid rival fleet policy");
+            fleet.enabled=boolean(node,"enabled");
+            fleet.passagePriority=integer(node,"passage_priority",1,127);
+            fleet.landingPriority=integer(node,"landing_priority",1,127);
+            fleet.signalMoves=integer(node,"signal_movement_thirds",1,1000000);
+            fleet.interceptionTurns=integer(node,"interception_turns",0,1000000);
+        }
         if(root.contains("rival_transport")) {
             const auto& node=root["rival_transport"];auto& p=next.rivalTransport;
             const std::map<std::string,int*> values{{"port_defense",&p.portDefense},{"port_penalty",&p.portPenalty},

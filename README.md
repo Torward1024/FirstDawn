@@ -20,11 +20,17 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-In **0.61.0**, a rival can found a city across the sea. In the Ur scenario a
-sailing ship calls troops to port, carries a settler and two soldiers to another
-island and returns for its next passengers. You can save during the crossing or
-while a landing party is meeting your civilization.
-[Playable expedition](tests/scenarios/sea_transport.json)
+In **0.62.0**, you can intercept an overseas expedition. You command a Roman
+ironclad east of Ur. Babylon gathers three passengers, sails with a cruiser
+and tries to settle the eastern island. Leave the ironclad in position to see
+the escort in action, or sail west and attack the loaded ship before help arrives.
+
+```powershell
+.\firstdawn.exe --civilization romans --civilizations 3 --scenario-start tests/scenarios/naval_convoy.json
+```
+
+In a second scenario a battleship opens fire on Ostia and cavalry takes the port
+in the same turn. [Naval campaigns and controls](docs/NAVAL_CAMPAIGN.md)
 
 You take your turn in your civilization's original slot. As
 Babylon in a three-civilization game, you can meet one rival before the year

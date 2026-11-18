@@ -21,6 +21,12 @@ The phalanx and settler disembark first. The legion has an earlier roster slot
 and follows the next turn. At turn 22 the rival has a new city and the ship has
 returned to Ur. To play from that position, use `--script` in place of `--simulate`.
 
+Use `--scenario-start FILE` to take control immediately after setup. The
+scripted commands and end-state checks run with `--script` or `--simulate`.
+`expect.absent_units` lists the IDs of units that should be gone at the end.
+The naval examples use this to check battle losses and colony founding.
+[Convoy and coastal assault](NAVAL_CAMPAIGN.md)
+
 In `human_round.json` the Babylonian chariot spends its last movement in round
 10. The player declines two emissaries, one in each round. Babylon then
 completes a militia and selects barracks for its next project.

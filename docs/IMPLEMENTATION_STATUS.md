@@ -1,6 +1,6 @@
 # Implementation audit: 2026-11-06
 
-FirstDawn **0.61.0** updates the full 0.42 scope audit, which reviewed
+FirstDawn **0.62.0** updates the full 0.42 scope audit, which reviewed
 all 121 acceptance descriptions, source/test anchors, the 38 commands then declared,
 173 catalog entries, 52 effect keys and 24 native-module records. Subsequent
 deliveries cover military replacement, starvation, human defeat, power standings
@@ -21,7 +21,7 @@ regression/reference evidence:
 
 | Delivered slice | Evidence | Broader work still open |
 | --- | --- | --- |
-| Rival sea expedition | DOS port, assembly and unloading comparisons. A twelve-turn scenario covers the summons, voyage, split landing, new colony and return. Save/load also covers an interrupted landing. | Naval escorts, combat dispatch, exact native route and random frontier selection. |
+| Rival sea campaign | Ur supplies a three-passenger convoy. One branch delivers a colony with a cruiser escort, another loses ship and crew to a Roman attack. The Ostia scenario joins naval bombardment and cavalry occupation. Native comparisons cover ship signals, target scores, carrier movement and trireme risk. Save/load covers the crossing, escort and interrupted landings. [Cases and controls](NAVAL_CAMPAIGN.md) | Native sea patrol and random frontier routes, full aircraft sorties, original battle graphics and sound, and a matched full DOS campaign. |
 | Civilization and city order | Four DOS dispatcher traces and six human input traces. Saved meetings on either side of the year change, production before human movement, roster-slot input order, confirmation and partial movement on load. | Barbarian dispatch, other owner services and all modal branches. |
 | Rival settler engineering | 25 DOS cases cover local project selection, field movement and work counters. The Ur scenario checks five turns of irrigation followed by two of road work. Two meeting checkpoints cover both sides of the worker slot. | Remote engineering assignments. |
 | Terrain shields | 40 DOS cases across all twelve terrains, including special deposits, mask polarity, railroads and pollution. | Special food, trade and map artwork. |
@@ -36,7 +36,7 @@ regression/reference evidence:
 | Rival city garrisons and peaceful land patrols | 158 native guard decisions, 256 roaming scores and 66 defensive task, guard request and assignment cases. A field sentry relieves a frontier town or an isolated settler. A lone attacker waits for a city guard. | Native observer masks, remaining mission sources and full owner scheduling. |
 | Favorable adjacent rival attacks and action replay | 192 native estimates and 160 scores; city-destruction/peace/save/overflow checks, three SDL replays and a generated 100-turn game with 16 battles. | Remaining diplomatic branches, distant targets, full native effects/sound/visibility/phase timing. |
 | Ordinary rival city occupation | 908 model checks, 96 native advance selections and 20 empty-city scores. Owner treasury/knowledge, capital/home/cargo, replay and saved contact continuation, three SDL paths and CLI replay. | Remaining task/production branches, native cached totals, capital/lifecycle effects and full conquest presentation. |
-| Ordinary city missions and routes | 384 native task and fallback cases, 104 cold searches, a 260-sector land graph and two complete distant assault traces. Weighted and DOS-compatible routes reach the city after a saved turn or obstruction. | Other task sources, naval combat, air orders and remaining owner phases. |
+| Ordinary city missions and routes | 384 native task and fallback cases, 104 cold searches, a 260-sector land graph and two complete distant assault traces. Weighted and DOS-compatible routes reach the city after a saved turn or obstruction. | Other strategic task sources, original sea routes, air orders and remaining owner phases. |
 | Late rival military elimination | 120 native gates and16 unit/exploration cleanup cases; saved history/technology choice/contact continuation and3 additional SDL paths. | Remaining initializer/status/observer exceptions, barbarian cleanup and original ending/score/popup flow. |
 | Discovery origins and late replacement knowledge | 3121 checks,64 native grant-metadata cases and 64 complete borrowing loops; exact borrowing RNG, dead-slot count reset, saved capture choice, legacy unknowns, Great Library effects, wide counters and rollback. | Other initializer exceptions, per-owner acquisition-source/status fields and original discovery presentation. |
 | Ordinary early military replacement | 41 native candidate-search/refusal fixtures; paired identities, new settlers, cached sites, success/no-site/reused/late outcomes, saved choices/contacts and three SDL replay paths. | Barbarian cleanup, native status/source/observer exceptions, non-military loss, human outcomes and original ending presentation. |
@@ -109,7 +109,7 @@ Automatic movement/loading foundations are tracked separately from explicit orde
 | --- | --- | --- |
 | P0 | Finish civilization lifecycle. | Military and starvation loss, early replacement, human defeat, civil war and the final rival's conquest trigger work. Observer flags, owner phase timing and barbarian cleanup remain open. |
 | P1 | Complete the other campaign endings. | The graph, replay, score and standings are connected. Palace awards, native ending artwork and spaceship assembly, flight and arrival remain open. |
-| P0 | Close remaining campaign AI/phase branches. | Human orders, production, land missions and sea expeditions run by owner and survive a saved meeting. Naval escorts and combat, air dispatch, observer masks and other task sources remain open. |
+| P0 | Complete rival air operations and remaining owner phases. | Convoy escort, surface interception, carrier movement and naval support for land capture are playable. Next compare a full fighter and bomber sortie, base loss and return. Original observer masks and the remaining strategic task sources also remain open. |
 | P1 | Complete world encounters and controls. | Specials, huts/barbarians, ZOC, remaining GoTo exceptions, home/disband and complete domain/nuclear exceptions remain. Existing shields/movement foundations do not close these contracts. |
 | P1 | Complete governments and diplomacy. | Human revolution, ordinary peace/tribute/contact exist; rival/forced changes, negotiations, diplomats/caravans, political inputs and original scenes remain. |
 | P1 | Complete screens and audio. | City MAP/VIEW/events, menus/advisors/reports/Civilopedia, Help/options, creation/discovery/wonder/endings and music/effects remain required. |

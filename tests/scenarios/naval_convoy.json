@@ -1,0 +1,34 @@
+{
+  "setup": {
+    "turn":10, "year":-3500, "default_terrain":"ocean", "explored":true,
+    "terrain_rectangles":[
+      {"terrain":"grassland","x":12,"y":17,"width":5,"height":7},
+      {"terrain":"grassland","x":29,"y":18,"width":7,"height":6},
+      {"terrain":"plains","x":21,"y":19,"width":2,"height":1}
+    ],
+    "tiles":[{"x":55,"y":35,"terrain":"grassland"}],
+    "foreign_knowledge":[{"owner":2,"known":["bronze_working","map_making","navigation"]}],
+    "cities":[
+      {"id":20,"owner":2,"name":"Ur","x":16,"y":20,"population":3,"food":20,"production":"barracks","buildings":["palace"]},
+      {"id":21,"owner":2,"name":"Eridu","x":13,"y":19,"population":2,"food":15,"production":"barracks"}
+    ],
+    "units":[
+      {"id":1,"type":"ironclad","x":25,"y":21},
+      {"id":10,"type":"settlers","x":55,"y":35,"activity":"sentry"},
+      {"id":3,"owner":2,"type":"legion","x":14,"y":20,"activity":"sentry","roster_slot":0},
+      {"id":2,"owner":2,"type":"sail","x":18,"y":20,"roster_slot":1},
+      {"id":4,"owner":2,"type":"phalanx","x":14,"y":21,"activity":"sentry"},
+      {"id":5,"owner":2,"type":"settlers","x":16,"y":20,"activity":"sentry"},
+      {"id":6,"owner":2,"type":"mechanized_infantry","x":13,"y":19,"activity":"fortified"},
+      {"id":7,"owner":2,"type":"mechanized_infantry","x":13,"y":19,"activity":"fortified"},
+      {"id":8,"owner":2,"type":"mechanized_infantry","x":16,"y":20,"activity":"fortified"},
+      {"id":9,"owner":2,"type":"cruiser","x":17,"y":19,"activity":"sentry"}
+    ]
+  },
+  "commands":[{"order":"end_turn"},{"order":"end_turn"},{"order":"end_turn"},{"order":"end_turn"},
+              {"order":"end_turn"},{"order":"end_turn"},{"order":"end_turn"},{"order":"end_turn"},
+              {"order":"end_turn"},{"order":"end_turn"},{"order":"end_turn"},{"order":"end_turn"}],
+  "expect":{"turn":22,"outcome":"ongoing","cities":3,"absent_units":[1,5],
+            "unit_positions":[{"id":2,"x":16,"y":20},{"id":3,"x":29,"y":20}],
+            "city_owners":[{"x":29,"y":20,"owner":2}]}
+}

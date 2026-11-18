@@ -46,6 +46,7 @@ struct Unit {
     bool landFieldTarget=false;
     bool portTarget=false;
     std::optional<Voyage> voyage{};
+    std::optional<std::pair<int,int>> navalStation{};
     void clearLandDestination() { landTargetX=landTargetY=landTargetOwner=-1;landFieldTarget=portTarget=false; }
 };
 struct City {
@@ -235,6 +236,7 @@ public:
     bool canMeet(int owner) const;
     bool turnPending() const { return pendingTurn_.stage!=UnitPass::None; }
     uint64_t attackEstimate(const Unit& attacker,const Unit& defender) const;
+    std::optional<LandMission> navalEscortRequest(const Unit& ship,std::optional<int> landingPosture) const;
     bool hasGarrison(const City& city) const;
     const Tile* tile(int x, int y) const;
     int wrap(int64_t x) const;
@@ -248,7 +250,7 @@ public:
     bool restore(const scrp::JsonValue& value, std::string& error);
     bool save(const scrp::SaveStore& store, const std::string& name, std::string& error) const;
     bool load(const scrp::SaveStore& store, const std::string& name, std::string& error);
-    bool scenario(const scrp::JsonValue& script, std::string& error);
+    bool scenario(const scrp::JsonValue& script, std::string& error, bool setupOnly=false);
 private:
     Rules rules_;
     Limits limits_;
@@ -285,7 +287,7 @@ private:
     std::map<int,std::set<std::string>> foreignKnowledge_;
     std::map<std::string,int> discoveryOrigins_; // -1 is unknown provenance migrated from an older save.
     std::map<int,std::set<size_t>> rivalExploration_;
-    std::map<int,std::vector<LandMission>> garrisonRequests_;
+    std::map<int,std::vector<LandMission>> rivalMissionRequests_;
     std::shared_ptr<const LandSectors> landSectors_;
     LandRouteField landRouteField_;
     std::map<int,std::set<std::string>> startingKnowledge_;
@@ -319,7 +321,7 @@ private:
     void advanceCalendar();
     EntityId sightProbe_=0;
     // The separate settler and military passes also identify queues in older saves.
-    enum class UnitPass { None=0, Settlers=1, Military=2, Roster=3, SeaTransport, Passenger };
+    enum class UnitPass { None=0, Settlers=1, Military=2, Roster=3, SeaTransport, Passenger, Warship };
     enum class RoundPart { Legacy, AfterInput, BeforeInput };
     struct PendingTurn {
         UnitPass stage=UnitPass::None;
@@ -381,6 +383,12 @@ private:
     void advanceRivalTransport(Unit& ship,const WorldSites& sites);
     void advancePortReinforcement(Unit& unit,const WorldSites& sites);
     void landPassenger(Unit& unit);
+    bool rivalWarship(const Unit& unit) const;
+    void signalNavalEscort(const Unit& ship,const WorldSites& sites,bool landing);
+    void assignNavalStation(Unit& vessel,std::vector<LandMission>& missions,uint64_t base,int region);
+    void advanceWarship(EntityId id);
+    int64_t navalAttackValue(const Unit& ship,int x,int y,bool offshore) const;
+    std::vector<size_t> navalRoute(const Unit& ship,bool intercept) const;
     void advanceRivalLandUnit(Unit& unit,const WorldSites& sites,bool freeRail);
     void assignRivalMissions(int owner,std::optional<WorldSites>& sites);
     void requestDefense(int owner,int x,int y,int priority,EntityId city=0);
@@ -402,6 +410,7 @@ private:
     uint64_t defenderScore(const Unit& unit,const Tile& tile) const;
     const Unit* strongestDefender(const Unit& attacker,int x,int y) const;
     bool moveRivalUnit(EntityId unit,int dx,int dy,std::string& message);
+    bool ridesWith(const Unit& passenger,const Unit& ship) const;
     bool diplomaticAudience(const Command& command,std::string& message);
     bool peaceResponse(const Command& command,std::string& message);
     void prepareMeeting();

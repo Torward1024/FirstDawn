@@ -1,0 +1,19 @@
+{
+  "setup": {
+    "turn":10, "year":-3500, "random_state":7000, "default_terrain":"grassland", "explored":true,
+    "terrain_rectangles":[{"terrain":"ocean","x":8,"y":10,"width":16,"height":4}],
+    "diplomatic_contacts":[{"owner":2,"turn":10,"received":false}],
+    "cities":[
+      {"id":20,"name":"Ostia","x":15,"y":9,"population":4,"food":20,"production":"militia"},
+      {"id":21,"name":"Rome","x":45,"y":20,"population":2,"production":"militia","buildings":["palace"]},
+      {"id":22,"owner":2,"name":"Ur","x":22,"y":8,"population":2,"production":"barracks","buildings":["palace"]}
+    ],
+    "units":[
+      {"id":1,"type":"militia","x":15,"y":9,"home":20},
+      {"id":2,"owner":2,"type":"battleship","x":15,"y":10,"roster_slot":0},
+      {"id":3,"owner":2,"type":"cavalry","x":16,"y":9,"roster_slot":1,"home":22}
+    ]
+  },
+  "commands":[{"order":"end_turn"}],
+  "expect":{"turn":11,"outcome":"ongoing","absent_units":[1],"city_owners":[{"x":15,"y":9,"owner":2},{"x":45,"y":20,"owner":0}]}
+}

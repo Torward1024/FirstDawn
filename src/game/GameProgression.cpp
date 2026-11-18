@@ -170,19 +170,23 @@ void Game::advanceUnits() {
             else if (u.fuel>0) --u.fuel;
             if (!base && !u.fuel) lost.push_back(u.id);
         }
-        if (r.trireme && !cityAt(u.x,u.y)) {
-            bool coast=false;for (int dy=-1;dy<=1;++dy) for (int dx=-1;dx<=1;++dx) {
-                const auto* t=tile(u.x+dx,u.y+dy);if (t && rules_.terrains[size_t(t->terrain)].land) coast=true;
-            }
+        if (r.trireme && !u.moves && !cityAt(u.x,u.y)) {
             City probe;probe.x=u.x;probe.y=u.y;probe.owner=u.owner;
-            if (!coast && !cityEffect(probe,"safe_triremes") && random(100)<effect(rules_.policies,"trireme_loss_percent")) lost.push_back(u.id);
+            const int risk=effect(rules_.policies,"trireme_loss_percent");
+            if (!cityEffect(probe,"safe_triremes") && (risk==50 ? random(2)!=0 : random(100)>=100-risk)) {
+                bool coast=false;
+                for (const auto& d:rules_.rivalOpening.directions) {
+                    const auto* ground=tile(u.x+d.first,u.y+d.second);
+                    if (ground && rules_.terrains[size_t(ground->terrain)].land) {coast=true;break;}
+                }
+                if (!coast) lost.push_back(u.id);
+            }
         }
         u.moves=unitMovement(u);
     }
-    for (const auto id:lost) {
-        for (const auto& u:units_) if (u.id==id) turnEvents_.push_back({"notice.unit_lost",{{"item",rules_.units[size_t(u.type)].id}}});
-        units_.erase(std::remove_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==id || u.transport==id;}),units_.end());
-    }
+    for (const auto id:lost) if (const auto* u=unit(id))
+        turnEvents_.push_back({"notice.unit_lost",{{"item",rules_.units[size_t(u->type)].id}}});
+    if (!lost.empty()) removeUnits({lost.begin(),lost.end()});
 }
 void Game::advanceEnvironment() {
     // Pollution is generated separately from worker cleanup and saved terrain yields.

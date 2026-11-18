@@ -24,8 +24,9 @@ bool Game::moveRivalUnit(EntityId id,int dx,int dy,std::string& message) {
     const bool capture=!battle && city && city->owner!=actor->owner;
     const bool human=battle ? (actor->owner==0 || defender->owner==0) : capture && (actor->owner==0 || city->owner==0);
     auto previous=(battle || capture) ? units_ : std::vector<Unit>{*actor};
-    if (!battle && !capture && rules_.units[size_t(actor->type)].capacity)
-        for (const auto& passenger:units_) if (passenger.transport==id) previous.push_back(passenger);
+    const auto& vessel=rules_.units[size_t(actor->type)];
+    if (!battle && !capture && (vessel.capacity || vessel.carrier))
+        for (const auto& passenger:units_) if (ridesWith(passenger,*actor)) previous.push_back(passenger);
     std::vector<City> empire;
     if (capture && rules_.civilWar.enabled && capitalLossEligible(*city))
         for (const auto& c:cities_) if (c.owner==city->owner && c.id!=city->id) empire.push_back(c);

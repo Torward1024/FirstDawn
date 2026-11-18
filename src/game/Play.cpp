@@ -95,7 +95,7 @@ int play(const PlayOptions& options) {
     }
     game.newGame(options.seed,options.civilization,options.difficulty,options.leader,requestedWorld,options.competition);
     if (!options.script.empty()) {
-        J script; require(loadScript(options.script, script, error), error); require(game.scenario(script, error), error);
+        J script; require(loadScript(options.script, script, error), error); require(game.scenario(script, error, options.scenarioStart), error);
     }
     if (options.simulate) {
         std::cout << "Simulation passed: turn " << game.turn() << ", " << game.units().size()

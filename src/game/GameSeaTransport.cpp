@@ -243,11 +243,13 @@ void Game::advanceRivalTransport(Unit& ship,const WorldSites& sites) {
     for (auto* u:waiting) {u->transport=ship.id;u->activity=Activity::Sentry;u->clearLandDestination();}
     for (auto next:route) {
         if (!ship.moves) return;
+        signalNavalEscort(ship,sites,false);
         const int direction=pathDirection(ship,next);if (direction<0) return;
         const auto d=rules_.rivalOpening.directions[size_t(direction)];std::string message;
         if (!moveRivalUnit(ship.id,d.first,d.second,message) || size_t(ship.y)*rules_.width+ship.x!=next) return;
     }
     if (ship.moves>0) {
+        signalNavalEscort(ship,sites,true);
         ship.voyage->stage=VoyageStage::Landing;ship.moves=0;
         for (auto& u:units_) if (u.transport==ship.id) u.activity=Activity::Active;
     }

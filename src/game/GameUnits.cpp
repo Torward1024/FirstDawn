@@ -2,6 +2,13 @@
 #include <algorithm>
 
 namespace firstdawn {
+bool Game::ridesWith(const Unit& passenger,const Unit& ship) const {
+    if (passenger.transport==ship.id) return true;
+    if (passenger.owner!=ship.owner || passenger.x!=ship.x || passenger.y!=ship.y ||
+        !rules_.units[size_t(ship.type)].carrier || rules_.units[size_t(passenger.type)].domain!=Domain::Air) return false;
+    return passenger.activity==Activity::Sentry || !rules_.terrains[size_t(tile(ship.x,ship.y)->terrain)].land;
+}
+
 int Game::travelCost(const Unit& unit,const Tile& from,const Tile& to,bool goTo) const {
     const auto& ground=rules_.terrains[size_t(to.terrain)];
     if (rules_.units[size_t(unit.type)].domain!=Domain::Land || !ground.land) return 3;
@@ -60,12 +67,16 @@ bool Game::moveUnit(const Command& command,std::string& message,bool automated) 
         catch (const std::exception&) { return fail("notice.capture_overflow"); }
         *this=std::move(next);return true;
     }
+    if (spec.capacity || spec.carrier) for (auto& cargo:units_) if (ridesWith(cargo,*it)) {
+        cargo.x=x;cargo.y=y;
+        const auto& carried=rules_.units[size_t(cargo.type)];
+        if (carried.domain==Domain::Air) cargo.fuel=carried.fuel;
+        if (it->owner) revealVision(cargo.owner,x,y,carried.sight);
+    }
     it->x=x;it->y=y;it->transport=transport;it->moves=std::max(0,it->moves-cost);
     if (transport) it->activity=Activity::Sentry;
-    for (auto& cargo:units_) if (cargo.transport==it->id) {cargo.x=x;cargo.y=y;}
     if (it->owner) {
         revealVision(it->owner,it->x,it->y,spec.sight);
-        for (const auto& cargo:units_) if (cargo.transport==it->id) revealVision(cargo.owner,cargo.x,cargo.y,rules_.units[size_t(cargo.type)].sight);
     } else {
         updateVision();
         if(requestSightContact(*it)) {message="notice.audience_requested";return true;}

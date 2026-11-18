@@ -5766,5 +5766,12 @@
     "friendly_city_distance": 8,
     "garrison_population_step": 5,
     "landing_stack_limit": 2
+  },
+  "rival_fleet": {
+    "enabled": true,
+    "passage_priority": 3,
+    "landing_priority": 5,
+    "signal_movement_thirds": 3,
+    "interception_turns": 1
   }
 }

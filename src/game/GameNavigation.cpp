@@ -113,12 +113,16 @@ bool Game::followGoTo(EntityId id,std::string& message) {
             }
             WorldAction action;action.actor=id;action.before={u};action.dx=d.first;action.dy=d.second;
             action.x=nx;action.y=ny;action.visible=true;
+            const auto& vessel=rules_.units[size_t(u.type)];
+            if (vessel.capacity || vessel.carrier)
+                for (const auto& passenger:units_) if (ridesWith(passenger,u)) action.before.push_back(passenger);
             if (!moveUnit({Order::GoTo,id,d.first,d.second},message)) {u.goTo.reset();return moved;}
             if (u.x!=nx || u.y!=ny) {message="notice.goto_travelling";return true;}
             moved=true;
             const bool arrived=u.x==goal.first && u.y==goal.second;
             if (arrived || audience_.owner>=0) u.goTo.reset();
-            action.after={u};worldActions_.push_back(std::move(action));
+            for (const auto& member:action.before) action.after.push_back(*unit(member.id));
+            worldActions_.push_back(std::move(action));
             if (audience_.owner>=0) return true;
             if (arrived) {message="notice.goto_arrived";return true;}
             if (!u.moves) {message="notice.goto_travelling";return true;}

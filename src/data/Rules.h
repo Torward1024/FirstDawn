@@ -212,6 +212,10 @@ struct RivalTransportRules {
     int minimumArea=5, polarMargin=2, foreignCityPeriod=8, friendlyCityDistance=8;
     int garrisonPopulationStep=5, landingStackLimit=2;
 };
+struct RivalFleetRules {
+    bool enabled=false;
+    int passagePriority=3, landingPriority=5, signalMoves=3, interceptionTurns=1;
+};
 struct RivalLandRules : RivalExpansionRules {
     LandNavigationRules navigation;
     int randomBound=5, terrainDefenseUnit=50, terrainDefenseWeight=4;
@@ -398,6 +402,7 @@ struct Rules {
     RivalLandRules rivalLand;
     RivalMissionRules rivalMissions;
     RivalTransportRules rivalTransport;
+    RivalFleetRules rivalFleet;
     RivalAttackRules rivalAttack;
     RivalOccupationRules rivalOccupation;
     RivalEliminationRules rivalElimination;
