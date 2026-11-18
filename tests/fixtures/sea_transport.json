@@ -1,0 +1,15 @@
+{
+  "port_stacks": [
+    {"stack":[],"departs":false},
+    {"stack":["settlers","settlers","settlers"],"departs":false},
+    {"stack":["settlers","legion"],"departs":false},
+    {"stack":["settlers","legion","phalanx"],"departs":true}
+  ],
+  "shores": [
+    {"area":4,"y":20,"unload":false},
+    {"area":5,"y":1,"unload":false},
+    {"area":5,"y":2,"unload":true},
+    {"area":5,"y":47,"unload":true},
+    {"area":5,"y":48,"unload":false}
+  ]
+}

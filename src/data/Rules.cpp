@@ -194,6 +194,23 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             p.scoreLimit=integer(node,"score_limit",1,1000000000);p.distanceFactor=integer(node,"distance_factor",1,1000000);
             p.routeDistanceWeight=integer(node,"route_distance_weight",0,1000000);p.routeTurnWeight=integer(node,"route_turn_weight",0,1000000);
         }
+        if(root.contains("rival_transport")) {
+            const auto& node=root["rival_transport"];auto& p=next.rivalTransport;
+            const std::map<std::string,int*> values{{"port_defense",&p.portDefense},{"port_penalty",&p.portPenalty},
+                {"attack_divisor",&p.attackDivisor},{"port_load",&p.portLoad},{"ordinary_priority",&p.priority},
+                {"expedition_priority",&p.expeditionPriority},{"request_range",&p.requestRange},
+                {"minimum_land_area",&p.minimumArea},{"polar_margin",&p.polarMargin},
+                {"foreign_city_period",&p.foreignCityPeriod},{"friendly_city_distance",&p.friendlyCityDistance},
+                {"garrison_population_step",&p.garrisonPopulationStep},{"landing_stack_limit",&p.landingStackLimit}};
+            std::set<std::string> seen;
+            if (!node.isObject()) throw std::runtime_error("Invalid rival transport policy");
+            for (const auto& f:node.object) if ((!values.count(f.first) && f.first!="enabled") || !seen.insert(f.first).second)
+                throw std::runtime_error("Unknown or duplicate rival transport rule");
+            p.enabled=boolean(node,"enabled");
+            for (const auto& [key,value]:values) *value=integer(node,key.c_str(),
+                key=="polar_margin" || key=="port_defense" || key=="port_penalty" || key=="friendly_city_distance" ? 0 : 1,
+                key=="ordinary_priority" || key=="expedition_priority" ? 127 : 1000000);
+        }
         if(root.contains("rival_occupation")) {
             const auto& node=root["rival_occupation"];std::set<std::string> seen;
             if(!node.isObject()) throw std::runtime_error("Invalid rival occupation policy");

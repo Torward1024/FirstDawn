@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [0.61.0] - 2026-11-18
+
+- Rival transports choose a port, request passengers by role and sail to a
+  reachable coast. A settler can found a city there and its escort can defend it.
+- Ships carry their passengers in movement replay. Each passenger disembarks
+  in its own roster slot. Saved games retain port signals, active voyages and
+  landings interrupted by diplomacy.
+- Added JSON settings for port selection, crew assembly and landing sites.
+  The twelve-turn Ur expedition runs with synthetic terrain and units.
+  [Transport rules and comparisons](docs/RIVAL_TRANSPORT.md)
+
 ## [0.60.0] - 2026-11-15
 
 - Rival settlers request protection for the tile where they are working or

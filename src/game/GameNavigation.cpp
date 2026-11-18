@@ -29,14 +29,14 @@ std::vector<size_t> Game::travelPath(const Unit& u,int gx,int gy,int posture,boo
         const auto i=cell(city.x,city.y);
         if (human && city.owner && !tiles_[i].explored) continue;
         towns.insert(i);
-        if (city.owner!=u.owner && (human || i!=goal || atPeace(u.owner,city.owner))) blocked.insert(i);
+        if (city.owner!=u.owner && (human || domain==Domain::Sea || i!=goal || atPeace(u.owner,city.owner))) blocked.insert(i);
     }
     for (const auto& other:units_) {
         if (other.owner==u.owner || other.transport) continue;
         const auto i=cell(other.x,other.y);
         if (human && !tiles_[i].visible) continue;
-        if (human || i!=goal) blocked.insert(i);
-        if (!human && rules_.terrains[size_t(tiles_[i].terrain)].land) {
+        if (human || domain==Domain::Sea || i!=goal) blocked.insert(i);
+        if (!human && domain==Domain::Land && rules_.terrains[size_t(tiles_[i].terrain)].land) {
             for (const auto& d:directions) {
                 const int x=wrap(int64_t(other.x)+d.first),y=other.y+d.second;
                 if (x>=0 && x<width && y>=0 && y<height) controlled.insert(cell(x,y));
@@ -48,7 +48,7 @@ std::vector<size_t> Game::travelPath(const Unit& u,int gx,int gy,int posture,boo
     // Put the direction toward the goal first among equally cheap, equally short paths.
     std::array<std::vector<int>,9> order;
     std::vector<bool> firstAllowed(directions.size(),true);
-    if (!human) for (size_t i=0;i<directions.size();++i) firstAllowed[i]=rivalRouteStep(u,int(i),posture);
+    if (!human && domain==Domain::Land) for (size_t i=0;i<directions.size();++i) firstAllowed[i]=rivalRouteStep(u,int(i),posture);
     for (int sy=-1;sy<=1;++sy) for (int sx=-1;sx<=1;++sx) {
         auto& indices=order[size_t((sy+1)*3+sx+1)];
         for (size_t i=0;i<directions.size();++i) indices.push_back(int(i));
@@ -70,6 +70,7 @@ std::vector<size_t> Game::travelPath(const Unit& u,int gx,int gy,int posture,boo
             if (known) {
                 const bool land=rules_.terrains[size_t(to.terrain)].land;
                 if ((domain==Domain::Land && !land) || (domain==Domain::Sea && land && !towns.count(next))) continue;
+                if (!human && domain==Domain::Sea && land && next!=goal) continue;
             }
             const int cost=known && (!human || tiles_[at].explored) ? travelCost(u,tiles_[at],to,human) : 3;
             if (!rules_.allowFirstStep && cost>allowance) continue;

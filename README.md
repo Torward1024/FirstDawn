@@ -20,10 +20,11 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-In **0.60.0**, an isolated rival settler can call for a defender. In the Ur
-scenario a field phalanx answers on the following turn and reaches the plain
-as the settler finishes irrigation. The fortified phalanx stays in Ur.
-[Playable example](tests/scenarios/settler_escort.json)
+In **0.61.0**, a rival can found a city across the sea. In the Ur scenario a
+sailing ship calls troops to port, carries a settler and two soldiers to another
+island and returns for its next passengers. You can save during the crossing or
+while a landing party is meeting your civilization.
+[Playable expedition](tests/scenarios/sea_transport.json)
 
 You take your turn in your civilization's original slot. As
 Babylon in a three-civilization game, you can meet one rival before the year

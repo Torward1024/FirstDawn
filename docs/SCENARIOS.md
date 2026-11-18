@@ -8,11 +8,18 @@ Scenarios use the active ruleset and can run without original resources:
 .\firstdawn.exe --simulate tests/scenarios/rival_expansion.json
 .\firstdawn.exe --seed 1 --civilization romans --civilizations 3 --simulate tests/scenarios/rival_engineering.json
 .\firstdawn.exe --seed 1 --civilization romans --civilizations 3 --simulate tests/scenarios/settler_escort.json
+.\firstdawn.exe --seed 1 --civilization romans --civilizations 3 --simulate tests/scenarios/sea_transport.json
 .\firstdawn.exe --simulate tests/scenarios/rival_land.json
 .\firstdawn.exe --simulate tests/scenarios/rival_attacks_replay.json
 .\firstdawn.exe --seed 1 --simulate tests/scenarios/far_assault.json
 .\firstdawn.exe --seed 1 --civilization babylonians --civilizations 3 --simulate tests/scenarios/human_round.json
 ```
+
+In `sea_transport.json`, a rival ship meets a settler, a legion and a phalanx
+at Ur. It passes a two-tile island and reaches the larger island to the east.
+The phalanx and settler disembark first. The legion has an earlier roster slot
+and follows the next turn. At turn 22 the rival has a new city and the ship has
+returned to Ur. To play from that position, use `--script` in place of `--simulate`.
 
 In `human_round.json` the Babylonian chariot spends its last movement in round
 10. The player declines two emissaries, one in each round. Babylon then

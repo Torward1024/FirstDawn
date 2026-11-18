@@ -35,6 +35,10 @@ void Game::forgetGarrisonRequest(const City& city) {
 }
 bool Game::validLandDestination(const Unit& u) const {
     const auto* town=cityAt(u.landTargetX,u.landTargetY);
+    if (u.portTarget) return town && town->owner==u.owner && std::any_of(units_.begin(),units_.end(),[&](const Unit& ship){
+        return ship.owner==u.owner && ship.voyage && ship.voyage->stage==VoyageStage::Pickup &&
+               ship.voyage->x==town->x && ship.voyage->y==town->y;
+    });
     if (u.landFieldTarget) {
         const auto* ground=tile(u.landTargetX,u.landTargetY);
         return ground && rules_.terrains[size_t(ground->terrain)].land && (!town || town->owner==u.owner);
@@ -70,6 +74,17 @@ void Game::assignRivalMissions(int owner,std::optional<WorldSites>& cache) {
             task.region=region(task.x,task.y);
             missions.push_back(task);
         }
+        for (auto& ship:units_) {
+            if (ship.owner!=player.owner || !ship.voyage || !ship.voyage->requestPosture) continue;
+            auto& signal=*ship.voyage;
+            const auto* port=cityAt(signal.x,signal.y);
+            if (port && port->owner==player.owner) {
+                const int priority=*signal.requestPosture==5 ? rules_.rivalTransport.expeditionPriority : rules_.rivalTransport.priority;
+                for (int role:{0,2,1}) if (role!=*signal.requestPosture)
+                    insertLandMission(p,missions,{port->x,port->y,region(port->x,port->y),role,priority,0,port->id,true});
+            }
+            signal.requestPosture.reset();
+        }
         std::set<size_t> forbidden;
         for(const auto* city:towns) {
             const bool own=city->owner==player.owner;
@@ -89,12 +104,14 @@ void Game::assignRivalMissions(int owner,std::optional<WorldSites>& cache) {
         }),missions.end());
         uint64_t count=0;for(const auto& u:units_) if(u.owner==player.owner && !rules_.units[size_t(u.type)].foundCity && rules_.units[size_t(u.type)].ability!="nuclear") ++count;
         const auto base=missionAssignmentBase(p,count);for(auto& task:missions) task.assigned=base;
+        const bool settlerMission=std::any_of(missions.begin(),missions.end(),[](const LandMission& task){return task.embark && task.role==0;});
         std::vector<Unit*> army;for(auto& u:units_) if(u.owner==player.owner) army.push_back(&u);
         std::sort(army.begin(),army.end(),[](const Unit* a,const Unit* b){return a->rosterSlot<b->rosterSlot;});
         for(auto* unit:army) {
             auto& u=*unit;
             const auto& spec=rules_.units[size_t(u.type)];const auto role=rules_.rivalSelection.roles.find(spec.id);
-            if(u.transport || spec.domain!=Domain::Land || role==rules_.rivalSelection.roles.end() || (role->second!=1 && role->second!=2) ||
+            if(u.transport || spec.domain!=Domain::Land || role==rules_.rivalSelection.roles.end() || role->second<0 || role->second>2 ||
+               (role->second==0 && (!settlerMission || !spec.foundCity || !rules_.rivalOpening.enabled || !rules_.rivalExpansion.enabled)) ||
                u.activity==Activity::Working || !rules_.terrains[size_t(tile(u.x,u.y)->terrain)].land) continue;
             const bool threatened=std::any_of(units_.begin(),units_.end(),[&](const Unit& other){
                 if(other.owner==u.owner || !rules_.terrains[size_t(tile(other.x,other.y)->terrain)].land) return false;
@@ -105,10 +122,11 @@ void Game::assignRivalMissions(int owner,std::optional<WorldSites>& cache) {
             const int chosen=selectLandMission(p,missions,base,rules_.width,rules_.wrapX,u.x,u.y,region(u.x,u.y),role->second,u.activity!=Activity::Active,cityAt(u.x,u.y)!=nullptr);
             if(chosen<0) continue;
             auto& task=missions[size_t(chosen)];if(task.assigned==UINT64_MAX) throw std::overflow_error("Land mission quota overflow");
-            ++task.assigned;u.landTargetX=task.x;u.landTargetY=task.y;u.activity=Activity::Active;
+            ++task.assigned;u.landTargetX=task.x;u.landTargetY=task.y;u.activity=Activity::Active;u.portTarget=task.embark;
             u.landFieldTarget=task.role==2 && !task.city;
             u.landTargetOwner=-1;
             if (task.role==2) u.landTargetOwner=u.landFieldTarget ? u.owner : cityAt(task.x,task.y)->owner;
+            if (task.embark) u.landTargetOwner=u.owner;
         }
     }
     if (owner<0) garrisonRequests_.clear();

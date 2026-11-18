@@ -121,8 +121,11 @@ visible, hidden and zero-duration route replay with save/load, and a CLI scenari
 completes a three-turn assault. These comparisons do not establish full native
 mission, combat, visibility, route-cache or owner-phase parity.
 
-The remaining comparisons include other sources of military requests, transport and obsolescence
-and disbanding. The stock movement policy selects complete weighted city routes.
+Transport calls can assign settlers and soldiers to a port. Naval escort
+requests, obsolescence and disbanding still need comparisons.
+[Rival sea transport](RIVAL_TRANSPORT.md)
+
+The stock movement policy selects complete weighted city routes.
 [Travel orders and comparison](TRAVEL_ORDERS.md)
 
 Version 0.55 assigns missions after production for each owner and consumes only

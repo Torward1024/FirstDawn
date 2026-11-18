@@ -12,6 +12,7 @@ struct WorldSites {
     std::vector<int> quality;
     std::vector<size_t> region;
     std::vector<size_t> siteCounts;
+    std::vector<size_t> regionAreas;
 };
 bool worldSpecial(uint32_t seed,int x,int y,int height);
 struct GeneratedWorld {

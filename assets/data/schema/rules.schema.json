@@ -6227,6 +6227,27 @@
         }
       }
     },
+    "rival_transport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "port_defense", "port_penalty", "attack_divisor", "port_load", "ordinary_priority", "expedition_priority", "request_range", "minimum_land_area", "polar_margin", "foreign_city_period", "friendly_city_distance", "garrison_population_step", "landing_stack_limit"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "port_defense": {"type": "integer", "minimum": 0, "maximum": 1000000},
+        "port_penalty": {"type": "integer", "minimum": 0, "maximum": 1000000},
+        "attack_divisor": {"type": "integer", "minimum": 1, "maximum": 1000000},
+        "port_load": {"type": "integer", "minimum": 1, "maximum": 1000000},
+        "ordinary_priority": {"type": "integer", "minimum": 1, "maximum": 127},
+        "expedition_priority": {"type": "integer", "minimum": 1, "maximum": 127},
+        "request_range": {"type": "integer", "minimum": 1, "maximum": 1000000},
+        "minimum_land_area": {"type": "integer", "minimum": 1, "maximum": 1000000},
+        "polar_margin": {"type": "integer", "minimum": 0, "maximum": 1000000},
+        "foreign_city_period": {"type": "integer", "minimum": 1, "maximum": 1000000},
+        "friendly_city_distance": {"type": "integer", "minimum": 0, "maximum": 1000000},
+        "garrison_population_step": {"type": "integer", "minimum": 1, "maximum": 1000000},
+        "landing_stack_limit": {"type": "integer", "minimum": 1, "maximum": 1000000}
+      }
+    },
     "rival_missions": {
       "type": "object",
       "dependentRequired": {

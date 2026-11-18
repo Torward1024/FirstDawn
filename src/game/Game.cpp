@@ -1096,13 +1096,23 @@ void Game::advanceCalendar() {
 }
 Game::UnitPass Game::unitPass(const Unit& u) const {
     const auto& spec=rules_.units[size_t(u.type)];
-    if (!u.owner || u.transport) return UnitPass::None;
+    if (!u.owner) return UnitPass::None;
+    if (u.transport) {
+        const auto* ship=unit(u.transport);
+        return ship && rivalTransport(*ship) && transportRole(u)>=0 ? UnitPass::Passenger : UnitPass::None;
+    }
+    if (rivalTransport(u)) return UnitPass::SeaTransport;
     if (rules_.rivalOpening.enabled && spec.foundCity) return UnitPass::Settlers;
     if (!rules_.rivalLand.enabled || spec.domain!=Domain::Land || !rules_.terrains[size_t(tile(u.x,u.y)->terrain)].land) return UnitPass::None;
     const auto role=rules_.rivalSelection.roles.find(spec.id);
     return role!=rules_.rivalSelection.roles.end() && (role->second==1 || role->second==2) ? UnitPass::Military : UnitPass::None;
 }
 bool Game::canActInRoster(const Unit& u,UnitPass kind) const {
+    if (kind==UnitPass::Passenger) {
+        const auto* ship=unit(u.transport);
+        return ship && ship->voyage && ship->voyage->stage==VoyageStage::Landing;
+    }
+    if (kind==UnitPass::SeaTransport) return u.activity==Activity::Active;
     if (u.activity==Activity::Working)
         return kind==UnitPass::Settlers && rules_.rivalExpansion.enabled && rules_.rivalEngineering.enabled && pendingTurn_.part!=RoundPart::Legacy;
     if (u.activity==Activity::Sentry ||
@@ -1136,11 +1146,19 @@ void Game::advanceOwnerUnits(std::optional<WorldSites>& sites) {
             const auto id=phase.order[phase.cursor];
             auto unit=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==id;});
             if (unit!=units_.end()) {
-                const auto kind=unitPass(*unit);
+                auto kind=unitPass(*unit);
                 // DOS checks the occupied slot for sightings before testing its orders.
                 if (phase.stage!=UnitPass::Settlers && requestSightContact(*unit)) return;
+                if (kind==UnitPass::Passenger && canActInRoster(*unit,kind)) {
+                    landPassenger(*unit);
+                    if (audience_.owner>=0) return;
+                    kind=unit->transport ? UnitPass::None : unitPass(*unit);
+                }
+                if (unit->portTarget && !validLandDestination(*unit)) unit->clearLandDestination();
                 if (canActInRoster(*unit,kind)) {
-                    if (kind==UnitPass::Settlers) advanceRivalSettler(*unit,turnSites(sites));
+                    if (kind==UnitPass::SeaTransport) advanceRivalTransport(*unit,turnSites(sites));
+                    else if (unit->portTarget) advancePortReinforcement(*unit,turnSites(sites));
+                    else if (kind==UnitPass::Settlers) advanceRivalSettler(*unit,turnSites(sites));
                     else {
                         if (!freeRail.has_value()) freeRail=rules_.improvedRivalRoutes &&
                             std::any_of(tiles_.begin(),tiles_.end(),[](const Tile& t){return t.railroad;});
@@ -1687,7 +1705,15 @@ scrp::JsonValue Game::snapshot() const {
             auto target=object();put(target,"x",num(u.landTargetX));put(target,"y",num(u.landTargetY));
             if (u.landTargetOwner>=0) put(target,"owner",num(u.landTargetOwner));
             if (u.landFieldTarget) put(target,"field",boolean(true));
+            if (u.portTarget) put(target,"embark",boolean(true));
             put(node,"land_destination",std::move(target));
+        }
+        if (u.voyage) {
+            auto order=object();const auto& v=*u.voyage;
+            put(order,"stage",text(v.stage==VoyageStage::Pickup ? "pickup" : v.stage==VoyageStage::Crossing ? "crossing" : "landing"));
+            put(order,"x",num(v.x));put(order,"y",num(v.y));
+            if (v.requestPosture) put(order,"request_posture",num(*v.requestPosture));
+            put(node,"voyage",std::move(order));
         }
         if (u.goTo) {auto target=object();put(target,"x",num(u.goTo->first));put(target,"y",num(u.goTo->second));put(node,"goto_destination",std::move(target));}
         put(node, "activity", text(u.activity == Activity::Sentry ? "sentry" : u.activity == Activity::Fortified ? "fortified" : u.activity==Activity::Working ? "working" : "active"));
@@ -1882,9 +1908,16 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         if(!savedRules.contains("conquest_victory") && rules_.source.contains("conquest_victory")) savedRules.object.emplace_back("conquest_victory",rules_.source["conquest_victory"]);
         if(!savedRules.contains("retirement") && rules_.source.contains("retirement")) savedRules.object.emplace_back("retirement",rules_.source["retirement"]);
         if(!savedRules.contains("civilization_score") && rules_.source.contains("civilization_score")) savedRules.object.emplace_back("civilization_score",rules_.source["civilization_score"]);
+        if(!savedRules.contains("rival_transport") && rules_.source.contains("rival_transport")) savedRules.object.emplace_back("rival_transport",rules_.source["rival_transport"]);
         // Restore suffix policies from right to left, after all older migrations.
+        static const std::set<std::string> suffixPolicies{
+            "rival_expansion","rival_land","rival_attacks","diplomacy","government_transition","peace_meetings",
+            "contact_scheduling","rival_occupation","rival_missions","rival_elimination","replacement_knowledge",
+            "replacement_search","civilization_lifecycle","power_standings","civil_war_planning","civil_war",
+            "conquest_victory","retirement","civilization_score","rival_transport"
+        };
         for (auto it=rules_.source.object.rbegin();it!=rules_.source.object.rend();++it) {
-            if (it->first!="rival_expansion" && it->first!="rival_land" && it->first!="rival_attacks" && it->first!="diplomacy" && it->first!="government_transition" && it->first!="peace_meetings" && it->first!="contact_scheduling" && it->first!="rival_occupation" && it->first!="rival_missions" && it->first!="rival_elimination" && it->first!="replacement_knowledge" && it->first!="replacement_search" && it->first!="civilization_lifecycle" && it->first!="power_standings" && it->first!="civil_war_planning" && it->first!="civil_war" && it->first!="conquest_victory" && it->first!="retirement" && it->first!="civilization_score") continue;
+            if (!suffixPolicies.count(it->first)) continue;
             const auto* name=it->first.c_str();if (!savedRules.contains(name)) continue;
             auto policy=savedRules[name];eraseField(savedRules,name);
             auto position=savedRules.object.end();bool following=false;
@@ -2185,15 +2218,35 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             if (node.contains("settlement_heading")) u.settlementHeading=integer(node,"settlement_heading",0,7);
             if (node.contains("land_heading")) u.landHeading=integer(node,"land_heading",0,7);
             if (node.contains("transport") && !scrp::Json::readUInt64(node["transport"],u.transport)) throw std::runtime_error("Invalid saved transport");
+            if (node.contains("voyage")) {
+                const auto& v=node["voyage"];const auto stage=v["stage"].asString();
+                if (!next.rivalTransport(u) || u.transport || !v.isObject() || v.size()!=3u+v.contains("request_posture") ||
+                    (stage!="pickup" && stage!="crossing" && stage!="landing")) throw std::runtime_error("Invalid saved voyage");
+                Voyage order{stage=="pickup" ? VoyageStage::Pickup : stage=="crossing" ? VoyageStage::Crossing : VoyageStage::Landing,
+                    integer(v,"x",0,next.rules_.width-1),integer(v,"y",0,next.rules_.height-1)};
+                if (!rules_.terrains[size_t(next.tile(order.x,order.y)->terrain)].land) throw std::runtime_error("Invalid voyage destination");
+                if (v.contains("request_posture")) {
+                    const int posture=integer(v,"request_posture",0,std::max(5,rules_.rivalSelection.strategy));
+                    if (order.stage!=VoyageStage::Pickup || (rules_.rivalStrategy.enabled ? (posture>2 && posture!=5) : posture!=rules_.rivalSelection.strategy))
+                        throw std::runtime_error("Invalid saved port signal");
+                    order.requestPosture=posture;
+                }
+                if (order.stage==VoyageStage::Landing && (rules_.terrains[size_t(next.tile(u.x,u.y)->terrain)].land ||
+                    civilWarDistance(next.rules_,u.x,u.y,order.x,order.y)>1)) throw std::runtime_error("Invalid saved landing berth");
+                u.voyage=order;
+            }
             if(node.contains("land_destination")) {
                 const auto& destination=node["land_destination"];const auto& spec=rules_.units[size_t(u.type)];const auto role=rules_.rivalSelection.roles.find(spec.id);
                 const bool defensive=role!=rules_.rivalSelection.roles.end() && role->second==2;
-                u.landFieldTarget=destination.contains("field");
+                u.landFieldTarget=destination.contains("field");u.portTarget=destination.contains("embark");
+                if (u.portTarget && (!rules_.rivalTransport.enabled || next.transportRole(u)<0 || u.landFieldTarget ||
+                    destination["embark"].type!=J::Type::Bool || !destination["embark"].boolean)) throw std::runtime_error("Invalid saved port order");
                 if(!rules_.rivalMissions.enabled || !rules_.rivalLand.enabled || !rules_.generation.native || !u.owner || u.transport || spec.domain!=Domain::Land ||
-                   role==rules_.rivalSelection.roles.end() || (role->second!=1 && !defensive) || (u.activity!=Activity::Active && u.activity!=Activity::Fortified) ||
-                   !destination.isObject() || destination.size()!=(defensive ? 3u : 2u)+u.landFieldTarget || !destination.contains("x") || !destination.contains("y"))
+                   role==rules_.rivalSelection.roles.end() || (role->second!=1 && !defensive && !u.portTarget) || (u.activity!=Activity::Active && u.activity!=Activity::Fortified) ||
+                   !destination.isObject() || destination.size()!=2u+(defensive || u.portTarget)+u.landFieldTarget+u.portTarget || !destination.contains("x") || !destination.contains("y"))
                     throw std::runtime_error("Invalid saved land destination");
-                if (defensive) u.landTargetOwner=integer(destination,"owner",0,int(rules_.civilizations.size())-1);
+                if (defensive || u.portTarget) u.landTargetOwner=integer(destination,"owner",0,int(rules_.civilizations.size())-1);
+                if (u.portTarget && u.landTargetOwner!=u.owner) throw std::runtime_error("Invalid saved port allegiance");
                 if (u.landFieldTarget && (!rules_.rivalMissions.escortPriority || u.landTargetOwner!=u.owner ||
                     destination["field"].type!=J::Type::Bool || !destination["field"].boolean))
                     throw std::runtime_error("Invalid saved escort destination");
@@ -2593,7 +2646,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                         previousSlot=queued->rosterSlot;
                     }
                     const auto role=rules_.rivalSelection.roles.find(rules_.units[size_t(queued->type)].id);
-                    if(!queued->owner || (p.owner>=0 && queued->owner!=p.owner) || !next.participant(queued->owner) || queued->transport ||
+                    if(!queued->owner || (p.owner>=0 && queued->owner!=p.owner) || !next.participant(queued->owner) || (p.stage!=UnitPass::Roster && queued->transport) ||
                         (p.stage==UnitPass::Settlers && !rules_.units[size_t(queued->type)].foundCity) ||
                         (p.stage==UnitPass::Military && (rules_.units[size_t(queued->type)].domain!=Domain::Land || role==rules_.rivalSelection.roles.end() || (role->second!=1 && role->second!=2))))
                         throw std::runtime_error("Invalid saved rival unit queue");
@@ -2614,7 +2667,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             for(const auto& row:phase["postures"].array) {
                 uint64_t owner=0,region=0,value=0;
                 if(p.stage==UnitPass::Settlers || !row.isArray() || row.size()!=3 || !scrp::Json::readUInt64(row.at(0),owner) || !owner || owner>=rules_.civilizations.size() || (p.owner>=0 && int(owner)!=p.owner) || next.eliminated(int(owner)) ||
-                    !scrp::Json::readUInt64(row.at(1),region) || region>=next.tiles_.size() || !scrp::Json::readUInt64(row.at(2),value) || value>3 ||
+                    !scrp::Json::readUInt64(row.at(1),region) || region>=next.tiles_.size() || !scrp::Json::readUInt64(row.at(2),value) || (value>3 && value!=5) ||
                     !p.postures.emplace(std::make_pair(int(owner),size_t(region)),int(value)).second) throw std::runtime_error("Invalid saved regional posture");
             }
             for(const auto& row:phase["events"].array) {

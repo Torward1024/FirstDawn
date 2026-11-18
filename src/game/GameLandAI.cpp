@@ -62,8 +62,11 @@ int64_t Game::rivalAttackBonus(const Unit& attacker,const Unit& enemy,int postur
 }
 
 int Game::rivalPosture(const Unit& unit,const WorldSites& sites) {
+    return regionalPosture(unit.owner,sites.region[size_t(unit.y)*rules_.width+unit.x],sites);
+}
+int Game::regionalPosture(int owner,size_t region,const WorldSites& sites) {
     auto& postures=pendingTurn_.postures;
-    const auto region=sites.region[size_t(unit.y)*rules_.width+unit.x];const auto key=std::make_pair(unit.owner,region);
+    const auto key=std::make_pair(owner,region);
     const auto known=postures.find(key);if (known!=postures.end()) return known->second;
     if (!rules_.rivalStrategy.enabled) return rules_.rivalSelection.strategy;
     std::map<int,ContinentForce> forces;ContinentContext context;
@@ -71,8 +74,8 @@ int Game::rivalPosture(const Unit& unit,const WorldSites& sites) {
         forces[u.owner].attack+=rules_.units[size_t(u.type)].attack;forces[u.owner].defense+=rules_.units[size_t(u.type)].defense;
     }
     for (const auto& c:cities_) if (sites.region[size_t(c.y)*rules_.width+c.x]==region) ++forces[c.owner].cities;
-    context.own=forces[unit.owner];context.area=std::count(sites.region.begin(),sites.region.end(),region);context.sites=sites.siteCounts[region];
-    context.technology=knows(rules_.rivalStrategy.technology,unit.owner);
+    context.own=forces[owner];context.area=sites.regionAreas[region];context.sites=sites.siteCounts[region];
+    context.technology=knows(rules_.rivalStrategy.technology,owner);
     for (auto& f:forces) {f.second.human=!f.first;context.players.push_back(f.second);}
     return postures[key]=continentStrategy(rules_.rivalStrategy,context);
 }

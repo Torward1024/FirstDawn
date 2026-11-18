@@ -5750,5 +5750,21 @@
     "maximum_peace_points": 100,
     "spaceship_divisor": 2,
     "rating_divisor": 50
+  },
+  "rival_transport": {
+    "enabled": true,
+    "port_defense": 16,
+    "port_penalty": 16,
+    "attack_divisor": 4,
+    "port_load": 3,
+    "ordinary_priority": 2,
+    "expedition_priority": 4,
+    "request_range": 3,
+    "minimum_land_area": 5,
+    "polar_margin": 2,
+    "foreign_city_period": 8,
+    "friendly_city_distance": 8,
+    "garrison_population_step": 5,
+    "landing_stack_limit": 2
   }
 }

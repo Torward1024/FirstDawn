@@ -68,6 +68,8 @@ WorldSites evaluateWorldSites(const Rules& rules,uint32_t seed,const std::vector
     const auto index=[&](int x,int y){return size_t(y)*size_t(w)+size_t(x);};
     WorldSites sites;sites.quality.assign(terrain.size(),0);sites.region=worldRegions(rules,terrain);
     sites.siteCounts.assign(*std::max_element(sites.region.begin(),sites.region.end())+1,0);
+    sites.regionAreas.resize(sites.siteCounts.size());
+    for (auto region:sites.region) ++sites.regionAreas[region];
     const int border=std::min({config.scoreBorder,w/2,h/2});
     for (int y=border;y<h-border;++y) for (int x=border;x<w-border;++x) {
         const size_t p=index(x,y);const int center=terrain[p];

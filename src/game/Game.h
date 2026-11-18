@@ -24,6 +24,12 @@ struct Tile {
 using EntityId = uint64_t;
 enum class GameOutcome { Ongoing, Defeat, Conquest, Retired, YearLimit };
 enum class Activity { Active, Sentry, Fortified, Working };
+enum class VoyageStage { Pickup, Crossing, Landing };
+struct Voyage {
+    VoyageStage stage;
+    int x,y;
+    std::optional<int> requestPosture{}; // Regional posture when the port signal was issued.
+};
 struct Unit {
     EntityId id = 0; int type = 0, x = 0, y = 0, moves = 0;
     Activity activity = Activity::Active; EntityId home = 0;
@@ -38,7 +44,9 @@ struct Unit {
     std::optional<std::pair<int,int>> goTo{};
     uint64_t rosterSlot=0;
     bool landFieldTarget=false;
-    void clearLandDestination() { landTargetX=landTargetY=landTargetOwner=-1;landFieldTarget=false; }
+    bool portTarget=false;
+    std::optional<Voyage> voyage{};
+    void clearLandDestination() { landTargetX=landTargetY=landTargetOwner=-1;landFieldTarget=portTarget=false; }
 };
 struct City {
     EntityId id = 0; int x = 0, y = 0; uint64_t population = 1;
@@ -311,7 +319,7 @@ private:
     void advanceCalendar();
     EntityId sightProbe_=0;
     // The separate settler and military passes also identify queues in older saves.
-    enum class UnitPass { None=0, Settlers=1, Military=2, Roster=3 };
+    enum class UnitPass { None=0, Settlers=1, Military=2, Roster=3, SeaTransport, Passenger };
     enum class RoundPart { Legacy, AfterInput, BeforeInput };
     struct PendingTurn {
         UnitPass stage=UnitPass::None;
@@ -365,6 +373,14 @@ private:
     void advanceRivalSettler(Unit& unit,const WorldSites& sites);
     Work rivalEngineeringOrder(const Unit& unit,const City& nearest,int64_t distance,const WorldSites& sites,int& direction);
     int rivalPosture(const Unit& unit,const WorldSites& sites);
+    int regionalPosture(int owner,size_t region,const WorldSites& sites);
+    bool rivalTransport(const Unit& unit) const;
+    int transportRole(const Unit& unit) const;
+    std::vector<size_t> choosePickupPort(Unit& ship,const WorldSites& sites);
+    std::vector<size_t> voyagePath(const Unit& ship,const WorldSites& sites,int cargoRoles);
+    void advanceRivalTransport(Unit& ship,const WorldSites& sites);
+    void advancePortReinforcement(Unit& unit,const WorldSites& sites);
+    void landPassenger(Unit& unit);
     void advanceRivalLandUnit(Unit& unit,const WorldSites& sites,bool freeRail);
     void assignRivalMissions(int owner,std::optional<WorldSites>& sites);
     void requestDefense(int owner,int x,int y,int priority,EntityId city=0);
