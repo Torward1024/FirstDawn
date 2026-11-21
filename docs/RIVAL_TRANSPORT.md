@@ -30,11 +30,10 @@ slots to choose between eligible passengers and records each passenger's ship.
 
 Larger ships can target foreign cities in the current turn's group of planning
 slots, or a friendly city on a different island. Triremes skip those city
-targets. For a frontier expedition FirstDawn chooses a reachable uncolonized
-coast. Its weighted search handles wraparound, occupied water and coastlines,
-and prefers fewer diagonal steps among equally short crossings. Selection of
-a frontier in DOS uses random directional samples. Exact ship routes in the
-original and the random stream on those routes remain open.
+targets. A frontier expedition samples for land in a region with no cities of
+its own. Improved routing picks a reachable beach on the selected island and
+can search other uncolonized coasts if the sample fails. The crossing accounts
+for wraparound and occupied water. [Frontier decisions and expedition](NAVAL_PATROL.md)
 
 The default minimum landing area is five tiles. Two rows at either pole are
 excluded. A ship stays offshore and issues the unload order. Each passenger
@@ -58,6 +57,6 @@ with loading after each turn, including the interval between two passengers
 landing. A second run saves during first contact on the beach. Movement replay
 also checks all three passengers on each sailing step. Escorts now respond to
 water stations, fight and cover landings. The offshore trireme loss check in
-the DOS image applies to the human owner. Original frontier routes and a
+the DOS image applies to the human owner. Exact obstructed routes and a
 turn-by-turn comparison of a complete DOS voyage remain open. [Naval campaign](NAVAL_CAMPAIGN.md)
 [Model tests](../tests/sea_transport.cpp) · [Reference cases](../tests/fixtures/sea_transport.json)

@@ -1,4 +1,5 @@
 #include "Game.h"
+#include "NavalPatrol.h"
 #include "scrp/WeightedPath.h"
 #include <algorithm>
 #include <stdexcept>
@@ -50,7 +51,7 @@ void Game::assignNavalStation(Unit& ship,std::vector<LandMission>& missions,uint
         auto& task=missions[size_t(chosen)];
         if ((ship.x==task.x && ship.y==task.y) || !travelPath(ship,task.x,task.y,0).empty()) {
             if (task.assigned==UINT64_MAX) throw std::overflow_error("Naval mission quota overflow");
-            ++task.assigned;ship.navalStation=std::make_pair(task.x,task.y);ship.activity=Activity::Active;
+            ++task.assigned;ship.navalStation=std::make_pair(task.x,task.y);ship.patrolStation.reset();ship.activity=Activity::Active;
             return;
         }
         choices[size_t(chosen)].role=-1;
@@ -68,9 +69,9 @@ int64_t Game::navalAttackValue(const Unit& ship,int x,int y,bool offshore) const
     return rivalAttackBonus(ship,*strongestDefender(ship,x,y),0);
 }
 
-// Search once for the nearest reachable firing position or unexplored water.
+// Route to a sighted contact, a saved patrol station or unexplored water.
 // Observations belong to this fleet's civilization. A past sighting cannot track a moving ship.
-std::vector<size_t> Game::navalRoute(const Unit& ship,bool intercept) const {
+std::vector<size_t> Game::navalRoute(const Unit& ship,bool intercept,std::optional<size_t> station) const {
     const int width=rules_.width;
     auto cell=[width](int x,int y){return size_t(y)*width+x;};
     auto distance=[&](int x,int y,int tx,int ty){
@@ -100,7 +101,9 @@ std::vector<size_t> Game::navalRoute(const Unit& ship,bool intercept) const {
     const uint64_t step=uint64_t(tiles_.size())+1;
     auto neighbors=[&](size_t at,const auto& emit) {
         const int x=int(at%width),y=int(at/width);
-        if (at!=start && (intercept ? targets.count(at)!=0 : known==rivalExploration_.end() || !known->second.count(at))) {
+        const bool goal=station ? at==*station : intercept ? targets.count(at)!=0 :
+            known==rivalExploration_.end() || !known->second.count(at);
+        if (at!=start && goal) {
             emit(sink,0);return;
         }
         for (const auto& d:rules_.rivalOpening.directions) {
@@ -112,12 +115,16 @@ std::vector<size_t> Game::navalRoute(const Unit& ship,bool intercept) const {
         }
     };
     std::vector<size_t> path;
-    if (scrp::PathFinder::findWeighted(start,sink,neighbors,[](size_t){return uint64_t(0);},path)) path.pop_back();
+    auto estimate=[&](size_t at)->uint64_t {
+        if (!station || at==sink) return 0;
+        return step*uint64_t(distance(int(at%width),int(at/width),int(*station%width),int(*station/width)));
+    };
+    if (scrp::PathFinder::findWeighted(start,sink,neighbors,estimate,path)) path.pop_back();
     if (intercept && path.size()>uint64_t(range)) path.clear();
     return path;
 }
 
-void Game::advanceWarship(EntityId id) {
+void Game::advanceWarship(EntityId id,const WorldSites& sites) {
     std::vector<size_t> route;
     for (;;) {
         // Combat commits a game snapshot and can destroy the active ship or its opponent's entire stack.
@@ -132,8 +139,9 @@ void Game::advanceWarship(EntityId id) {
         }
         if (direction>=0) route.clear();
         else {
-            if (ship->navalStation==std::make_pair(ship->x,ship->y)) {
-                ship->navalStation.reset();ship->moves=0;return;
+            const auto position=std::make_pair(ship->x,ship->y);
+            if (ship->navalStation==position || ship->patrolStation==position) {
+                ship->navalStation.reset();ship->patrolStation.reset();ship->moves=0;return;
             }
             if (route.empty()) {
                 if (ship->navalStation) {
@@ -141,17 +149,34 @@ void Game::advanceWarship(EntityId id) {
                     if (route.empty()) ship->navalStation.reset();
                 }
                 if (route.empty() && rules_.improvedRivalRoutes) route=navalRoute(*ship,true);
-                if (route.empty()) route=navalRoute(*ship,false);
-                if (route.empty()) return;
+                if (route.empty() && ship->patrolStation) {
+                    const auto [x,y]=*ship->patrolStation;
+                    route=navalRoute(*ship,false,size_t(y)*rules_.width+x);
+                    if (route.empty()) ship->patrolStation.reset();
+                }
+                if (route.empty() && rules_.navalPatrol.enabled &&
+                    (cityAt(ship->x,ship->y) || !adjacentNavalContact(*this,*ship))) {
+                    route=coastalRoute(*ship,sites,0,true);
+                    if (!route.empty()) route.pop_back();
+                    if (!route.empty()) ship->patrolStation=std::make_pair(int(route.back()%rules_.width),int(route.back()/rules_.width));
+                }
+                if (route.empty() && !rules_.navalPatrol.enabled) route=navalRoute(*ship,false);
                 std::reverse(route.begin(),route.end());
             }
-            direction=pathDirection(*ship,route.back());route.pop_back();
+            if (!route.empty()) {
+                direction=pathDirection(*ship,route.back());route.pop_back();
+            } else if (rules_.navalPatrol.enabled) direction=localPatrolDirection(*ship);
             if (direction<0) return;
         }
         const auto d=rules_.rivalOpening.directions[size_t(direction)];std::string message;
         // A contact newly revealed along a planned route still passes the ordinary attack test.
         if (!best && strongestDefender(*ship,wrap(int64_t(ship->x)+d.first),ship->y+d.second)) return;
+        const int x=ship->x,y=ship->y;
         if (!moveWithReplay(id,d.first,d.second,message)) return;
+        if (rules_.navalPatrol.enabled) {
+            auto* moved=editableUnit(id);
+            if (moved && (moved->x!=x || moved->y!=y)) moved->patrolHeading=direction;
+        }
     }
 }
 } // namespace firstdawn

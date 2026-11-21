@@ -5778,5 +5778,11 @@
     "rival_sorties": true,
     "fighter_return_divisor": 2,
     "bomber_return_fuel": 1
+  },
+  "naval_patrol": {
+    "enabled": true,
+    "first_radius": 2,
+    "last_radius": 23,
+    "polar_margin": 3
   }
 }

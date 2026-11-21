@@ -5,7 +5,7 @@
 
 namespace firstdawn {
 inline bool playerCanSelect(const Unit& unit) {
-    return unit.owner == 0 && !unit.transport;
+    return unit.owner==0 && (!unit.transport || unit.activity==Activity::Active);
 }
 inline bool unitVisibleOnMap(const Unit& unit, const Tile* tile, bool reveal) {
     return !unit.transport && (unit.owner == 0 || reveal || (tile && tile->visible));

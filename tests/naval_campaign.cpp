@@ -160,13 +160,18 @@ void coastAndContacts(const Rules& rules,const Limits& limits) {
     auto peace=start(rules,limits,assault,true);advance(peace);CHECK(!battle(peace) && peace.unit(1));
 
     auto scene=json(R"({"setup":{"turn":10,"random_state":7000,"default_terrain":"grassland","cities":[],
-       "terrain_rectangles":[{"terrain":"ocean","x":9,"y":10,"width":8,"height":1}],
-       "foreign_exploration":[{"owner":2,"cells":[809,810,811,812,813,814,815,816]}],
+       "terrain_rectangles":[{"terrain":"ocean","x":5,"y":10,"width":17,"height":1}],
+       "foreign_exploration":[{"owner":2,"cells":[805,806,807,808,809,810,811,812,813,814,815,816,817,818,819,820,821]}],
        "units":[{"id":1,"type":"settlers","x":40,"y":30,"activity":"sentry"},
                 {"id":2,"type":"sail","x":15,"y":10},{"id":3,"type":"phalanx","x":15,"y":10,"transport":2,"activity":"sentry"},
                 {"id":9,"type":"cruiser","owner":2,"x":10,"y":10}]},"commands":[]})");
     auto unseen=start(rules,limits,scene);advance(unseen);
-    CHECK(!battle(unseen) && unseen.unit(9)->x==10 && unseen.unit(3)->transport==2);
+    CHECK(!battle(unseen) && unseen.unit(9)->x==6 && unseen.unit(3)->transport==2);
+    auto emptySea=scene;auto& roster=field(field(emptySea,"setup"),"units").array;
+    roster.erase(roster.begin()+1,roster.begin()+3);
+    auto alone=start(rules,limits,emptySea);advance(alone);
+    CHECK(alone.unit(9)->x==unseen.unit(9)->x && alone.unit(9)->patrolHeading==unseen.unit(9)->patrolHeading);
+    CHECK(encode(alone.snapshot()["random_state"])==encode(unseen.snapshot()["random_state"]));
     field(field(scene,"setup"),"units").array.push_back(json(R"({"id":4,"owner":2,"type":"phalanx","x":15,"y":9,"activity":"sentry"})"));
     auto seen=start(rules,limits,scene);advance(seen);
     CHECK(battle(seen) && battle(seen)->actor==9 && !seen.unit(2) && !seen.unit(3));

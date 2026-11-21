@@ -194,6 +194,14 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             p.scoreLimit=integer(node,"score_limit",1,1000000000);p.distanceFactor=integer(node,"distance_factor",1,1000000);
             p.routeDistanceWeight=integer(node,"route_distance_weight",0,1000000);p.routeTurnWeight=integer(node,"route_turn_weight",0,1000000);
         }
+        if (root.contains("naval_patrol")) {
+            const auto& node=root["naval_patrol"];auto& policy=next.navalPatrol;
+            if (!node.isObject() || node.size()!=4) throw std::runtime_error("Invalid naval patrol policy");
+            policy.enabled=boolean(node,"enabled");
+            policy.firstRadius=integer(node,"first_radius",1,1000000);
+            policy.lastRadius=integer(node,"last_radius",policy.firstRadius,1000000);
+            policy.polarMargin=integer(node,"polar_margin",0,1000000);
+        }
         if (root.contains("air_campaign")) {
             const auto& node=root["air_campaign"];auto& policy=next.airCampaign;
             if (!node.isObject() || node.size()!=3) throw std::runtime_error("Invalid air campaign policy");

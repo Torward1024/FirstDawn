@@ -44,7 +44,8 @@ defender strength, stack value and terrain determine whether it attacks.
 Submarines engage at sea. Other armed ships can fire on occupied land from
 the water. The default improved routing also uses current friendly sightings
 to reach a firing position and handles the shortest crossing of the map seam.
-A ship without an order or a contact can explore reachable water.
+A ship without an order or contact can scout a frontier coast and patrol open
+water. [Frontier scenarios and DOS comparisons](NAVAL_PATROL.md)
 
 `rival_fleet` in `assets/data/rules.json` configures both priorities, the
 remaining movement for the passage signal and the interception range in turns.
@@ -67,5 +68,5 @@ using synthetic rosters, terrain lookups, movement and random results.
 Carriers take friendly aircraft from their square at sea. A sentried aircraft
 can board in port. A carried plane refuels, appears in movement replay and can
 fly off under its own orders. Original linked-stack ordering for mixed port
-stacks, DOS sea exploration choices, battle visuals and audio still need
+stacks, obstructed long-distance sea routes, battle visuals and audio still need
 comparison. [Aircraft missions and fuel](AIR_CAMPAIGN.md). [Native observations](../tests/fixtures/naval_campaign.json) · [Campaign tests](../tests/naval_campaign.cpp)

@@ -15,6 +15,8 @@ Scenarios use the active ruleset and can run without original resources:
 .\firstdawn.exe --seed 1 --civilization babylonians --civilizations 3 --simulate tests/scenarios/human_round.json
 ```
 
+Two frontier scenarios cover a cruiser encountering loaded ships from two other civilizations and an expedition choosing between islands. Use the stock rules with seed 1, Romans and three civilizations. [Scenarios and controls](NAVAL_PATROL.md)
+
 In `sea_transport.json`, a rival ship meets a settler, a legion and a phalanx
 at Ur. It passes a two-tile island and reaches the larger island to the east.
 The phalanx and settler disembark first. The legion has an earlier roster slot

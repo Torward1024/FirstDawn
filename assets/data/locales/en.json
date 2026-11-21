@@ -19,6 +19,7 @@
     "order.goto": "GoTo",
     "order.air_strike": "Air strike",
     "order.return_to_base": "Return to base",
+    "order.unload": "Unload",
     "panel.air_fuel": "Fuel {fuel}/{max}",
     "activity.air_return": "Returning to base",
     "notice.air_pick": "Select a visible enemy to intercept or attack. Esc cancels.",

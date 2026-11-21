@@ -1,0 +1,28 @@
+{
+  "setup": {
+    "turn": 10, "year": -3500, "random_state": 42, "default_terrain": "ocean", "explored": true,
+    "terrain_rectangles": [
+      {"terrain":"grassland","x":32,"y":16,"width":5,"height":9},
+      {"terrain":"plains","x":8,"y":19,"width":4,"height":4}
+    ],
+    "diplomatic_contacts": [{"owner":2,"turn":10,"received":false},{"owner":3,"turn":10,"received":false}],
+    "cities": [
+      {"id":20,"owner":2,"name":"Ur","x":11,"y":20,"planning_slot":1,"population":2,"production":"barracks","buildings":["palace"]},
+      {"id":21,"name":"Antium","x":35,"y":22,"planning_slot":0,"population":2,"production":"barracks","buildings":["palace"]}
+    ],
+    "units": [
+      {"id":1,"type":"sail","x":28,"y":20},
+      {"id":2,"type":"settlers","x":28,"y":20,"transport":1,"activity":"sentry"},
+      {"id":3,"owner":2,"type":"cruiser","x":18,"y":20,"roster_slot":0},
+      {"id":4,"owner":3,"type":"sail","x":31,"y":21,"activity":"sentry"},
+      {"id":5,"type":"militia","x":35,"y":22,"activity":"fortified"},
+      {"id":6,"owner":3,"type":"militia","x":31,"y":21,"transport":4,"activity":"sentry"}
+    ]
+  },
+  "commands": [{"order":"end_turn"},{"order":"end_turn"},{"order":"end_turn"}],
+  "expect": {
+    "turn":13,"outcome":"ongoing","absent_units":[1,2,4,6],
+    "unit_positions":[{"id":3,"x":31,"y":20}],
+    "city_owners":[{"x":35,"y":22,"owner":0},{"x":11,"y":20,"owner":2}]
+  }
+}

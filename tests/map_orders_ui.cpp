@@ -34,15 +34,17 @@ void checkSaved(const Game& expected,const std::string& directory,const char* st
         }
         if (attempt==30) key(SDLK_F5);
     }
-    throw std::runtime_error(std::string("Air orders UI checkpoint failed: ")+step);
+    throw std::runtime_error(std::string("Map orders UI checkpoint failed at ")+step);
 }
 
-void playMission(const Rules& rules,const Limits& limits,const std::string& resources,bool strike) {
+enum class Mission { Recall, Strike, UnloadKey, UnloadMenu };
+void playMission(const Rules& rules,const Limits& limits,const std::string& resources,Mission mission) {
+    const bool landing=mission==Mission::UnloadKey || mission==Mission::UnloadMenu;
     PlayOptions options;options.base=std::filesystem::current_path().u8string();
     options.resources=resources.empty() ? "build/absent-originals" : resources;
     options.diagnostic=resources.empty();options.civilization="romans";options.competition=3;
-    options.scenarioStart=true;options.script="tests/scenarios/carrier_strike.json";
-    options.saveDirectory="build/air-input-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
+    options.scenarioStart=true;options.script=landing ? "tests/scenarios/frontier_patrol.json" : "tests/scenarios/carrier_strike.json";
+    options.saveDirectory="build/map-order-input-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
     auto expected=start(rules,limits,read(options.script.c_str()),true);
     std::string failure;
     std::thread input([&] {
@@ -51,7 +53,26 @@ void playMission(const Rules& rules,const Limits& limits,const std::string& reso
             std::this_thread::sleep_for(250ms);
             checkSaved(expected,options.saveDirectory,"opening");
             auto order=[&](Command cmd){std::string error;if (!expected.apply(cmd,error)) throw std::runtime_error(error);};
-            if (strike) {
+            if (landing) {
+                key(SDLK_g);
+                for (int step=0;step<3;++step) key(SDLK_KP_9);
+                key(SDLK_UP);key(SDLK_RETURN);order({Order::GoTo,1,31,16});advance(expected);
+                checkSaved(expected,options.saveDirectory,"patrol crossing");
+                key(SDLK_F9);std::this_thread::sleep_for(250ms);
+                if (mission==Mission::UnloadKey) key(SDLK_u);
+                else {click(52,4);key(SDLK_DOWN);key(SDLK_RETURN);}
+                order({Order::Unload,1});checkSaved(expected,options.saveDirectory,"passenger ready");
+                key(SDLK_RIGHT);order({Order::Move,2,1,0});
+                checkSaved(expected,options.saveDirectory,"settler ashore");
+                if (mission==Mission::UnloadKey) {
+                    key(SDLK_RETURN);advance(expected);
+                    checkSaved(expected,options.saveDirectory,"settler ready to found");
+                    key(SDLK_TAB);key(SDLK_b);key(SDLK_RETURN);
+                    order({Order::FoundCity,2,0,0,expected.suggestedCityName()});
+                    key(SDLK_ESCAPE);
+                    checkSaved(expected,options.saveDirectory,"coastal city founded");
+                }
+            } else if (mission==Mission::Strike) {
                 click(52,4);key(SDLK_DOWN);key(SDLK_RETURN); // Orders menu, Air strike.
                 for (int i=0;i<5;++i) key(SDLK_RIGHT);
                 key(SDLK_RETURN);order({Order::AirStrike,1,25,20});
@@ -75,10 +96,12 @@ void playMission(const Rules& rules,const Limits& limits,const std::string& reso
 }
 int main(int argc,char** argv) {try {
     SDL_SetMainReady();SDL_setenv("SDL_VIDEODRIVER","dummy",1);
-    const std::string resources=argc==2 ? argv[1] : "";
+    const bool landing=argc>1 && std::string(argv[1])=="--landing";
+    const std::string resources=argc>(landing ? 2 : 1) ? argv[landing ? 2 : 1] : "";
     if (!resources.empty()) CHECK(scrp::Vfs::mountDir(resources));
     CHECK(scrp::Vfs::mountDir("assets"));Rules rules;Limits limits;std::string error;
     CHECK(rules.load(error) && limits.load(error));
-    playMission(rules,limits,resources,false);playMission(rules,limits,resources,true);
-    std::cout<<"Aircraft keyboard, Orders menu and saved flight passed\n";return 0;
+    playMission(rules,limits,resources,landing ? Mission::UnloadKey : Mission::Recall);
+    playMission(rules,limits,resources,landing ? Mission::UnloadMenu : Mission::Strike);
+    std::cout<<"Map orders, keyboard and saved game passed\n";return 0;
 } catch (const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

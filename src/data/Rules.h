@@ -216,6 +216,10 @@ struct RivalFleetRules {
     bool enabled=false;
     int passagePriority=3, landingPriority=5, signalMoves=3, interceptionTurns=1;
 };
+struct NavalPatrolRules {
+    bool enabled=false;
+    int firstRadius=2, lastRadius=23, polarMargin=3;
+};
 struct AirCampaignRules {
     bool rivalSorties=false;
     int fighterReturnDivisor=2, bomberReturnFuel=1;
@@ -410,6 +414,7 @@ struct Rules {
     RivalMissionRules rivalMissions;
     RivalTransportRules rivalTransport;
     RivalFleetRules rivalFleet;
+    NavalPatrolRules navalPatrol;
     AirCampaignRules airCampaign;
     RivalAttackRules rivalAttack;
     RivalOccupationRules rivalOccupation;

@@ -206,7 +206,7 @@ const Unit* Game::unit(EntityId id) const {
 }
 bool Game::hasReadyUnit() const {
     return !turnPending() && !gameOver() && !awaitingYearLimitChoice() && std::any_of(units_.begin(),units_.end(),[](const Unit& unit) {
-        return unit.owner==0 && !unit.transport && unit.activity==Activity::Active && unit.moves>0;
+        return unit.owner==0 && unit.activity==Activity::Active && unit.moves>0;
     });
 }
 bool Game::irrigationWater(int x,int y) const {
@@ -1159,7 +1159,7 @@ void Game::advanceOwnerUnits(std::optional<WorldSites>& sites) {
                 if (unit->portTarget && !validLandDestination(*unit)) unit->clearLandDestination();
                 if (canActInRoster(*unit,kind)) {
                     if (kind==UnitPass::SeaTransport) advanceRivalTransport(*unit,turnSites(sites));
-                    else if (kind==UnitPass::Warship) advanceWarship(id);
+                    else if (kind==UnitPass::Warship) advanceWarship(id,turnSites(sites));
                     else if (kind==UnitPass::Aircraft) {advanceAircraft(id);std::string message;finishFlight(id,message);}
                     else if (unit->portTarget) advancePortReinforcement(*unit,turnSites(sites));
                     else if (kind==UnitPass::Settlers) advanceRivalSettler(*unit,turnSites(sites));
@@ -1446,6 +1446,7 @@ bool Game::apply(const Command& command, std::string& message) {
     if (it == units_.end() || it->owner!=0) return fail("notice.no_unit");
     if (command.order == Order::Activate) { cancelWork(*it); it->goTo.reset(); it->returningToBase=false; message="notice.unit_active"; return true; }
     if (it->activity!=Activity::Active) return fail("notice.unit_inactive");
+    if (command.order==Order::Unload) return specialOrder(command,message);
     if (it->moves <= 0) return fail("notice.no_movement");
     const bool strike=command.order==Order::AirStrike || (command.order==Order::GoTo && fliesSorties(*it) &&
         observes(0,command.dx,command.dy) && strongestDefender(*it,command.dx,command.dy));
@@ -1538,7 +1539,6 @@ bool Game::apply(const Command& command, std::string& message) {
         finishFlight(command.unit,message);return true;
     }
     if (command.order==Order::Move) return moveUnit(command,message);
-    if (command.order==Order::Unload) return specialOrder(command,message);
     if (command.order == Order::FoundCity) return foundCity(it->id,command.name,message);
     return fail("notice.unsupported_order");
 }
@@ -1755,6 +1755,11 @@ scrp::JsonValue Game::snapshot() const {
             auto station=object();put(station,"x",num(u.navalStation->first));put(station,"y",num(u.navalStation->second));
             put(node,"naval_station",std::move(station));
         }
+        if (u.patrolStation) {
+            auto station=object();put(station,"x",num(u.patrolStation->first));put(station,"y",num(u.patrolStation->second));
+            put(node,"patrol_station",std::move(station));
+        }
+        if (u.patrolHeading>=0) put(node,"patrol_heading",num(u.patrolHeading));
         if (u.goTo) {auto target=object();put(target,"x",num(u.goTo->first));put(target,"y",num(u.goTo->second));put(node,"goto_destination",std::move(target));}
         if (u.returningToBase) put(node,"return_to_base",boolean(true));
         if (u.fuelCharged) put(node,"flight_fuel_charged",boolean(true));
@@ -1953,12 +1958,13 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         if(!savedRules.contains("rival_transport") && rules_.source.contains("rival_transport")) savedRules.object.emplace_back("rival_transport",rules_.source["rival_transport"]);
         if(!savedRules.contains("rival_fleet") && rules_.source.contains("rival_fleet")) savedRules.object.emplace_back("rival_fleet",rules_.source["rival_fleet"]);
         if(!savedRules.contains("air_campaign") && rules_.source.contains("air_campaign")) savedRules.object.emplace_back("air_campaign",rules_.source["air_campaign"]);
+        if(!savedRules.contains("naval_patrol") && rules_.source.contains("naval_patrol")) savedRules.object.emplace_back("naval_patrol",rules_.source["naval_patrol"]);
         // Restore suffix policies from right to left, after all older migrations.
         static const std::set<std::string> suffixPolicies{
             "rival_expansion","rival_land","rival_attacks","diplomacy","government_transition","peace_meetings",
             "contact_scheduling","rival_occupation","rival_missions","rival_elimination","replacement_knowledge",
             "replacement_search","civilization_lifecycle","power_standings","civil_war_planning","civil_war",
-            "conquest_victory","retirement","civilization_score","rival_transport","rival_fleet","air_campaign"
+            "conquest_victory","retirement","civilization_score","rival_transport","rival_fleet","air_campaign","naval_patrol"
         };
         for (auto it=rules_.source.object.rbegin();it!=rules_.source.object.rend();++it) {
             if (!suffixPolicies.count(it->first)) continue;
@@ -2286,6 +2292,19 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 const int x=integer(station,"x",0,next.rules_.width-1),y=integer(station,"y",0,next.rules_.height-1);
                 if (rules_.terrains[size_t(next.tile(x,y)->terrain)].land) throw std::runtime_error("Invalid naval station terrain");
                 u.navalStation=std::make_pair(x,y);
+            }
+            if (node.contains("patrol_station") || node.contains("patrol_heading")) {
+                if (!next.rivalWarship(u) || !rules_.navalPatrol.enabled || u.transport)
+                    throw std::runtime_error("Invalid patrol ship");
+                if (node.contains("patrol_heading")) u.patrolHeading=integer(node,"patrol_heading",0,7);
+                if (node.contains("patrol_station")) {
+                    const auto& station=node["patrol_station"];
+                    if (u.navalStation || u.activity!=Activity::Active || !station.isObject() || station.size()!=2)
+                        throw std::runtime_error("Invalid patrol station");
+                    const int x=integer(station,"x",0,next.rules_.width-1),y=integer(station,"y",0,next.rules_.height-1);
+                    if (rules_.terrains[size_t(next.tile(x,y)->terrain)].land) throw std::runtime_error("Invalid patrol coast");
+                    u.patrolStation=std::make_pair(x,y);
+                }
             }
             if(node.contains("land_destination")) {
                 const auto& destination=node["land_destination"];const auto& spec=rules_.units[size_t(u.type)];const auto role=rules_.rivalSelection.roles.find(spec.id);

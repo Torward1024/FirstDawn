@@ -20,7 +20,16 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-In **0.63.0**, you can fly a bomber from a Roman carrier, strike the garrison at
+In **0.64.0**, a Babylonian cruiser scouts the coast of Antium. You command a
+sailing ship carrying Roman settlers. Sail north of the patrol and press **U**
+to put the settlers ashore. Holding position puts both ship and passengers in
+the cruiser's path. [Play the frontier patrol](docs/NAVAL_PATROL.md)
+
+```powershell
+.\firstdawn.exe --seed 1 --civilization romans --civilizations 3 --scenario-start tests/scenarios/frontier_patrol.json
+```
+
+You can also fly a bomber from a Roman carrier, strike the garrison at
 Ur and move the ship before the bomber returns. Press **G** and select the
 garrison to launch. **H** recalls a selected aircraft to a friendly city or deck.
 

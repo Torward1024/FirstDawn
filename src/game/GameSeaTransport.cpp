@@ -1,4 +1,5 @@
 #include "Game.h"
+#include "NavalPatrol.h"
 #include "scrp/WeightedPath.h"
 #include <algorithm>
 #include <tuple>
@@ -64,26 +65,28 @@ std::vector<size_t> Game::choosePickupPort(Unit& ship,const WorldSites& sites) {
     return {};
 }
 
-// A route ends with a land cell. Only passengers take that final step.
-std::vector<size_t> Game::voyagePath(const Unit& ship,const WorldSites& sites,int cargoRoles) {
+// The last cell identifies the shore. Only passengers take that final step.
+std::vector<size_t> Game::coastalRoute(const Unit& ship,const WorldSites& sites,int cargoRoles,bool patrol) {
     const auto& p=rules_.rivalTransport;
     auto index=[&](int x,int y){return size_t(y)*rules_.width+x;};
     auto land=[&](size_t i){return rules_.terrains[size_t(tiles_[i].terrain)].land;};
     const auto start=index(ship.x,ship.y),sink=tiles_.size();
-    const bool pinned=ship.voyage && ship.voyage->stage!=VoyageStage::Pickup;
+    const bool pinned=!patrol && ship.voyage && ship.voyage->stage!=VoyageStage::Pickup;
     std::unordered_set<size_t> blocked,settled;
     std::map<size_t,int> shoreStacks;
     for (const auto& u:units_) {
         const auto cell=index(u.x,u.y);
-        if (u.owner!=ship.owner || (land(cell) && ++shoreStacks[cell]>=p.landingStackLimit)) blocked.insert(cell);
+        if (u.owner!=ship.owner) {
+            if (!patrol || (!land(cell) && observes(ship.owner,u.x,u.y))) blocked.insert(cell);
+        } else if (!patrol && land(cell) && ++shoreStacks[cell]>=p.landingStackLimit) blocked.insert(cell);
     }
     for (const auto& city:cities_) {
         const auto cell=index(city.x,city.y);
-        if (city.owner!=ship.owner) blocked.insert(cell);
-        else settled.insert(sites.region[cell]);
+        if (city.owner==ship.owner) settled.insert(sites.region[cell]);
+        else if (!patrol) blocked.insert(cell);
     }
     auto roleMatches=[cargoRoles](int posture){return posture>=0 && posture<=2 && (cargoRoles & (1<<posture));};
-    if (!pinned && !land(start)) {
+    if (!patrol && !pinned && !land(start)) {
         for (const auto& d:rules_.rivalOpening.directions) {
             const int x=wrap(int64_t(ship.x)+d.first),y=ship.y+d.second;
             if (!tile(x,y)) continue;
@@ -100,10 +103,11 @@ std::vector<size_t> Game::voyagePath(const Unit& ship,const WorldSites& sites,in
         }
     }
     auto sameIsland=[&](size_t region){return land(start) && sites.region[start]==region;};
-    // Search the selected city's coast, then the nearest reachable uncolonized coast.
     const uint64_t step=uint64_t(tiles_.size())+1; // Minimize sailing steps, then unnecessary diagonals.
-    auto search=[&](const City* aim) {
-        const auto goalRegion=aim ? sites.region[index(aim->x,aim->y)] : size_t{};
+    using Point=std::pair<int,int>;
+    auto search=[&](std::optional<Point> aim,bool favorNearestBeach=false) {
+        const auto goalRegion=aim ? sites.region[index(aim->first,aim->second)] : size_t{};
+        const bool steerToPoint=aim && !favorNearestBeach;
         const auto exact=pinned ? index(ship.voyage->x,ship.voyage->y) : sink;
         auto distance=[&](int x,int y,int gx,int gy){
             int dx=std::abs(x-gx);if (rules_.wrapX) dx=std::min(dx,rules_.width-dx);
@@ -112,7 +116,7 @@ std::vector<size_t> Game::voyagePath(const Unit& ship,const WorldSites& sites,in
         auto neighbors=[&](size_t at,const auto& emit){
             const int x=int(at%rules_.width),y=int(at/rules_.width);
             if (at!=start && land(at)) {
-                emit(sink,aim ? uint64_t(distance(x,y,aim->x,aim->y)) : 0);return;
+                emit(sink,steerToPoint ? distance(x,y,aim->first,aim->second) : 0);return;
             }
             for (const auto& d:rules_.rivalOpening.directions) {
                 const int nx=wrap(int64_t(x)+d.first),ny=y+d.second;
@@ -120,9 +124,9 @@ std::vector<size_t> Game::voyagePath(const Unit& ship,const WorldSites& sites,in
                 const auto next=index(nx,ny);if (next==start || blocked.count(next)) continue;
                 if (land(next)) {
                     // A docked ship has to enter the water before putting troops ashore.
-                    if (land(at) || ny<p.polarMargin || ny>=rules_.height-p.polarMargin) continue;
+                    if (land(at) || (!patrol && (ny<p.polarMargin || ny>=rules_.height-p.polarMargin))) continue;
                     const auto region=sites.region[next];
-                    if (sites.regionAreas[region]<size_t(p.minimumArea) || sameIsland(region)) continue;
+                    if (sameIsland(region) || (!patrol && sites.regionAreas[region]<size_t(p.minimumArea))) continue;
                     if (pinned && next!=exact) continue;
                     if (!pinned && (aim ? region!=goalRegion : settled.count(region)!=0)) continue;
                 }
@@ -133,22 +137,26 @@ std::vector<size_t> Game::voyagePath(const Unit& ship,const WorldSites& sites,in
             if (at==sink) return 0;
             const int x=int(at%rules_.width),y=int(at/rules_.width);
             if (pinned) return distance(x,y,ship.voyage->x,ship.voyage->y);
-            return aim ? distance(x,y,aim->x,aim->y) : 0;
+            return steerToPoint ? distance(x,y,aim->first,aim->second) : 0;
         };
         std::vector<size_t> path;
         if (scrp::PathFinder::findWeighted(start,sink,neighbors,estimate,path)) path.pop_back();
         return path;
     };
-    if (pinned) return search(nullptr);
+    if (pinned) return search({});
     const bool trireme=rules_.units[size_t(ship.type)].trireme;
     std::vector<std::tuple<int,uint64_t,uint64_t,const City*>> aims;
     for (const auto& city:cities_) {
         const auto region=sites.region[index(city.x,city.y)];
-        if (trireme || sameIsland(region) || sites.regionAreas[region]<size_t(p.minimumArea)) continue;
+        if (trireme || sameIsland(region) || (!patrol && sites.regionAreas[region]<size_t(p.minimumArea))) continue;
         auto distance=civilWarDistance(rules_,ship.x,ship.y,city.x,city.y);
         if (city.owner!=ship.owner) {
             if ((!(cargoRoles&2) && (cargoRoles&1)) || atPeace(ship.owner,city.owner) ||
                 (powerRanking()>=7 && city.owner) || city.planningSlot%p.foreignCityPeriod!=turn_%p.foreignCityPeriod) continue;
+            if (patrol && rules_.improvedRivalRoutes) {
+                const auto seen=rivalExploration_.find(ship.owner);
+                if (seen==rivalExploration_.end() || !seen->second.count(index(city.x,city.y))) continue;
+            }
             aims.emplace_back(0,distance,city.planningSlot,&city);
         } else {
             if (distance<uint64_t(p.friendlyCityDistance)) continue;
@@ -162,9 +170,18 @@ std::vector<size_t> Game::voyagePath(const Unit& ship,const WorldSites& sites,in
     for (const auto& aim:aims) {
         const auto* city=std::get<3>(aim);
         if (!attempted.insert(sites.region[index(city->x,city->y)]).second) continue;
-        auto path=search(city);if (!path.empty()) return path;
+        auto path=search(Point{city->x,city->y});if (!path.empty()) return path;
     }
-    return search(nullptr);
+    if (rules_.navalPatrol.enabled) {
+        const auto aim=sampleNavalFrontier(rules_,ship.x,ship.y,[&](int bound){return random(bound);},
+            [&](int x,int y){const auto at=index(x,y);return land(at) && !settled.count(sites.region[at]);});
+        if (aim) {
+            auto path=search(aim,!patrol && rules_.improvedRivalRoutes);
+            if (!path.empty()) return path;
+        }
+        if (patrol || !rules_.improvedRivalRoutes) return {};
+    }
+    return search({});
 }
 
 void Game::advancePortReinforcement(Unit& u,const WorldSites& sites) {
@@ -236,7 +253,7 @@ void Game::advanceRivalTransport(Unit& ship,const WorldSites& sites) {
     }
     int cargoRoles=aboardRoles;
     for (auto* u:waiting) cargoRoles|=1<<transportRole(*u);
-    auto route=voyagePath(ship,sites,cargoRoles);
+    auto route=coastalRoute(ship,sites,cargoRoles,false);
     if (route.empty()) {ship.voyage.reset();return;}
     const auto shore=route.back();route.pop_back();
     ship.voyage=Voyage{VoyageStage::Crossing,int(shore%rules_.width),int(shore/rules_.width)};

@@ -42,6 +42,7 @@
     "world_menu": ["F11"],
     "goto": ["G"],
     "return_to_base": ["H"],
+    "unload": ["U"],
     "north": [
       "Up",
       "Keypad 8"

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.64.0] - 2026-11-21
+
+- Rival ships sample islands for exploration and expeditions. A cruiser can persist on its chosen course, fight an encountered transport and resume the patrol after a save.
+- The **U** key and **Orders → Unload** select a passenger for landing. The passenger spends its own movement to go ashore.
+- Two playable scenarios cover a three-civilization encounter near Antium and a rival expedition choosing between two islands. [Frontier patrol](docs/NAVAL_PATROL.md)
+
 ## [0.63.0] - 2026-11-18
 
 - Fighters and bombers fly player and rival combat missions from cities and carriers. Fighters can intercept a bomber and return in one turn. A bomber spends its remaining movement on the attack and can return the next turn.

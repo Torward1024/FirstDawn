@@ -26,7 +26,7 @@ int main() {
         };
         firstdawn::Unit enemy;enemy.id=1;enemy.owner=1;enemy.moves=3;
         firstdawn::Unit own;own.id=2;own.moves=3;
-        firstdawn::Unit cargo=own;cargo.id=3;cargo.transport=4;
+        firstdawn::Unit cargo=own;cargo.id=3;cargo.transport=4;cargo.activity=firstdawn::Activity::Sentry;
         firstdawn::Unit ship=own;ship.id=4;
         std::vector<firstdawn::Unit> units{enemy,own,cargo,ship};
         check(firstdawn::nextPlayerUnit(units,0,false)==own.id,"Initial selection chose a foreign unit");
@@ -40,6 +40,8 @@ int main() {
         check(firstdawn::nextPlayerUnit({enemy,cargo},0,false)==0,"Embarked-only army exposed a selectable unit");
         check(!firstdawn::playerCanSelect(enemy),"Foreign unit can be activated");
         check(!firstdawn::playerCanSelect(cargo),"Embarked cargo can be activated");
+        cargo.activity=firstdawn::Activity::Active;
+        check(firstdawn::nextPlayerUnit({enemy,own,cargo},0,false)==cargo.id,"Unloaded passenger cannot be selected to go ashore");
         check(firstdawn::playerCanSelect(own),"Sleeping friendly unit cannot be activated");
         firstdawn::Tile tile;
         check(!firstdawn::unitVisibleOnMap(enemy,&tile,false),"Unknown enemy is visible");

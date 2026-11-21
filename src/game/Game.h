@@ -47,6 +47,8 @@ struct Unit {
     bool portTarget=false;
     std::optional<Voyage> voyage{};
     std::optional<std::pair<int,int>> navalStation{};
+    std::optional<std::pair<int,int>> patrolStation{};
+    int patrolHeading=-1;
     bool returningToBase=false;
     bool fuelCharged=false; // The exhausted aircraft has paid for this turn aloft.
     void clearLandDestination() { landTargetX=landTargetY=landTargetOwner=-1;landFieldTarget=portTarget=false; }
@@ -383,14 +385,15 @@ private:
     bool rivalTransport(const Unit& unit) const;
     int transportRole(const Unit& unit) const;
     std::vector<size_t> choosePickupPort(Unit& ship,const WorldSites& sites);
-    std::vector<size_t> voyagePath(const Unit& ship,const WorldSites& sites,int cargoRoles);
+    std::vector<size_t> coastalRoute(const Unit& ship,const WorldSites& sites,int cargoRoles,bool patrol);
     void advanceRivalTransport(Unit& ship,const WorldSites& sites);
     void advancePortReinforcement(Unit& unit,const WorldSites& sites);
     void landPassenger(Unit& unit);
     bool rivalWarship(const Unit& unit) const;
     void signalNavalEscort(const Unit& ship,const WorldSites& sites,bool landing);
     void assignNavalStation(Unit& vessel,std::vector<LandMission>& missions,uint64_t base,int region);
-    void advanceWarship(EntityId id);
+    void advanceWarship(EntityId id,const WorldSites& sites);
+    int localPatrolDirection(const Unit& ship);
     bool airbaseAt(int owner,int x,int y) const;
     bool airTarget(const Unit& plane,int x,int y) const;
     Unit* editableUnit(EntityId id);
@@ -402,7 +405,7 @@ private:
     bool consumeFlightFuel(Unit& plane);
     void finishFlight(EntityId id,std::string& message);
     int64_t navalAttackValue(const Unit& ship,int x,int y,bool offshore) const;
-    std::vector<size_t> navalRoute(const Unit& ship,bool intercept) const;
+    std::vector<size_t> navalRoute(const Unit& ship,bool intercept,std::optional<size_t> station={}) const;
     void advanceRivalLandUnit(Unit& unit,const WorldSites& sites,bool freeRail);
     void assignRivalMissions(int owner,std::optional<WorldSites>& sites);
     void requestDefense(int owner,int x,int y,int priority,EntityId city=0);
