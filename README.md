@@ -20,7 +20,13 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-In **0.65.0**, a Babylonian submarine spots your transport off Thebes. Press
+In **0.66.0**, open Ostia and move a citizen from Fish to Gold. The city trades three food for one shield and four trade. All ten terrain resource sprites appear in the world and city views. [Terrain resources and yields](docs/TERRAIN_RESOURCES.md)
+
+```powershell
+.\firstdawn.exe --seed 1 --civilization romans --scenario-start tests/scenarios/resource_coast.json --city --save-dir save/resource-coast
+```
+
+Off Thebes, a Babylonian submarine spots your transport. Press
 **Up** to enter its lookout. End the turn there and the settlers go down with
 the ship. Sail three squares east and the cruiser searches the water where
 you were last seen. [Play the coastal sighting](docs/COASTAL_SIGHT.md)

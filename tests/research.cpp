@@ -17,6 +17,8 @@ std::string encoded(const J& value) { std::string text;CHECK(scrp::Json::stringi
 J fixture(Game& game) {
     std::string error;game.newGame(1);CHECK(game.apply({Order::FoundCity,1,0,0,"Rome"},error));auto save=game.snapshot();
     for(auto& t:field(save,"tiles").array) {t.array[0].str="grassland";t.array[1].number=1;for(size_t i=2;i<t.size();++i)t.array[i].number=0;}
+    const auto& capital=game.cities().front();
+    field(save,"tiles").array.at(size_t(capital.y)*game.rules().width+capital.x).array[2].number=1;
     field(field(save,"knowledge"),"known")=parsed("[]");CHECK(game.restore(save,error));return save;
 }
 void known(J& save,const std::string& ids) {field(field(save,"knowledge"),"known")=parsed(ids);}

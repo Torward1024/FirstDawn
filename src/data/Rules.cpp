@@ -49,6 +49,14 @@ void arrayInts(const J& node, const char* name, int* out, int count, int max) {
 int effect(const Effects& effects,const std::string& name) {
     const auto it=effects.find(name);return it==effects.end() ? 0 : it->second;
 }
+bool TerrainRule::shieldAt(int x,int y) const {
+    const auto& p=shieldPattern;
+    const bool bit=((uint64_t(x)*p[0]+uint64_t(y)*p[1])&uint64_t(p[2]))!=0;
+    return !p[2] || bit!=shieldMaskExcludes;
+}
+bool CelebrationRule::qualifies(const std::string& government,uint64_t population,uint64_t happy,uint64_t unhappy) const {
+    return tradeBonus.count(government) && population>=uint64_t(minimumPopulation) && !unhappy && happy>=population/2+population%2;
+}
 uint64_t ConquestVictoryRules::score(uint64_t completedTurns, int startingOpponents) const {
     const uint64_t initial=uint64_t(baseScore)+uint64_t(pointsPerOpponent)*startingOpponents;
     if (!pointsPerTurn) return initial;
@@ -569,6 +577,22 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
         next.height = integer(world, "height", 8, std::numeric_limits<int>::max());
         next.startX = integer(world, "start_x", 0, next.width - 1); next.startY = integer(world, "start_y", 1, next.height - 2);
         next.wrapX = boolean(world, "wrap_x");
+        if (world.contains("resource_pattern")) {
+            const auto& p=world["resource_pattern"];
+            if (!p.isObject() || p.size()!=4) throw std::runtime_error("Invalid resource pattern");
+            next.resourcePattern={integer(p,"block",1,32767),integer(p,"column_step",0,32767),
+                integer(p,"row_step",0,32767),integer(p,"polar_rows",0,32767)};
+        }
+        const auto& economyRules=root["cities"]["economy"];
+        if (economyRules.contains("celebration")) {
+            const auto& p=economyRules["celebration"];
+            if (!p.isObject() || p.size()!=2 || !p["trade_bonus"].isObject()) throw std::runtime_error("Invalid celebration policy");
+            next.celebration.minimumPopulation=integer(p,"minimum_population",1,INT32_MAX);
+            for (const auto& entry:p["trade_bonus"].object) {
+                if (next.government(entry.first)<0) throw std::runtime_error("Unknown celebration government");
+                next.celebration.tradeBonus.emplace(entry.first,integer(p["trade_bonus"],entry.first.c_str(),0,10000));
+            }
+        }
         next.allowFirstStep = boolean(root["movement"], "allow_first_step");
         if (root["movement"].contains("improved_rival_routes"))
             next.improvedRivalRoutes = boolean(root["movement"], "improved_rival_routes");
@@ -588,12 +612,19 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             t.movement = integer(node, "movement", 1, std::numeric_limits<int>::max() / 3); t.land = boolean(node, "land");
             t.defensePercent=integer(node,"defense_percent",0,10000);
             if (!node["shield_pattern"].isNull()) arrayInts(node,"shield_pattern",t.shieldPattern.data(),3,10000);
-            if (node.contains("special_shields")) t.specialShields=counter(node,"special_shields");
             if (node.contains("shield_mask_excludes")) t.shieldMaskExcludes=boolean(node,"shield_mask_excludes");
             arrayInts(node, "color", t.color, 3, 255);
             for (int i = 0; i < 3; ++i) {
                 const char* fields[] = {"food","shields","trade"};
                 t.yield[i] = counter(node["yield"], fields[i]);
+            }
+            if (node.contains("resource")) {
+                const auto& data=node["resource"];
+                if (!data.isObject() || data.size()!=2 || !data["yield"].isObject() || data["yield"].size()!=3 || node.contains("special_shields"))
+                    throw std::runtime_error("Invalid terrain resource");
+                t.resource=TerrainResource{string(data,"id"),{counter(data["yield"],"food"),counter(data["yield"],"shields"),counter(data["yield"],"trade")}};
+            } else if (node.contains("special_shields")) {
+                t.resource=TerrainResource{"",{t.yield[0],counter(node,"special_shields"),t.yield[2]}};
             }
             next.terrains.push_back(t);
         }

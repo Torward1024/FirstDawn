@@ -47,7 +47,9 @@ The resource gallery uses its independent `viewer.json` dimensions.
 
 ## City economy
 
-Terrain `yield` records contain food, shields and trade. Unit records contain
+Terrain `yield` records contain food, shields and trade. A terrain's optional `resource` provides a localized `id` and the complete replacement `yield` at a site. `world.resource_pattern` sets the block size, row and column steps, and polar exclusion. The `resource` and `shield_mark` layers in `visuals.json` bind the original artwork. [Stock values and examples](TERRAIN_RESOURCES.md)
+
+Unit records contain
 `shield_cost`, `population_cost` and `food_support`. `cities.economy` supplies food
 consumption per citizen, food box base/slope, minimum center yields, the despotism
 penalty threshold, worker scoring weights, default production and radius offsets.
@@ -72,11 +74,7 @@ taxmen/scientists available at size 5. Falling below a role's minimum demotes it
 to an entertainer. Manual allocation and sparse roles are stored in each city's
 `labor` object; `research` is a saved civilization counter.
 
-These parameters describe the current despotism development slice. Trade is shown
-but has no tax/science allocation yet; specialist contributions feed treasury and
-research directly. Happiness and discoveries are pending. Worker priorities and center minimums are
-prototype policies; see [behaviour notes](ORIGINAL_LOGIC.md) before treating them
-as original rules. Rules are embedded in saves and must match on restore.
+City trade is allocated to taxes, luxuries and science. Specialist income feeds the city's accounts directly. Worker ranking uses configurable priorities. The stock center minimums are zero because the original worker accumulator includes the center's tile output directly. `cities.economy.celebration` configures the minimum population and the trade bonus for each eligible government. Saves retain the rules and the city's celebration flag. [City economy comparisons](TERRAIN_RESOURCES.md)
 
 ## Turn confirmation
 

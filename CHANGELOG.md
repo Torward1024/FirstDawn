@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.66.0] - 2026-11-25
+
+- All ten DOS terrain resource sprites now appear on the world map and city radius. The grassland shield mark uses its own coordinate pattern.
+- Worked tiles use the original food, shield and trade rows, including improvements, government, celebration, Colossus and pollution adjustments. Clearing terrain changes the resource at the same site.
+- In Ostia, assign a citizen to Fish or Gold and see the difference in the city accounts. [Playable scenario and DOS comparisons](docs/TERRAIN_RESOURCES.md)
+
 ## [0.65.0] - 2026-11-25
 
 - Ships keep sightings per civilization. Lookout range, submerged targets, port cover and embarked units affect which ships appear on the map and which contacts rivals can pursue.

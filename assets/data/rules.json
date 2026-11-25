@@ -7,7 +7,8 @@
     "height": 50,
     "wrap_x": true,
     "start_x": 16,
-    "start_y": 25
+    "start_y": 25,
+    "resource_pattern": {"block": 4, "column_step": 13, "row_step": 11, "polar_rows": 2}
   },
   "movement": {
     "allow_first_step": true,
@@ -27,11 +28,7 @@
       "food_per_citizen": 2,
       "food_box_base": 10,
       "food_box_per_citizen": 10,
-      "center_minimum": {
-        "food": 2,
-        "shields": 1,
-        "trade": 1
-      },
+      "center_minimum": {"food": 0, "shields": 0, "trade": 0},
       "despotism_penalty_threshold": 3,
       "worker_priority": [
         100,
@@ -151,7 +148,8 @@
         0,
         4,
         6
-      ]
+      ],
+      "celebration": {"minimum_population": 3, "trade_bonus": {"despotism": 0, "monarchy": 1, "communism": 1, "republic": 1, "democracy": 1}}
     }
   },
   "generator": {
@@ -487,7 +485,8 @@
         }
       },
       "defense_percent": 100,
-      "shield_pattern": null
+      "shield_pattern": null,
+      "resource": {"id": "fish", "yield": {"food": 3, "shields": 0, "trade": 2}}
     },
     {
       "id": "grassland",
@@ -563,7 +562,7 @@
       },
       "defense_percent": 100,
       "shield_pattern": null,
-      "special_shields": 3
+      "resource": {"id": "horses", "yield": {"food": 1, "shields": 3, "trade": 0}}
     },
     {
       "id": "desert",
@@ -598,7 +597,8 @@
         }
       },
       "defense_percent": 100,
-      "shield_pattern": null
+      "shield_pattern": null,
+      "resource": {"id": "oasis", "yield": {"food": 3, "shields": 1, "trade": 0}}
     },
     {
       "id": "forest",
@@ -633,7 +633,8 @@
         }
       },
       "defense_percent": 150,
-      "shield_pattern": null
+      "shield_pattern": null,
+      "resource": {"id": "game", "yield": {"food": 3, "shields": 2, "trade": 0}}
     },
     {
       "id": "hills",
@@ -669,7 +670,7 @@
       },
       "defense_percent": 200,
       "shield_pattern": null,
-      "special_shields": 2
+      "resource": {"id": "coal", "yield": {"food": 1, "shields": 2, "trade": 0}}
     },
     {
       "id": "mountains",
@@ -704,7 +705,8 @@
         }
       },
       "defense_percent": 300,
-      "shield_pattern": null
+      "shield_pattern": null,
+      "resource": {"id": "gold", "yield": {"food": 0, "shields": 1, "trade": 6}}
     },
     {
       "id": "jungle",
@@ -739,7 +741,8 @@
         }
       },
       "defense_percent": 150,
-      "shield_pattern": null
+      "shield_pattern": null,
+      "resource": {"id": "gems", "yield": {"food": 1, "shields": 0, "trade": 4}}
     },
     {
       "id": "swamp",
@@ -775,7 +778,7 @@
       },
       "defense_percent": 150,
       "shield_pattern": null,
-      "special_shields": 4
+      "resource": {"id": "oil", "yield": {"food": 1, "shields": 4, "trade": 0}}
     },
     {
       "id": "tundra",
@@ -810,7 +813,8 @@
         }
       },
       "defense_percent": 100,
-      "shield_pattern": null
+      "shield_pattern": null,
+      "resource": {"id": "game", "yield": {"food": 3, "shields": 0, "trade": 0}}
     },
     {
       "id": "arctic",
@@ -845,7 +849,8 @@
         }
       },
       "defense_percent": 100,
-      "shield_pattern": null
+      "shield_pattern": null,
+      "resource": {"id": "seals", "yield": {"food": 2, "shields": 0, "trade": 0}}
     },
     {
       "id": "river",

@@ -726,8 +726,17 @@ int play(const PlayOptions& options) {
             label(gfx,x+2,y+2,marker,{255,255,255,255},3,"small");
         }
     };
-    auto tileImprovements = [&](int wx,int wy,int x,int y,int size,SDL_Color tint) {
+    auto drawTerrain = [&](int wx,int wy,int x,int y,int size,SDL_Color tint) {
         const auto& cell=*game.tile(wx,wy);unsigned connections=0,rails=0;
+        const auto& t=rules.terrains[size_t(cell.terrain)];const auto& visual=visuals.terrains.at(t.id);
+        if (nativeAtlas) {
+            const auto layers=visuals.tileLayers(t.id,terrainNeighbors(game,wx,wy));
+            for (size_t i=0;i<layers.size();++i) {
+                require(art.draw(gfx,layers[i],x,y,size,tint),SDL_GetError());
+                if (i+1==visual.base.size() && cell.irrigation && t.land && !game.cityAt(wx,wy))
+                    require(art.draw(gfx,visuals.improvements.irrigation,x,y,size,tint),SDL_GetError());
+            }
+        } else gfx.fillRectScreen(x,y,size,size,{Uint8(t.color[0]*tint.r/255),Uint8(t.color[1]*tint.g/255),Uint8(t.color[2]*tint.b/255),255});
         if (cell.pollution && !nativeAtlas) for (const auto& layer:visuals.improvements.pollution) {
             const auto& d=layer.destination;
             gfx.fillRectScreen(x+d.x*size/16,y+d.y*size/16,(d.x+d.w)*size/16-d.x*size/16,(d.y+d.h)*size/16-d.y*size/16,{0,0,0,255});
@@ -738,7 +747,14 @@ int play(const PlayOptions& options) {
                 connections|=1u<<i;
                 if ((cell.railroad || game.cityAt(wx,wy)) && (adjacent->railroad || game.cityAt(game.wrap(int64_t(wx)+dx[i]),wy+dy[i]))) rails|=1u<<i;
             }
-        if (nativeAtlas) require(art.drawImprovements(gfx,visuals.improvements,cell.road,cell.irrigation,cell.mine,cell.pollution,cell.railroad,cell.fortress,connections,rails,x,y,size,tint),SDL_GetError());
+        if (nativeAtlas) {
+            if (visual.shieldMark && t.shieldPattern[2] && t.shieldAt(game.wrap(wx),wy))
+                require(art.draw(gfx,*visual.shieldMark,x,y,size,tint),SDL_GetError());
+            const auto* deposit=game.tileResource(wx,wy);
+            const auto* sprite=deposit && !deposit->id.empty() && visual.resource ? &*visual.resource : nullptr;
+            require(art.drawImprovements(gfx,visuals.improvements,cell.road,cell.mine,cell.pollution,
+                cell.railroad,cell.fortress,connections,rails,sprite,x,y,size,tint),SDL_GetError());
+        }
         else {
             if (cell.irrigation) gfx.drawRectScreen(x+1,y+1,size-2,size-2,{67,161,194,255});
             if (cell.fortress) gfx.drawRectScreen(x,y,size-1,size-1,{210,210,210,255});
@@ -1073,7 +1089,10 @@ int play(const PlayOptions& options) {
             } else if (const auto* unit = game.unit(selected)) {
                 label(gfx, 4, info + 45, dataName("unit."+rules.units[unit->type].id, rules.units[unit->type].name), {255, 255, 255, 255}, sidebar / 4 - 2);
                 label(gfx, 4, info + 55, locale.text("panel.moves", {{"whole",std::to_string(unit->moves/3)},{"fraction",std::to_string(unit->moves%3)}}), {239,232,182,255}, sidebar/4-2);
-                label(gfx, 4, info + 65, dataName("terrain."+rules.terrains[game.tile(unit->x, unit->y)->terrain].id, rules.terrains[game.tile(unit->x, unit->y)->terrain].name), {209, 207, 188, 255}, sidebar / 4 - 2);
+                const auto& ground=rules.terrains[game.tile(unit->x,unit->y)->terrain];
+                const auto* deposit=game.tileResource(unit->x,unit->y);
+                const auto terrainName=deposit && !deposit->id.empty() ? dataName("resource."+deposit->id,deposit->id) : dataName("terrain."+ground.id,ground.name);
+                label(gfx,4,info+65,terrainName,{209,207,188,255},sidebar/4-2);
                 if (game.fliesSorties(*unit)) label(gfx,4,info+75,locale.text("panel.air_fuel",{{"fuel",std::to_string(unit->fuel)},{"max",std::to_string(rules.units[unit->type].fuel)}}),{239,232,182,255},sidebar/4-2,"small");
                 else if (unit->veteran) label(gfx,4,info+75,locale.text("panel.veteran"),{239,232,182,255},sidebar/4-2,"small");
             } else label(gfx, 4, info + 45, locale.text("panel.no_units"), {239,232,182,255}, sidebar/4-2, "small");
@@ -1086,13 +1105,8 @@ int play(const PlayOptions& options) {
             const auto* tile = game.tile(wx, wy);
             if (!tile || (!tile->explored && !options.reveal)) continue;
             const int x = sidebar + col * tileSize, y = top + row * tileSize;
-            const auto& terrain = rules.terrains[tile->terrain];
             const SDL_Color tint = tile->visible || options.reveal ? SDL_Color{255, 255, 255, 255} : SDL_Color{Uint8(visuals.unexploredTint[0]), Uint8(visuals.unexploredTint[1]), Uint8(visuals.unexploredTint[2]), 255};
-            if (nativeAtlas) {
-                const auto neighbors=terrainNeighbors(game,wx,wy);
-                for (const auto& layer : visuals.tileLayers(terrain.id, neighbors)) require(art.draw(gfx, layer, x, y, tileSize, tint), SDL_GetError());
-            } else gfx.fillRectScreen(x, y, tileSize, tileSize, {Uint8(terrain.color[0] * tint.r / 255), Uint8(terrain.color[1] * tint.g / 255), Uint8(terrain.color[2] * tint.b / 255), 255});
-            tileImprovements(wx,wy,x,y,tileSize,tint);
+            drawTerrain(wx,wy,x,y,tileSize,tint);
             if (const auto* city = mapCityAt(wx, wy)) {
                 const auto* participant=game.participant(city->owner);
                 if (nativeAtlas) require(art.drawCity(gfx, visuals.city, city->population, city->walls, (replay.active() ? replay.hasGarrison(*city) : game.hasGarrison(*city)), x, y, tileSize,
@@ -1269,11 +1283,7 @@ int play(const PlayOptions& options) {
                 if (mapY<0 || mapY>=rules.height) continue;
                 const int wy=int(mapY),x=ui.map.x+column*16,y=ui.map.y+row*16;const auto* tile=game.tile(wx,wy);if (!tile) continue;
                 if (!tile->explored && !options.reveal) continue;
-                const auto& terrain=rules.terrains[tile->terrain];
-                if (nativeAtlas) {
-                    for (const auto& layer:visuals.tileLayers(terrain.id,terrainNeighbors(game,wx,wy))) require(art.draw(gfx,layer,x,y,16),SDL_GetError());
-                } else gfx.fillRectScreen(x,y,16,16,{Uint8(terrain.color[0]),Uint8(terrain.color[1]),Uint8(terrain.color[2]),255});
-                tileImprovements(wx,wy,x,y,16,{255,255,255,255});
+                drawTerrain(wx,wy,x,y,16,{255,255,255,255});
                 if (centerTile && nativeAtlas) require(art.drawCity(gfx,visuals.city,city.population,city.walls,game.hasGarrison(city),x,y,16),SDL_GetError());
                 const bool worked=centerTile || std::find(output.worked.begin(),output.worked.end(),std::make_pair(wx,wy))!=output.worked.end();
                 if (worked && economyValid) {

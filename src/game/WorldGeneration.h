@@ -14,7 +14,7 @@ struct WorldSites {
     std::vector<size_t> siteCounts;
     std::vector<size_t> regionAreas;
 };
-bool worldSpecial(uint32_t seed,int x,int y,int height);
+bool worldSpecial(const Rules& rules,uint32_t seed,int x,int y);
 struct GeneratedWorld {
     std::vector<int> terrain{};
     uint32_t randomState=0;

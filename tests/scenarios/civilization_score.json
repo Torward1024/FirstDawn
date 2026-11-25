@@ -9,6 +9,7 @@
     "future_technologies": 2,
     "tiles": [
       {"x": 35, "y": 20, "terrain": "plains", "pollution": true},
+      {"x": 10, "y": 10, "terrain": "grassland", "road": true, "irrigation": true},
       {"x": 9, "y": 10, "terrain": "grassland", "road": true},
       {"x": 10, "y": 11, "terrain": "grassland", "road": true}
     ],

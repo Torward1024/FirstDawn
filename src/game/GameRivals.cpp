@@ -107,7 +107,7 @@ Work Game::rivalEngineeringOrder(const Unit& u,const City& nearest,int64_t dista
     const auto& eligible=knows(p.terrainTechnology,u.owner) ? p.advancedTerrains : p.earlyTerrains;
     auto includes=[](const std::vector<int>& list,int terrain){return std::find(list.begin(),list.end(),terrain)!=list.end();};
     auto suitable=[&](int x,int y,int terrain) {
-        return terrain!=p.smallCityTerrain || nearest.population>=uint64_t(p.minimumPopulation) || worldSpecial(seed_,wrap(x),y,rules_.height);
+        return terrain!=p.smallCityTerrain || nearest.population>=uint64_t(p.minimumPopulation) || worldSpecial(rules_,seed_,wrap(x),y);
     };
     auto improvement=[&](int x,int y,const Tile& t) {
         if (cityAt(x,y) || t.irrigation || t.mine) return Work::None;

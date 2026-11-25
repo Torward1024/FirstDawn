@@ -214,7 +214,19 @@ bool Game::scenario(const scrp::JsonValue& script,std::string& error,bool setupO
             if (accepted!=expected) throw std::runtime_error("Unexpected scenario result: "+error);
         }
         if (script.contains("expect")) {
-            fields(script["expect"],{"turn","units","unit_positions","absent_units","cities","city_owners","tile_improvements","money","outcome","conquest_score","year_limit_choice","continued_after_year_limit","score","rating"});
+            fields(script["expect"],{"turn","units","unit_positions","absent_units","cities","city_owners","city_yields","tile_improvements","money","outcome","conquest_score","year_limit_choice","continued_after_year_limit","score","rating"});
+            if (script["expect"].contains("city_yields")) {
+                const auto& yields=script["expect"]["city_yields"];
+                if (!yields.isArray()) throw std::runtime_error("Scenario city yields must be an array");
+                for (const auto& row:yields.array) {
+                    fields(row,{"id","food","shields","trade"});const auto id=counter(row,"id");
+                    if (std::none_of(next.cities_.begin(),next.cities_.end(),[&](const City& c){return c.id==id;}))
+                        throw std::runtime_error("Unknown scenario yield city");
+                    const auto out=next.cityOutput(id);
+                    if (out.food!=counter(row,"food") || out.grossShields!=counter(row,"shields") || out.trade!=counter(row,"trade"))
+                        throw std::runtime_error("Scenario city yields mismatch for city "+std::to_string(id));
+                }
+            }
             if (script["expect"].contains("absent_units")) {
                 const auto& absent=script["expect"]["absent_units"];
                 if (!absent.isArray()) throw std::runtime_error("Scenario absent units must be an array");

@@ -35,7 +35,8 @@
         "start_y": {
           "type": "integer",
           "minimum": 0
-        }
+        },
+        "resource_pattern": {"type": "object", "properties": {"block": {"type": "integer", "minimum": 1, "maximum": 32767}, "column_step": {"type": "integer", "minimum": 0, "maximum": 32767}, "row_step": {"type": "integer", "minimum": 0, "maximum": 32767}, "polar_rows": {"type": "integer", "minimum": 0, "maximum": 32767}}, "required": ["block", "column_step", "row_step", "polar_rows"], "additionalProperties": false}
       },
       "required": [
         "width",
@@ -448,7 +449,8 @@
               },
               "minItems": 3,
               "maxItems": 3
-            }
+            },
+            "celebration": {"type": "object", "properties": {"minimum_population": {"type": "integer", "minimum": 1, "maximum": 2147483647}, "trade_bonus": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0, "maximum": 10000}}}, "required": ["minimum_population", "trade_bonus"], "additionalProperties": false}
           },
           "additionalProperties": false,
           "required": [
@@ -1116,7 +1118,8 @@
           },
           "shield_mask_excludes": {
             "type": "boolean"
-          }
+          },
+          "resource": {"type": "object", "properties": {"id": {"type": "string", "minLength": 1}, "yield": {"$ref": "#/properties/terrains/items/properties/yield"}}, "required": ["id", "yield"], "additionalProperties": false}
         },
         "required": [
           "id",

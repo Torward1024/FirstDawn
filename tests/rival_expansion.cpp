@@ -153,8 +153,10 @@ int main(){try{
         CHECK(settlementRoamScore(rules.rivalExpansion,c,row.at(7).asInt(),row.at(8).asInt())==row.at(9).asInt());}
     Game game(rules,limits);game.newGame(1);
     CHECK(game.scenario(parsed(R"({"setup":{"default_terrain":"grassland","explored":false,"foreign_exploration":[],
+        "tiles":[{"x":11,"y":20,"terrain":"grassland","road":true,"irrigation":true},
+                 {"x":40,"y":20,"terrain":"grassland","road":true,"irrigation":true}],
         "units":[{"id":1,"type":"militia","x":1,"y":1}],"cities":[
-        {"id":20,"name":"Rival A","owner":2,"x":10,"y":20,"population":3,"production":"settlers","shields":4000,"buildings":["palace"]},
+        {"id":20,"name":"Rival A","owner":2,"x":11,"y":20,"population":3,"production":"settlers","shields":4000,"buildings":["palace"]},
         {"id":30,"name":"Rival B","owner":3,"x":40,"y":20,"population":3,"production":"settlers","shields":4000,"buildings":["palace"]}]
     },"commands":[]})"),error));
     const auto start=game.snapshot();bool heading=false;size_t maximum=game.units().size();

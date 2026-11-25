@@ -26,6 +26,18 @@ struct WorkRule {
     uint64_t turns = 0, bonus = 0;
     int result = -1; // -1 keeps the terrain; zero turns disables this work.
 };
+struct TerrainResource {
+    std::string id;
+    std::array<uint64_t,3> yield{};
+};
+struct ResourcePattern {
+    int block=4, columnStep=13, rowStep=11, polarRows=2;
+};
+struct CelebrationRule {
+    int minimumPopulation=0;
+    std::map<std::string,int> tradeBonus;
+    bool qualifies(const std::string& government,uint64_t population,uint64_t happy,uint64_t unhappy) const;
+};
 struct TerrainRule {
     std::string id, name;
     int movement = 1;
@@ -34,8 +46,9 @@ struct TerrainRule {
     int defensePercent = 100;
     std::array<int,3> shieldPattern{}; // x multiplier, y multiplier, required mask.
     uint64_t yield[3]{}; // food, shields, trade
-    std::optional<uint64_t> specialShields{};
+    std::optional<TerrainResource> resource;
     bool shieldMaskExcludes=false;
+    bool shieldAt(int x,int y) const;
     std::array<WorkRule,3> work{}; // road, irrigation, mine
 };
 struct ProductionRule {
@@ -389,6 +402,8 @@ struct PeaceMeetingRules {
     std::set<std::string> senate;
 };
 struct Rules {
+    ResourcePattern resourcePattern;
+    CelebrationRule celebration;
     bool contactScheduling=false;
     scrp::JsonValue source;
     std::string id;

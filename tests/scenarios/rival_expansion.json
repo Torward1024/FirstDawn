@@ -3,10 +3,14 @@
     "default_terrain": "grassland",
     "explored": false,
     "foreign_exploration": [],
+    "tiles": [
+      {"x":11,"y":20,"terrain":"grassland","road":true,"irrigation":true},
+      {"x":40,"y":20,"terrain":"grassland","road":true,"irrigation":true}
+    ],
     "units": [
       {
         "id": 1,
-        "type": "militia",
+        "type": "settlers",
         "x": 1,
         "y": 1
       }
@@ -16,7 +20,7 @@
         "id": 20,
         "name": "Rival A",
         "owner": 2,
-        "x": 10,
+        "x": 11,
         "y": 20,
         "population": 3,
         "production": "settlers",
@@ -343,7 +347,7 @@
     }
   ],
   "expect": {
-    "cities": 8,
+    "cities": 7,
     "turn": 100
   }
 }

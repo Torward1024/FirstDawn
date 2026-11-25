@@ -779,6 +779,15 @@
     "defeat.description": "No cities or settlers remain. Our civilization cannot recover.",
     "defeat.new_game": "{key}: NEW GAME",
     "defeat.load": "{key}: LOAD GAME",
-    "defeat.quit": "{key}: EXIT"
+    "defeat.quit": "{key}: EXIT",
+    "resource.fish": "Fish",
+    "resource.horses": "Horses",
+    "resource.oasis": "Oasis",
+    "resource.game": "Game",
+    "resource.coal": "Coal",
+    "resource.gold": "Gold",
+    "resource.gems": "Gems",
+    "resource.oil": "Oil",
+    "resource.seals": "Seals"
   }
 }

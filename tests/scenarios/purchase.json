@@ -4,6 +4,7 @@
     "explored": true,
     "money": 1000,
     "known_technologies": ["pottery"],
+    "tiles": [{"x":10,"y":10,"terrain":"grassland","road":true,"irrigation":true}],
     "units": [],
     "cities": [{"id": 10, "x": 10, "y": 10, "name": "Rome", "population": 2, "production": "militia"}]
   },

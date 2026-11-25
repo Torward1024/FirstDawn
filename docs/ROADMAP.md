@@ -7,23 +7,18 @@ not the fraction of the original game restored.
 
 ## Baseline and progress
 
-The **0.65.0** delivery follows a ship from first sight to loss of contact. A
-Roman transport can escape a submarine while a Babylonian cruiser responds
-to the last reported square. [Play the crossing off Thebes](COASTAL_SIGHT.md)
+The **0.66.0** delivery restores terrain resources from the seeded map to the city's accounts. In Ostia, moving a citizen from Fish to Gold immediately changes food, shields and trade. [Play Ostia](TERRAIN_RESOURCES.md)
 The 2026-11-06 audit remains the baseline for the full scope.
 [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) records delivered slices and
 validation. [parity.json](parity.json) owns requirement statuses;
 [PARITY_STATUS.md](PARITY_STATUS.md) is the complete generated list of 121 contracts.
 
-There are **87 partial, 31 missing and 3 unresearched** broad requirements. None
-is fully verified yet. Several bounded results are finished and tested. Closing
-a whole original rule also requires its exceptions, owners, transitions, screens
-and feedback. Requirement counts are not a completion percentage.
+The inventory has **1 verified, 86 partial, 31 missing and 3 unresearched** requirements. The verified requirement covers special-resource placement, artwork and yields. Each other requirement keeps its own acceptance criteria.
 
 | Area | Available in the current build | Still required for original parity |
 | --- | --- | --- |
 | Engine and data | Separate pinned SCRP; JSON rules/limits/localization; image/font decoders; audited catalog fields. | Remaining resource associations, original audio and full original-save import. |
-| New game and world | Expanded maps, generation foundations, civilizations/difficulty/leader choices, sites/bonuses and research offers. | Exact setup/creation screens, remaining generation/start branches and special food, trade and artwork. Grassland/river mask polarity and special shield yields have DOS comparisons. |
+| New game and world | Expanded maps, generation foundations, civilizations/difficulty/leader choices, starting sites and research offers. Special resources and grassland/river shields have DOS yield and artwork comparisons. | Exact setup and creation screens, remaining generation and starting branches, huts and barbarians. |
 | Research and economy | Advance catalog/prerequisites, owner science/treasuries, tax/luxury/science, maintenance, purchases/sales and production availability. | First-recipient provenance and late replacement borrowing now persist. Remaining owner timing, automatic government reactions, all effects and original discovery/rates/report paths stay open. |
 | Cities | Founding, population/workers/specialists, yields/growth/support/production, completion decisions, native city regions, Rename and HAPPY stages. | Remaining happiness/economy exceptions, native MAP/VIEW, city events and matching whole-city comparisons. |
 | Rivals and phases | Settlement, engineering, production/research/rates, routed assaults, city relief, occupation, replacement, elimination, escorted expeditions, frontier sampling, patrols, coastal sightings and reports, interception, coastal fire, air sorties, replay and saved meetings. | Other strategic target priorities, mixed-stack observation, obstructed sea routes and remaining lifecycle branches. |
@@ -82,12 +77,13 @@ Version 0.62 adds convoy defense, interception and capture of a port under naval
 Version 0.63 adds air strikes, interception, fuel, carrier recovery and diversion. [Air campaigns](AIR_CAMPAIGN.md)
 Version 0.64 adds contested frontier patrols, sampled island destinations and passenger landing controls. [Frontier patrol](NAVAL_PATROL.md)
 Version 0.65 adds coastal sightings, last-known fleet reports and a playable two-turn escape. [Crossing off Thebes](COASTAL_SIGHT.md)
+Version 0.66 restores resource placement, world and city art, and worked income across all twelve terrains. [Ostia](TERRAIN_RESOURCES.md)
 
 | Order | Priority | Next playable milestone | Acceptance / unresolved work |
 | --- | --- | --- | --- |
-| 1 | P1 | Terrain specials from the map to the city | Identify the native art and placement for a special, work it in a city and match its food, shields and trade to DOS. Extend the existing shield cases across terrain types. |
-| 2 | P0 | Remaining rival missions and owner phases | Compare mixed-stack lookout and sentry wakeups, routes around obstructed coasts and the strategic mission sources still missing from the owner turn. |
-| 3 | P1 | World encounters and unit orders | Huts, barbarians, ZOC, GoTo, home and disband, and remaining domain and nuclear exceptions. |
+| 1 | P0 | Remaining rival missions and owner phases | Compare mixed-stack lookout and sentry wakeups, routes around obstructed coasts and the strategic mission sources still missing from the owner turn. |
+| 2 | P1 | Tribal huts and barbarians | Follow a unit from an undiscovered hut through entry, the DOS reward or encounter, its on-screen result and a save. |
+| 3 | P1 | Unit orders | ZOC, GoTo, home and disband, and remaining domain and nuclear exceptions. |
 | 4 | P1 | Complete original city/information paths | City MAP/VIEW/events then menus/advisors/reports/Civilopedia/Help/options, with matching state for each original screen path. |
 | 5 | P1 | Remaining governments/diplomacy/commerce | Rival/forced government changes, politics/reputation, negotiations, all diplomat/caravan missions and original presentation. |
 | 6 | P1 | Spaceship path | Parts/assembly, launch/flight/capital-loss/arrival and space victory with complete screens. |

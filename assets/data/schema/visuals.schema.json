@@ -179,7 +179,9 @@
             },
             "minItems": 0,
             "maxItems": 16
-          }
+          },
+          "resource": {"$ref": "#/properties/terrains/additionalProperties/properties/base/items"},
+          "shield_mark": {"$ref": "#/properties/terrains/additionalProperties/properties/base/items"}
         },
         "required": [
           "base",

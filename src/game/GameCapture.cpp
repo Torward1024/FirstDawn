@@ -94,7 +94,7 @@ bool Game::occupyCity(EntityId unitId,EntityId cityId,int cost,std::string& mess
     else {
         city->population-=rules_.capture.populationLoss;
         forgetGarrisonRequest(*city);
-        city->owner=captor;
+        city->owner=captor;city->celebrating=false;
         recordCity(HistoryKind::Capture,*city);
         city->inheritedProduction=!captor && !canProduce(cityId,city->production);
         city->manualWorkers=false;city->workers.clear();city->specialistRoles.clear();city->disorderTurns=0;

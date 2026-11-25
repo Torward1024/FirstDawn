@@ -223,21 +223,28 @@ bool Game::irrigationWater(int x,int y) const {
     }
     return false;
 }
+const TerrainResource* Game::tileResource(int x,int y) const {
+    const auto* cell=tile(x,y);
+    if (!cell || !worldSpecial(rules_,seed_,wrap(x),y)) return nullptr;
+    const auto& resource=rules_.terrains[size_t(cell->terrain)].resource;
+    return resource ? &*resource : nullptr;
+}
 std::array<uint64_t,3> Game::tileYield(int x,int y,bool center,EntityId workedCity) const {
     std::array<uint64_t,3> out{};
     const auto* cell=tile(x,y);if (!cell) return out;
     const auto& terrain=rules_.terrains[size_t(cell->terrain)];
     const auto city=std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.id==workedCity;});
-    const auto& gov=rules_.governments[size_t(rules_.government(government(city==cities_.end() ? 0 : city->owner)))].effects;
+    const auto& regime=government(city==cities_.end() ? 0 : city->owner);
+    const auto& gov=rules_.governments[size_t(rules_.government(regime))].effects;
+    const auto festival=rules_.celebration.tradeBonus.find(regime);
+    const bool celebrating=city!=cities_.end() && city->celebrating && festival!=rules_.celebration.tradeBonus.end();
+    const auto* resource=tileResource(x,y);
     for (size_t i=0;i<3;++i) {
-        out[i]=terrain.yield[i];
+        out[i]=resource ? resource->yield[i] : terrain.yield[i];
         if (i==0 && cell->irrigation) out[i]=add(out[i],terrain.work[1].bonus);
         if (i==1) {
-            const auto& pattern=terrain.shieldPattern;
-            const bool bitSet=((uint64_t(wrap(x))*pattern[0]+uint64_t(y)*pattern[1])&uint64_t(pattern[2]))!=0;
-            const bool masked=pattern[2] && bitSet==terrain.shieldMaskExcludes;
+            const bool masked=!terrain.shieldAt(wrap(x),y);
             if (masked) out[i]=0;
-            else if (terrain.specialShields && worldSpecial(seed_,wrap(x),y,rules_.height)) out[i]=*terrain.specialShields;
             // Older mod patterns mask the base yield only. DOS masks the mine as well.
             if (cell->mine && !(masked && terrain.shieldMaskExcludes)) out[i]=add(out[i],terrain.work[2].bonus);
         }
@@ -245,8 +252,8 @@ std::array<uint64_t,3> Game::tileYield(int x,int y,bool center,EntityId workedCi
         if (center) out[i]=std::max(out[i],rules_.economy.centerMinimum[i]);
         if (i==2 && out[i] && city!=cities_.end()) out[i]=add(out[i],uint64_t(cityEffect(*city,"trade_bonus")));
         if (cell->railroad) out[i]=add(out[i],fraction(out[i],uint64_t(effect(rules_.policies,"railroad_yield_percent")),100));
-        if (effect(gov,"despotism_penalty") && out[i]>=rules_.economy.despotismThreshold) --out[i];
-        if (i==2 && out[i]) out[i]=add(out[i],uint64_t(effect(gov,"trade_tile_bonus")));
+        if (!celebrating && effect(gov,"despotism_penalty") && out[i]>=rules_.economy.despotismThreshold) --out[i];
+        if (i==2 && out[i]) out[i]=add(out[i],uint64_t(celebrating ? festival->second : effect(gov,"trade_tile_bonus")));
         if (cell->pollution) {
             const auto divisor=rules_.improvements.pollutionYieldDivisor;
             out[i]=out[i]/divisor+(out[i]%divisor ? 1 : 0);
@@ -841,6 +848,9 @@ void Game::advanceCities(int owner) {
         disorder=disorder || out.disorder;
         balanced=balanced || (city.population>uint64_t(rules_.financePolicy.balancedCitySize) && out.happy==out.unhappy);
     };
+    auto updateCelebration=[&](City& city,const CityOutput& out) {
+        city.celebrating=rules_.celebration.qualifies(government(city.owner),city.population,out.happy,out.unhappy);
+    };
     std::vector<EntityId> grown;
     auto event = [&](const char* key,const City& city,const std::string& item = {}) {
         turnEvents_.push_back({key,{{"city",city.name},{"population",std::to_string(city.population)},{"item",item}}});
@@ -886,7 +896,7 @@ void Game::advanceCities(int owner) {
             if (advanceRivalProduction(c)) {destroyCity(c.id);checkRivalLoss(owner,-1);}
             else {
                 const auto finalOutput=cityOutput(c.id);
-                observeMood(c,finalOutput);payCityFinances(c,finalOutput);
+                observeMood(c,finalOutput);payCityFinances(c,finalOutput);updateCelebration(c,finalOutput);
             }
             continue;
         }
@@ -921,7 +931,8 @@ void Game::advanceCities(int owner) {
         }
         // Native income and upkeep see buildings completed in this city phase.
         if (c.population<oldPopulation) normalizeWorkers();
-        payCityFinances(c,cityOutput(c.id));
+        const auto finalOutput=cityOutput(c.id);
+        payCityFinances(c,finalOutput);updateCelebration(c,finalOutput);
         if (c.manualWorkers && c.population>oldPopulation) grown.push_back(c.id);
     }
     normalizeWorkers();
@@ -1792,6 +1803,7 @@ scrp::JsonValue Game::snapshot() const {
         put(saved,"owner",num(c.owner));put(saved,"sold_turn",scrp::Json::uint64Value(c.soldTurn));put(saved,"disorder_turns",scrp::Json::uint64Value(c.disorderTurns));
         J sale; sale.type=J::Type::Bool;sale.boolean=c.hasSoldBuilding;put(saved,"has_sold_building",sale);
         auto buildings=array();for (const auto& id:c.buildings) buildings.array.push_back(text(id));put(saved,"buildings",std::move(buildings));
+        if (c.celebrating) put(saved,"celebrating",boolean(true));
         auto labor=object(),workers=array(),specialists=array();put(labor,"mode",text(c.manualWorkers ? "manual" : "automatic"));
         for (const auto& p:c.workers) { auto coordinate=array();coordinate.array={num(p.first),num(p.second)};workers.array.push_back(std::move(coordinate)); }
         for (const auto& p:c.specialistRoles) { auto entry=object();put(entry,"index",scrp::Json::uint64Value(p.first));put(entry,"type",text(specialistName(p.second)));specialists.array.push_back(std::move(entry)); }
@@ -1851,6 +1863,11 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 const int index=rules_.terrain(terrain["id"].asString());
                 if (index<0) continue;
                 const auto& installed=rules_.source["terrains"].at(size_t(index));
+                if (!root["rules"]["world"].contains("resource_pattern") && !terrain.contains("resource") && installed.contains("resource")) {
+                    if (terrain.contains("special_shields") && signature(terrain["special_shields"])!=signature(installed["resource"]["yield"]["shields"]))
+                        throw std::runtime_error("Incompatible saved resource yield");
+                    eraseField(terrain,"special_shields");put(terrain,"resource",installed["resource"]);
+                }
                 for (const char* key:{"special_shields","shield_mask_excludes"})
                     if (!terrain.contains(key) && installed.contains(key)) put(terrain,key,installed[key]);
             }
@@ -1996,6 +2013,21 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         if (!savedRules["generator"].contains("algorithm") &&
             signature(savedRules["generator"])==signature(beforeWorldGeneration(rules_.source)["generator"])) {
             for (auto& field:savedRules.object) if (field.first=="generator") field.second=rules_.source["generator"];
+        }
+        for (auto& section:savedRules.object) {
+            const auto& installed=rules_.source["world"];
+            if (section.first=="world" && !section.second.contains("resource_pattern") && installed.contains("resource_pattern"))
+                put(section.second,"resource_pattern",installed["resource_pattern"]);
+            if (section.first=="cities") for (auto& cityField:section.second.object) if (cityField.first=="economy") {
+                auto& econ=cityField.second;const auto& current=rules_.source["cities"]["economy"];
+                if (!econ.contains("celebration") && current.contains("celebration")) {
+                    for (auto& v:econ.object) if (v.first=="center_minimum" &&
+                        v.second["food"].asInt()==2 && v.second["shields"].asInt()==1 && v.second["trade"].asInt()==1 &&
+                        current["center_minimum"]["food"].asInt()==0 && current["center_minimum"]["shields"].asInt()==0 && current["center_minimum"]["trade"].asInt()==0)
+                        v.second=current["center_minimum"];
+                    put(econ,"celebration",current["celebration"]);
+                }
+            }
         }
         const auto preResearch=beforeResearch(rules_.source);
         const auto oldRules=beforeWorkers(preResearch);
@@ -2413,6 +2445,11 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             if ((c.hasSoldBuilding && c.soldTurn>next.turn_) || (!c.hasSoldBuilding && c.soldTurn!=UINT64_MAX))
                 throw std::runtime_error("Invalid saved building sale turn");
             if (node.contains("disorder_turns") && !scrp::Json::readUInt64(node["disorder_turns"],c.disorderTurns)) throw std::runtime_error("Invalid saved disorder counter");
+            if (node.contains("celebrating")) {
+                if (!rules_.celebration.minimumPopulation || node["celebrating"].type!=J::Type::Bool)
+                    throw std::runtime_error("Invalid saved celebration");
+                c.celebrating=node["celebrating"].boolean;
+            }
             if (!scrp::Json::readUInt64(node["population"], c.population) || c.population == 0 || !Limits::allows(limits_.population, c.population))
                 throw std::runtime_error("Invalid saved population");
             if (node["name"].type != J::Type::String || node["name"].str.empty() || !scrp::Utf8::valid(node["name"].str) || !Limits::allows(limits_.cityNameBytes, node["name"].str.size()) ||

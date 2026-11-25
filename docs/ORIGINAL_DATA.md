@@ -41,6 +41,8 @@ City garrison and wall frames are independent of the background/icon/population
 layers. `--tile-catalog` displays isolated/joined terrain and four city states for
 local comparison. Exported resources and native frame captures stay ignored.
 
+The twelve DOS terrain records select consecutive 15×15 regions on row 113 of SP257. Ten have visible resource artwork. Grassland has a separate 7×7 shield mark at (153, 41). The world and city views share these bindings. [Placement, draw order and yields](TERRAIN_RESOURCES.md)
+
 ## Local engineering table
 
 The local `CIV.EXE` is 304512 bytes, with SHA-256

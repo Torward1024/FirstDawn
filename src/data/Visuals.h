@@ -13,6 +13,7 @@ struct AtlasRule {
     std::vector<std::pair<int, int>> remap;
 };
 struct TerrainVisual {
+    std::optional<SpriteLayer> resource,shieldMark;
     std::vector<SpriteLayer> base;
     std::string atlas;
     std::vector<Rect> variants;

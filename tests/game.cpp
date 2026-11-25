@@ -253,6 +253,10 @@ int main() {
 
         // A flat synthetic economy isolates turn/limit tests from resource patterns.
         auto flatSource=rules.source;
+        auto& centerFloor=field(field(field(flatSource,"cities"),"economy"),"center_minimum");
+        field(centerFloor,"food")=scrp::Json::uint64Value(2);
+        field(centerFloor,"shields")=scrp::Json::uint64Value(1);
+        field(centerFloor,"trade")=scrp::Json::uint64Value(1);
         for (auto& terrain:field(flatSource,"terrains").array)
             if (terrain["id"].asString()=="grassland") {
                 field(terrain,"shield_pattern").type=J::Type::Null;
@@ -324,7 +328,7 @@ int main() {
         // A food deficit consumes stores, then removes a citizen next city phase.
         field(savedCity,"population")=scrp::Json::uint64Value(3);field(savedCity,"food")=scrp::Json::uint64Value(0);
         for (auto& t:field(capSave,"tiles").array) {
-            t.array[0].str="arctic";for (size_t i=2;i<5;++i) t.array[i].number=0;
+            t.array[0].str="mountains";for (size_t i=2;i<5;++i) t.array[i].number=0;
         }
         Game starving(rules,limits);CHECK(starving.restore(capSave,error));
         CHECK(starving.apply({Order::EndTurn},error)); CHECK(starving.cities()[0].population==3 && starving.cities()[0].foodDeficit==4);

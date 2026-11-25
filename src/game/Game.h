@@ -63,7 +63,7 @@ struct City {
     uint64_t foodDeficit = 0; // Magnitude of a negative store, resolved next city phase.
     std::string production;
     bool inheritedProduction = false; // Captured human queue or an ordered rival replacement palace.
-    bool manualWorkers = false;
+    bool manualWorkers = false, celebrating = false;
     std::vector<std::pair<int,int>> workers;
     std::map<uint64_t,Specialist> specialistRoles; // Non-entertainer exceptions in the specialist roster.
     std::set<std::string> buildings;
@@ -234,6 +234,7 @@ public:
     bool hasReadyUnit() const;
     bool irrigationWater(int x,int y) const;
     std::array<uint64_t,3> tileYield(int x,int y,bool center = false,EntityId workedCity = 0) const;
+    const TerrainResource* tileResource(int x,int y) const;
     const City* cityAt(int x, int y) const;
     CityOutput cityOutput(EntityId id, bool economy = true) const;
     const std::vector<TurnEvent>& turnEvents() const { return turnEvents_; }

@@ -245,7 +245,8 @@
           16
         ]
       ],
-      "atlas": "civ1_terrain"
+      "atlas": "civ1_terrain",
+      "resource": {"atlas": "civ1_map", "region": [1, 113, 15, 15], "destination": [0, 0, 15, 15]}
     },
     "plains": {
       "base": [
@@ -360,7 +361,8 @@
           16
         ]
       ],
-      "atlas": "civ1_terrain"
+      "atlas": "civ1_terrain",
+      "resource": {"atlas": "civ1_map", "region": [17, 113, 15, 15], "destination": [0, 0, 15, 15]}
     },
     "grassland": {
       "base": [
@@ -475,7 +477,8 @@
           16
         ]
       ],
-      "atlas": "civ1_terrain"
+      "atlas": "civ1_terrain",
+      "shield_mark": {"atlas": "civ1_map", "region": [153, 41, 7, 7], "destination": [4, 4, 7, 7]}
     },
     "forest": {
       "base": [
@@ -590,7 +593,8 @@
           16
         ]
       ],
-      "atlas": "civ1_terrain"
+      "atlas": "civ1_terrain",
+      "resource": {"atlas": "civ1_map", "region": [49, 113, 15, 15], "destination": [0, 0, 15, 15]}
     },
     "hills": {
       "base": [
@@ -705,7 +709,8 @@
           16
         ]
       ],
-      "atlas": "civ1_terrain"
+      "atlas": "civ1_terrain",
+      "resource": {"atlas": "civ1_map", "region": [65, 113, 15, 15], "destination": [0, 0, 15, 15]}
     },
     "mountains": {
       "base": [
@@ -820,7 +825,8 @@
           16
         ]
       ],
-      "atlas": "civ1_terrain"
+      "atlas": "civ1_terrain",
+      "resource": {"atlas": "civ1_map", "region": [81, 113, 15, 15], "destination": [0, 0, 15, 15]}
     },
     "tundra": {
       "base": [
@@ -935,7 +941,8 @@
           16
         ]
       ],
-      "atlas": "civ1_terrain"
+      "atlas": "civ1_terrain",
+      "resource": {"atlas": "civ1_map", "region": [97, 113, 15, 15], "destination": [0, 0, 15, 15]}
     },
     "arctic": {
       "base": [
@@ -1050,7 +1057,8 @@
           16
         ]
       ],
-      "atlas": "civ1_terrain"
+      "atlas": "civ1_terrain",
+      "resource": {"atlas": "civ1_map", "region": [113, 113, 15, 15], "destination": [0, 0, 15, 15]}
     },
     "swamp": {
       "base": [
@@ -1165,7 +1173,8 @@
           16
         ]
       ],
-      "atlas": "civ1_terrain"
+      "atlas": "civ1_terrain",
+      "resource": {"atlas": "civ1_map", "region": [129, 113, 15, 15], "destination": [0, 0, 15, 15]}
     },
     "jungle": {
       "base": [
@@ -1280,7 +1289,8 @@
           16
         ]
       ],
-      "atlas": "civ1_terrain"
+      "atlas": "civ1_terrain",
+      "resource": {"atlas": "civ1_map", "region": [145, 113, 15, 15], "destination": [0, 0, 15, 15]}
     },
     "river": {
       "base": [
@@ -1413,7 +1423,8 @@
       "connects": [
         "ocean"
       ],
-      "variants": []
+      "variants": [],
+      "resource": {"atlas": "civ1_map", "region": [161, 113, 15, 15], "destination": [0, 0, 15, 15]}
     }
   },
   "unit_activity": {

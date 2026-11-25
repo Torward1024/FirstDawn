@@ -1,6 +1,6 @@
 # Implementation audit: 2026-11-06
 
-FirstDawn **0.65.0** updates the full 0.42 scope audit, which reviewed
+FirstDawn **0.66.0** updates the full 0.42 scope audit, which reviewed
 all 121 acceptance descriptions, source/test anchors, the 38 commands then declared,
 173 catalog entries, 52 effect keys and 24 native-module records. Subsequent
 deliveries cover military replacement, starvation, human defeat, power standings
@@ -27,7 +27,7 @@ regression/reference evidence:
 | Rival sea campaign | Ur supplies a three-passenger convoy. One branch delivers a colony with a cruiser escort, another loses ship and crew to a Roman attack. The Ostia scenario joins naval bombardment and cavalry occupation. Native comparisons cover ship signals, target scores, carrier movement and trireme risk. Save/load covers the crossing, escort and interrupted landings. [Cases and controls](NAVAL_CAMPAIGN.md) | Original battle graphics and sound, mixed stack ordering and a matched full DOS campaign. |
 | Civilization and city order | Four DOS dispatcher traces and six human input traces. Saved meetings on either side of the year change, production before human movement, roster-slot input order, confirmation and partial movement on load. | Barbarian dispatch, other owner services and all modal branches. |
 | Rival settler engineering | 25 DOS cases cover local project selection, field movement and work counters. The Ur scenario checks five turns of irrigation followed by two of road work. Two meeting checkpoints cover both sides of the worker slot. | Remote engineering assignments. |
-| Terrain shields | 40 DOS cases across all twelve terrains, including special deposits, mask polarity, railroads and pollution. | Special food, trade and map artwork. |
+| Terrain resources | 17 DOS placement masks, ten world and city sprites, the grassland shield mark, 4,664 worked-yield comparisons and an interactive worker assignment in Ostia. [Tables and scenario](TERRAIN_RESOURCES.md) | The terrain-special requirement is verified. Broader worker allocation, city phases and whole-screen comparisons remain open. |
 | Rival unit order | Seven mixed settler/militia reference traces compare first sight, movement and RNG. Four allocator cases check reuse. Model tests cover sleep, fortification, wide slots, old saves and continuation. | Remaining strategic orders, air target selection and native observer masks. |
 | Owned executable's catalog fields | Native table checker matches 68 advances, 28 units, 45 products and 14 civilizations; checked again in this audit. | Complete behavior/effects of every catalog entry. |
 | Standalone SCRP integration and pinned builds | Separate runtime repository, lock file, managed cache, synchronization and override tests. | Future reusable facilities and full game-level resource/audio coverage. |
@@ -61,7 +61,7 @@ regression/reference evidence:
 
 These are the useful results already delivered. Fully closing a broad inventory
 requirement requires all its acceptance clauses, original branches and screens.
-The current inventory has **0 verified, 87 partial, 31 missing and 3 unresearched**
+The current inventory has **1 verified, 86 partial, 31 missing and 3 unresearched**
 requirements. These counts describe coverage categories; they are not a game
 completion percentage.
 
@@ -69,7 +69,7 @@ completion percentage.
 
 | Area | Verified | Partial | Missing | Unresearched |
 | --- | --- | --- | --- | --- |
-| Startup through the first research decision | 0 | 14 | 2 | 1 |
+| Startup through the first research decision | 1 | 13 | 2 | 1 |
 | Independent civilizations and rival turns | 0 | 8 | 3 | 0 |
 | Complete cities and the original city screen | 0 | 17 | 0 | 0 |
 | All unit orders and combat outcomes | 0 | 16 | 3 | 0 |
@@ -80,7 +80,7 @@ completion percentage.
 | Close graphics, input and audio comparisons | 0 | 8 | 2 | 1 |
 | Persistence and full-game release validation | 0 | 4 | 2 | 0 |
 
-All 41 declared commands are accounted for. 30 have partial implementations and
+All 43 declared commands are accounted for. 32 have partial implementations and
 11 remain missing. A declared enum/parser option does not make an action usable.
 For example, explicit Embark, Trade, HelpWonder, diplomat actions,
 ShipPart and Launch still lack their complete command implementations.
@@ -113,7 +113,7 @@ Automatic movement/loading foundations are tracked separately from explicit orde
 | P0 | Finish civilization lifecycle. | Military and starvation loss, early replacement, human defeat, civil war and the final rival's conquest trigger work. Observer flags, owner phase timing and barbarian cleanup remain open. |
 | P1 | Complete the other campaign endings. | The graph, replay, score and standings are connected. Palace awards, native ending artwork and spaceship assembly, flight and arrival remain open. |
 | P0 | Complete remaining rival missions and owner phases. | Coastal sighting, loss of contact and ordinary fleet response have DOS comparisons. Mixed-stack order, sentry wakeups, blocked sea routes and other strategic missions remain open. |
-| P1 | Complete world encounters and controls. | The next playable milestone follows a terrain special from map art to food, shields and trade on the city screen. Huts/barbarians, ZOC, remaining GoTo exceptions, home/disband and domain/nuclear exceptions follow. |
+| P1 | Complete world encounters and controls. | Follow a tribal hut from entry through its reward or barbarian encounter. Remaining controls include ZOC, GoTo exceptions, home/disband and domain/nuclear exceptions. |
 | P1 | Complete governments and diplomacy. | Human revolution, ordinary peace/tribute/contact exist; rival/forced changes, negotiations, diplomats/caravans, political inputs and original scenes remain. |
 | P1 | Complete screens and audio. | City MAP/VIEW/events, menus/advisors/reports/Civilopedia, Help/options, creation/discovery/wonder/endings and music/effects remain required. |
 | P1 | Deliver the spaceship path. | Assembly/parts, launch/transit/capital consequences, arrival/space victory and its screens remain missing. |
@@ -236,7 +236,6 @@ Backlog/schema integrity checks validate all current IDs/anchors. Generated scop
 and reference evidence are linked per requirement. These checks establish the
 recorded bounded paths; they do not certify every original branch or whole screen.
 
-Broad systems remain open. Full original games have not been compared and none
-of the121 whole contracts is verified. The partial native span index is not a
+Broad systems remain open. Full original games still need comparison. Terrain resources close one of the 121 contracts. The partial native span index is not a
 complete call graph or a byte/code coverage percentage. Original resources,
 disassembly, captures and comparison reports remain ignored local data.

@@ -17,6 +17,8 @@ Scenarios use the active ruleset and can run without original resources:
 
 Two frontier scenarios cover a cruiser encountering loaded ships from two other civilizations and an expedition choosing between islands. Use the stock rules with seed 1, Romans and three civilizations. [Scenarios and controls](NAVAL_PATROL.md)
 
+In `resource_coast.json`, Ostia's worker starts on Fish. Release that citizen and work Gold southeast of the center. The scenario's `expect.city_yields` checks gross food, shields and trade by city ID before consumption, support and allocation. [Ostia and the DOS yield tables](TERRAIN_RESOURCES.md)
+
 In `coastal_lookout.json`, press Up to enter a submarine's range. Hold position or sail three squares east before ending the turn. The scenario checks the transport, its settlers and the responding cruiser's final position. [Controls and coordinates](COASTAL_SIGHT.md)
 
 In `sea_transport.json`, a rival ship meets a settler, a legion and a phalanx

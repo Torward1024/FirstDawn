@@ -13,7 +13,7 @@ Press **Up** once. The transport enters the submarine's lookout at (32, 22). **F
 | Press **Enter** | The submarine sinks the transport and its settlers. The Babylonian cruiser drops the resolved report. |
 | Press **Right** three times, then **Enter** twice | The settlers remain aboard at (35, 22). The garrison of Thebes sees the ship there. Babylon's cruiser reaches (32, 22), where the submarine last reported the transport. |
 
-Use `--simulate` in place of `--scenario-start` to run the escape and check the final positions without opening a window. [Scenario](../tests/scenarios/coastal_lookout.json)
+If Antium's first science point opens the research list after loading, choose an advance and then end the turn. Use `--simulate` in place of `--scenario-start` to run the escape and check the final positions without opening a window. [Scenario](../tests/scenarios/coastal_lookout.json)
 
 ## What a lookout sees
 

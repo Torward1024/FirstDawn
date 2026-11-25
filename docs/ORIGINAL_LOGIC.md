@@ -359,7 +359,7 @@ not additional special-resource yields in the city economy.
 
 The special/hut coordinate lattice is confirmed at root 1B05:1828/1886.
 Site evaluation considers special potential and the start sampler avoids hut
-positions. This does not implement visible specials, hut discovery or rewards.
+positions. The game also uses the resource lattice for map art and worked income. Hut discovery and rewards remain open. [Terrain resources](TERRAIN_RESOURCES.md)
 Overlay 05 at 0x0A54..0x0C16 samples candidate coordinates inside an eight-tile
 margin. Initial quality 12 relaxes every 32 attempts, and the minimum 32 eligible
 sites in the region relaxes every 64 attempts. Version 0.14.0 restored this sampler
@@ -514,7 +514,7 @@ movement point. Land settlers cannot enter ocean without transport. The prototyp
 permission for an expensive first step is a configurable hypothesis awaiting a
 controlled DOS comparison. Sight radii and exact fog edge behaviour also need
 that comparison. The default generator now restores the verified terrain stages above; native
-region cleanup, starts and special placement still require implementation. Calendar steps now
+world finalization and starting branches are documented above. Special placement is covered by full native map masks. Calendar steps now
 follow the inspected executable and the map panel displays BC/AD dates.
 
 ## Native graphics
@@ -546,9 +546,7 @@ against CivOne's reconstruction, pending a controlled DOS turn comparison.
 
 The current simulation reserves city centers and manual assignments, then assigns
 automatic workers in city order
-to the highest weighted food/shield/trade output. Center minimum yields and scoring
-weights are development policies, not established original algorithms. Grassland
-shields now follow `(7*x + 11*y) & 2`; resource specials remain absent.
+to the highest weighted food/shield/trade output. The scoring weights are configurable. The stock center uses its worked tile output. Grassland and river shields and all ten special sprites now have original comparisons. [Terrain resources](TERRAIN_RESOURCES.md)
 Building bonuses, happiness and trade allocation are implemented below. Government
 effects exist in state/rules, but revolution and government selection are pending. The city panel is a development interface, not the original layout.
 
@@ -619,8 +617,7 @@ The save model currently discards progress when an order is canceled.
 
 Cardinal water sources and city interruption follow CivOne's reconstruction,
 pending DOS verification. Clearing terrain bypasses water requirements. The current
-city-center policy prevents settler projects inside cities. Resource specials
-remain future work.
+city-center policy prevents settler projects inside cities. Terrain conversion updates the resource at the same coordinate.
 
 The local executable's F/R routines confirm the 0.10.0 engineering additions:
 river roads require Bridge Building, railroads require RailRoad and an existing
@@ -753,7 +750,7 @@ maintenance increases at Gunpowder and Combustion. Treasury shortfall resets gol
 and sells the building for its shield cost. Unique wonders and their expiry are
 tracked globally; Darwin provides two advances selected through the research dialog.
 
-Original per-city processing order, worker allocation, terrain specials, trade
+Original per-city processing order, worker allocation, trade
 routes, support-deficit disbanding and complete happiness edge cases still require
 controlled DOS comparisons. Six government effect sets are available in JSON/state;
 changing governments, diplomatic wonder behavior and victory rules are pending.
@@ -1007,8 +1004,7 @@ lattice and clears grassland and river shields when coordinate mask bit 1 is
 set. The base shields on specials are three for plains, two for hills and
 four for swamps. Forty comparisons cover all twelve terrain types, both
 grassland/river mask outcomes and mined rail tiles with and without pollution
-under despotism. Special food, trade and artwork still need their own
-comparisons. [Yield cases](../tests/fixtures/tile_shields.json)
+under despotism. The full worked-yield and artwork comparisons now cover all twelve terrain records. [Shield cases](../tests/fixtures/tile_shields.json) · [Terrain resources](TERRAIN_RESOURCES.md)
 
 ### When the player gets control
 

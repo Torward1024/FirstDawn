@@ -141,7 +141,7 @@ std::optional<uint64_t> Game::splitCapital(const City& capital,int captor) {
     if (foreignResearch_.count(parent)) foreignResearch_[rebel]=foreignResearch_.at(parent);
     const std::set<EntityId> transferred(plan->rebelCities.begin(),plan->rebelCities.end());
     for (auto& city:cities_) {
-        if (transferred.count(city.id)) {forgetGarrisonRequest(city);city.owner=rebel;}
+        if (transferred.count(city.id)) {forgetGarrisonRequest(city);city.owner=rebel;city.celebrating=false;}
         if (city.id==plan->loyalPalace || city.id==plan->rebelPalace) {
             city.buildings.insert("palace");city.inheritedProduction=false;
         }

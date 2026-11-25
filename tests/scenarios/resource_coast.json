@@ -1,0 +1,24 @@
+{
+  "setup": {
+    "turn": 10, "year": -3500, "government": "monarchy", "default_terrain": "grassland", "explored": true,
+    "terrain_rectangles": [
+      {"terrain":"ocean","x":14,"y":19,"width":6,"height":5},
+      {"terrain":"mountains","x":22,"y":20,"width":2,"height":3}
+    ],
+    "tiles": [
+      {"x":21,"y":20,"terrain":"plains","road":true,"irrigation":true},
+      {"x":20,"y":15,"terrain":"desert"}, {"x":30,"y":16,"terrain":"plains"},
+      {"x":16,"y":17,"terrain":"forest"}, {"x":23,"y":18,"terrain":"hills","mine":true,"road":true},
+      {"x":26,"y":19,"terrain":"tundra"}, {"x":32,"y":20,"terrain":"arctic"},
+      {"x":25,"y":22,"terrain":"swamp"}, {"x":28,"y":23,"terrain":"jungle"},
+      {"x":24,"y":25,"terrain":"river"}
+    ],
+    "cities": [{"id":20,"name":"Ostia","x":21,"y":20,"population":1,"buildings":["palace"],"production":"barracks"}],
+    "units": [{"id":1,"type":"militia","x":21,"y":20}]
+  },
+  "commands": [
+    {"order":"work_tile","city":20,"dx":-2,"dy":0},
+    {"order":"work_tile","city":20,"dx":1,"dy":1}
+  ],
+  "expect": {"city_yields":[{"id":20,"food":2,"shields":2,"trade":7}]}
+}

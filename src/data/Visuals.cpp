@@ -113,6 +113,8 @@ bool Visuals::parse(const J& root, const Rules& rules, std::string& error) {
             if (!node["variants"].isArray() || (node["variants"].size() != 0 && node["variants"].size() != 16)) throw std::runtime_error("Terrain requires zero or sixteen variants");
             if (node["variants"].size()) v.atlas = atlas(node["atlas"]);
             for (const auto& n : node["variants"].array) v.variants.push_back(rect(n));
+            if (node.contains("resource")) v.resource=layer(node["resource"]);
+            if (node.contains("shield_mark")) v.shieldMark=layer(node["shield_mark"]);
             next.terrains.emplace(t.id, std::move(v));
         }
         for (const auto& u : rules.units) next.units.emplace(u.id, layer(root["units"][u.id.c_str()]));
@@ -273,7 +275,12 @@ std::vector<SpriteLayer> Visuals::allLayers() const {
     layers.push_back(improvements.fortress);
     layers.push_back(improvements.irrigation);layers.push_back(improvements.mine);
     for (const auto& u : units) layers.push_back(u.second);
-    for (const auto& t : terrains) { layers.insert(layers.end(), t.second.base.begin(), t.second.base.end()); for (const auto& r : t.second.variants) if (r.w) layers.push_back({t.second.atlas, r, {}}); }
+    for (const auto& entry:terrains) {
+        const auto& t=entry.second;layers.insert(layers.end(),t.base.begin(),t.base.end());
+        for (const auto& r:t.variants) if (r.w) layers.push_back({t.atlas,r,{}});
+        if (t.resource) layers.push_back(*t.resource);
+        if (t.shieldMark) layers.push_back(*t.shieldMark);
+    }
     for (const auto& q : quadrants) for (const auto& r : q.variants) if (r.w) layers.push_back({coastAtlas, r, q.destination});
     for (const auto& c : corners) layers.push_back(c.layer);
     layers.insert(layers.end(), riverMouths.begin(), riverMouths.end()); return layers;

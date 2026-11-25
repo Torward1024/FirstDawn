@@ -65,6 +65,11 @@ void playMission(const Rules& rules,const Limits& limits,const std::string& reso
                 CHECK(mission==Mission::Escape ? expected.unit(2) && expected.unit(5)->followingReport : !expected.unit(1) && !expected.unit(2));
                 if (mission==Mission::Escape) {
                     key(SDLK_F9);std::this_thread::sleep_for(250ms);
+                    if (expected.researchTarget().empty() && expected.research()>0) {
+                        const auto offers=expected.researchChoices();CHECK(!offers.empty());
+                        key(SDLK_RETURN);order({Order::Research,0,0,0,rules.technologies[offers.front()].id});
+                        checkSaved(expected,options.saveDirectory,"coastal research choice");
+                    }
                     key(SDLK_RETURN);advance(expected);checkSaved(expected,options.saveDirectory,"cruiser at last sighting");
                     CHECK(expected.unit(5)->x==32 && expected.unit(5)->y==22 && expected.unit(2)->transport==1);
                 }
