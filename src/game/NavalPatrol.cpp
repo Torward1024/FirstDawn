@@ -12,7 +12,7 @@ bool adjacentNavalContact(const Game& game,const Unit& ship) {
         if (other.owner==ship.owner || other.transport || std::abs(ship.y-other.y)>1) return false;
         int dx=std::abs(ship.x-other.x);
         if (rules.wrapX) dx=std::min(dx,rules.width-dx);
-        return dx<=1 && (dx || ship.y!=other.y) && game.observes(ship.owner,other.x,other.y) &&
+        return dx<=1 && (dx || ship.y!=other.y) && game.seesUnit(ship.owner,other) &&
             rules.terrains[size_t(game.tile(other.x,other.y)->terrain)].land==land;
     });
 }
@@ -48,10 +48,11 @@ int Game::localPatrolDirection(const Unit& ship) {
     auto cell=[&](int x,int y){return size_t(y)*rules_.width+x;};
     const auto known=rivalExploration_.find(ship.owner);
     const auto origin=cell(ship.x,ship.y);
-    const bool seaOrObserved=!rules_.terrains[size_t(tiles_[origin].terrain)].land || tiles_[origin].explored ||
-        std::any_of(rivalExploration_.begin(),rivalExploration_.end(),[&](const auto& owner){
-            return owner.first!=ship.owner && owner.second.count(origin);
-        });
+    const bool seaOrObserved=!rules_.terrains[size_t(tiles_[origin].terrain)].land ||
+        (rules_.coastalSight.enabled ? !ship.seenBy.empty() :
+            tiles_[origin].explored || std::any_of(rivalExploration_.begin(),rivalExploration_.end(),[&](const auto& owner){
+                return owner.first!=ship.owner && owner.second.count(origin);
+            }));
     std::unordered_map<size_t,size_t> friendly;
     std::unordered_set<size_t> foreign,sectors;
     const bool danger=adjacentNavalContact(*this,ship);
@@ -63,7 +64,7 @@ int Game::localPatrolDirection(const Unit& ship) {
             int dx=std::abs(ship.x-unit.x);
             if (rules_.wrapX) dx=std::min(dx,rules_.width-dx);
             const int distance=std::max(dx,std::abs(ship.y-unit.y));
-            if (distance<=policy.lookahead+1 && observes(ship.owner,unit.x,unit.y)) {
+            if (distance<=policy.lookahead+1 && seesUnit(ship.owner,unit)) {
                 foreign.insert(position);
             }
         }

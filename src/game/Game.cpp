@@ -1056,6 +1056,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
         unit.owner=package.owner;addUnit(std::move(unit));
     }
     updateVision();
+    scanCoast(0,false);
     if (const auto* human=participant(0); human && human->slot>1) continueTurn(RoundPart::BeforeInput);
 }
 void Game::updateVision() {
@@ -1150,6 +1151,7 @@ void Game::advanceOwnerUnits(std::optional<WorldSites>& sites) {
             if (unit!=units_.end()) {
                 auto kind=unitPass(*unit);
                 // DOS checks the occupied slot for sightings before testing its orders.
+                if (phase.stage!=UnitPass::Settlers) scanCoast(id,true);
                 if (phase.stage!=UnitPass::Settlers && requestSightContact(*unit)) return;
                 if (kind==UnitPass::Passenger && canActInRoster(*unit,kind)) {
                     landPassenger(*unit);
@@ -1449,7 +1451,7 @@ bool Game::apply(const Command& command, std::string& message) {
     if (command.order==Order::Unload) return specialOrder(command,message);
     if (it->moves <= 0) return fail("notice.no_movement");
     const bool strike=command.order==Order::AirStrike || (command.order==Order::GoTo && fliesSorties(*it) &&
-        observes(0,command.dx,command.dy) && strongestDefender(*it,command.dx,command.dy));
+        airTarget(*it,command.dx,command.dy));
     if (strike || command.order==Order::ReturnToBase) {
         if (!fliesSorties(*it)) return fail("notice.aircraft_required");
         Game next=*this;next.worldActions_.clear();
@@ -1673,6 +1675,7 @@ scrp::JsonValue Game::snapshot() const {
                 if (task.city) put(entry,"city",scrp::Json::uint64Value(task.city));
                 else {put(entry,"owner",num(owner));put(entry,"x",num(task.x));put(entry,"y",num(task.y));}
                 if (task.role==3) put(entry,"role",num(task.role));
+                if (task.sighting) put(entry,"sighting",boolean(true));
                 put(entry,"priority",num(task.priority));
                 requests.array.push_back(std::move(entry));
             }
@@ -1755,11 +1758,16 @@ scrp::JsonValue Game::snapshot() const {
             auto station=object();put(station,"x",num(u.navalStation->first));put(station,"y",num(u.navalStation->second));
             put(node,"naval_station",std::move(station));
         }
+        if (u.followingReport) put(node,"following_report",boolean(true));
         if (u.patrolStation) {
             auto station=object();put(station,"x",num(u.patrolStation->first));put(station,"y",num(u.patrolStation->second));
             put(node,"patrol_station",std::move(station));
         }
         if (u.patrolHeading>=0) put(node,"patrol_heading",num(u.patrolHeading));
+        if (rules_.coastalSight.enabled) {
+            auto observers=array();for (int owner:u.seenBy) observers.array.push_back(num(owner));
+            put(node,"seen_by",std::move(observers));
+        }
         if (u.goTo) {auto target=object();put(target,"x",num(u.goTo->first));put(target,"y",num(u.goTo->second));put(node,"goto_destination",std::move(target));}
         if (u.returningToBase) put(node,"return_to_base",boolean(true));
         if (u.fuelCharged) put(node,"flight_fuel_charged",boolean(true));
@@ -1959,12 +1967,13 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         if(!savedRules.contains("rival_fleet") && rules_.source.contains("rival_fleet")) savedRules.object.emplace_back("rival_fleet",rules_.source["rival_fleet"]);
         if(!savedRules.contains("air_campaign") && rules_.source.contains("air_campaign")) savedRules.object.emplace_back("air_campaign",rules_.source["air_campaign"]);
         if(!savedRules.contains("naval_patrol") && rules_.source.contains("naval_patrol")) savedRules.object.emplace_back("naval_patrol",rules_.source["naval_patrol"]);
+        if(!savedRules.contains("coastal_sight") && rules_.source.contains("coastal_sight")) savedRules.object.emplace_back("coastal_sight",rules_.source["coastal_sight"]);
         // Restore suffix policies from right to left, after all older migrations.
         static const std::set<std::string> suffixPolicies{
             "rival_expansion","rival_land","rival_attacks","diplomacy","government_transition","peace_meetings",
             "contact_scheduling","rival_occupation","rival_missions","rival_elimination","replacement_knowledge",
             "replacement_search","civilization_lifecycle","power_standings","civil_war_planning","civil_war",
-            "conquest_victory","retirement","civilization_score","rival_transport","rival_fleet","air_campaign","naval_patrol"
+            "conquest_victory","retirement","civilization_score","rival_transport","rival_fleet","air_campaign","naval_patrol","coastal_sight"
         };
         for (auto it=rules_.source.object.rbegin();it!=rules_.source.object.rend();++it) {
             if (!suffixPolicies.count(it->first)) continue;
@@ -2251,6 +2260,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         };
         std::map<int,std::set<uint64_t>> rosterSlots;
         std::vector<size_t> missingSlots;
+        std::map<EntityId,std::set<int>> savedSight;
         for (const auto& node : root["units"].array) {
             Unit u; position(node, u.id, u.x, u.y);
             if (node["type"].type != J::Type::String || (u.type = rules_.unit(node["type"].str)) < 0) throw std::runtime_error("Unknown saved unit");
@@ -2261,6 +2271,16 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             if (node.contains("veteran")) u.veteran=integer(node,"veteran",0,1)!=0;
             u.fuel=node.contains("fuel") ? integer(node,"fuel",0,rules_.units[size_t(u.type)].fuel) : rules_.units[size_t(u.type)].fuel;
             if (node.contains("owner")) u.owner=integer(node,"owner",0,int(rules_.civilizations.size())-1);
+            if (node.contains("seen_by")) {
+                const auto& list=node["seen_by"];
+                if (!rules_.coastalSight.enabled || !list.isArray()) throw std::runtime_error("Invalid saved unit observers");
+                for (const auto& value:list.array) {
+                    uint64_t owner=0;
+                    if (!scrp::Json::readUInt64(value,owner) || owner>=rules_.civilizations.size() || int(owner)==u.owner ||
+                        !u.seenBy.insert(int(owner)).second) throw std::runtime_error("Invalid saved unit observer");
+                }
+                savedSight.emplace(u.id,u.seenBy);
+            }
             if (node.contains("roster_slot")) {
                 if (!scrp::Json::readUInt64(node["roster_slot"],u.rosterSlot) || !rosterSlots[u.owner].insert(u.rosterSlot).second)
                     throw std::runtime_error("Invalid or duplicate unit roster slot");
@@ -2268,6 +2288,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             if (node.contains("settlement_heading")) u.settlementHeading=integer(node,"settlement_heading",0,7);
             if (node.contains("land_heading")) u.landHeading=integer(node,"land_heading",0,7);
             if (node.contains("transport") && !scrp::Json::readUInt64(node["transport"],u.transport)) throw std::runtime_error("Invalid saved transport");
+            if (u.transport && !u.seenBy.empty()) throw std::runtime_error("Embarked unit has saved observers");
             if (node.contains("voyage")) {
                 const auto& v=node["voyage"];const auto stage=v["stage"].asString();
                 if (!next.rivalTransport(u) || u.transport || !v.isObject() || v.size()!=3u+v.contains("request_posture") ||
@@ -2293,13 +2314,19 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 if (rules_.terrains[size_t(next.tile(x,y)->terrain)].land) throw std::runtime_error("Invalid naval station terrain");
                 u.navalStation=std::make_pair(x,y);
             }
+            if (node.contains("following_report")) {
+                const auto& flag=node["following_report"];
+                if (!u.navalStation || !rules_.coastalSight.enabled || flag.type!=J::Type::Bool || !flag.boolean)
+                    throw std::runtime_error("Invalid saved sighting order");
+                u.followingReport=true;
+            }
             if (node.contains("patrol_station") || node.contains("patrol_heading")) {
                 if (!next.rivalWarship(u) || !rules_.navalPatrol.enabled || u.transport)
                     throw std::runtime_error("Invalid patrol ship");
                 if (node.contains("patrol_heading")) u.patrolHeading=integer(node,"patrol_heading",0,7);
                 if (node.contains("patrol_station")) {
                     const auto& station=node["patrol_station"];
-                    if (u.navalStation || u.activity!=Activity::Active || !station.isObject() || station.size()!=2)
+                    if ((u.navalStation && !u.followingReport) || u.activity!=Activity::Active || !station.isObject() || station.size()!=2)
                         throw std::runtime_error("Invalid patrol station");
                     const int x=integer(station,"x",0,next.rules_.width-1),y=integer(station,"y",0,next.rules_.height-1);
                     if (rules_.terrains[size_t(next.tile(x,y)->terrain)].land) throw std::runtime_error("Invalid patrol coast");
@@ -2499,8 +2526,14 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                     if (!next.participant(owner)) throw std::runtime_error("Invalid saved escort owner");
                     if (entry.contains("role")) {
                         task.role=integer(entry,"role",3,3);
-                        if (entry.size()!=5 || land || !rules_.rivalFleet.enabled ||
-                            (task.priority!=rules_.rivalFleet.passagePriority && task.priority!=rules_.rivalFleet.landingPriority))
+                        if (entry.contains("sighting")) {
+                            const auto& value=entry["sighting"];
+                            if (!rules_.coastalSight.enabled || value.type!=J::Type::Bool || !value.boolean || task.priority!=rules_.coastalSight.reportPriority)
+                                throw std::runtime_error("Invalid saved fleet sighting");
+                            task.sighting=true;
+                        }
+                        if (entry.size()!=(task.sighting ? 6u : 5u) || land || !rules_.rivalFleet.enabled ||
+                            (!task.sighting && task.priority!=rules_.rivalFleet.passagePriority && task.priority!=rules_.rivalFleet.landingPriority))
                             throw std::runtime_error("Invalid saved naval escort request");
                     } else if (entry.size()!=4 || !land || task.priority!=policy.escortPriority)
                         throw std::runtime_error("Invalid saved escort request");
@@ -2816,6 +2849,10 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             if (next.turn_==next.eliminations_.back().turn) next.finishConquestRound();
         }
         next.updateVision();
+        if (rules_.coastalSight.enabled && savedSight.size()!=next.units_.size()) {
+            next.scanCoast(0,false);
+            for (auto& u:next.units_) if (auto it=savedSight.find(u.id);it!=savedSight.end()) u.seenBy=std::move(it->second);
+        }
         const auto& scoreRules=rules_.civilizationScore;
         const bool hadScoringRules=root["rules"].contains("civilization_score");
         if (root.contains("peace_turns")) {

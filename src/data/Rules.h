@@ -109,7 +109,7 @@ struct UnitRule : ProductionRule {
     std::string ability = "none";
     std::vector<std::string> requiredWonders;
     bool militarySupport = true, ignoresWalls = false, submarine = false, carrier = false, trireme = false;
-    bool interceptsAir = false, attackExhaustsMovement = false, canPillage = false;
+    bool interceptsAir = false, attackExhaustsMovement = false, canPillage = false, extendedLookout = false;
 };
 struct CombatRules {
     int movementCost = 3, promotionPercent = 50;
@@ -219,6 +219,11 @@ struct RivalFleetRules {
 struct NavalPatrolRules {
     bool enabled=false;
     int firstRadius=2, lastRadius=23, polarMargin=3;
+};
+struct CoastalSightRules {
+    bool enabled = false;
+    int reportPriority = 2;
+    std::vector<std::pair<int,int>> outerRing;
 };
 struct AirCampaignRules {
     bool rivalSorties=false;
@@ -415,6 +420,7 @@ struct Rules {
     RivalTransportRules rivalTransport;
     RivalFleetRules rivalFleet;
     NavalPatrolRules navalPatrol;
+    CoastalSightRules coastalSight;
     AirCampaignRules airCampaign;
     RivalAttackRules rivalAttack;
     RivalOccupationRules rivalOccupation;

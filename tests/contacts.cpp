@@ -311,8 +311,9 @@ void unitTurns(const Rules& rules,const Limits& limits) {
 }
 int main(){try{
     scrp::Vfs::mountDir("assets");Rules rules;Limits limits;std::string error;CHECK(rules.load(error));CHECK(limits.load(error));
+    const Domain dosDomains[]{Domain::Land,Domain::Air,Domain::Sea};
     for(const auto& row:read("tests/fixtures/sight_contact.json").array)
-        CHECK(sightContactEligible(Domain(row.at(0).asInt()),Domain(row.at(1).asInt()),row.at(2).boolean,row.at(3).boolean)==row.at(4).boolean);
+        CHECK(sightContactEligible(dosDomains[row.at(0).asInt()],dosDomains[row.at(1).asInt()],row.at(2).boolean,row.at(3).boolean)==row.at(4).boolean);
     humanRounds(rules,limits);ownerTurns(rules,limits);
     unitTurns(rules,limits);
     Game game(rules,limits),loaded(rules,limits);game.newGame(1);

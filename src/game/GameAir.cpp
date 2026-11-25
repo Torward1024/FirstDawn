@@ -35,7 +35,7 @@ public:
             const auto at=cell(u.x,u.y);
             if (u.owner==owner) {
                 if (rules_.units[size_t(u.type)].carrier) decks.emplace_back(u.rosterSlot,at);
-            } else if (game.observes(owner,u.x,u.y)) blocked_.insert(at);
+            } else if (game.seesUnit(owner,u)) blocked_.insert(at);
         }
         std::sort(decks.begin(),decks.end());
         for (const auto& deck:decks) addBase(deck.second);
@@ -150,10 +150,9 @@ Unit* Game::editableUnit(EntityId id) {
 }
 
 bool Game::airTarget(const Unit& plane,int x,int y) const {
-    if (!observes(plane.owner,x,y)) return false;
     // Combat tests the first encountered unit before choosing the stack's defender.
-    const auto first=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.owner!=plane.owner && u.x==x && u.y==y;});
-    return first!=units_.end() && !atPeace(plane.owner,first->owner) &&
+    const auto first=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.owner!=plane.owner && !u.transport && u.x==x && u.y==y;});
+    return first!=units_.end() && seesUnit(plane.owner,*first) && !atPeace(plane.owner,first->owner) &&
         (cityAt(x,y) || rules_.units[size_t(first->type)].domain!=Domain::Air || rules_.units[size_t(plane.type)].interceptsAir);
 }
 
@@ -230,7 +229,7 @@ void Game::advanceAircraft(EntityId id) {
     const int minimum=std::max(1,rules_.rivalAttack.minimumMoves);
     const int strikeRange=plane->moves<minimum ? 0 : 1+(plane->moves-minimum)/3;
     for (const auto& u:units_) {
-        if (u.owner==plane->owner || u.transport) continue;
+        if (u.owner==plane->owner || u.transport || !seesUnit(plane->owner,u)) continue;
         const auto& type=rules_.units[size_t(u.type)];
         const bool bomber=type.domain==Domain::Air && type.attackExhaustsMovement;
         const int distance=airDistance(rules_,plane->x,plane->y,u.x,u.y);
@@ -265,7 +264,7 @@ bool Game::consumeFlightFuel(Unit& plane) {
     if (plane.fuelCharged) return false;
     if (plane.fuel>1) {--plane.fuel;plane.fuelCharged=true;return false;}
     WorldAction action;action.kind=WorldActionKind::FuelLoss;action.actor=plane.id;
-    action.x=plane.x;action.y=plane.y;action.before={plane};action.visible=!plane.owner || tile(plane.x,plane.y)->visible;
+    action.x=plane.x;action.y=plane.y;action.before={plane};action.visible=seesUnit(0,plane);
     action.event={"notice.air_fuel_lost",{{"item",spec.id}}};
     if (action.visible) turnEvents_.push_back(action.event);
     worldActions_.push_back(std::move(action));return true;

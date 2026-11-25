@@ -55,6 +55,7 @@ $game += Join-Path $root 'src\game\GameNavigation.cpp'
 $game += Join-Path $root 'src\game\GameSeaTransport.cpp'
 $game += Join-Path $root 'src\game\GameFleet.cpp'
 $game += Join-Path $root 'src\game\NavalPatrol.cpp'
+$game += Join-Path $root 'src\game\CoastalSight.cpp'
 $game += Join-Path $root 'src\game\GameAir.cpp'
 $presentation = @('PixelWindow', 'Assets', 'Gfx', 'MicroFont', 'BitmapFont', 'Window') | ForEach-Object { Join-Path $EngineDir "src\$_.cpp" }
 if ($Test) {

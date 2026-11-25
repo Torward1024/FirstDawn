@@ -114,6 +114,7 @@ bool Game::attackUnit(EntityId attackerId,int x,int y,std::string& message) {
     }
     std::set<EntityId> before;for(const auto& u:units_) before.insert(u.id);
     removeUnits(std::move(lost));
+    if (won && !terrain.land) resolveNavalReport(captor,x,y);
     if (razed) {destroyCity(razed);checkRivalLoss(destroyedOwner,captor);}
     normalizeWorkers();updateVision();
     for(const auto& u:units_) before.erase(u.id);

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.65.0] - 2026-11-25
+
+- Ships keep sightings per civilization. Lookout range, submerged targets, port cover and embarked units affect which ships appear on the map and which contacts rivals can pursue.
+- Fleets respond to the last reported square across turns and saves. Earlier saves reconstruct local sightings. A land unit can request an audience from a ship in port.
+- Command a settler transport off Thebes and either escape the lookout or encounter the submarine. [Scenario and DOS comparisons](docs/COASTAL_SIGHT.md)
+
 ## [0.64.0] - 2026-11-21
 
 - Rival ships sample islands for exploration and expeditions. A cruiser can persist on its chosen course, fight an encountered transport and resume the patrol after a save.

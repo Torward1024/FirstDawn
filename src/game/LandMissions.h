@@ -11,6 +11,7 @@ struct LandMission {
     uint64_t assigned=0;
     uint64_t city=0; // A field request keeps its tile even if the settler moves.
     bool embark=false;
+    bool sighting=false;
 };
 int localDefensePriority(const Rules&,const Unit&,const std::vector<Unit>&,const Tile&,const City*);
 int vacantCityPriority(const RivalMissionRules& rules,bool own,bool occupied);

@@ -6227,6 +6227,16 @@
         }
       }
     },
+    "coastal_sight": {
+      "type": "object", "additionalProperties": false,
+      "required": ["enabled", "report_priority", "extended_lookouts", "outer_ring"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "report_priority": {"type": "integer", "minimum": 1, "maximum": 127},
+        "extended_lookouts": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "outer_ring": {"type": "array", "maxItems": 16, "uniqueItems": true, "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": -2, "maximum": 2}}}
+      }
+    },
     "naval_patrol": {
       "type": "object",
       "additionalProperties": false,

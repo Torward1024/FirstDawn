@@ -34,7 +34,7 @@ std::vector<size_t> Game::travelPath(const Unit& u,int gx,int gy,int posture,boo
     for (const auto& other:units_) {
         if (other.owner==u.owner || other.transport) continue;
         const auto i=cell(other.x,other.y);
-        if (human && !tiles_[i].visible) continue;
+        if ((human || (domain==Domain::Sea && rules_.coastalSight.enabled)) && !seesUnit(u.owner,other)) continue;
         if (human || domain==Domain::Sea || i!=goal) blocked.insert(i);
         if (!human && domain==Domain::Land && rules_.terrains[size_t(tiles_[i].terrain)].land) {
             for (const auto& d:directions) {

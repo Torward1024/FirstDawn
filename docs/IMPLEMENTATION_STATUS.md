@@ -1,6 +1,6 @@
 # Implementation audit: 2026-11-06
 
-FirstDawn **0.64.0** updates the full 0.42 scope audit, which reviewed
+FirstDawn **0.65.0** updates the full 0.42 scope audit, which reviewed
 all 121 acceptance descriptions, source/test anchors, the 38 commands then declared,
 173 catalog entries, 52 effect keys and 24 native-module records. Subsequent
 deliveries cover military replacement, starvation, human defeat, power standings
@@ -21,7 +21,8 @@ regression/reference evidence:
 
 | Delivered slice | Evidence | Broader work still open |
 | --- | --- | --- |
-| Naval reconnaissance and island selection | 23 DOS frontier cases, 64 candidate scores, 12 contact cases and six open-water traces. Two campaigns cover a contested coast, landing Roman settlers, a rival colony and a saved patrol. Both the U key and the Orders menu land a passenger in SDL. [Frontier patrol](NAVAL_PATROL.md) | Exact observer flags, strategic target priorities and long-distance routes around obstructed coasts. |
+| Coastal sightings and reports | 61 DOS encounters, four consecutive moves with both rivals' reports and 15 fleet assignments. A Roman transport can escape detection or be sunk with its settlers. Save/load covers the sighting and the cruiser's pursuit. [Coastal sightings](COASTAL_SIGHT.md) | Mixed-stack observer order, special flags, sentry wakeups and complete DOS owner turns. |
+| Naval reconnaissance and island selection | 23 DOS frontier cases, 64 candidate scores, 12 contact cases and six open-water traces. Two campaigns cover a contested coast, landing Roman settlers, a rival colony and a saved patrol. Both the U key and the Orders menu land a passenger in SDL. [Frontier patrol](NAVAL_PATROL.md) | Remaining strategic target priorities and long-distance routes around obstructed coasts. |
 | Air campaign | Five playable encounters cover city and carrier launches, fighter interception, bomber strikes, moving and sunk decks, a captured airfield, fuel loss and a saved return. Forty DOS decisions cover fuel service, landing, recall, base choice and spotted bombers. [Cases and controls](AIR_CAMPAIGN.md) | Exact observer flags, strategic bomber targets, original battle graphics and sound. |
 | Rival sea campaign | Ur supplies a three-passenger convoy. One branch delivers a colony with a cruiser escort, another loses ship and crew to a Roman attack. The Ostia scenario joins naval bombardment and cavalry occupation. Native comparisons cover ship signals, target scores, carrier movement and trireme risk. Save/load covers the crossing, escort and interrupted landings. [Cases and controls](NAVAL_CAMPAIGN.md) | Original battle graphics and sound, mixed stack ordering and a matched full DOS campaign. |
 | Civilization and city order | Four DOS dispatcher traces and six human input traces. Saved meetings on either side of the year change, production before human movement, roster-slot input order, confirmation and partial movement on load. | Barbarian dispatch, other owner services and all modal branches. |
@@ -111,8 +112,8 @@ Automatic movement/loading foundations are tracked separately from explicit orde
 | --- | --- | --- |
 | P0 | Finish civilization lifecycle. | Military and starvation loss, early replacement, human defeat, civil war and the final rival's conquest trigger work. Observer flags, owner phase timing and barbarian cleanup remain open. |
 | P1 | Complete the other campaign endings. | The graph, replay, score and standings are connected. Palace awards, native ending artwork and spaceship assembly, flight and arrival remain open. |
-| P0 | Complete remaining rival missions and owner phases. | Convoys, coastal patrols, sampled expeditions and conventional sorties run through the owner roster. Next trace initial sightings, loss of contact and target choice on a contested coast. |
-| P1 | Complete world encounters and controls. | Specials, huts/barbarians, ZOC, remaining GoTo exceptions, home/disband and complete domain/nuclear exceptions remain. Existing shields/movement foundations do not close these contracts. |
+| P0 | Complete remaining rival missions and owner phases. | Coastal sighting, loss of contact and ordinary fleet response have DOS comparisons. Mixed-stack order, sentry wakeups, blocked sea routes and other strategic missions remain open. |
+| P1 | Complete world encounters and controls. | The next playable milestone follows a terrain special from map art to food, shields and trade on the city screen. Huts/barbarians, ZOC, remaining GoTo exceptions, home/disband and domain/nuclear exceptions follow. |
 | P1 | Complete governments and diplomacy. | Human revolution, ordinary peace/tribute/contact exist; rival/forced changes, negotiations, diplomats/caravans, political inputs and original scenes remain. |
 | P1 | Complete screens and audio. | City MAP/VIEW/events, menus/advisors/reports/Civilopedia, Help/options, creation/discovery/wonder/endings and music/effects remain required. |
 | P1 | Deliver the spaceship path. | Assembly/parts, launch/transit/capital consequences, arrival/space victory and its screens remain missing. |

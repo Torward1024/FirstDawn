@@ -16,7 +16,9 @@ bool Game::moveWithReplay(EntityId id,int dx,int dy,std::string& message) {
     const auto* actor=unit(id);if (!actor) return false;
     WorldAction action;action.actor=id;action.dx=dx;action.dy=dy;action.x=wrap(int64_t(actor->x)+dx);action.y=actor->y+dy;
     const auto* destination=tile(action.x,action.y);if (!destination) {message="notice.world_edge";return false;}
-    action.visible=tile(actor->x,actor->y)->visible || destination->visible;
+    const bool sea=rules_.coastalSight.enabled && (rules_.units[size_t(actor->type)].domain==Domain::Sea ||
+        !rules_.terrains[size_t(tile(actor->x,actor->y)->terrain)].land || !rules_.terrains[size_t(destination->terrain)].land);
+    action.visible=sea ? seesUnit(0,*actor) : tile(actor->x,actor->y)->visible || destination->visible;
     const auto* defender=strongestDefender(*actor,action.x,action.y);
     const bool battle=defender!=nullptr;const auto attackerType=rules_.units[size_t(actor->type)].id;
     const auto defenderType=battle ? rules_.units[size_t(defender->type)].id : std::string{};
@@ -31,13 +33,15 @@ bool Game::moveWithReplay(EntityId id,int dx,int dy,std::string& message) {
     if (capture && rules_.civilWar.enabled && capitalLossEligible(*city))
         for (const auto& c:cities_) if (c.owner==city->owner && c.id!=city->id) empire.push_back(c);
     if(battle || capture) {
-        action.kind=battle ? WorldActionKind::Battle : WorldActionKind::Capture;action.visible=action.visible || human;
+        action.kind=battle ? WorldActionKind::Battle : WorldActionKind::Capture;
+        action.visible=action.visible || human || (sea && defender && seesUnit(0,*defender));
         if(city) action.citiesBefore.push_back(*city);
     }
     if (!moveUnit({Order::Move,id,dx,dy},message,actor->owner!=0)) return false;
     if (!battle && !capture) {
         const auto* after=unit(id);
         if (!after || (previous.front().x==after->x && previous.front().y==after->y)) return true;
+        if (sea && seesUnit(0,*after)) action.visible=true;
         action.before=std::move(previous);
         for (const auto& member:action.before) action.after.push_back(*unit(member.id));
         if (message=="notice.air_landed") action.event={message,{}};

@@ -116,7 +116,10 @@ void missions(const Game& initial) {
     CHECK(encode(restored.snapshot())==encode(game.snapshot()));
 
     // A meeting after the rival bomber slot must not charge its fuel a second time on resume.
-    field(field(scene,"setup"),"diplomatic_contacts")=json("[]");game=load(initial,scene);advance(game);
+    auto& raid=field(scene,"setup");field(raid,"diplomatic_contacts")=json("[]");game=load(initial,scene);advance(game);
+    CHECK(!game.turnPending()); // A fighter alone cannot receive a land sighting audience.
+    field(raid,"units").array.push_back(json(R"({"id":5,"type":"militia","x":26,"y":22,"activity":"sentry"})"));
+    game=load(initial,scene);advance(game);
     CHECK(game.turnPending() && game.audience().owner==2 && game.unit(2)->fuelCharged && game.unit(2)->fuel==1);
     CHECK(restored.restore(game.snapshot(),message));
     for (auto* session:{&game,&restored}) {

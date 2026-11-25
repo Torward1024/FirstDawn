@@ -47,8 +47,10 @@ struct Unit {
     bool portTarget=false;
     std::optional<Voyage> voyage{};
     std::optional<std::pair<int,int>> navalStation{};
+    bool followingReport=false;
     std::optional<std::pair<int,int>> patrolStation{};
     int patrolHeading=-1;
+    std::set<int> seenBy{};
     bool returningToBase=false;
     bool fuelCharged=false; // The exhausted aircraft has paid for this turn aloft.
     void clearLandDestination() { landTargetX=landTargetY=landTargetOwner=-1;landFieldTarget=portTarget=false; }
@@ -211,6 +213,7 @@ public:
     int unitMovement(const Unit& unit) const;
     bool fliesSorties(const Unit& unit) const;
     bool observes(int owner,int x,int y) const;
+    bool seesUnit(int owner,const Unit& target) const;
     uint64_t researchCost(int owner=0) const;
     uint64_t researchAdvanceCount(int owner=0) const;
     bool knows(const std::string& id,int owner=0) const;
@@ -466,6 +469,8 @@ private:
     std::vector<size_t> offeredResearch() const;
     std::string workTechnology(Work kind,int terrain) const;
     void updateVision();
+    void scanCoast(EntityId mover,bool reports);
+    void resolveNavalReport(int owner,int x,int y);
     void revealVision(int owner,int x,int y,int radius);
 };
 } // namespace firstdawn

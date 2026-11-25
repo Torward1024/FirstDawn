@@ -5,7 +5,7 @@
 
 namespace firstdawn {
 bool sightContactEligible(Domain moving,Domain other,bool land,bool otherLand) {
-    return moving==Domain::Land && other!=Domain::Sea && land && otherLand;
+    return moving==Domain::Land && other!=Domain::Air && land && otherLand;
 }
 bool Game::requestSightContact(const Unit& moving) {
     if(!rules_.contactScheduling || !rules_.diplomacy.enabled || moving.transport || audience_.owner>=0 || conquestChoice()) return false;
@@ -53,8 +53,15 @@ bool Game::canMeet(int owner) const {
     if (!rules_.diplomacy.enabled || owner<=0 || size_t(owner)>=rules_.civilizations.size()) return false;
     return std::any_of(units_.begin(),units_.end(),[&](const Unit& unit) {
         const auto* cell=tile(unit.x,unit.y);
-        return unit.owner==owner && !unit.transport && cell && cell->visible &&
-            rules_.terrains[size_t(cell->terrain)].land && rules_.units[size_t(unit.type)].domain==Domain::Land;
+        if (unit.owner!=owner || unit.transport || !cell || !cell->visible || !rules_.terrains[size_t(cell->terrain)].land) return false;
+        const auto domain=rules_.units[size_t(unit.type)].domain;
+        if (domain==Domain::Land) return true;
+        if (domain!=Domain::Sea || !cityAt(unit.x,unit.y)) return false;
+        return std::any_of(units_.begin(),units_.end(),[&](const Unit& visitor){
+            return !visitor.owner && !visitor.transport && rules_.units[size_t(visitor.type)].domain==Domain::Land &&
+                rules_.terrains[size_t(tile(visitor.x,visitor.y)->terrain)].land &&
+                civilWarDistance(rules_,visitor.x,visitor.y,unit.x,unit.y)==1;
+        });
     });
 }
 bool Game::diplomaticAudience(const Command& command,std::string& message) {

@@ -5784,5 +5784,11 @@
     "first_radius": 2,
     "last_radius": 23,
     "polar_margin": 3
+  },
+  "coastal_sight": {
+    "enabled": true,
+    "report_priority": 2,
+    "extended_lookouts": ["fighter", "bomber", "cruiser", "battleship", "submarine", "carrier"],
+    "outer_ring": [[0,-2],[1,-2],[2,-1],[2,0],[2,1],[1,2],[0,2],[-1,2],[-2,1],[-2,0],[-2,-1],[-1,-2],[2,2],[2,-2],[-2,-2],[-2,2]]
   }
 }

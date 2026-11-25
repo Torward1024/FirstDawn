@@ -76,7 +76,7 @@ bool Game::occupyCity(EntityId unitId,EntityId cityId,int cost,std::string& mess
     const uint64_t balance=add(money(captor),plunder);
     if (!Limits::allows(limits_.money,balance)) {message="notice.money_limit";return false;}
 
-    mover->x=city->x;mover->y=city->y;mover->transport=0;mover->moves=std::max(0,mover->moves-cost);
+    mover->x=city->x;mover->y=city->y;mover->transport=0;mover->moves=std::max(0,mover->moves-cost);mover->seenBy.clear();
     if(captor) foreignTreasuries_[captor]=balance;else money_=balance;
     if(!formerOwner) money_-=plunder;
     else if(foreignTreasuries_.count(formerOwner)) foreignTreasuries_[formerOwner]=gold-plunder;
@@ -119,7 +119,7 @@ bool Game::occupyCity(EntityId unitId,EntityId cityId,int cost,std::string& mess
         }
     }
     checkRivalLoss(formerOwner,captor);
-    clampMovement();normalizeWorkers();updateVision();
+    clampMovement();normalizeWorkers();updateVision();scanCoast(unitId,true);
     const auto* player=participant(captor);
     noticeArguments_={{"city",name},{"gold",std::to_string(plunder)},{"civilization",player ? player->civilization : civilization_}};
     if(!formerOwner && !acquired.empty()) noticeArguments_.emplace_back("technology",acquired);

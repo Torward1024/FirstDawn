@@ -714,6 +714,27 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             u.canPillage=boolean(node,"can_pillage");
             next.units.push_back(u);
         }
+        if (root.contains("coastal_sight")) {
+            const auto& node=root["coastal_sight"];auto& policy=next.coastalSight;
+            if (!node.isObject() || node.size()!=4 || !node["extended_lookouts"].isArray() || !node["outer_ring"].isArray())
+                throw std::runtime_error("Invalid coastal sight policy");
+            policy.enabled=boolean(node,"enabled");policy.reportPriority=integer(node,"report_priority",1,127);
+            for (const auto& entry:node["extended_lookouts"].array) {
+                const int type=entry.type==J::Type::String ? next.unit(entry.str) : -1;
+                if (type<0 || next.units[size_t(type)].extendedLookout) throw std::runtime_error("Unknown or duplicate coastal lookout");
+                next.units[size_t(type)].extendedLookout=true;
+            }
+            std::set<std::pair<int,int>> unique;
+            for (const auto& pair:node["outer_ring"].array) {
+                if (!pair.isArray() || pair.size()!=2) throw std::runtime_error("Invalid coastal sight offset");
+                for (const auto& n:pair.array) if (n.type!=J::Type::Number || std::floor(n.number)!=n.number || std::abs(n.number)>2)
+                    throw std::runtime_error("Invalid coastal sight coordinate");
+                const std::pair<int,int> offset{pair.at(0).asInt(),pair.at(1).asInt()};
+                if (std::max(std::abs(offset.first),std::abs(offset.second))!=2 || !unique.insert(offset).second)
+                    throw std::runtime_error("Invalid or duplicate coastal sight offset");
+                policy.outerRing.push_back(offset);
+            }
+        }
         if (!root["buildings"].isArray()) throw std::runtime_error("Missing building definitions");
         for (const auto& node:root["buildings"].array) {
             BuildingRule b;b.id=string(node,"id");b.name=string(node,"name");

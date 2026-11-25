@@ -77,7 +77,9 @@ std::vector<size_t> Game::coastalRoute(const Unit& ship,const WorldSites& sites,
     for (const auto& u:units_) {
         const auto cell=index(u.x,u.y);
         if (u.owner!=ship.owner) {
-            if (!patrol || (!land(cell) && observes(ship.owner,u.x,u.y))) blocked.insert(cell);
+            if (land(cell)) {
+                if (!patrol) blocked.insert(cell);
+            } else if ((!patrol && !rules_.coastalSight.enabled) || seesUnit(ship.owner,u)) blocked.insert(cell);
         } else if (!patrol && land(cell) && ++shoreStacks[cell]>=p.landingStackLimit) blocked.insert(cell);
     }
     for (const auto& city:cities_) {
@@ -257,7 +259,10 @@ void Game::advanceRivalTransport(Unit& ship,const WorldSites& sites) {
     if (route.empty()) {ship.voyage.reset();return;}
     const auto shore=route.back();route.pop_back();
     ship.voyage=Voyage{VoyageStage::Crossing,int(shore%rules_.width),int(shore/rules_.width)};
-    for (auto* u:waiting) {u->transport=ship.id;u->activity=Activity::Sentry;u->clearLandDestination();}
+    for (auto* u:waiting) {
+        u->transport=ship.id;u->activity=Activity::Sentry;
+        u->clearLandDestination();u->seenBy.clear();
+    }
     for (auto next:route) {
         if (!ship.moves) return;
         signalNavalEscort(ship,sites,false);

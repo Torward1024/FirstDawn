@@ -92,6 +92,7 @@ void Game::clearRivalSlot(int owner) {
     std::set<EntityId> removed;
     for (const auto& u:units_) if (u.owner==owner) removed.insert(u.id);
     removeUnits(std::move(removed));
+    for (auto& u:units_) u.seenBy.erase(owner);
     foreignTreasuries_.erase(owner);foreignEconomies_.erase(owner);foreignResearch_.erase(owner);
     foreignKnowledge_.erase(owner);startingKnowledge_.erase(owner);rivalExploration_.erase(owner);
     rivalMissionRequests_.erase(owner);
@@ -219,7 +220,7 @@ void Game::divideCivilWarUnits(int parent,int rebel) {
             u->activity=copyFlags && (activity==Activity::Sentry || activity==Activity::Fortified) ? activity : Activity::Active;
             u->work=Work::None;u->workTerrain=-1;u->workRemaining=0;
             u->settlementHeading=u->landHeading=u->patrolHeading=-1;u->clearLandDestination();
-            u->voyage.reset();u->navalStation.reset();u->patrolStation.reset();
+            u->voyage.reset();u->navalStation.reset();u->followingReport=false;u->patrolStation.reset();u->seenBy.clear();
             u->goTo.reset();u->returningToBase=false;u->fuelCharged=false;
             u->fuel=std::max(0,type.fuel-1);
             u->moves=u->activity==Activity::Active ? unitMovement(*u) : 0;

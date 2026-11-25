@@ -20,14 +20,17 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-In **0.64.0**, a Babylonian cruiser scouts the coast of Antium. You command a
-sailing ship carrying Roman settlers. Sail north of the patrol and press **U**
-to put the settlers ashore. Holding position puts both ship and passengers in
-the cruiser's path. [Play the frontier patrol](docs/NAVAL_PATROL.md)
+In **0.65.0**, a Babylonian submarine spots your transport off Thebes. Press
+**Up** to enter its lookout. End the turn there and the settlers go down with
+the ship. Sail three squares east and the cruiser searches the water where
+you were last seen. [Play the coastal sighting](docs/COASTAL_SIGHT.md)
 
 ```powershell
-.\firstdawn.exe --seed 1 --civilization romans --civilizations 3 --scenario-start tests/scenarios/frontier_patrol.json
+.\firstdawn.exe --seed 1 --civilization romans --civilizations 3 --scenario-start tests/scenarios/coastal_lookout.json --save-dir save/coastal-lookout
 ```
+
+At Antium, sail past a frontier patrol and press **U** to land your settlers.
+[Play the frontier patrol](docs/NAVAL_PATROL.md)
 
 You can also fly a bomber from a Roman carrier, strike the garrison at
 Ur and move the ship before the bomber returns. Press **G** and select the

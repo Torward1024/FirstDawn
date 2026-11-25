@@ -135,9 +135,13 @@ void destinations(const Rules& rules,const Limits& limits) {
 }
 }
 
-int main() {try {
+void testCoastalSight(const Rules&,const Limits&);
+int main(int argc,char** argv) {try {
     CHECK(scrp::Vfs::mountDir("assets"));Rules rules;Limits limits;std::string error;
     CHECK(rules.load(error) && limits.load(error));
+    if (argc==2 && std::string(argv[1])=="--sight") {
+        testCoastalSight(rules,limits);std::cout<<"Coastal sighting and last reported positions passed\n";return 0;
+    }
     const auto reference=read("tests/fixtures/naval_patrol.json");
     decisions(rules,reference);cruises(rules,limits,reference);contacts(rules,limits,reference);
     passage(rules,limits);destinations(rules,limits);

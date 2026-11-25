@@ -7,9 +7,9 @@ not the fraction of the original game restored.
 
 ## Baseline and progress
 
-The **0.64.0** delivery adds rival frontier sampling and naval patrols. A Roman
-expedition can evade a cruiser and land its settlers through the map interface.
-A second scenario follows a rival colony across the sea. [Play the frontier patrol](NAVAL_PATROL.md)
+The **0.65.0** delivery follows a ship from first sight to loss of contact. A
+Roman transport can escape a submarine while a Babylonian cruiser responds
+to the last reported square. [Play the crossing off Thebes](COASTAL_SIGHT.md)
 The 2026-11-06 audit remains the baseline for the full scope.
 [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) records delivered slices and
 validation. [parity.json](parity.json) owns requirement statuses;
@@ -26,9 +26,9 @@ and feedback. Requirement counts are not a completion percentage.
 | New game and world | Expanded maps, generation foundations, civilizations/difficulty/leader choices, sites/bonuses and research offers. | Exact setup/creation screens, remaining generation/start branches and special food, trade and artwork. Grassland/river mask polarity and special shield yields have DOS comparisons. |
 | Research and economy | Advance catalog/prerequisites, owner science/treasuries, tax/luxury/science, maintenance, purchases/sales and production availability. | First-recipient provenance and late replacement borrowing now persist. Remaining owner timing, automatic government reactions, all effects and original discovery/rates/report paths stay open. |
 | Cities | Founding, population/workers/specialists, yields/growth/support/production, completion decisions, native city regions, Rename and HAPPY stages. | Remaining happiness/economy exceptions, native MAP/VIEW, city events and matching whole-city comparisons. |
-| Rivals and phases | Settlement, engineering, production/research/rates, routed assaults, city relief, occupation, replacement, elimination, escorted overseas expeditions, frontier sampling, maritime patrols, interception, coastal fire, fighter and bomber sorties, replay and saved meetings. | Strategic target priorities, original observer flags, obstructed sea routes and remaining lifecycle branches. |
+| Rivals and phases | Settlement, engineering, production/research/rates, routed assaults, city relief, occupation, replacement, elimination, escorted expeditions, frontier sampling, patrols, coastal sightings and reports, interception, coastal fire, air sorties, replay and saved meetings. | Other strategic target priorities, mixed-stack observation, obstructed sea routes and remaining lifecycle branches. |
 | Units and warfare | Catalog stats, movement, saved GoTo, engineering, activities, sea transport, air combat and recovery, combat, ordinary occupation and capital civil war. | ZOC, native route comparisons, home/disband, domain exceptions, nuclear combat, remaining initializer/phase branches, DOS stack order and native combat effects/sound. |
-| Diplomacy and trade | Human land reception and ordinary sightings; saved rival-turn pauses, peace/tribute/Senate responses, treaties/contact delays and static native portraits. | Native observer/domain exceptions, AI-to-AI meetings, hidden force/ranking inputs, late political branches, reputation, remaining negotiations, diplomats/caravans and animated leader scenes. |
+| Diplomacy and trade | Human land reception, including a ship in port, ordinary sightings, saved rival-turn pauses, peace/tribute/Senate responses, treaties/contact delays and static native portraits. | Other observer and domain exceptions, AI-to-AI meetings, hidden force/ranking inputs, late political branches, reputation, remaining negotiations, diplomats/caravans and animated leader scenes. |
 | Governments and global systems | Effect sets/prerequisites, voluntary human revolution/choice, many owner-scoped effects and pollution/cleanup. | Rival government reactions, coups/full phase timing, remaining effects, warming and global events. |
 | Interfaces and presentation | Map/minimap navigation, responsive city canvas, pickers/budget controls, native art/fonts and integer scaling. | All menus/advisors/reports/Civilopedia, screen transitions/options, complete animation/palette/input comparisons and audio. |
 | Endings and compatibility | Schema-3 saves and migration, defeat, conquest, retirement, fixed final-year scores, DOS standings, Hall of Fame, historical comparison, PowerGraph, score report and map replay with export. | Space victory, original ending artwork, palace awards, original campaign saves and full reference games. |
@@ -81,16 +81,18 @@ Version 0.61 adds inter-island expeditions and colony founding. [Transport scena
 Version 0.62 adds convoy defense, interception and capture of a port under naval fire. [Naval campaigns](NAVAL_CAMPAIGN.md)
 Version 0.63 adds air strikes, interception, fuel, carrier recovery and diversion. [Air campaigns](AIR_CAMPAIGN.md)
 Version 0.64 adds contested frontier patrols, sampled island destinations and passenger landing controls. [Frontier patrol](NAVAL_PATROL.md)
+Version 0.65 adds coastal sightings, last-known fleet reports and a playable two-turn escape. [Crossing off Thebes](COASTAL_SIGHT.md)
 
 | Order | Priority | Next playable milestone | Acceptance / unresolved work |
 | --- | --- | --- | --- |
-| 1 | P0 | Rival sightings and strategic target choice | Follow a coastal contact from first sight to loss of sight in a multi-owner turn. Compare the unit observer flags, rival target choice and saved continuation with DOS. |
-| 2 | P1 | World specials, encounters and unit orders | Specials/yields/art, huts/barbarians, ZOC, Goto, home/disband and domain/nuclear exceptions. Compare special food and trade with the checked shield cases. |
-| 3 | P1 | Complete original city/information paths | City MAP/VIEW/events then menus/advisors/reports/Civilopedia/Help/options; one original screen path with matching state per block. |
-| 4 | P1 | Remaining governments/diplomacy/commerce | Rival/forced government changes, politics/reputation, negotiations, all diplomat/caravan missions and original presentation. |
-| 5 | P1 | Spaceship path | Parts/assembly, launch/flight/capital-loss/arrival and space victory with complete screens. |
-| 6 | P1 | Audio and presentation closure | Identify formats before dependent effects/music; close palettes/layers/cursors/blink/animation/modal/sound comparisons across all paths. |
-| 7 | P2 | Full compatibility and release gate | Original save import, full semantic map/reference-build identification and complete DOS games across difficulties/civilizations/governments/endings. |
+| 1 | P1 | Terrain specials from the map to the city | Identify the native art and placement for a special, work it in a city and match its food, shields and trade to DOS. Extend the existing shield cases across terrain types. |
+| 2 | P0 | Remaining rival missions and owner phases | Compare mixed-stack lookout and sentry wakeups, routes around obstructed coasts and the strategic mission sources still missing from the owner turn. |
+| 3 | P1 | World encounters and unit orders | Huts, barbarians, ZOC, GoTo, home and disband, and remaining domain and nuclear exceptions. |
+| 4 | P1 | Complete original city/information paths | City MAP/VIEW/events then menus/advisors/reports/Civilopedia/Help/options, with matching state for each original screen path. |
+| 5 | P1 | Remaining governments/diplomacy/commerce | Rival/forced government changes, politics/reputation, negotiations, all diplomat/caravan missions and original presentation. |
+| 6 | P1 | Spaceship path | Parts/assembly, launch/flight/capital-loss/arrival and space victory with complete screens. |
+| 7 | P1 | Audio and presentation closure | Identify audio formats and compare palettes, layers, cursors, animation, modal screens and sound across all paths. |
+| 8 | P2 | Full compatibility and release gate | Original save import, full semantic map/reference-build identification and complete DOS games across difficulties/civilizations/governments/endings. |
 
 P0 identifies absent/blocked campaign capabilities; P1 completes original features;
 P2 closes exhaustive comparisons on usable paths. All are required for 1.0.0.

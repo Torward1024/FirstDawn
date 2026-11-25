@@ -1,0 +1,32 @@
+{
+  "setup": {
+    "turn": 10, "year": -3500, "random_state": 1, "default_terrain": "ocean", "explored": true,
+    "terrain_rectangles": [
+      {"terrain":"grassland","x":22,"y":15,"width":5,"height":4},
+      {"terrain":"grassland","x":36,"y":19,"width":5,"height":3},
+      {"terrain":"plains","x":44,"y":22,"width":3,"height":3}
+    ],
+    "cities": [
+      {"id":20,"owner":2,"name":"Ur","x":25,"y":18,"production":"barracks","buildings":["palace"]},
+      {"id":21,"owner":3,"name":"Thebes","x":36,"y":21,"production":"barracks","buildings":["palace"]},
+      {"id":22,"name":"Antium","x":44,"y":23,"production":"barracks","buildings":["palace"]}
+    ],
+    "units": [
+      {"id":1,"type":"transport","x":32,"y":23},
+      {"id":2,"type":"settlers","x":32,"y":23,"transport":1,"activity":"sentry"},
+      {"id":3,"owner":2,"type":"submarine","x":30,"y":20},
+      {"id":4,"owner":3,"type":"phalanx","x":36,"y":21,"activity":"fortified"},
+      {"id":5,"owner":2,"type":"cruiser","x":20,"y":22,"roster_slot":1},
+      {"id":6,"type":"militia","x":44,"y":23}
+    ]
+  },
+  "commands": [
+    {"order":"move","unit":1,"dx":0,"dy":-1},
+    {"order":"move","unit":1,"dx":1,"dy":0},
+    {"order":"move","unit":1,"dx":1,"dy":0},
+    {"order":"move","unit":1,"dx":1,"dy":0},
+    {"order":"end_turn"},
+    {"order":"end_turn"}
+  ],
+  "expect": {"turn":12,"unit_positions":[{"id":1,"x":35,"y":22},{"id":2,"x":35,"y":22},{"id":5,"x":32,"y":22}]}
+}
