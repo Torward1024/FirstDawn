@@ -92,7 +92,7 @@ int main(){try{
     Game campaign(rules,limits);campaign.newGame(1);CHECK(campaign.apply({Order::FoundCity,1,0,0,"Rome"},error));size_t battles=0;
     for(int turn=0;turn<100;++turn) {
         if(campaign.researchTarget().empty()){const auto choices=campaign.researchChoices();if(!choices.empty())CHECK(campaign.apply({Order::Research,0,0,0,rules.technologies[choices.front()].id},error));}
-        if(turn%10==0){Game resumed(rules,limits);CHECK(resumed.restore(campaign.snapshot(),error));CHECK(resumed.apply({Order::EndTurn},error));CHECK(campaign.apply({Order::EndTurn},error));CHECK(encoded(resumed.snapshot())==encoded(campaign.snapshot()));}
+        if(turn%10==0){Game resumed(rules,limits);if (!resumed.restore(campaign.snapshot(),error)) throw std::runtime_error("Turn "+std::to_string(campaign.turn())+": "+error);CHECK(resumed.apply({Order::EndTurn},error));CHECK(campaign.apply({Order::EndTurn},error));CHECK(encoded(resumed.snapshot())==encoded(campaign.snapshot()));}
         else CHECK(campaign.apply({Order::EndTurn},error));
         for(const auto& a:campaign.worldActions())if(a.kind==WorldActionKind::Battle)++battles;
     }

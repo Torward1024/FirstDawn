@@ -230,7 +230,9 @@ int main() {
 
         // Rejected encounters are transactional, including the RNG stream.
         save = f.battle(1, "diplomat"); f.reject(save, "notice.diplomacy_pending");
-        save = f.battle(1, "nuclear"); f.reject(save, "notice.nuclear_pending");
+        save = f.battle(1, "nuclear"); game=f.load(save);
+        CHECK(game.apply({Order::Move,1,1,0},error) && error=="world.nuclear_strike");
+        CHECK(!game.unit(1) && !game.unit(2)); f.roundTrip(game);
         save = f.battle(1, "submarine"); f.tile(save, 9, 10).array[0].str = "ocean";
         f.reject(save, "notice.submarine_target");
         save = f.battle(1, "militia", "bomber"); f.reject(save, "notice.needs_interceptor");

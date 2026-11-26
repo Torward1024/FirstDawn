@@ -61,6 +61,7 @@ class ParityTests(unittest.TestCase):
 
     def test_completion_requires_evidence_and_comparison(self):
         self.registry["requirements"][0]["status"] = "verified"
+        self.registry["requirements"][0].pop("comparison", None)
         with self.assertRaisesRegex(ValueError, "Verified requirement needs"):
             self.validate()
         self.registry["requirements"][0]["status"] = "unresearched"

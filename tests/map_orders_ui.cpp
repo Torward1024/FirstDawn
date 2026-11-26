@@ -37,14 +37,15 @@ void checkSaved(const Game& expected,const std::string& directory,const char* st
     throw std::runtime_error(std::string("Map orders UI checkpoint failed at ")+step);
 }
 
-enum class Mission { Recall, Strike, UnloadKey, UnloadMenu, Escape, Hold, Watch };
+enum class Mission { Recall, Strike, UnloadKey, UnloadMenu, Escape, Hold, Watch, Embassy };
 void playMission(const Rules& rules,const Limits& limits,const std::string& resources,Mission mission) {
     const bool landing=mission==Mission::UnloadKey || mission==Mission::UnloadMenu;
     const bool lookout=mission==Mission::Escape || mission==Mission::Hold;
     PlayOptions options;options.base=std::filesystem::current_path().u8string();
     options.resources=resources.empty() ? "build/absent-originals" : resources;
     options.diagnostic=resources.empty();options.civilization="romans";options.competition=3;
-    options.scenarioStart=true;options.script=mission==Mission::Watch ? "tests/scenarios/sentry_watch.json" : lookout ? "tests/scenarios/coastal_lookout.json" :
+    options.scenarioStart=true;options.script=mission==Mission::Embassy ? "tests/scenarios/foreign_missions.json" :
+        mission==Mission::Watch ? "tests/scenarios/sentry_watch.json" : lookout ? "tests/scenarios/coastal_lookout.json" :
         landing ? "tests/scenarios/frontier_patrol.json" : "tests/scenarios/carrier_strike.json";
     options.saveDirectory="build/map-order-input-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
     auto expected=start(rules,limits,read(options.script.c_str()),true);
@@ -55,7 +56,18 @@ void playMission(const Rules& rules,const Limits& limits,const std::string& reso
             std::this_thread::sleep_for(250ms);
             checkSaved(expected,options.saveDirectory,"opening");
             auto order=[&](Command cmd){std::string error;if (!expected.apply(cmd,error)) throw std::runtime_error(error);};
-            if (mission==Mission::Watch) {
+            if (mission==Mission::Embassy) {
+                key(SDLK_F10);key(SDLK_DOWN);key(SDLK_DOWN);key(SDLK_RETURN);
+                key(SDLK_RETURN);key(SDLK_ESCAPE);
+                const auto preferences=std::filesystem::path(options.saveDirectory)/"preferences.json";
+                for (int n=0;n<60 && !std::filesystem::exists(preferences);++n) std::this_thread::sleep_for(50ms);
+                CHECK(read(preferences.string().c_str())["autosave"].boolean);
+                key(SDLK_RIGHT);key(SDLK_RETURN);order({Order::Embassy,1,1,0});
+                key(SDLK_ESCAPE);key(SDLK_ESCAPE);
+                checkSaved(expected,options.saveDirectory,"embassy and dossier");
+                key(SDLK_RIGHT);order({Order::Trade,2,1,0});
+                checkSaved(expected,options.saveDirectory,"caravan delivery");
+            } else if (mission==Mission::Watch) {
                 key(SDLK_RIGHT);order({Order::Move,1,1,0});checkSaved(expected,options.saveDirectory,"outer watch");
                 CHECK(expected.unit(6)->activity==Activity::Active && expected.unit(5)->activity==Activity::Sentry);
                 key(SDLK_F9);std::this_thread::sleep_for(250ms);
@@ -133,12 +145,14 @@ int main(int argc,char** argv) {try {
     const bool landing=argc>1 && std::string(argv[1])=="--landing";
     const bool lookout=argc>1 && std::string(argv[1])=="--lookout";
     const bool watch=argc>1 && std::string(argv[1])=="--watch";
-    const int resourceArg=landing || lookout || watch ? 2 : 1;
+    const bool embassy=argc>1 && std::string(argv[1])=="--embassy";
+    const int resourceArg=landing || lookout || watch || embassy ? 2 : 1;
     const std::string resources=argc>resourceArg ? argv[resourceArg] : "";
     if (!resources.empty()) CHECK(scrp::Vfs::mountDir(resources));
     CHECK(scrp::Vfs::mountDir("assets"));Rules rules;Limits limits;std::string error;
     CHECK(rules.load(error) && limits.load(error));
     if (watch) {playMission(rules,limits,resources,Mission::Watch);return 0;}
+    if (embassy) {playMission(rules,limits,resources,Mission::Embassy);return 0;}
     playMission(rules,limits,resources,lookout ? Mission::Escape : landing ? Mission::UnloadKey : Mission::Recall);
     playMission(rules,limits,resources,lookout ? Mission::Hold : landing ? Mission::UnloadMenu : Mission::Strike);
     std::cout<<"Map orders, keyboard and saved game passed\n";return 0;

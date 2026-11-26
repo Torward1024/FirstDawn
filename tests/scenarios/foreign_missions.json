@@ -1,0 +1,15 @@
+{
+  "setup": {
+    "default_terrain":"grassland", "explored":true, "money":1000,
+    "cities":[
+      {"id":20,"name":"Rome","x":5,"y":10,"production":"militia"},
+      {"id":21,"name":"Babylon","owner":2,"x":16,"y":10,"production":"militia"}
+    ],
+    "units":[
+      {"id":1,"type":"diplomat","x":15,"y":10},
+      {"id":2,"type":"caravan","x":15,"y":10,"home":20},
+      {"id":3,"type":"militia","x":5,"y":10}
+    ]
+  },
+  "commands":[{"order":"embassy","unit":1,"dx":1,"dy":0},{"order":"trade","unit":2,"dx":1,"dy":0}]
+}

@@ -1,0 +1,87 @@
+"""Identify the licensed DOS reference and optionally replay a saved screen comparison."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import struct
+
+from read_civ1_tables import SUPPORTED_SHA256
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def saved_city(data, slot):
+    if len(data) != 37856 or not 0 <= slot < 128:
+        raise ValueError("Expected the supported 37,856-byte SVE and a valid city slot")
+    position = 0x1508 + 28 * slot
+    x, y, status, size = struct.unpack_from("<BBbB", data, position + 4)
+    if status == -1 or x >= 80 or y >= 50 or not size:
+        raise ValueError("Selected city slot is empty or invalid")
+    name_at = 0x6970 + 13 * data[position + 22]
+    name = data[name_at:name_at + 13].split(b"\0", 1)[0].decode("cp437").rstrip()
+    turn, owner, _, _, year, difficulty = struct.unpack_from("<6h", data)
+    return dict(turn=turn, player=owner, year=year, difficulty=difficulty,
+                city=name, x=x, y=y, population=size, city_owner=data[position + 11])
+
+
+def driver_header(data):
+    if len(data) < 28 or data[:2] != b"MZ":
+        raise ValueError("Expected a DOS sound driver")
+    image = 16 * struct.unpack_from("<H", data, 8)[0]
+    if image < 28 or len(data) < image + 50:
+        raise ValueError("Truncated driver header")
+    code, variables, resident, first, count = struct.unpack_from("<5H", data, image + 40)
+    if not count or image + 50 + 2 * count > len(data) or variables * 16 + image > len(data):
+        raise ValueError("Invalid driver export table")
+    entries = struct.unpack_from(f"<{count}H", data, image + 50)
+    if any(image + 16 * code + offset >= len(data) for offset in entries):
+        raise ValueError("Driver export lies outside the image")
+    return dict(label=data[image+16:image+36].decode("ascii"), data_segment=variables,
+                data_bytes=resident, first_export=first, exports=list(entries))
+
+
+def check(folder, capture=None, slot_files=None):
+    reference = json.loads((Path(__file__).resolve().parents[1] / "tests/fixtures/dos_reference.json").read_text())
+    checksums = {**reference["companion_sha256"], "CIV.EXE": SUPPORTED_SHA256}
+    for name, expected in checksums.items():
+        if digest((folder / name).read_bytes()) != expected:
+            raise ValueError(f"Reference fingerprint mismatch for {name}")
+    drivers = {name: driver_header((folder / name).read_bytes()) for name in reference["drivers"]}
+    for name, values in reference["drivers"].items():
+        actual = drivers[name]
+        if [actual["data_segment"], actual["data_bytes"], actual["first_export"], len(actual["exports"])] != values:
+            raise ValueError(f"Driver layout mismatch for {name}")
+    result = {"edition": reference["edition"], "drivers": drivers}
+    if slot_files or capture:
+        save_folder = slot_files or folder
+        for name, expected in reference["slot_sha256"].items():
+            if digest((save_folder / name).read_bytes()) != expected:
+                raise ValueError(f"Reference slot mismatch for {name}")
+        result["slot"] = saved_city((save_folder / "CIVIL1.SVE").read_bytes(), reference["city_slot"])
+        if result["slot"] != reference["slot"]:
+            raise ValueError("Reference city disagrees with the DOS save")
+    if capture:
+        from PIL import Image
+        with Image.open(capture) as source:
+            image = source.convert("RGB")
+        if image.size != (320, 200):
+            raise ValueError("Expected an unscaled DOSBox capture")
+        for crop, expected in reference["happy_pixels"]:
+            if digest(image.crop(tuple(crop)).tobytes()) != expected:
+                raise ValueError(f"Reference pixel mismatch in {crop}")
+        result["screen"] = "Tenochtitlan HAPPY"
+    return result
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", type=Path)
+    parser.add_argument("--slot-files", type=Path, help="Directory containing the private reference SVE/MAP pair")
+    parser.add_argument("--capture", type=Path, help="Unscaled reference HAPPY capture (requires Pillow)")
+    args = parser.parse_args()
+    try:
+        print(json.dumps(check(args.folder, args.capture, args.slot_files), indent=2))
+    except (OSError, ValueError, ImportError) as exc:
+        parser.exit(1, f"{exc}\n")

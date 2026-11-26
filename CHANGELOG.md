@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [0.68.0] - 2026-11-26
+
+- Diplomats can establish embassies, investigate, steal technology, sabotage, bribe and incite revolts. Caravans can deliver trade and research, maintain city routes and contribute shields to wonders.
+- Land units observe zones of control. Home-city and disband orders, hut encounters and barbarian land combat now work on the map.
+- Nuclear strikes and global warming affect units, cities and terrain. Campaign saves preserve the results.
+- Civilopedia reads articles and illustrations from the installed DOS game. Game Options saves player preferences and offers rotating autosaves. The DOS reference check identifies the supported release and compares a Tenochtitlan save with its DOSBox capture. [Controls and comparisons](docs/CAMPAIGN_MISSIONS.md)
+
 ## [0.67.0] - 2026-11-26
 
 - A nearby foreign unit wakes sentries, including at peace. An extended lookout can wake two squares away. Embarked land units at sea keep their sentry orders.

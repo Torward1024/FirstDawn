@@ -2512,6 +2512,7 @@
       ],
       "palette_index": 0
     },
+    "hut": {"atlas":"civ1_map","region":[241,113,15,15],"destination":[0,0,15,15]},
     "fortress": {
       "atlas": "civ1_map",
       "region": [

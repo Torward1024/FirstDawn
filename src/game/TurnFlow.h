@@ -18,7 +18,9 @@ public:
         if (order==Order::EndTurn) { reset(); return; }
         if (!accepted) return;
         if (order==Order::Move || order==Order::GoTo || order==Order::AirStrike || order==Order::ReturnToBase || order==Order::Skip || order==Order::Sentry ||
-            order==Order::Fortify || order==Order::FoundCity || order==Order::Road || order==Order::Irrigate || order==Order::Mine || order==Order::CleanPollution || order==Order::Railroad || order==Order::Fortress || order==Order::Pillage)
+            order==Order::Fortify || order==Order::FoundCity || order==Order::Road || order==Order::Irrigate || order==Order::Mine || order==Order::CleanPollution || order==Order::Railroad || order==Order::Fortress || order==Order::Pillage ||
+            order==Order::Disband || order==Order::Trade || order==Order::HelpWonder || order==Order::Embassy || order==Order::Investigate ||
+            order==Order::Sabotage || order==Order::StealTechnology || order==Order::Incite)
             pending_=hadReadyUnit && !game.hasReadyUnit();
     }
     bool shouldAdvance(const Game& game, bool busy) const {
@@ -27,6 +29,7 @@ public:
     }
     void reset() { pending_=false; }
     bool confirmationEnabled() const { return confirm_; }
+    void setConfirmation(bool value) {confirm_=value;}
 private:
     bool confirm_=false, pending_=false;
 };

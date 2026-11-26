@@ -141,6 +141,7 @@ bool Visuals::parse(const J& root, const Rules& rules, std::string& error) {
         if (!improvements["railroad"].isArray() || improvements["railroad"].size()!=8) throw std::runtime_error("Railroad requires eight directional layers");
         for (size_t i=0;i<8;++i) next.improvements.railroads[i]=layer(improvements["railroad"].at(i));
         next.improvements.fortress=layer(improvements["fortress"]);
+        if (improvements.contains("hut")) next.improvements.hut=layer(improvements["hut"]);
         const auto& rail=improvements["isolated_railroad"];
         const auto railDot=rect(rail["destination"]);
         if (!railDot.w || railDot.x>16-railDot.w || railDot.y>16-railDot.h) throw std::runtime_error("Isolated railroad exceeds tile");
@@ -273,6 +274,7 @@ std::vector<SpriteLayer> Visuals::allLayers() const {
     layers.insert(layers.end(),improvements.roads.begin(),improvements.roads.end());
     layers.insert(layers.end(),improvements.railroads.begin(),improvements.railroads.end());
     layers.push_back(improvements.fortress);
+    if (improvements.hut) layers.push_back(*improvements.hut);
     layers.push_back(improvements.irrigation);layers.push_back(improvements.mine);
     for (const auto& u : units) layers.push_back(u.second);
     for (const auto& entry:terrains) {

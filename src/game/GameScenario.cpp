@@ -48,13 +48,13 @@ void defaultField(J& node,const char* key,J value) {
     if (!node.contains(key)) field(node,key)=std::move(value);
 }
 void applySetup(Game& game,const J& setup,std::string& error) {
-    fields(setup,{"default_terrain","terrain_rectangles","explored","tiles","units","cities","random_state","money","capital","government","government_transition","foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","peace_treaties","diplomatic_contacts","audience","known_technologies","turn","year","discovery_origins","power_rankings","peace_turns","future_technologies","spaceship","spaceship_landing","palace_awards"});
+    fields(setup,{"default_terrain","terrain_rectangles","explored","tiles","huts","units","cities","random_state","money","capital","government","government_transition","foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","peace_treaties","diplomatic_contacts","audience","known_technologies","turn","year","discovery_origins","power_rankings","peace_turns","future_technologies","spaceship","spaceship_landing","palace_awards"});
     auto saved=game.snapshot(); const auto& rules=game.rules();
     // A supplied position starts its own history, including any pre-existing cities.
     const bool newTerrain=setup.contains("default_terrain") || setup.contains("terrain_rectangles");
     saved.object.erase(std::remove_if(saved.object.begin(),saved.object.end(),[&](const auto& p) {
         return p.first=="campaign_history" || p.first=="power_history" ||
-               (newTerrain && p.first=="land_route_field") ||
+               (newTerrain && (p.first=="land_route_field" || p.first=="tribal_huts")) ||
                ((newTerrain || setup.contains("tiles")) && p.first=="replacement_sites");
     }),saved.object.end());
     auto& tiles=field(saved,"tiles");
@@ -97,6 +97,16 @@ void applySetup(Game& game,const J& setup,std::string& error) {
                 ++i;
             }
         }
+    }
+    if (setup.contains("huts")) {
+        if (!setup["huts"].isArray()) throw std::runtime_error("Scenario huts must be an array");
+        auto sites=array();
+        for (const auto& hut:setup["huts"].array) {
+            fields(hut,{"x","y"});
+            const int x=integer(hut,"x",0,rules.width-1),y=integer(hut,"y",0,rules.height-1);
+            sites.array.push_back(scrp::Json::uint64Value(size_t(y)*rules.width+x));
+        }
+        field(saved,"tribal_huts")=std::move(sites);
     }
     if (setup.contains("units")) {
         if (!setup["units"].isArray()) throw std::runtime_error("Scenario units must be an array");
@@ -179,6 +189,16 @@ bool Game::scenario(const scrp::JsonValue& script,std::string& error,bool setupO
                 command.dx=integer(node,"x",0,rules_.width-1);command.dy=integer(node,"y",0,rules_.height-1);
             }
             else if (kind=="return_to_base") command.order=Order::ReturnToBase;
+            else if (kind=="home_city") command.order=Order::HomeCity;
+            else if (kind=="disband") command.order=Order::Disband;
+            else if (kind=="trade" || kind=="help_wonder" || kind=="embassy" || kind=="investigate" ||
+                     kind=="steal_technology" || kind=="sabotage" || kind=="bribe" || kind=="incite") {
+                static const std::map<std::string,Order> missions={{"trade",Order::Trade},{"help_wonder",Order::HelpWonder},
+                    {"embassy",Order::Embassy},{"investigate",Order::Investigate},{"steal_technology",Order::StealTechnology},
+                    {"sabotage",Order::Sabotage},{"bribe",Order::Bribe},{"incite",Order::Incite}};
+                command.order=missions.at(kind);command.dx=integer(node,"dx",-1,1);command.dy=integer(node,"dy",-1,1);
+                if (node.contains("name")) command.name=string(node,"name");
+            }
             else if (kind=="found_city") {command.order=Order::FoundCity;command.name=node.contains("name") ? string(node,"name") : std::string{};}
             else if (kind=="rename_city") {command.order=Order::RenameCity;command.name=string(node,"name");}
             else if (kind=="audience") {command.order=Order::Audience;command.dx=integer(node,"dx",1,int(rules_.civilizations.size())-1);command.name=string(node,"name");}

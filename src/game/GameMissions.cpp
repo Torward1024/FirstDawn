@@ -147,15 +147,7 @@ bool Game::rivalRouteStep(const Unit& u,int direction,int posture) const {
         if(!town && first!=units_.end() && rules_.units[size_t(first->type)].domain==Domain::Air) return false;
         return rivalAttackBonus(u,*enemy,posture)>0;
     }
-    auto controlled=[&](int x,int y) {
-        if(cityAt(x,y)) return false;
-        return std::any_of(units_.begin(),units_.end(),[&](const Unit& v){
-            if(v.owner==u.owner || !rules_.terrains[size_t(tile(v.x,v.y)->terrain)].land) return false;
-            int dx=std::abs(v.x-x);if(rules_.wrapX)dx=std::min(dx,rules_.width-dx);
-            return dx<=1 && std::abs(v.y-y)<=1;
-        });
-    };
-    return !controlled(u.x,u.y) || !controlled(nx,ny);
+    return !controlBlocks(u,nx,ny);
 }
 int Game::rivalRouteDirection(Unit& u,int posture,bool freeRail,std::vector<size_t>& path) {
     if (rules_.improvedRivalRoutes) {

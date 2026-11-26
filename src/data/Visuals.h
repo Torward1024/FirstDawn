@@ -43,6 +43,7 @@ struct ImprovementVisual {
     std::array<SpriteLayer,8> railroads;
     FlatLayer isolatedRoad, isolatedRailroad;
     SpriteLayer irrigation, mine, fortress;
+    std::optional<SpriteLayer> hut;
 };
 struct MeetingVisual {
     bool enabled=false;

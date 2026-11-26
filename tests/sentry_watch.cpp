@@ -20,9 +20,12 @@ void compareScan(const Game& baseline,const J& row,bool unlimited=false) {
         }
     };
     surface(0,20,row["source"].str,0,true);
-    if (row["mover"].str=="militia") surface(0,21,"land",0,false);
+    // Approach from outside the guard's zone. The captured DOS vectors start at the scan itself.
+    const int stepX=row["mover"].str=="militia" ? 1 : 0;
+    if (stepX) surface(baseline.wrap(-stepX),21,"land",0,false);
     surface(x,y,row["surface"].str,2,true);
     auto moving=json(R"({"id":1,"x":0,"y":21,"seen_by":[]})");
+    field(moving,"x")=number(baseline.wrap(-stepX));
     field(moving,"type")=row["mover"];field(setup,"units").array.push_back(moving);
     std::map<int,int> rank;
     for (const auto& slot:row["ring"].array) {const int index=int(rank.size());rank.emplace(slot.asInt(),index);}
@@ -40,7 +43,7 @@ void compareScan(const Game& baseline,const J& row,bool unlimited=false) {
     }
     auto game=baseline;std::string error;
     if (!game.scenario(scene,error,true)) throw std::runtime_error(error);
-    CHECK(game.apply({Order::Move,1,0,-1},error));
+    CHECK(game.apply({Order::Move,1,stepX,-1},error));
     CHECK((game.unit(1)->seenBy.count(2)!=0)==row["seen"].boolean);
     for (size_t i=0;i<row["roster"].size();++i) {
         const int slot=row["roster"].at(i).at(0).asInt(),flags=row["flags"].at(i).asInt();

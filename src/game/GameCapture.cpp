@@ -50,7 +50,7 @@ void Game::destroyCity(EntityId id) {
     if (capital_==id) capital_=0;
     clampMovement();
 }
-bool Game::occupyCity(EntityId unitId,EntityId cityId,int cost,std::string& message) {
+bool Game::occupyCity(EntityId unitId,EntityId cityId,int cost,std::string& message,bool revolt) {
     auto city=std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.id==cityId;});
     auto mover=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==unitId;});
     if (city==cities_.end() || mover==units_.end()) throw std::runtime_error("Missing capture participant");
@@ -82,17 +82,21 @@ bool Game::occupyCity(EntityId unitId,EntityId cityId,int cost,std::string& mess
     else if(foreignTreasuries_.count(formerOwner)) foreignTreasuries_[formerOwner]=gold-plunder;
     if(capital_==cityId) capital_=0;
     city->shields=0;
-    const auto& keep=rules_.capture.buildingSurvivalGroups[size_t(random(int(rules_.capture.buildingSurvivalGroups.size())))];
+    const std::vector<std::string>* keep=nullptr;
+    if (!revolt) keep=&rules_.capture.buildingSurvivalGroups[size_t(random(int(rules_.capture.buildingSurvivalGroups.size())))];
     for (auto it=city->buildings.begin();it!=city->buildings.end();) {
         const auto& spec=rules_.buildings[size_t(rules_.building(*it))];
-        if (spec.category!="wonder" && std::find(keep.begin(),keep.end(),*it)==keep.end()) it=city->buildings.erase(it);
+        const bool lost=keep ? std::find(keep->begin(),keep->end(),*it)==keep->end() :
+            (*it=="palace" || *it=="temple" || *it=="courthouse" || *it=="cathedral");
+        if (spec.category!="wonder" && lost) it=city->buildings.erase(it);
         else ++it;
     }
     city->walls=std::any_of(city->buildings.begin(),city->buildings.end(),[&](const std::string& id){return rules_.buildings[size_t(rules_.building(id))].walls;});
-    const bool razed=city->population<=rules_.capture.populationLoss;
+    const bool razed=!revolt && city->population<=rules_.capture.populationLoss;
     if (razed) destroyCity(cityId);
     else {
-        city->population-=rules_.capture.populationLoss;
+        city->population-=std::min(city->population-1,rules_.capture.populationLoss);
+        city->technologyStolen=false;
         forgetGarrisonRequest(*city);
         city->owner=captor;city->celebrating=false;
         recordCity(HistoryKind::Capture,*city);
@@ -103,14 +107,15 @@ bool Game::occupyCity(EntityId unitId,EntityId cityId,int cost,std::string& mess
         removeUnits(std::move(lost));
     }
     std::string acquired;
-    if(!captor) {
+    if(!captor && formerOwner!=barbarianOwner()) {
         conquestOwner_=formerOwner;
         if(std::none_of(rules_.technologies.begin(),rules_.technologies.end(),[&](const TechnologyRule& t){return canTakeTechnology(t.id);})) conquestOwner_=-1;
-    } else {
+    } else if (captor && captor!=barbarianOwner()) {
         const auto* player=participant(captor);
         const int personality=player ? rules_.rivalResearch.personalities.at(player->civilization) : 0;
-        const auto& former=formerOwner ? foreignKnowledge_[formerOwner] : known_;
-        const int choice=selectCapturedAdvance(rules_,foreignKnowledge_[captor],former,personality);
+        const auto former=foreignKnowledge_.find(formerOwner);
+        const int choice=formerOwner && former==foreignKnowledge_.end() ? -1 :
+            selectCapturedAdvance(rules_,foreignKnowledge_[captor],formerOwner ? former->second : known_,personality);
         if(choice>=0) {acquired=rules_.technologies[size_t(choice)].id;discover(acquired,captor);(void)researchAdvanceCount(captor);}
         if(!razed) {
             city=std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.id==cityId;});
@@ -121,7 +126,7 @@ bool Game::occupyCity(EntityId unitId,EntityId cityId,int cost,std::string& mess
     checkRivalLoss(formerOwner,captor);
     clampMovement();normalizeWorkers();updateVision();scanCoast(unitId,true);
     const auto* player=participant(captor);
-    noticeArguments_={{"city",name},{"gold",std::to_string(plunder)},{"civilization",player ? player->civilization : civilization_}};
+    noticeArguments_={{"city",name},{"gold",std::to_string(plunder)},{"civilization",captor==barbarianOwner() ? "barbarians" : player ? player->civilization : civilization_}};
     if(!formerOwner && !acquired.empty()) noticeArguments_.emplace_back("technology",acquired);
     message=razed ? "notice.city_razed" : "notice.city_captured";
     if (moved) {

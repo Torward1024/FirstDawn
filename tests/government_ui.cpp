@@ -44,7 +44,9 @@ int main(){try{
             auto key=[](SDL_Keycode k){SDL_Event e{};e.type=SDL_KEYDOWN;e.key.keysym.sym=k;e.key.keysym.scancode=SDL_GetScancodeFromKey(k);SDL_PushEvent(&e);};
             auto pause=[](){std::this_thread::sleep_for(std::chrono::milliseconds(100));};
             if(mode=="cancel" || mode=="reject") {
-                key(SDLK_F10);pause();key(SDLK_DOWN);key(SDLK_DOWN);key(SDLK_DOWN);key(SDLK_RETURN);pause();
+                key(SDLK_F10);pause();
+                for (int i=0;i<4;++i) key(SDLK_DOWN); // Luxury, Options, Save, Revolution.
+                key(SDLK_RETURN);pause();
                 key(mode=="cancel" ? SDLK_ESCAPE : SDLK_RETURN);key(SDLK_RETURN);pause();
             }
             if(mode=="select" || mode=="pyramids") {

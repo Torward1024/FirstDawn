@@ -402,6 +402,23 @@ struct PeaceMeetingRules {
     uint64_t treatyDelay=16;
     std::set<std::string> senate;
 };
+struct SpecialMissionRules {
+    int domesticDistance=10, routeLimit=3, deliveryDistanceBonus=10, deliveryDivisor=24;
+    int domesticDivisor=16, foreignDivisor=8, routeRounding=4;
+    int bribeBase=750, revoltBase=1000, palaceDistanceCap=16, sabotageRolls=99;
+    std::vector<std::string> deliveryReductions;
+};
+struct ClimateRules {
+    int pollutionWeight=2,previousWarmingWeight=4,warning=12,minimumPollution=7,threshold=16,coastalNeighbors=7;
+    int falloutRange=3;
+    std::map<std::string,std::array<std::string,2>> terrainChanges;
+};
+struct HutRules {
+    bool enabled=false;
+    int gold=50,minimumDistance=4,lastScrollYear=1000,minimumQuality=5;
+    std::array<std::string,2> mercenaries{"cavalry","legion"};
+    int leaderRansom=100;
+};
 struct Rules {
     ResourcePattern resourcePattern;
     CelebrationRule celebration;
@@ -451,6 +468,9 @@ struct Rules {
     CivilWarPlanningRules civilWarPlanning;
     CivilWarRules civilWar;
     DiplomacyRules diplomacy;
+    SpecialMissionRules specialMissions;
+    ClimateRules climate;
+    HutRules huts;
     GovernmentTransitionRules governmentTransition;
     PeaceMeetingRules peaceMeeting;
     CityGrowthRules cityGrowth;

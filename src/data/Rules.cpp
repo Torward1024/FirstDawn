@@ -745,6 +745,51 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             u.canPillage=boolean(node,"can_pillage");
             next.units.push_back(u);
         }
+        if (root.contains("special_missions")) {
+            const auto& data=root["special_missions"];auto& p=next.specialMissions;
+            p.domesticDistance=integer(data,"domestic_distance",0,INT32_MAX);
+            p.routeLimit=integer(data,"route_limit",1,INT32_MAX);
+            p.deliveryDistanceBonus=integer(data,"delivery_distance_bonus",0,INT32_MAX);
+            p.deliveryDivisor=integer(data,"delivery_divisor",1,INT32_MAX);
+            p.domesticDivisor=integer(data,"domestic_divisor",1,INT32_MAX);
+            p.foreignDivisor=integer(data,"foreign_divisor",1,INT32_MAX);
+            p.routeRounding=integer(data,"route_rounding",0,INT32_MAX);
+            p.bribeBase=integer(data,"bribe_base",0,INT32_MAX);
+            p.revoltBase=integer(data,"revolt_base",0,INT32_MAX);
+            p.palaceDistanceCap=integer(data,"palace_distance_cap",1,INT32_MAX);
+            p.sabotageRolls=integer(data,"sabotage_rolls",1,10000);
+            p.deliveryReductions=techList(data["delivery_reductions"]);checkTechs(p.deliveryReductions);
+        }
+        if (root.contains("tribal_huts")) {
+            const auto& row=root["tribal_huts"];auto& huts=next.huts;
+            if (row["enabled"].type!=scrp::JsonValue::Type::Bool) throw std::runtime_error("Invalid tribal hut switch");
+            huts.enabled=row["enabled"].boolean;
+            huts.gold=integer(row,"gold",0,INT32_MAX);
+            huts.leaderRansom=integer(row,"barbarian_leader_ransom",0,INT32_MAX);
+            huts.minimumDistance=integer(row,"minimum_distance",0,INT32_MAX);
+            huts.lastScrollYear=integer(row,"last_scroll_year",INT32_MIN,INT32_MAX);
+            huts.minimumQuality=integer(row,"minimum_site_quality",0,7);
+            if (!row["mercenaries"].isArray() || row["mercenaries"].size()!=2) throw std::runtime_error("Expected two hut unit types");
+            for (size_t i=0;i<2;++i) {
+                huts.mercenaries[i]=row["mercenaries"].at(i).asString();
+                if (next.unit(huts.mercenaries[i])<0) throw std::runtime_error("Unknown hut unit");
+            }
+        }
+        if (root.contains("climate_events")) {
+            const auto& data=root["climate_events"];auto& p=next.climate;
+            p.pollutionWeight=integer(data,"pollution_weight",1,100);
+            p.previousWarmingWeight=integer(data,"previous_warming_weight",0,100);
+            p.warning=integer(data,"warning",1,99);p.threshold=integer(data,"threshold",p.warning,99);
+            p.minimumPollution=integer(data,"minimum_pollution",0,INT32_MAX);
+            p.coastalNeighbors=integer(data,"coastal_neighbors",0,8);
+            p.falloutRange=integer(data,"fallout_range",1,INT32_MAX);
+            const auto& changes=data["terrain_changes"];if (!changes.isObject()) throw std::runtime_error("Invalid climate terrain changes");
+            for (const auto& entry:changes.object) {
+                if (next.terrain(entry.first)<0 || !entry.second.isArray() || entry.second.size()!=2) throw std::runtime_error("Invalid climate terrain mapping");
+                auto& pair=p.terrainChanges[entry.first];
+                for (size_t i=0;i<2;++i) {pair[i]=entry.second.at(i).asString();if (next.terrain(pair[i])<0) throw std::runtime_error("Unknown climate terrain");}
+            }
+        }
         if (root.contains("coastal_sight")) {
             const auto& node=root["coastal_sight"];auto& policy=next.coastalSight;
             if (!node.isObject() || node.size()!=4u+node.contains("stack_visit_limit") || !node["extended_lookouts"].isArray() || !node["outer_ring"].isArray())

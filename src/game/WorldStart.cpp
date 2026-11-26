@@ -11,11 +11,6 @@ int random(uint32_t& state,int bound) {
     state=state*214013u+2531011u;
     return int(uint64_t((state>>16)&32767u)*uint32_t(bound)/32768u);
 }
-bool hutAt(uint32_t seed,int x,int y,int height) {
-    if (y<=1 || y>=height-2) return false;
-    const uint64_t value=uint64_t(x/4)*13+uint64_t(y/4)*11+(seed&32767u)+8;
-    return unsigned((x&3)*4+(y&3))==(value & 31u);
-}
 void validateMap(const Rules& rules,const std::vector<int>& terrain) {
     if (rules.width<8 || rules.height<8 ||
         size_t(rules.width)>std::numeric_limits<size_t>::max()/size_t(rules.height) ||
@@ -26,6 +21,11 @@ void validateMap(const Rules& rules,const std::vector<int>& terrain) {
 }
 }
 
+bool worldHut(uint32_t seed,int x,int y,int height) {
+    if (x<0 || y<=1 || y>=height-2) return false;
+    const uint64_t value=uint64_t(x/4)*13+uint64_t(y/4)*11+(seed&32767u)+8;
+    return unsigned((x&3)*4+(y&3))==(value & 31u);
+}
 bool worldSpecial(const Rules& rules,uint32_t seed,int x,int y) {
     const auto& p=rules.resourcePattern;
     if (x<0 || x>=rules.width || y<p.polarRows || y>=rules.height-p.polarRows) return false;
@@ -138,7 +138,7 @@ GeneratedWorld prepareCivilizations(const Rules& rules,uint32_t seed,GeneratedWo
             if (land(x,y) && sites.quality[p]>=config.minimumQuality-attempt/config.qualityRelaxation &&
                 distance>=int64_t(competition.minimumDistance)-attempt/competition.distanceRelaxation &&
                 (neededSites<=0 || sites.siteCounts[sites.region[p]]>=uint64_t(neededSites)) &&
-                !hutAt(seed,x,y,h) && !occupied(x,y)) {
+                !worldHut(seed,x,y,h) && !occupied(x,y)) {
                 if (human || attempt<competition.rivalAttempts) accept(x,y);
                 return;
             }
@@ -148,7 +148,7 @@ GeneratedWorld prepareCivilizations(const Rules& rules,uint32_t seed,GeneratedWo
         size_t best=world.terrain.size();
         for (int y=1;y<h-1;++y) for (int x=0;x<w;++x) {
             const size_t p=index(x,y);
-            if (land(x,y) && !hutAt(seed,x,y,h) && !occupied(x,y) &&
+            if (land(x,y) && !worldHut(seed,x,y,h) && !occupied(x,y) &&
                 (best==world.terrain.size() || sites.quality[p]>sites.quality[best])) best=p;
         }
         if (best==world.terrain.size()) throw std::runtime_error("Generated world has no usable starting land");
@@ -205,7 +205,7 @@ ReplacementSite findReplacementSite(const Rules& rules,uint32_t seed,const std::
            distance<int64_t(c.minimumDistance)-attempt/c.distanceRelaxation ||
            (needed>0 && sites.siteCounts[region]<uint64_t(needed)) ||
            (year>rules.replacementSearch.emptyContinentAfterYear && occupied.count(region)) ||
-           hutAt(seed,result.x,result.y,h)) continue;
+           worldHut(seed,result.x,result.y,h)) continue;
         result.found=attempt<c.rivalAttempts;return result;
     }
     return result;

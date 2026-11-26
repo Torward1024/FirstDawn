@@ -1,5 +1,6 @@
 #include "Game.h"
 #include <algorithm>
+#include <stdexcept>
 
 namespace firstdawn {
 bool Game::ridesWith(const Unit& passenger,const Unit& ship) const {
@@ -7,6 +8,32 @@ bool Game::ridesWith(const Unit& passenger,const Unit& ship) const {
     if (passenger.owner!=ship.owner || passenger.x!=ship.x || passenger.y!=ship.y ||
         !rules_.units[size_t(ship.type)].carrier || rules_.units[size_t(passenger.type)].domain!=Domain::Air) return false;
     return passenger.activity==Activity::Sentry || !rules_.terrains[size_t(tile(ship.x,ship.y)->terrain)].land;
+}
+
+bool Game::obeysLandControl(const Unit& unit) const {
+    const auto& type=rules_.units[size_t(unit.type)];
+    return type.domain==Domain::Land && type.ability!="diplomat" && type.ability!="caravan";
+}
+
+bool Game::controlBlocks(const Unit& unit,int x,int y,std::array<EntityId,2>* encountered) const {
+    if (rules_.units[size_t(unit.type)].domain!=Domain::Land || stackHeadAt(x,y)) return false;
+    auto controlled=[&](int cx,int cy,size_t probe) {
+        if (cityAt(cx,cy)) return false;
+        const bool land=rules_.terrains[size_t(tile(cx,cy)->terrain)].land;
+        static constexpr int around[][2]={{0,-1},{1,-1},{1,0},{1,1},{0,1},{-1,1},{-1,0},{-1,-1}};
+        for (const auto& offset:around) {
+            const int nx=wrap(int64_t(cx)+offset[0]),ny=cy+offset[1];
+            const auto* cell=tile(nx,ny);
+            if (!cell || rules_.terrains[size_t(cell->terrain)].land!=land) continue;
+            const auto* head=stackHeadAt(nx,ny);
+            if (!head || head->owner==unit.owner) continue;
+            if (encountered) (*encountered)[probe]=head->id;
+            return true;
+        }
+        return false;
+    };
+    return controlled(unit.x,unit.y,0) && controlled(x,y,1) && obeysLandControl(unit) &&
+        rules_.terrains[size_t(tile(unit.x,unit.y)->terrain)].land;
 }
 
 int Game::travelCost(const Unit& unit,const Tile& from,const Tile& to,bool goTo) const {
@@ -23,6 +50,28 @@ bool Game::moveUnit(const Command& command,std::string& message,bool automated) 
     const int x=wrap(int64_t(it->x)+command.dx),y=it->y+command.dy;
     const auto* target=tile(x,y);if (!target) return fail("notice.world_edge");
     const auto& terrain=rules_.terrains[size_t(target->terrain)];const auto& spec=rules_.units[size_t(it->type)];
+    std::array<EntityId,2> guards{};
+    const bool blocked=controlBlocks(*it,x,y,it->owner ? nullptr : &guards);
+    for (const auto id:guards) if (id) {
+        auto guard=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==id;});
+        guard->seenBy.insert(0);
+        tiles_[size_t(guard->y)*rules_.width+guard->x].explored=true;
+    }
+    if (blocked) {it->goTo.reset();return fail("notice.zone_of_control");}
+    const auto* destCity=cityAt(x,y);
+    if (spec.ability=="nuclear" && ((destCity && destCity->owner!=it->owner) ||
+        std::any_of(units_.begin(),units_.end(),[&](const Unit& v){return v.x==x && v.y==y && v.owner!=it->owner;}))) {
+        const auto* defender=stackHeadAt(x,y);
+        if (atPeace(it->owner,destCity ? destCity->owner : defender->owner)) return fail("notice.peace_treaty");
+        return detonate(it->id,x,y,message);
+    }
+    if (destCity && destCity->owner!=it->owner && spec.ability=="caravan") {
+        Game next=*this;
+        Command delivery=command;delivery.order=Order::Trade;
+        try {if (!next.fieldMission(delivery,message)) return false;}
+        catch (const std::runtime_error&) {return fail("notice.mission_overflow");}
+        *this=std::move(next);return true;
+    }
     if (std::any_of(units_.begin(),units_.end(),[&](const Unit& u){return u.owner!=it->owner && u.x==x && u.y==y;})) {
         const auto* defender=strongestDefender(*it,x,y);
         // Interrupt this human land encounter before combat. The player retries
@@ -43,9 +92,7 @@ bool Game::moveUnit(const Command& command,std::string& message,bool automated) 
     if (capture) {
         if(automated && !rules_.rivalOccupation.enabled) return fail("notice.unsupported_order");
         if (atPeace(it->owner,city->owner)) return fail("notice.peace_treaty");
-        if (spec.ability=="nuclear") return fail("notice.nuclear_pending");
         if (spec.ability=="diplomat") return fail("notice.diplomacy_pending");
-        if (spec.ability=="caravan") return fail("notice.trade_pending");
         if (spec.domain!=Domain::Land) return fail("notice.capture_land_only");
     }
     EntityId transport=0;
@@ -81,12 +128,19 @@ bool Game::moveUnit(const Command& command,std::string& message,bool automated) 
         it->fuel=spec.fuel;it->moves=0;it->goTo.reset();it->returningToBase=false;it->fuelCharged=false;
     }
     if (transport) it->activity=Activity::Sentry;
-    if (it->owner) {
+    if (it->owner && it->owner!=barbarianOwner()) {
         revealVision(it->owner,it->x,it->y,spec.sight);
     } else {
         updateVision();
     }
     scanCoast(it->id,true);
+    if (hasHut(x,y)) {
+        const auto id=it->id;
+        visitHut(id,message);
+        const auto* explorer=unit(id);
+        if (explorer && !explorer->owner && requestSightContact(*explorer)) message="notice.audience_requested";
+        return true;
+    }
     if (!it->owner && requestSightContact(*it)) {message="notice.audience_requested";return true;}
     message=landed ? "notice.air_landed" : "terrain."+terrain.id;return true;
 }

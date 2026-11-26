@@ -72,6 +72,7 @@ struct City {
     std::vector<EntityId> tradeRoutes;
     uint64_t soldTurn = UINT64_MAX, disorderTurns = 0;
     bool hasSoldBuilding=false;
+    bool technologyStolen=false;
 };
 struct CityOutput {
     uint64_t food = 0, shields = 0, trade = 0, consumption = 0, foodBox = 0;
@@ -86,6 +87,7 @@ struct CityOutput {
     int pollutionChance = 0;
     bool disorder = false;
     std::vector<std::pair<int,int>> worked, available;
+    std::vector<uint64_t> routeIncome;
 };
 struct TurnEvent { std::string key; std::vector<std::pair<std::string,std::string>> arguments; };
 // Captor -1 is an unattributed native loss, serialized as null; owner 0 is human.
@@ -140,8 +142,9 @@ struct SpaceshipLanding {
     unsigned success=0;
 };
 uint64_t civilizationRating(uint64_t points,int difficulty,const CivilizationScoreRules&);
-enum class Order { Move, FoundCity, RenameCity, Skip, EndTurn, Production, BuyProduction, Sentry, Fortify, Activate, Road, Irrigate, Mine, WorkTile, AutoWorkers, CycleSpecialist, CleanPollution, Research, TradeRates, Government, SellBuilding, Railroad, Fortress, Pillage, Trade, HelpWonder, Embark, Unload, Embassy, Investigate, Sabotage, StealTechnology, Bribe, Incite, Peace, ShipPart, Launch, Audience, Retire, YearLimitChoice, GoTo, AirStrike, ReturnToBase };
+enum class Order { Move, FoundCity, RenameCity, Skip, EndTurn, Production, BuyProduction, Sentry, Fortify, Activate, Road, Irrigate, Mine, WorkTile, AutoWorkers, CycleSpecialist, CleanPollution, Research, TradeRates, Government, SellBuilding, Railroad, Fortress, Pillage, Trade, HelpWonder, Embark, Unload, Embassy, Investigate, Sabotage, StealTechnology, Bribe, Incite, Peace, ShipPart, Launch, Audience, Retire, YearLimitChoice, GoTo, AirStrike, ReturnToBase, HomeCity, Disband };
 struct Command { Order order; EntityId unit = 0; int dx = 0, dy = 0; std::string name{}; EntityId city = 0; uint64_t citizen = 0; };
+struct MissionOption { Order order; uint64_t price=0; bool enabled=true; };
 struct DiplomaticContact { uint64_t turn=0; bool received=false; uint64_t defer=0; };
 struct Audience { int owner=-1; bool received=false; std::string offer{};uint64_t gold=0; };
 bool sightContactEligible(Domain moving,Domain other,bool land,bool otherLand);
@@ -229,6 +232,8 @@ public:
     std::vector<std::string> productionChoices(EntityId city) const;
     PopulationSummary population() const;
     uint32_t seed() const { return seed_; }
+    bool hasHut(int x,int y) const;
+    int barbarianOwner() const {return int(rules_.civilizations.size());}
     const std::vector<Tile>& tiles() const { return tiles_; }
     const std::vector<Unit>& units() const { return units_; }
     const std::vector<City>& cities() const { return cities_; }
@@ -238,6 +243,8 @@ public:
     std::array<uint64_t,3> tileYield(int x,int y,bool center = false,EntityId workedCity = 0) const;
     const TerrainResource* tileResource(int x,int y) const;
     const City* cityAt(int x, int y) const;
+    std::vector<MissionOption> missionsAt(const Unit& unit,int x,int y) const;
+    const std::set<int>& embassies() const { return embassies_; }
     CityOutput cityOutput(EntityId id, bool economy = true) const;
     const std::vector<TurnEvent>& turnEvents() const { return turnEvents_; }
     const std::vector<WorldAction>& worldActions() const { return worldActions_; }
@@ -294,6 +301,15 @@ private:
     EntityId capital_ = 0;
     std::array<uint64_t,6> spaceship_{}; // Structural, propulsion, fuel, habitation, life support, solar.
     bool launched_ = false;
+    int climatePressure_=0;
+    uint64_t warmingEvents_=0;
+    void advanceClimate();
+    std::set<size_t> huts_;
+    void visitHut(EntityId unit,std::string& message);
+    void moveBarbarians();
+    EntityId createTribalUnit(int owner,int type,int x,int y);
+    void applyFallout(int x,int y);
+    bool detonate(EntityId missile,int x,int y,std::string& message);
     std::optional<SpaceshipLanding> spaceshipLanding_;
     std::set<std::string> builtWonders_;
     std::map<int,std::set<std::string>> foreignKnowledge_;
@@ -368,6 +384,12 @@ private:
     std::vector<TurnEvent> turnEvents_;
     std::vector<WorldAction> worldActions_; // Transient presentation of the last committed turn segment.
     std::vector<CityOutput> cityOutputs(bool economy = true,const std::array<int,3>* humanRates=nullptr,EntityId only=0) const;
+    uint64_t tradeCorruption(const City& city,uint64_t gross) const;
+    std::map<EntityId,uint64_t> localCityTrade() const;
+    int mapDistance(int x1,int y1,int x2,int y2) const;
+    bool sameTradeRegion(const City& home,const City& destination,bool payment) const;
+    bool fieldMission(const Command& command,std::string& message);
+    bool caravanDelivery(const Unit& caravan,City& destination,std::string& message);
     void advanceCities(int owner);
     void advanceRivalBudget(int owner,bool disorder,bool balanced);
     void payCityFinances(City& city,const CityOutput& output);
@@ -423,6 +445,8 @@ private:
     int rivalRouteDirection(Unit& unit,int posture,bool freeRail,std::vector<size_t>& path);
     int pathDirection(const Unit& unit,size_t next) const;
     std::vector<size_t> travelPath(const Unit& unit,int x,int y,int posture,bool freeRail=false) const;
+    bool obeysLandControl(const Unit& unit) const;
+    bool controlBlocks(const Unit& unit,int x,int y,std::array<EntityId,2>* encountered=nullptr) const;
     int travelCost(const Unit& unit,const Tile& from,const Tile& to,bool goTo) const;
     bool followGoTo(EntityId unit,std::string& message);
     void advanceGoTo();
@@ -446,7 +470,7 @@ private:
     bool changeGovernment(const Command& command,std::string& message);
     bool avoidsAnarchy() const;
     void advanceGovernment();
-    bool foundCity(EntityId unit,const std::string& name,std::string& message);
+    bool foundCity(EntityId unit,const std::string& name,std::string& message,bool tribe=false);
     void advanceResearch();
     void advanceWork(bool legacy);
     void advanceUnits();
@@ -460,7 +484,7 @@ private:
     bool specialOrder(const Command& command,std::string& message);
     bool moveUnit(const Command& command,std::string& message,bool automated=false);
     bool attackUnit(EntityId attacker,int x,int y,std::string& message);
-    bool occupyCity(EntityId unit,EntityId city,int cost,std::string& message);
+    bool occupyCity(EntityId unit,EntityId city,int cost,std::string& message,bool revolt=false);
     void destroyCity(EntityId city);
     void removeUnits(std::set<EntityId> lost);
     int random(int max);

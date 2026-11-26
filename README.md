@@ -20,10 +20,10 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-In **0.67.0**, sail out to meet the Babylonian fleet off Ostia. Its cruiser wakes two squares away. Close the gap, end the turn and take your newly alerted transport back to port with its settlers. [Play the sentry watch](docs/COASTAL_SIGHT.md#the-watch-off-ostia)
+In **0.68.0**, take a Roman diplomat and caravan to Babylon. Establish an embassy, inspect the dossier in Advisors and make a delivery. The home city lists the resulting trade route on INFO. [Foreign missions and controls](docs/CAMPAIGN_MISSIONS.md)
 
 ```powershell
-.\firstdawn.exe --seed 1 --civilization romans --civilizations 3 --scenario-start tests/scenarios/sentry_watch.json --save-dir save/sentry-watch
+.\firstdawn.exe --seed 1 --civilization romans --civilizations 3 --scenario-start tests/scenarios/foreign_missions.json --save-dir save/foreign-missions
 ```
 
 In the city of Ostia, move a citizen from Fish to Gold. The city trades three food for one shield and four trade. All ten terrain resource sprites appear in the world and city views. [Terrain resources and yields](docs/TERRAIN_RESOURCES.md)

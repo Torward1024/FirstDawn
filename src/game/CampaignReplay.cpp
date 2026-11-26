@@ -47,7 +47,8 @@ bool HistoryEvent::visible() const {return kind!=K::Existing && kind!=K::Transfe
 
 HistoryEvent Game::historicalEvent(K kind,int owner,const std::string& detail) const {
     HistoryEvent e(kind,turn_);e.detail=detail;
-    if (const auto* player=participant(owner)) {e.slot=player->slot;e.nation=player->civilization;}
+    if (owner==barbarianOwner()) {e.slot=0;e.nation="barbarians";}
+    else if (const auto* player=participant(owner)) {e.slot=player->slot;e.nation=player->civilization;}
     else {
         e.nation=owner ? rules_.civilizations.at(size_t(owner)).id : civilization_;
         const auto& slots=rules_.competition.slots;
@@ -126,9 +127,9 @@ void Game::readHistory(const J& root) {
         const auto it=std::find(names.begin(),names.end(),row["kind"].asString());
         if (it==names.end()) throw std::runtime_error("Unknown replay event");
         HistoryEvent e(K(it-names.begin()),counter(row["turn"]));
-        e.nation=cleanText(row["nation"]);e.slot=integer(row["slot"],1,int(rules_.civilizations.size()));
+        e.nation=cleanText(row["nation"]);e.slot=integer(row["slot"],e.nation=="barbarians" ? 0 : 1,int(rules_.civilizations.size()));
         if (row.contains("detail")) e.detail=cleanText(row["detail"]);
-        if (e.turn<last || e.turn>turn_ || rules_.civilization(e.nation)<0) throw std::runtime_error("Invalid replay date or nation");
+        if (e.turn<last || e.turn>turn_ || (e.nation=="barbarians" ? e.slot!=0 : rules_.civilization(e.nation)<0)) throw std::runtime_error("Invalid replay date or nation");
         last=e.turn;
         if (e.changesMap()) {
             e.x=integer(row["x"],0,rules_.width-1);e.y=integer(row["y"],0,rules_.height-1);

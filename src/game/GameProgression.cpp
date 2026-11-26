@@ -200,16 +200,78 @@ void Game::advanceEnvironment() {
             }
         }
         if (out.disorder && cityEffect(c,"nuclear_plant") && !technologyEffect("fusion_safety") && !random(std::max(1,effect(rules_.policies,"meltdown_random_range")))) {
-            for (int dy=-1;dy<=1;++dy) for (int dx=-1;dx<=1;++dx) {
-                const int x=wrap(int64_t(c.x)+dx),y=c.y+dy;const auto* t=tile(x,y);if (!t) continue;
-                auto city=std::find_if(cities_.begin(),cities_.end(),[&](const City& other){return other.x==x && other.y==y;});
-                if (city!=cities_.end()) city->population-=city->population/2;
-                else if (random(3) && rules_.terrains[size_t(t->terrain)].land) tiles_[size_t(y)*rules_.width+x].pollution=true;
-            }
+            applyFallout(c.x,c.y);
             c.buildings.erase("nuclear_plant");
             turnEvents_.push_back({"notice.meltdown",{{"city",c.name}}});
         }
     }
     normalizeWorkers();
+}
+void Game::applyFallout(int x,int y) {
+    // DOS visits the target first, then goes clockwise starting at north.
+    static constexpr int area[][2]={{0,0},{0,-1},{1,-1},{1,0},{1,1},{0,1},{-1,1},{-1,0},{-1,-1}};
+    for (const auto& offset:area) {
+        const int cx=wrap(int64_t(x)+offset[0]),cy=y+offset[1];
+        auto city=std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.x==cx && c.y==cy;});
+        if (city!=cities_.end()) {
+            city->population-=city->population/2;
+            continue;
+        }
+        const auto* cell=tile(cx,cy);
+        if (random(rules_.climate.falloutRange) && cell && rules_.terrains[size_t(cell->terrain)].land)
+            tiles_[size_t(cy)*rules_.width+cx].pollution=true;
+    }
+}
+
+bool Game::detonate(EntityId missile,int x,int y,std::string& message) {
+    const auto* actor=unit(missile);
+    if (!actor || actor->moves<=0) {message="notice.insufficient_movement";return false;}
+    std::set<EntityId> lost{missile};
+    for (const auto& u:units_) {
+        if (mapDistance(u.x,u.y,x,y)>1) continue;
+        const auto* c=cityAt(u.x,u.y);
+        if (!c || !cityEffect(*c,"nuclear_defense")) lost.insert(u.id);
+    }
+    removeUnits(std::move(lost));
+    applyFallout(x,y);
+    normalizeWorkers();updateVision();
+    message="world.nuclear_strike";
+    turnEvents_.push_back({message,{}});
+    return true;
+}
+
+void Game::advanceClimate() {
+    const auto& settings=rules_.climate;
+    const auto polluted=std::count_if(tiles_.begin(),tiles_.end(),[](const Tile& cell){return cell.pollution;});
+    // Only the sign of the difference matters. Saturate before multiplying on extended maps.
+    const auto bounded=[](uint64_t n,int scale) {
+        return scale ? std::min(n,uint64_t(INT64_MAX-100)/uint64_t(scale))*uint64_t(scale) : uint64_t(0);
+    };
+    const auto heat=bounded(uint64_t(polluted),settings.pollutionWeight);
+    const auto cooling=bounded(warmingEvents_,settings.previousWarmingWeight)+uint64_t(climatePressure_);
+    climatePressure_=std::clamp(climatePressure_+(heat>cooling)-(heat<cooling),0,99);
+    if (climatePressure_==settings.warning && polluted>=settings.minimumPollution)
+        turnEvents_.push_back({"world.climate_warning",{}});
+    if (climatePressure_<=settings.threshold) return;
+    const int coast=settings.coastalNeighbors-int(std::min<uint64_t>(warmingEvents_,settings.coastalNeighbors));
+    for (int x=0;x<rules_.width;++x) for (int y=0;y<rules_.height;++y) {
+        auto& cell=tiles_[size_t(y)*rules_.width+x];
+        const auto mapping=settings.terrainChanges.find(rules_.terrains[size_t(cell.terrain)].id);
+        if (mapping==settings.terrainChanges.end()) continue;
+        int sea=0;
+        for (int dy=-1;dy<=1;++dy) for (int dx=-1;dx<=1;++dx) {
+            const auto* neighbor=tile(wrap(int64_t(x)+dx),y+dy);
+            if ((dx || dy) && neighbor && !rules_.terrains[size_t(neighbor->terrain)].land) ++sea;
+        }
+        const bool coastal=sea>=coast;
+        if (!coastal && ((uint64_t(x)*11+uint64_t(y)*13)&7)!=warmingEvents_) continue;
+        cell.terrain=rules_.terrain(mapping->second[coastal ? 0 : 1]);
+        if (coastal) cell.irrigation=cell.mine=false;
+    }
+    for (auto& u:units_) if (u.work!=Work::None && tile(u.x,u.y)->terrain!=u.workTerrain) cancelWork(u);
+    if (warmingEvents_!=UINT64_MAX) ++warmingEvents_;
+    climatePressure_=0;
+    normalizeWorkers();
+    turnEvents_.push_back({"world.global_warming",{}});
 }
 } // namespace firstdawn

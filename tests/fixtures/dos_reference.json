@@ -1,0 +1,22 @@
+{
+  "edition": "English DOS Civilization, 474.01 family, FirstDawn reference executable",
+  "companion_sha256": {
+    "ASOUND.CVL": "8a9b5b097bf7e5d3cf3202c065c58d7a3e2bf1bcf6a1adfebc021e407bec86f9",
+    "MGRAPHIC.EXE": "bf8907e955ed52d4a629945756010cedd0b00174e06d370b87e0edd6e92471c6",
+    "MISC.EXE": "95b18daf25bc51fdd1c989a1d992f3e46ed17a5b73952856f783f8f31766e7fc"
+  },
+  "drivers": {
+    "ASOUND.CVL": [482,30368,100,11], "ISOUND.CVL": [116,15904,100,11],
+    "NSOUND.CVL": [8,80,100,11], "RSOUND.CVL": [313,32160,100,11], "TSOUND.CVL": [144,25248,100,11]
+  },
+  "slot_sha256": {
+    "CIVIL1.SVE": "322dedb36958bb1b7414152baba0538f9a8fe1589716d24e0a1299b6919e0bcb",
+    "CIVIL1.MAP": "62304784a8bfed75540b8eaae5ce57954bf65588eeac697866b2ef6e2edfcc32"
+  },
+  "city_slot": 5,
+  "slot": {"turn":267,"player":1,"year":1170,"difficulty":4,"city":"Tenochtitlan","x":66,"y":20,"population":13,"city_owner":1},
+  "happy_pixels": [
+    [[0,0,320,20],"4927623abc7394b34f9b9ac2751affefde1e739ff0512975274efe24cacdbff4"],
+    [[96,108,227,191],"a8acb7ee292eaaa707bb57609f1622f5d2f22bd00fb850b70521d6f23bb06524"]
+  ]
+}

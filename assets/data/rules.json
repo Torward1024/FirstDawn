@@ -5796,5 +5796,21 @@
     "extended_lookouts": ["fighter", "bomber", "cruiser", "battleship", "submarine", "carrier"],
     "outer_ring": [[0,-2],[1,-2],[2,-1],[2,0],[2,1],[1,2],[0,2],[-1,2],[-2,1],[-2,0],[-2,-1],[-1,-2],[2,2],[2,-2],[-2,-2],[-2,2]],
     "stack_visit_limit": 10
+  },
+  "special_missions": {
+    "domestic_distance": 10, "route_limit": 3,
+    "delivery_distance_bonus": 10, "delivery_divisor": 24,
+    "delivery_reductions": ["rail_road", "flight"],
+    "domestic_divisor": 16, "foreign_divisor": 8, "route_rounding": 4,
+    "bribe_base": 750, "revolt_base": 1000, "palace_distance_cap": 16, "sabotage_rolls": 99
+  },
+  "tribal_huts": {
+    "enabled": true,"gold": 50,"barbarian_leader_ransom": 100,"minimum_distance": 4,"last_scroll_year": 1000,
+    "minimum_site_quality": 5,"mercenaries": ["cavalry","legion"]
+  },
+  "climate_events": {
+    "pollution_weight": 2, "previous_warming_weight": 4, "warning": 12,
+    "minimum_pollution": 7, "threshold": 16, "coastal_neighbors": 7, "fallout_range": 3,
+    "terrain_changes": {"desert":["swamp","desert"],"plains":["swamp","desert"],"grassland":["swamp","plains"],"forest":["jungle","plains"]}
   }
 }

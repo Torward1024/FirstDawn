@@ -270,8 +270,44 @@ bool Game::hasGarrison(const City& city) const {
         return u.owner==city.owner && u.x==city.x && u.y==city.y && (u.activity==Activity::Sentry || u.activity==Activity::Fortified);
     });
 }
+int Game::mapDistance(int x1,int y1,int x2,int y2) const {
+    int dx=std::abs(x1-x2);
+    if (rules_.wrapX) dx=std::min(dx,rules_.width-dx);
+    const int dy=std::abs(y1-y2);
+    return int(std::min<int64_t>(INT32_MAX,int64_t(std::max(dx,dy))+std::min(dx,dy)/2));
+}
+
+uint64_t Game::tradeCorruption(const City& c,uint64_t gross) const {
+    const auto& gov=rules_.governments[size_t(rules_.government(government(c.owner)))].effects;
+    int distance=32;
+    for (const auto& palace:cities_) if (palace.owner==c.owner && cityEffect(palace,"capital")) {
+        distance=std::min(32,mapDistance(c.x,c.y,palace.x,palace.y));break;
+    }
+    if (effect(gov,"corruption_distance")) distance=effect(gov,"corruption_distance");
+    const int denominator=effect(gov,"corruption_denominator");
+    uint64_t loss=denominator ? fraction(gross,uint64_t(distance)*effect(gov,"corruption_numerator"),uint64_t(denominator)) : 0;
+    if (const int divisor=cityEffect(c,"corruption_divisor")) loss/=uint64_t(divisor);
+    return std::min(gross,loss);
+}
+
+std::map<EntityId,uint64_t> Game::localCityTrade() const {
+    std::map<EntityId,uint64_t> result;
+    const auto labor=cityOutputs(false);
+    for (size_t i=0;i<cities_.size();++i) {
+        const auto& c=cities_[i];
+        auto gross=tileYield(c.x,c.y,true,c.id)[2];
+        for (const auto& p:labor[i].worked) gross=add(gross,tileYield(p.first,p.second,false,c.id)[2]);
+        result.emplace(c.id,gross-tradeCorruption(c,gross));
+    }
+    return result;
+}
+
 std::vector<CityOutput> Game::cityOutputs(bool economy,const std::array<int,3>* humanRates,EntityId only) const {
     std::vector<CityOutput> result;
+    std::map<EntityId,uint64_t> routeBases;
+    if (economy && std::any_of(cities_.begin(),cities_.end(),[&](const City& c){
+        return (!only || c.id==only) && !c.tradeRoutes.empty();
+    })) routeBases=localCityTrade();
     std::unordered_set<size_t> claimed;
     for (const auto& c : cities_) claimed.insert(size_t(c.y)*rules_.width+c.x);
     // Preserve manual assignments before allocating any automatically managed city.
@@ -302,17 +338,15 @@ std::vector<CityOutput> Game::cityOutputs(bool economy,const std::array<int,3>* 
         for (const auto& entry:c.specialistRoles) ++out.specialists[size_t(entry.second)];
         if (!economy) { result.push_back(std::move(out));continue; }
         const auto& gov=rules_.governments[size_t(rules_.government(government(c.owner)))].effects;
-        int distance=32;
-        for (const auto& palace:cities_) if (palace.owner==c.owner && cityEffect(palace,"capital")) {
-            int dx=std::abs(palace.x-c.x),dy=std::abs(palace.y-c.y);
-            if (rules_.wrapX) dx=std::min(dx,rules_.width-dx);
-            distance=std::min(32,std::max(dx,dy)+std::min(dx,dy)/2);break;
+        for (const auto id:c.tradeRoutes) {
+            const auto dest=std::find_if(cities_.begin(),cities_.end(),[&](const City& other){return other.id==id;});
+            const auto& p=rules_.specialMissions;
+            const int divisor=dest->owner==c.owner ? p.domesticDivisor : p.foreignDivisor;
+            const auto bonus=add(add(out.trade,routeBases.at(id)),uint64_t(p.routeRounding))/uint64_t(divisor);
+            out.routeIncome.push_back(bonus);
+            out.trade=add(out.trade,bonus);
         }
-        if (effect(gov,"corruption_distance")) distance=effect(gov,"corruption_distance");
-        const int denominator=effect(gov,"corruption_denominator");
-        if (denominator) out.corruption=fraction(out.trade,uint64_t(distance)*effect(gov,"corruption_numerator"),uint64_t(denominator));
-        if (const int divisor=cityEffect(c,"corruption_divisor")) out.corruption/=uint64_t(divisor);
-        out.corruption=std::min(out.trade,out.corruption);
+        out.corruption=tradeCorruption(c,out.trade);
         const auto& rates=(!c.owner && humanRates) ? *humanRates : tradeRates(c.owner);
         const auto allocation=allocateTrade(out.trade,out.corruption,rates);
         out.luxuries=allocation[0];out.taxes=allocation[1];out.science=allocation[2];
@@ -984,6 +1018,8 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
         generated->civilizations : std::vector<StartingCivilization>{};
     government_=rules_.defaultGovernment;revolutionActive_=governmentChoice_=false;futureTechnologies_=freeAdvances_=0;
     capital_=0;spaceship_={};launched_=false;spaceshipLanding_.reset();
+    climatePressure_=0;warmingEvents_=0;
+    huts_.clear();
     rivalMissionRequests_.clear();
     landSectors_.reset();landRouteField_={};
     foreignTreasuries_.clear();foreignEconomies_.clear();foreignResearch_.clear();conquestOwner_=-1;
@@ -1068,6 +1104,9 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
         unit.owner=package.owner;addUnit(std::move(unit));
     }
     updateVision();
+    if (generated && rules_.huts.enabled) for (int y=2;y<rules_.height-2;++y) for (int x=0;x<rules_.width;++x)
+        if (worldHut(seed_,x,y,rules_.height) && rules_.terrains[size_t(tile(x,y)->terrain)].land)
+            huts_.insert(size_t(y)*rules_.width+x);
     scanCoast(0,false);
     if (const auto* human=participant(0); human && human->slot>1) continueTurn(RoundPart::BeforeInput);
 }
@@ -1077,6 +1116,7 @@ void Game::updateVision() {
     for (const auto& c : cities_) revealVision(c.owner,c.x,c.y,rules_.citySight);
 }
 void Game::revealVision(int owner,int cx,int cy,int radius) {
+    if (owner==barbarianOwner()) return;
     const int minY = int(std::max<int64_t>(0, int64_t(cy) - radius)), maxY = int(std::min<int64_t>(rules_.height - 1, int64_t(cy) + radius));
     int64_t minX = int64_t(cx) - radius, maxX = int64_t(cx) + radius;
     if (rules_.wrapX && int64_t(radius) * 2 + 1 >= rules_.width) { minX = 0; maxX = rules_.width - 1; }
@@ -1204,6 +1244,7 @@ void Game::runOwnerSlots(int first,int end,int humanSlot,RoundPart part,std::opt
     };
     for (int slot=first;slot<end && !gameOver();++slot) {
         if (part==RoundPart::Legacy && slot==humanSlot) startOwner(0);
+        if (!slot && !gameOver()) moveBarbarians();
         if (!slot || gameOver()) continue;
         // Scenarios can include owner IDs without a generated participant.
         const bool alive=std::any_of(cities_.begin(),cities_.end(),[&](const City& c){return c.owner==slot;}) ||
@@ -1238,6 +1279,7 @@ void Game::continueTurn(RoundPart part) {
         if (audience_.owner>=0) return;
         if (outcome_==GameOutcome::Conquest) {finishConquestRound();return;}
         ++turn_;
+        advanceClimate();
         if (part==RoundPart::AfterInput) advanceCalendar();
         first=0;
     }
@@ -1462,6 +1504,28 @@ bool Game::apply(const Command& command, std::string& message) {
     if (it->activity!=Activity::Active) return fail("notice.unit_inactive");
     if (command.order==Order::Unload) return specialOrder(command,message);
     if (it->moves <= 0) return fail("notice.no_movement");
+    switch (command.order) {
+    case Order::Trade: case Order::HelpWonder: case Order::Embassy: case Order::Investigate:
+    case Order::Sabotage: case Order::StealTechnology: case Order::Bribe: case Order::Incite: {
+        Game next=*this;
+        try { if (!next.fieldMission(command,message)) return false; }
+        catch (const std::runtime_error&) { return fail("notice.mission_overflow"); }
+        *this=std::move(next);return true;
+    }
+    default: break;
+    }
+    if (command.order==Order::HomeCity) {
+        const auto* city=cityAt(it->x,it->y);
+        if (!city || city->owner!=it->owner) return fail("notice.home_city_required");
+        it->home=city->id;it->goTo.reset();
+        noticeArguments_.emplace_back("city",city->name);
+        message="notice.home_changed";return true;
+    }
+    if (command.order==Order::Disband) {
+        removeUnits({it->id});
+        updateVision();
+        message="notice.unit_disbanded";return true;
+    }
     const bool strike=command.order==Order::AirStrike || (command.order==Order::GoTo && fliesSorties(*it) &&
         airTarget(*it,command.dx,command.dy));
     if (strike || command.order==Order::ReturnToBase) {
@@ -1556,11 +1620,11 @@ bool Game::apply(const Command& command, std::string& message) {
     if (command.order == Order::FoundCity) return foundCity(it->id,command.name,message);
     return fail("notice.unsupported_order");
 }
-bool Game::foundCity(EntityId id,const std::string& requestedName,std::string& message) {
+bool Game::foundCity(EntityId id,const std::string& requestedName,std::string& message,bool tribe) {
     auto fail=[&](const char* reason){message=reason;return false;};
     auto it=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==id;});
     if (it==units_.end()) return fail("notice.no_unit");
-    if (!rules_.units[it->type].foundCity) return fail("notice.cannot_found");
+    if (!tribe && !rules_.units[it->type].foundCity) return fail("notice.cannot_found");
     if (cityAt(it->x, it->y)) return fail("notice.city_exists");
     if (!rules_.terrains[tile(it->x, it->y)->terrain].land) return fail("notice.land_city");
     const auto name = requestedName.empty() ? suggestedCityName(it->owner) : requestedName;
@@ -1579,7 +1643,9 @@ bool Game::foundCity(EntityId id,const std::string& requestedName,std::string& m
     improveCityTile(it->x,it->y);
     for (auto& u:units_) if (u.activity==Activity::Working && u.x==it->x && u.y==it->y) cancelWork(u);
     chooseRivalProduction(cities_.back()); // Native selection still sees the founding settler.
-    units_.erase(it); updateVision();normalizeWorkers(); noticeArguments_ = {{"city", name}}; message = "notice.city_founded"; return true;
+    huts_.erase(size_t(it->y)*rules_.width+it->x);
+    if (!tribe) units_.erase(it);
+    updateVision();normalizeWorkers(); noticeArguments_ = {{"city", name}}; message = "notice.city_founded"; return true;
 }
 std::string Game::suggestedCityName(int owner) const {
     const auto* player=participant(owner);
@@ -1630,6 +1696,9 @@ scrp::JsonValue Game::snapshot() const {
     put(root,"capital",scrp::Json::uint64Value(capital_));put(root,"future_technologies",scrp::Json::uint64Value(futureTechnologies_));
     put(root,"free_advances",scrp::Json::uint64Value(freeAdvances_));
     put(root,"random_state",num(double(randomCounter_)));put(root,"research_catchup",num(researchCatchup_));
+    if (climatePressure_ || warmingEvents_) {
+        put(root,"climate_pressure",num(climatePressure_));put(root,"warming_events",scrp::Json::uint64Value(warmingEvents_));
+    }
     auto ship=array();for (const auto n:spaceship_) ship.array.push_back(scrp::Json::uint64Value(n));put(root,"spaceship",std::move(ship));
     if (palaceAwards_) put(root,"palace_awards",scrp::Json::uint64Value(palaceAwards_));
     if (spaceshipLanding_) {
@@ -1694,6 +1763,10 @@ scrp::JsonValue Game::snapshot() const {
         }
         put(root,"garrison_requests",std::move(requests));
     }
+    if (!embassies_.empty()) {
+        auto entries=array();for (const int owner:embassies_) entries.array.push_back(num(owner));
+        put(root,"embassies",std::move(entries));
+    }
     if (!contacts_.empty()) {
         auto contacts=array();for (const auto& entry:contacts_) {
             auto contact=object();put(contact,"owner",num(entry.first));
@@ -1745,6 +1818,10 @@ scrp::JsonValue Game::snapshot() const {
         tiles.array.push_back(std::move(node));
     }
     put(root, "tiles", std::move(tiles)); auto units = array();
+    if (!huts_.empty()) {
+        auto huts=array();for (size_t i:huts_) huts.array.push_back(scrp::Json::uint64Value(i));
+        put(root,"tribal_huts",std::move(huts));
+    }
     for (const auto& u : units_) {
         auto node = object(); put(node, "id", scrp::Json::uint64Value(u.id)); put(node, "type", text(rules_.units[u.type].id));
         put(node,"roster_slot",scrp::Json::uint64Value(u.rosterSlot));
@@ -1803,6 +1880,11 @@ scrp::JsonValue Game::snapshot() const {
         put(saved,"food_deficit",scrp::Json::uint64Value(c.foodDeficit));
         J inherited;inherited.type=J::Type::Bool;inherited.boolean=c.inheritedProduction;put(saved,"inherited_production",inherited);
         put(saved,"owner",num(c.owner));put(saved,"sold_turn",scrp::Json::uint64Value(c.soldTurn));put(saved,"disorder_turns",scrp::Json::uint64Value(c.disorderTurns));
+        if (c.technologyStolen) put(saved,"technology_stolen",boolean(true));
+        if (!c.tradeRoutes.empty()) {
+            auto routes=array();for (const auto id:c.tradeRoutes) routes.array.push_back(scrp::Json::uint64Value(id));
+            put(saved,"trade_routes",std::move(routes));
+        }
         J sale; sale.type=J::Type::Bool;sale.boolean=c.hasSoldBuilding;put(saved,"has_sold_building",sale);
         auto buildings=array();for (const auto& id:c.buildings) buildings.array.push_back(text(id));put(saved,"buildings",std::move(buildings));
         if (c.celebrating) put(saved,"celebrating",boolean(true));
@@ -1987,6 +2069,9 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         if(!savedRules.contains("air_campaign") && rules_.source.contains("air_campaign")) savedRules.object.emplace_back("air_campaign",rules_.source["air_campaign"]);
         if(!savedRules.contains("naval_patrol") && rules_.source.contains("naval_patrol")) savedRules.object.emplace_back("naval_patrol",rules_.source["naval_patrol"]);
         if(!savedRules.contains("coastal_sight") && rules_.source.contains("coastal_sight")) savedRules.object.emplace_back("coastal_sight",rules_.source["coastal_sight"]);
+        if(!savedRules.contains("special_missions") && rules_.source.contains("special_missions")) put(savedRules,"special_missions",rules_.source["special_missions"]);
+        if(!savedRules.contains("climate_events") && rules_.source.contains("climate_events")) put(savedRules,"climate_events",rules_.source["climate_events"]);
+        if(!savedRules.contains("tribal_huts") && rules_.source.contains("tribal_huts")) put(savedRules,"tribal_huts",rules_.source["tribal_huts"]);
         for (auto& entry:savedRules.object) if (entry.first=="coastal_sight" && entry.second.isObject() &&
             !entry.second.contains("stack_visit_limit") && rules_.source["coastal_sight"].contains("stack_visit_limit"))
             entry.second.object.emplace_back("stack_visit_limit",rules_.source["coastal_sight"]["stack_visit_limit"]);
@@ -1995,7 +2080,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             "rival_expansion","rival_land","rival_attacks","diplomacy","government_transition","peace_meetings",
             "contact_scheduling","rival_occupation","rival_missions","rival_elimination","replacement_knowledge",
             "replacement_search","civilization_lifecycle","power_standings","civil_war_planning","civil_war",
-            "conquest_victory","retirement","civilization_score","rival_transport","rival_fleet","air_campaign","naval_patrol","coastal_sight"
+            "conquest_victory","retirement","civilization_score","rival_transport","rival_fleet","air_campaign","naval_patrol","coastal_sight","special_missions","climate_events","tribal_huts"
         };
         for (auto it=rules_.source.object.rbegin();it!=rules_.source.object.rend();++it) {
             if (!suffixPolicies.count(it->first)) continue;
@@ -2119,6 +2204,8 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             throw std::runtime_error("Invalid saved seed");
         next.seed_ = uint32_t(seed.number);
         next.randomCounter_=next.seed_;
+        if (root.contains("climate_pressure")) next.climatePressure_=integer(root,"climate_pressure",0,99);
+        if (root.contains("warming_events") && !scrp::Json::readUInt64(root["warming_events"],next.warmingEvents_)) throw std::runtime_error("Invalid saved warming count");
         if (root.contains("government")) {
             if (root["government"].type!=J::Type::String || rules_.government(root["government"].str)<0) throw std::runtime_error("Invalid saved government");
             next.government_=root["government"].str;
@@ -2205,7 +2292,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         if (root.contains("foreign_treasuries")) {
             if (!root["foreign_treasuries"].isArray()) throw std::runtime_error("Invalid saved foreign treasuries");
             for (const auto& nation:root["foreign_treasuries"].array) {
-                const int owner=integer(nation,"owner",1,int(rules_.civilizations.size())-1);
+                const int owner=integer(nation,"owner",1,next.barbarianOwner());
                 uint64_t money=0;
                 if (!scrp::Json::readUInt64(nation["money"],money) || !Limits::allows(limits_.money,money) ||
                     !next.foreignTreasuries_.emplace(owner,money).second) throw std::runtime_error("Invalid saved foreign treasury");
@@ -2285,6 +2372,16 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             }
             next.tiles_.push_back(saved);
         }
+        if (root.contains("tribal_huts")) {
+            const auto& sites=root["tribal_huts"];
+            if (!sites.isArray()) throw std::runtime_error("Invalid tribal hut list");
+            for (const auto& value:sites.array) {
+                uint64_t index=0;
+                if (!scrp::Json::readUInt64(value,index) || index>=next.tiles_.size() ||
+                    !next.rules_.terrains[size_t(next.tiles_[size_t(index)].terrain)].land ||
+                    !next.huts_.insert(size_t(index)).second) throw std::runtime_error("Invalid tribal hut location");
+            }
+        }
         if (!Limits::allows(limits_.mapWidth, next.rules_.width) || !Limits::allows(limits_.mapHeight, next.rules_.height) ||
             !Limits::allows(limits_.mapTiles, tiles.size()) || !root["units"].isArray() || !Limits::allows(limits_.units, root["units"].size()) ||
             !root["cities"].isArray() || !Limits::allows(limits_.cities, root["cities"].size()))
@@ -2307,13 +2404,13 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             u.moves = integer(node, "moves", 0, INT32_MAX);
             if (node.contains("veteran")) u.veteran=integer(node,"veteran",0,1)!=0;
             u.fuel=node.contains("fuel") ? integer(node,"fuel",0,rules_.units[size_t(u.type)].fuel) : rules_.units[size_t(u.type)].fuel;
-            if (node.contains("owner")) u.owner=integer(node,"owner",0,int(rules_.civilizations.size())-1);
+            if (node.contains("owner")) u.owner=integer(node,"owner",0,next.barbarianOwner());
             if (node.contains("seen_by")) {
                 const auto& list=node["seen_by"];
                 if (!rules_.coastalSight.enabled || !list.isArray()) throw std::runtime_error("Invalid saved unit observers");
                 for (const auto& value:list.array) {
                     uint64_t owner=0;
-                    if (!scrp::Json::readUInt64(value,owner) || owner>=rules_.civilizations.size() || int(owner)==u.owner ||
+                    if (!scrp::Json::readUInt64(value,owner) || owner>size_t(next.barbarianOwner()) || int(owner)==u.owner ||
                         !u.seenBy.insert(int(owner)).second) throw std::runtime_error("Invalid saved unit observer");
                 }
                 savedSight.emplace(u.id,u.seenBy);
@@ -2441,7 +2538,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             if(node.contains("planning_slot")) scrp::Json::readUInt64(node["planning_slot"],c.planningSlot);
             else {c.planningSlot=0;while(planningSlots.count(c.planningSlot)) ++c.planningSlot;planningSlots.insert(c.planningSlot);}
             if (!rules_.terrains[size_t(next.tile(c.x,c.y)->terrain)].land) throw std::runtime_error("City is not on land");
-            if (node.contains("owner")) c.owner=integer(node,"owner",0,int(rules_.civilizations.size())-1);
+            if (node.contains("owner")) c.owner=integer(node,"owner",0,next.barbarianOwner());
             if (node.contains("sold_turn") && !scrp::Json::readUInt64(node["sold_turn"],c.soldTurn)) throw std::runtime_error("Invalid saved building sale turn");
             c.hasSoldBuilding=c.soldTurn!=UINT64_MAX;
             if (node.contains("has_sold_building")) {
@@ -2519,8 +2616,25 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                         !c.specialistRoles.emplace(index,Specialist(role)).second) throw std::runtime_error("Invalid saved specialist role/index");
                 }
             }
+            if (node.contains("technology_stolen")) {
+                if (node["technology_stolen"].type!=J::Type::Bool) throw std::runtime_error("Invalid saved city espionage flag");
+                c.technologyStolen=node["technology_stolen"].boolean;
+            }
+            if (node.contains("trade_routes")) {
+                const auto& routes=node["trade_routes"];
+                if (!routes.isArray() || routes.size()>size_t(rules_.specialMissions.routeLimit)) throw std::runtime_error("Invalid saved trade routes");
+                for (const auto& value:routes.array) {
+                    uint64_t id=0;
+                    if (!scrp::Json::readUInt64(value,id) || !id || id==c.id || std::find(c.tradeRoutes.begin(),c.tradeRoutes.end(),id)!=c.tradeRoutes.end())
+                        throw std::runtime_error("Invalid saved trade destination");
+                    c.tradeRoutes.push_back(id);
+                }
+            }
             next.cities_.push_back(c);
         }
+        for (const auto& c:next.cities_) for (const auto id:c.tradeRoutes)
+            if (std::none_of(next.cities_.begin(),next.cities_.end(),[&](const City& other){return other.id==id;}))
+                throw std::runtime_error("Unknown saved trade destination");
         std::map<std::pair<int,int>,int> occupied;
         for (const auto& c:next.cities_) occupied.emplace(std::make_pair(c.x,c.y),c.owner);
         for (const auto& u : next.units_) {
@@ -2608,6 +2722,14 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                     uint64_t index=0;if (!scrp::Json::readUInt64(value,index) || index>=next.tiles_.size() || !cells.insert(size_t(index)).second)
                         throw std::runtime_error("Invalid saved rival exploration cell");
                 }
+            }
+        }
+        if (root.contains("embassies")) {
+            if (!root["embassies"].isArray()) throw std::runtime_error("Invalid saved embassies");
+            for (const auto& entry:root["embassies"].array) {
+                uint64_t owner=0;
+                if (!scrp::Json::readUInt64(entry,owner) || !owner || owner>=rules_.civilizations.size() || !next.embassies_.insert(int(owner)).second)
+                    throw std::runtime_error("Invalid saved embassy owner");
             }
         }
         if (root.contains("peace_treaties")) {

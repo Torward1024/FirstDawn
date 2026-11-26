@@ -6,6 +6,51 @@
 #include <filesystem>
 
 namespace firstdawn::civ1 {
+namespace {
+std::vector<std::string> dosLines(const std::vector<uint8_t>& bytes,size_t offset) {
+    std::vector<std::string> lines;
+    std::string line;
+    for (size_t i=offset;i<bytes.size() && bytes[i]!=26;++i) {
+        if (bytes[i]=='\r' || bytes[i]=='\n') {
+            if (!line.empty()) {lines.push_back(std::move(line));line.clear();}
+        } else line+=char(bytes[i]);
+    }
+    if (!line.empty()) lines.push_back(std::move(line));
+    return lines;
+}
+}
+TextSections decodeTextSections(const std::vector<uint8_t>& bytes) {
+    TextSections result;
+    std::vector<std::string> keys;
+    std::string body;
+    auto store=[&]() {
+        for (const auto& key:keys) result.emplace(key,body);
+        keys.clear();body.clear();
+    };
+    // The DOS lookup cache occupies the first 512 bytes plus its line breaks.
+    // The section names remain authoritative when the cache is empty or stale.
+    for (const auto& line:dosLines(bytes,512)) {
+        if (line.front()=='*') {
+            if (!body.empty()) store();
+            const auto key=line.substr(1);
+            if (key=="END") break;
+            if (!key.empty()) keys.push_back(key);
+        } else if (!keys.empty()) {
+            if (!body.empty()) body+=' ';
+            body+=line;
+        }
+    }
+    if (!body.empty()) store();
+    return result;
+}
+std::vector<std::vector<std::string>> decodeCreationStory(const std::vector<uint8_t>& bytes) {
+    std::vector<std::vector<std::string>> pages;
+    for (const auto& line:dosLines(bytes,0)) {
+        if (line=="_") pages.emplace_back();
+        else if (!pages.empty()) pages.back().push_back(line);
+    }
+    return pages;
+}
 bool loadViewerConfig(ViewerConfig& config, std::string& error) {
     scrp::JsonValue root;
     if (!scrp::Json::parseAsset("data/viewer.json", root, &error)) return false;

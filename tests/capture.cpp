@@ -178,11 +178,14 @@ int main() {
         field(save,"units").array.push_back(unit(2,"transport",0,9,10));
         number(field(save,"units").array[0],"transport",2);
         game=f.load(save); capture(game); CHECK(game.unit(1)->x==10 && !game.unit(1)->transport && game.unit(2)->x==9);
-        for (const std::string type:{"trireme","fighter","bomber","diplomat","caravan","nuclear"}) {
+        for (const std::string type:{"trireme","fighter","bomber","diplomat","caravan"}) {
             save=f.capture(1,type);
             if (type=="trireme") f.tile(save,9,10).array[0].str="ocean";
             game=f.load(save); reject(game,{Order::Move,1,1,0});
         }
+        game=f.load(f.capture(1,"nuclear")); capture(game);
+        CHECK(!game.unit(1) && game.cityAt(10,10)->owner==1 && game.cityAt(10,10)->population==2);
+        f.roundTrip(game);
         save=f.capture(); number(field(save,"units").array[0],"moves",0);
         game=f.load(save); reject(game,{Order::Move,1,1,0});
         save=f.capture(); number(field(save,"cities").array[0],"owner",0);

@@ -1,4 +1,5 @@
 {
+  "campaign_picture": {"file":"BIRTH0.PIC","frame":[320,200],"columns":1,"pivot":[0,0],"fallback":"#000000"},
   "civ1_map": {
     "file": "SP257.PIC",
     "frame": [

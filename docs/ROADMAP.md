@@ -7,25 +7,25 @@ not the fraction of the original game restored.
 
 ## Baseline and progress
 
-The **0.67.0** delivery restores mixed-stack sentry alerts and fleet identification on the map. Follow the Babylonian watch and bring the Roman transport back to port. [Play the watch off Ostia](COASTAL_SIGHT.md#the-watch-off-ostia)
+Version **0.68.0** gives diplomats and caravans playable missions, restores home and disband orders, and adds tribal villages, nuclear fallout and climate events. [Field orders and foreign missions](CAMPAIGN_MISSIONS.md)
 The 2026-11-06 audit remains the baseline for the full scope.
 [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) records delivered slices and
 validation. [parity.json](parity.json) owns requirement statuses;
 [PARITY_STATUS.md](PARITY_STATUS.md) is the complete generated list of 121 contracts.
 
-The inventory has **1 verified, 86 partial, 31 missing and 3 unresearched** requirements. The verified requirement covers special-resource placement, artwork and yields. Each other requirement keeps its own acceptance criteria.
+The inventory has **3 verified, 112 partial, 6 missing and 0 unresearched** requirements. The verified requirements cover the DOS reference, special resources and the home/disband orders. Each other requirement keeps its own acceptance criteria.
 
 | Area | Available in the current build | Still required for original parity |
 | --- | --- | --- |
 | Engine and data | Separate pinned SCRP; JSON rules/limits/localization; image/font decoders; audited catalog fields. | Remaining resource associations, original audio and full original-save import. |
-| New game and world | Expanded maps, generation foundations, civilizations/difficulty/leader choices, starting sites and research offers. Special resources and grassland/river shields have DOS yield and artwork comparisons. | Exact setup and creation screens, remaining generation and starting branches, huts and barbarians. |
+| New game and world | Expanded maps, generation foundations, civilizations/difficulty/leader choices, starting sites and research offers. Special resources and grassland/river shields have DOS yield and artwork comparisons. | Exact setup and creation screens, remaining generation and starting branches, periodic uprisings and pirates. |
 | Research and economy | Advance catalog/prerequisites, owner science/treasuries, tax/luxury/science, maintenance, purchases/sales and production availability. | First-recipient provenance and late replacement borrowing now persist. Remaining owner timing, automatic government reactions, all effects and original discovery/rates/report paths stay open. |
 | Cities | Founding, population/workers/specialists, yields/growth/support/production, completion decisions, native city regions, Rename and HAPPY stages. | Remaining happiness/economy exceptions, native MAP/VIEW, city events and matching whole-city comparisons. |
 | Rivals and phases | Settlement, engineering, production/research/rates, routed assaults, city relief, occupation, replacement, elimination, escorted expeditions, frontier sampling, patrols, mixed-stack watches, coastal reports, interception, coastal fire, air sorties, replay and saved meetings. | Other strategic target priorities, special observer flags, obstructed sea routes and remaining lifecycle branches. |
-| Units and warfare | Catalog stats, movement, saved GoTo, engineering, activities, sea transport, air combat and recovery, combat, ordinary occupation and capital civil war. | ZOC, native route comparisons, home/disband, domain exceptions, nuclear combat, remaining initializer/phase branches, DOS stack order and native combat effects/sound. |
-| Diplomacy and trade | Human land reception, including a ship in port, ordinary sightings, saved rival-turn pauses, peace/tribute/Senate responses, treaties/contact delays and static native portraits. | Other observer and domain exceptions, AI-to-AI meetings, hidden force/ranking inputs, late political branches, reputation, remaining negotiations, diplomats/caravans and animated leader scenes. |
-| Governments and global systems | Effect sets/prerequisites, voluntary human revolution/choice, many owner-scoped effects and pollution/cleanup. | Rival government reactions, coups/full phase timing, remaining effects, warming and global events. |
-| Interfaces and presentation | Map/minimap navigation, responsive city canvas, pickers/budget controls, native art/fonts and integer scaling. | All menus/advisors/reports/Civilopedia, screen transitions/options, complete animation/palette/input comparisons and audio. |
+| Units and warfare | Catalog stats, movement, saved GoTo, engineering, activities, sea transport, air combat and recovery, combat, ordinary occupation and capital civil war. | Native route comparisons, ZOC exceptions, nuclear combat order, remaining initializer/phase branches, DOS stack order and native combat effects/sound. |
+| Diplomacy and trade | Human land reception, including a ship in port, ordinary sightings, saved rival-turn pauses, peace/tribute/Senate responses, treaties/contact delays and static native portraits. | Other observer and domain exceptions, AI-to-AI meetings, hidden force/ranking inputs, late political branches, reputation, remaining negotiations, mission-specific diplomacy and animated leader scenes. |
+| Governments and global systems | Effect sets/prerequisites, voluntary human revolution/choice, many owner-scoped effects and pollution/cleanup. | Rival government reactions, coups/full phase timing, remaining effects, warming comparisons and city disasters. |
+| Interfaces and presentation | Map/minimap navigation, responsive city canvas, pickers/budget controls, native art/fonts and integer scaling. | Remaining menus, advisor and Civilopedia pages, screen transitions/options, complete animation/palette/input comparisons and audio. |
 | Endings and compatibility | Schema-3 saves and migration, defeat, conquest, retirement, fixed final-year scores, DOS standings, Hall of Fame, historical comparison, PowerGraph, score report and map replay with export. | Space victory, original ending artwork, palace awards, original campaign saves and full reference games. |
 
 Eligible capital losses create a successor, divide cities and units, install
@@ -80,16 +80,24 @@ Version 0.65 adds coastal sightings, last-known fleet reports and a playable two
 Version 0.66 restores resource placement, world and city art, and worked income across all twelve terrains. [Ostia](TERRAIN_RESOURCES.md)
 Version 0.67 adds mixed-stack lookout, sentry activation and a playable return to port. [The watch off Ostia](COASTAL_SIGHT.md#the-watch-off-ostia)
 
+Version 0.68 adds campaigns with field orders, foreign missions, an interactive Civilopedia and global warming. [Foreign missions](CAMPAIGN_MISSIONS.md)
+
+For the next session, start with reproducible DOS village encounters. Compare the
+five results against the same site quality, distance, turn and RNG state in
+FirstDawn. Then compare a land uprising and a pirate landing. The remaining
+unimplemented requirements are the three spacecraft contracts, sound playback,
+playable DOS save import and complete DOS campaign comparisons.
+
 | Order | Priority | Next playable milestone | Acceptance / unresolved work |
 | --- | --- | --- | --- |
 | 1 | P0 | Remaining rival missions and owner phases | Compare DOS fleet decisions on obstructed coasts, then trace the strategic mission sources still missing from the owner turn. |
-| 2 | P1 | Tribal huts and barbarians | Follow a unit from an undiscovered hut through entry, the DOS reward or encounter, its on-screen result and a save. |
-| 3 | P1 | Unit orders | ZOC, GoTo, home and disband, and remaining domain and nuclear exceptions. |
+| 2 | P1 | Tribal huts and barbarians | Compare village outcomes in DOS, then restore periodic land uprisings and naval raiders. |
+| 3 | P1 | Unit orders | GoTo, domain and ZOC exceptions, pre-blast combat and international reactions. |
 | 4 | P1 | Complete original city/information paths | City MAP/VIEW/events then menus/advisors/reports/Civilopedia/Help/options, with matching state for each original screen path. |
-| 5 | P1 | Remaining governments/diplomacy/commerce | Rival/forced government changes, politics/reputation, negotiations, all diplomat/caravan missions and original presentation. |
+| 5 | P1 | Remaining governments/diplomacy/commerce | Rival/forced government changes, politics/reputation, negotiations, remaining mission consequences and same-state DOS screens. |
 | 6 | P1 | Spaceship path | Parts/assembly, launch/flight/capital-loss/arrival and space victory with complete screens. |
 | 7 | P1 | Audio and presentation closure | Identify audio formats and compare palettes, layers, cursors, animation, modal screens and sound across all paths. |
-| 8 | P2 | Full compatibility and release gate | Original save import, full semantic map/reference-build identification and complete DOS games across difficulties/civilizations/governments/endings. |
+| 8 | P2 | Full compatibility and release gate | Original save import, full semantic map and cross-version coverage and complete DOS games across difficulties/civilizations/governments/endings. |
 
 P0 identifies absent/blocked campaign capabilities; P1 completes original features;
 P2 closes exhaustive comparisons on usable paths. All are required for 1.0.0.

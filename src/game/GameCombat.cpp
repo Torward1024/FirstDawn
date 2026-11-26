@@ -74,7 +74,7 @@ bool Game::attackUnit(EntityId attackerId,int x,int y,std::string& message) {
     const auto& target=*tile(x,y);
     const auto& terrain=rules_.terrains[size_t(target.terrain)];
     const auto* city=cityAt(x,y);
-    if (a.ability=="nuclear") return fail("notice.nuclear_pending");
+    if (a.ability=="nuclear") return detonate(attackerId,x,y,message);
     if (a.ability=="diplomat") return fail("notice.diplomacy_pending");
     if (a.domain==Domain::Land && !rules_.terrains[size_t(tile(attacker->x,attacker->y)->terrain)].land)
         return fail("notice.no_amphibious_attack");
@@ -88,7 +88,16 @@ bool Game::attackUnit(EntityId attackerId,int x,int y,std::string& message) {
     const auto chosen=strongestDefender(*attacker,x,y)->id;
     auto defender=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==chosen;});
 
-    uint64_t attack=veteran(rules_,*attacker,uint64_t(a.attack)*8);
+    const bool raiding=attacker->owner==barbarianOwner();
+    uint64_t attack=uint64_t(a.attack)*8;
+    if (raiding) {
+        attack=defender->owner ? attack/2 : attack*uint64_t(difficulty_+1)/4;
+        if (city) {
+            if (std::count_if(cities_.begin(),cities_.end(),[&](const City& c){return c.owner==defender->owner;})==1) attack=0;
+            else if (cityEffect(*city,"capital")) attack/=2;
+        }
+    }
+    attack=veteran(rules_,*attacker,attack);
     if (attacker->moves<3) attack=attack*uint64_t(attacker->moves)/3;
     const size_t difficulty=size_t(difficulty_);
     if (!attacker->owner) attack=percent(attack,rules_.combat.humanAttackPercent[difficulty]);
@@ -98,9 +107,18 @@ bool Game::attackUnit(EntityId attackerId,int x,int y,std::string& message) {
     // are consumed even with zero strength; equal rolls always favor the defender.
     const uint64_t defenseRoll=uint64_t(random(32768))*defense/32768;
     const uint64_t attackRoll=uint64_t(random(32768))*attack/32768;
-    const bool won=attackRoll>defenseRoll;
-    // Every owner currently admitted to ordinary combat is a civilization.
-    peaceTurns_=0;
+    bool won=attackRoll>defenseRoll;
+    if (won && raiding && city) {
+        const uint64_t secondDefense=uint64_t(random(32768))*defense/32768;
+        won=uint64_t(random(32768))*attack/32768>=secondDefense;
+    }
+    if (!raiding && defender->owner!=barbarianOwner()) peaceTurns_=0;
+    if (won && defender->owner==barbarianOwner() && rules_.units[size_t(defender->type)].ability=="diplomat") {
+        const uint64_t reward=uint64_t(rules_.huts.leaderRansom),balance=money(attacker->owner);
+        if (reward>UINT64_MAX-balance || !Limits::allows(limits_.money,balance+reward)) return fail("notice.money_limit");
+        if (attacker->owner) foreignTreasuries_[attacker->owner]=balance+reward;
+        else {money_=balance+reward;turnEvents_.push_back({"world.barbarian_ransom",{{"gold",std::to_string(reward)}}});}
+    }
     auto& winner=won ? *attacker : *defender;
     const bool promoted=random(100)>=100-rules_.combat.promotionPercent;
     winner.veteran=winner.veteran || promoted;

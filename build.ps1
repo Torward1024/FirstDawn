@@ -27,7 +27,7 @@ $flags = @('-std=c++17', '-Wall', '-Wextra', '-Wpedantic', "-I$EngineDir\include
 if ($Release) { $flags += @('-O2', '-DNDEBUG') } else { $flags += @('-g', '-O0') }
 $core = @('Json.cpp', 'Localization.cpp', 'Vfs.cpp', 'IndexedImage.cpp', 'Config.cpp', 'SaveStore.cpp', 'Rnc.cpp', 'PackWriter.cpp') | ForEach-Object { Join-Path $EngineDir "src\$_" }
 $civ = @(Join-Path $root 'src\core\civ1\PicDecoder.cpp'; Join-Path $root 'src\core\civ1\FontDecoder.cpp'; Join-Path $root 'src\core\civ1\Resources.cpp')
-$game = @('data\Rules.cpp', 'data\Limits.cpp', 'data\Visuals.cpp', 'game\Game.cpp', 'game\WorldGeneration.cpp', 'game\WorldStart.cpp', 'game\StartingBonuses.cpp', 'game\GameProgression.cpp', 'game\GameUnits.cpp', 'game\GameRivals.cpp', 'game\GameLandAI.cpp', 'game\LandNavigation.cpp', 'game\LandMissions.cpp', 'game\GameMissions.cpp', 'game\GameElimination.cpp', 'game\GameReplacement.cpp', 'game\CivilWar.cpp', 'game\GamePower.cpp', 'game\GameCivilWar.cpp', 'game\GameActions.cpp', 'game\GameDiplomacy.cpp', 'game\GameGovernment.cpp', 'game\PeaceMeeting.cpp', 'game\ProductionChoice.cpp', 'game\Finance.cpp', 'game\Research.cpp', 'game\GameCombat.cpp', 'game\GameCapture.cpp', 'game\GameScenario.cpp') | ForEach-Object { Join-Path $root "src\$_" }
+$game = @('data\Rules.cpp', 'data\Limits.cpp', 'data\Visuals.cpp', 'game\Game.cpp', 'game\WorldGeneration.cpp', 'game\WorldStart.cpp', 'game\StartingBonuses.cpp', 'game\GameProgression.cpp', 'game\GameUnits.cpp', 'game\GameSpecialMissions.cpp', 'game\GameRivals.cpp', 'game\GameLandAI.cpp', 'game\LandNavigation.cpp', 'game\LandMissions.cpp', 'game\GameMissions.cpp', 'game\GameElimination.cpp', 'game\GameReplacement.cpp', 'game\CivilWar.cpp', 'game\GamePower.cpp', 'game\GameCivilWar.cpp', 'game\GameActions.cpp', 'game\GameDiplomacy.cpp', 'game\GameGovernment.cpp', 'game\PeaceMeeting.cpp', 'game\ProductionChoice.cpp', 'game\Finance.cpp', 'game\Research.cpp', 'game\GameCombat.cpp', 'game\GameCapture.cpp', 'game\GameScenario.cpp') | ForEach-Object { Join-Path $root "src\$_" }
 function Compile([string[]]$sources, [string]$target, [string[]]$extra = @(), [string]$destination = $outputDir) {
     Write-Host "Building $target"
     & $compiler @flags @sources @extra '-o' (Join-Path $destination $target)
@@ -86,7 +86,7 @@ if ($Test) {
     exit 0
 }
 
-Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\ReportView.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'src\game\MeetingArt.cpp'; Join-Path $root 'src\main.cpp')) 'firstdawn.exe' $extra $root
+Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\ReportView.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'src\game\MeetingArt.cpp'; Join-Path $root 'src\game\Civilopedia.cpp'; Join-Path $root 'src\main.cpp')) 'firstdawn.exe' $extra $root
 foreach ($dll in @('SDL2.dll', 'libwinpthread-1.dll')) {
     $sourceDll = Join-Path $sdlRoot "bin\$dll"
     if (-not (Test-Path $sourceDll)) { $sourceDll = Join-Path $toolchainBin $dll }

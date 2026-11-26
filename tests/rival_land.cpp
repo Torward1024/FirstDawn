@@ -83,7 +83,7 @@ int main(){try{
     for(int turn=0;turn<100;++turn) {
         if(natural.researchTarget().empty()){const auto choices=natural.researchChoices();if(!choices.empty())CHECK(natural.apply({Order::Research,0,0,0,rules.technologies[choices.front()].id},error));}
         if(turn%10==0) {
-            Game loaded(rules,limits);CHECK(loaded.restore(natural.snapshot(),error));CHECK(loaded.apply({Order::EndTurn},error));
+            Game loaded(rules,limits);if (!loaded.restore(natural.snapshot(),error)) throw std::runtime_error("Turn "+std::to_string(natural.turn())+": "+error);CHECK(loaded.apply({Order::EndTurn},error));
             CHECK(natural.apply({Order::EndTurn},error));CHECK(encoded(loaded.snapshot())==encoded(natural.snapshot()));
         } else CHECK(natural.apply({Order::EndTurn},error));
         for(const auto& u:natural.units())if(u.owner){moved=moved || u.landHeading>=0;fortified=fortified || u.activity==Activity::Fortified;}

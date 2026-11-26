@@ -24,7 +24,8 @@ std::vector<size_t> Game::travelPath(const Unit& u,int gx,int gy,int posture,boo
     };
     const auto start=cell(u.x,u.y), goal=cell(gx,gy);
     const auto& directions=rules_.rivalOpening.directions;
-    std::unordered_set<size_t> towns,blocked,controlled;
+    std::unordered_set<size_t> towns,blocked,controlled,occupied;
+    const bool checksControl=obeysLandControl(u);
     for (const auto& city:cities_) {
         const auto i=cell(city.x,city.y);
         if (human && city.owner && !tiles_[i].explored) continue;
@@ -32,11 +33,13 @@ std::vector<size_t> Game::travelPath(const Unit& u,int gx,int gy,int posture,boo
         if (city.owner!=u.owner && (human || domain==Domain::Sea || i!=goal || atPeace(u.owner,city.owner))) blocked.insert(i);
     }
     for (const auto& other:units_) {
-        if (other.owner==u.owner || other.transport) continue;
         const auto i=cell(other.x,other.y);
+        if (other.owner==u.owner) {occupied.insert(i);continue;}
+        if (other.transport) continue;
         if ((human || (domain==Domain::Sea && rules_.coastalSight.enabled)) && !seesUnit(u.owner,other)) continue;
+        occupied.insert(i);
         if (human || domain==Domain::Sea || i!=goal) blocked.insert(i);
-        if (!human && domain==Domain::Land && rules_.terrains[size_t(tiles_[i].terrain)].land) {
+        if (checksControl && rules_.terrains[size_t(tiles_[i].terrain)].land) {
             for (const auto& d:directions) {
                 const int x=wrap(int64_t(other.x)+d.first),y=other.y+d.second;
                 if (x>=0 && x<width && y>=0 && y<height) controlled.insert(cell(x,y));
@@ -64,7 +67,7 @@ std::vector<size_t> Game::travelPath(const Unit& u,int gx,int gy,int posture,boo
             const int nx=wrap(int64_t(x)+d.first), ny=y+d.second;
             if (nx<0 || nx>=width || ny<0 || ny>=height) continue;
             const auto next=cell(nx,ny);
-            if (blocked.count(next) || (controlled.count(at) && controlled.count(next))) continue;
+            if (blocked.count(next) || (!occupied.count(next) && controlled.count(at) && controlled.count(next))) continue;
             const auto& to=tiles_[next];
             const bool known=!human || to.explored;
             if (known) {
@@ -89,13 +92,13 @@ std::vector<size_t> Game::travelPath(const Unit& u,int gx,int gy,int posture,boo
 bool Game::followGoTo(EntityId id,std::string& message) {
     auto found=std::find_if(units_.begin(),units_.end(),[&](const Unit& unit){return unit.id==id;});
     if (found==units_.end() || !found->goTo) return false;
-    auto& u=*found;
-    const auto goal=*u.goTo;
+    const auto goal=*found->goTo;
     bool moved=false;
-    while (u.moves>0) {
-        const auto path=travelPath(u,goal.first,goal.second,0);
-        if (path.empty()) {u.goTo.reset();message="notice.goto_unreachable";return moved;}
+    while (found!=units_.end() && found->moves>0) {
+        const auto path=travelPath(*found,goal.first,goal.second,0);
+        if (path.empty()) {found->goTo.reset();message="notice.goto_unreachable";return moved;}
         for (const auto next:path) {
+            auto& u=*found;
             const int direction=pathDirection(u,next);
             const auto d=rules_.rivalOpening.directions.at(size_t(direction));
             const int nx=int(next%rules_.width),ny=int(next/rules_.width);
@@ -115,16 +118,19 @@ bool Game::followGoTo(EntityId id,std::string& message) {
             action.x=nx;action.y=ny;action.visible=true;
             const auto before=moveObservers(u,nx,ny);
             if (!moveUnit({Order::GoTo,id,d.first,d.second},message)) {u.goTo.reset();return moved;}
-            if (u.x!=nx || u.y!=ny) {message="notice.goto_travelling";return true;}
+            // A tribal encounter can add units or grant a city during the step.
+            found=std::find_if(units_.begin(),units_.end(),[&](const Unit& v){return v.id==id;});
+            if (found==units_.end()) return true;
+            if (found->x!=nx || found->y!=ny) {message="notice.goto_travelling";return true;}
             moved=true;
-            const bool arrived=u.x==goal.first && u.y==goal.second;
-            if (arrived || audience_.owner>=0) u.goTo.reset();
+            const bool arrived=found->x==goal.first && found->y==goal.second;
+            if (arrived || audience_.owner>=0) found->goTo.reset();
             recordMove(action,before);
             worldActions_.push_back(std::move(action));
             if (audience_.owner>=0) return true;
             if (arrived) {message="notice.goto_arrived";return true;}
-            if (!u.goTo && domain==Domain::Air) {message="notice.air_landed";return true;}
-            if (!u.moves) {message="notice.goto_travelling";return true;}
+            if (!found->goTo && domain==Domain::Air) {message="notice.air_landed";return true;}
+            if (!found->moves) {message="notice.goto_travelling";return true;}
         }
     }
     message="notice.goto_travelling";return true;

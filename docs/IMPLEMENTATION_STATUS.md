@@ -1,6 +1,6 @@
 # Implementation audit: 2026-11-06
 
-FirstDawn **0.67.0** updates the full 0.42 scope audit, which reviewed
+FirstDawn **0.68.0** updates the full 0.42 scope audit, which reviewed
 all 121 acceptance descriptions, source/test anchors, the 38 commands then declared,
 173 catalog entries, 52 effect keys and 24 native-module records. Subsequent
 deliveries cover military replacement, starvation, human defeat, power standings
@@ -61,7 +61,7 @@ regression/reference evidence:
 
 These are the useful results already delivered. Fully closing a broad inventory
 requirement requires all its acceptance clauses, original branches and screens.
-The current inventory has **1 verified, 86 partial, 31 missing and 3 unresearched**
+The current inventory has **3 verified, 112 partial, 6 missing and 0 unresearched**
 requirements. These counts describe coverage categories; they are not a game
 completion percentage.
 
@@ -69,24 +69,20 @@ completion percentage.
 
 | Area | Verified | Partial | Missing | Unresearched |
 | --- | --- | --- | --- | --- |
-| Startup through the first research decision | 1 | 13 | 2 | 1 |
-| Independent civilizations and rival turns | 0 | 8 | 3 | 0 |
+| Startup through the first research decision | 2 | 15 | 0 | 0 |
+| Independent civilizations and rival turns | 0 | 11 | 0 | 0 |
 | Complete cities and the original city screen | 0 | 17 | 0 | 0 |
-| All unit orders and combat outcomes | 0 | 16 | 3 | 0 |
-| Diplomacy, espionage and caravan trade | 0 | 4 | 11 | 0 |
-| Governments, wonders and global events | 0 | 8 | 3 | 1 |
+| All unit orders and combat outcomes | 1 | 18 | 0 | 0 |
+| Diplomacy, espionage and caravan trade | 0 | 15 | 0 | 0 |
+| Governments, wonders and global events | 0 | 12 | 0 | 0 |
 | Spaceships and every ending | 0 | 5 | 3 | 0 |
-| Advisors, reports and Civilopedia | 0 | 2 | 3 | 0 |
-| Close graphics, input and audio comparisons | 0 | 8 | 2 | 1 |
+| Advisors, reports and Civilopedia | 0 | 5 | 0 | 0 |
+| Close graphics, input and audio comparisons | 0 | 10 | 1 | 0 |
 | Persistence and full-game release validation | 0 | 4 | 2 | 0 |
 
-All 43 declared commands are accounted for. 32 have partial implementations and
-11 remain missing. A declared enum/parser option does not make an action usable.
-For example, explicit Embark, Trade, HelpWonder, diplomat actions,
-ShipPart and Launch still lack their complete command implementations.
-Automatic movement/loading foundations are tracked separately from explicit orders.
+The inventory tracks 45 commands. Home and disband have comparisons. Trade, wonder assistance and six diplomat missions have playable entry points and tests. Explicit embark and the two spacecraft orders remain open.
 
-## Audit corrections
+## Corrections to the November 6 baseline
 
 - `screen-city-events`: missing to partial. Production completion already queues
   city decisions and flashes CHANGE; original growth/disorder/celebration/starvation
@@ -102,9 +98,7 @@ Automatic movement/loading foundations are tracked separately from explicit orde
   remaining branches are listed specifically rather than declaring all routing or
   elimination absent. Version0.42 added knowledge reinitialization;0.43 now adds
   ordinary early military respawn, with other lifecycle callers still open.
-- The exact DOS release/localization baseline, remaining global events and audio
-  formats remain unresearched. Generic original Help remains missing despite
-  production-only facts/help. No requirement was promoted to verified.
+- The supported DOS executable and the Tenochtitlan save and screen now have repeatable checks. The driver headers and climate logic are identified. Music playback and additional city and world events remain open.
 
 ## Current campaign blockers
 
@@ -113,8 +107,8 @@ Automatic movement/loading foundations are tracked separately from explicit orde
 | P0 | Finish civilization lifecycle. | Military and starvation loss, early replacement, human defeat, civil war and the final rival's conquest trigger work. Observer flags, owner phase timing and barbarian cleanup remain open. |
 | P1 | Complete the other campaign endings. | The graph, replay, score and standings are connected. Palace awards, native ending artwork and spaceship assembly, flight and arrival remain open. |
 | P0 | Complete remaining rival missions and owner phases. | Coastal sighting, mixed-stack alerts, loss of contact and ordinary fleet response have DOS comparisons. Blocked sea routes and other strategic missions remain open. |
-| P1 | Complete world encounters and controls. | Follow a tribal hut from entry through its reward or barbarian encounter. Remaining controls include ZOC, GoTo exceptions, home/disband and domain/nuclear exceptions. |
-| P1 | Complete governments and diplomacy. | Human revolution, ordinary peace/tribute/contact exist; rival/forced changes, negotiations, diplomats/caravans, political inputs and original scenes remain. |
+| P1 | Complete world encounters and controls. | Village entry, land raiders and field orders work. Original village outcomes, periodic uprisings, pirates, GoTo and remaining ZOC and nuclear exceptions need comparisons. |
+| P1 | Complete governments and diplomacy. | Human revolution, ordinary meetings, diplomat missions and caravan routes work. Forced changes, rival negotiations, mission consequences and native scenes remain open. |
 | P1 | Complete screens and audio. | City MAP/VIEW/events, menus/advisors/reports/Civilopedia, Help/options, creation/discovery/wonder/endings and music/effects remain required. |
 | P1 | Deliver the spaceship path. | Assembly/parts, launch/transit/capital consequences, arrival/space victory and its screens remain missing. |
 | P2 | Close reference comparisons and compatibility. | Same-state whole-screen/input/audio comparisons, original save import, complete semantic extraction and full original reference games remain required for 1.0. |
@@ -125,6 +119,12 @@ Remaining city-happiness research is retained in `city-happiness`; it no longer
 occupies the immediate delivery queue unless an observed defect blocks normal play.
 
 ## Validation and audit limits
+
+Version 0.68 passed all 132 local Windows tests. The release executable completed
+the Babylon diplomat and caravan scenario. Its resource check decoded 116 images,
+38 palettes and nine font sets. Ten images still have an unverified inherited
+palette. The paired DOS save and screen matched the Tenochtitlan reference.
+[Campaign validation and the 34-requirement checkpoint](CAMPAIGN_MISSIONS.md)
 
 Version 0.60 compares 30 local defense decisions, two consecutive assignment
 passes and eight human/rival city-reserve cycles with DOS. In the five-turn Ur

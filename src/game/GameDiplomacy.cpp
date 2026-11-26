@@ -50,6 +50,10 @@ bool Game::contactDue(int owner) const {
 bool Game::canMeet(int owner) const {
     if(eliminated(owner)) return false;
     if (!rules_.diplomacy.enabled || owner<=0 || size_t(owner)>=rules_.civilizations.size()) return false;
+    for (const auto& agent:units_) if (!agent.owner && !agent.transport && rules_.units[size_t(agent.type)].ability=="diplomat") {
+        for (const auto& city:cities_)
+            if (city.owner==owner && mapDistance(agent.x,agent.y,city.x,city.y)==1) return true;
+    }
     return std::any_of(units_.begin(),units_.end(),[&](const Unit& unit) {
         const auto* cell=tile(unit.x,unit.y);
         if (unit.owner!=owner || unit.transport || !cell || !cell->visible || !rules_.terrains[size_t(cell->terrain)].land) return false;
@@ -66,6 +70,17 @@ bool Game::canMeet(int owner) const {
 bool Game::diplomaticAudience(const Command& command,std::string& message) {
     auto fail=[&](const char* key){message=key;return false;};
     if (!rules_.diplomacy.enabled) return fail("notice.unsupported_order");
+    if (command.name=="diplomat") {
+        if (turnPending() || governmentChoice_ || conquestChoice() || audience_.owner>=0) return fail("notice.finish_audience");
+        auto agent=std::find_if(units_.begin(),units_.end(),[&](const Unit& v){return v.id==command.unit && !v.owner;});
+        if (agent==units_.end() || command.dx<-1 || command.dx>1 || command.dy<-1 || command.dy>1)
+            return fail("notice.mission_unavailable");
+        const int x=wrap(int64_t(agent->x)+command.dx),y=agent->y+command.dy;
+        const auto choices=missionsAt(*agent,x,y);
+        if (std::none_of(choices.begin(),choices.end(),[](const MissionOption& o){return o.order==Order::Audience && o.enabled;}))
+            return fail("notice.mission_unavailable");
+        agent->moves=0;agent->goTo.reset();audience_={cityAt(x,y)->owner,false};message="notice.audience_requested";return true;
+    }
     if (command.name=="request") {
         if (conquestChoice()) return fail("notice.choose_captured_technology");
         if (audience_.owner>=0) return fail("notice.finish_audience");
