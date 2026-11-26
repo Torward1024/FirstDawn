@@ -5,12 +5,31 @@
 namespace firstdawn {
 namespace {
 bool sameVisual(const Unit& a,const Unit& b) {
-    return std::tie(a.type,a.x,a.y,a.moves,a.activity,a.work,a.veteran,a.owner,a.transport)==
-        std::tie(b.type,b.x,b.y,b.moves,b.activity,b.work,b.veteran,b.owner,b.transport);
+    return std::tie(a.type,a.x,a.y,a.moves,a.activity,a.work,a.veteran,a.owner,a.transport,a.stackOrder,a.seenBy)==
+        std::tie(b.type,b.x,b.y,b.moves,b.activity,b.work,b.veteran,b.owner,b.transport,b.stackOrder,b.seenBy);
 }
 }
 bool Game::atPeace(int first,int second) const {
     return first==second || peaceTreaties_.count(std::minmax(first,second))!=0;
+}
+std::vector<Unit> Game::moveObservers(const Unit& mover,int x,int y) const {
+    std::vector<Unit> before{mover};
+    const auto& vessel=rules_.units[size_t(mover.type)];
+    for (const auto& u:units_) {
+        if (u.id==mover.id) continue;
+        if (u.owner==mover.owner) {
+            if ((u.x==x && u.y==y) || ((vessel.capacity || vessel.carrier) && ridesWith(u,mover))) before.push_back(u);
+        } else if (rules_.coastalSight.enabled && std::abs(y-u.y)<=2) {
+            int dx=std::abs(x-u.x);if (rules_.wrapX) dx=std::min(dx,rules_.width-dx);
+            if (dx<=2) before.push_back(u);
+        }
+    }
+    return before;
+}
+void Game::recordMove(WorldAction& action,const std::vector<Unit>& before) const {
+    for (const auto& u:before) if (const auto* after=unit(u.id); after && !sameVisual(u,*after)) {
+        action.before.push_back(u);action.after.push_back(*after);
+    }
 }
 bool Game::moveWithReplay(EntityId id,int dx,int dy,std::string& message) {
     const auto* actor=unit(id);if (!actor) return false;
@@ -25,10 +44,7 @@ bool Game::moveWithReplay(EntityId id,int dx,int dy,std::string& message) {
     const auto* city=cityAt(action.x,action.y);
     const bool capture=!battle && city && city->owner!=actor->owner;
     const bool human=battle ? (actor->owner==0 || defender->owner==0) : capture && (actor->owner==0 || city->owner==0);
-    auto previous=(battle || capture) ? units_ : std::vector<Unit>{*actor};
-    const auto& vessel=rules_.units[size_t(actor->type)];
-    if (!battle && !capture && (vessel.capacity || vessel.carrier))
-        for (const auto& passenger:units_) if (ridesWith(passenger,*actor)) previous.push_back(passenger);
+    const auto previous=(battle || capture) ? units_ : moveObservers(*actor,action.x,action.y);
     std::vector<City> empire;
     if (capture && rules_.civilWar.enabled && capitalLossEligible(*city))
         for (const auto& c:cities_) if (c.owner==city->owner && c.id!=city->id) empire.push_back(c);
@@ -42,8 +58,7 @@ bool Game::moveWithReplay(EntityId id,int dx,int dy,std::string& message) {
         const auto* after=unit(id);
         if (!after || (previous.front().x==after->x && previous.front().y==after->y)) return true;
         if (sea && seesUnit(0,*after)) action.visible=true;
-        action.before=std::move(previous);
-        for (const auto& member:action.before) action.after.push_back(*unit(member.id));
+        recordMove(action,previous);
         if (message=="notice.air_landed") action.event={message,{}};
     } else {
         for (const auto& before:previous) {

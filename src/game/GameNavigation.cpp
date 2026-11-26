@@ -111,17 +111,15 @@ bool Game::followGoTo(EntityId id,std::string& message) {
                 if (next!=path.front() && tile.explored) break;
                 u.goTo.reset();message="notice.goto_unreachable";return moved;
             }
-            WorldAction action;action.actor=id;action.before={u};action.dx=d.first;action.dy=d.second;
+            WorldAction action;action.actor=id;action.dx=d.first;action.dy=d.second;
             action.x=nx;action.y=ny;action.visible=true;
-            const auto& vessel=rules_.units[size_t(u.type)];
-            if (vessel.capacity || vessel.carrier)
-                for (const auto& passenger:units_) if (ridesWith(passenger,u)) action.before.push_back(passenger);
+            const auto before=moveObservers(u,nx,ny);
             if (!moveUnit({Order::GoTo,id,d.first,d.second},message)) {u.goTo.reset();return moved;}
             if (u.x!=nx || u.y!=ny) {message="notice.goto_travelling";return true;}
             moved=true;
             const bool arrived=u.x==goal.first && u.y==goal.second;
             if (arrived || audience_.owner>=0) u.goTo.reset();
-            for (const auto& member:action.before) action.after.push_back(*unit(member.id));
+            recordMove(action,before);
             worldActions_.push_back(std::move(action));
             if (audience_.owner>=0) return true;
             if (arrived) {message="notice.goto_arrived";return true;}

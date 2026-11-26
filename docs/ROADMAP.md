@@ -7,7 +7,7 @@ not the fraction of the original game restored.
 
 ## Baseline and progress
 
-The **0.66.0** delivery restores terrain resources from the seeded map to the city's accounts. In Ostia, moving a citizen from Fish to Gold immediately changes food, shields and trade. [Play Ostia](TERRAIN_RESOURCES.md)
+The **0.67.0** delivery restores mixed-stack sentry alerts and fleet identification on the map. Follow the Babylonian watch and bring the Roman transport back to port. [Play the watch off Ostia](COASTAL_SIGHT.md#the-watch-off-ostia)
 The 2026-11-06 audit remains the baseline for the full scope.
 [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) records delivered slices and
 validation. [parity.json](parity.json) owns requirement statuses;
@@ -21,7 +21,7 @@ The inventory has **1 verified, 86 partial, 31 missing and 3 unresearched** requ
 | New game and world | Expanded maps, generation foundations, civilizations/difficulty/leader choices, starting sites and research offers. Special resources and grassland/river shields have DOS yield and artwork comparisons. | Exact setup and creation screens, remaining generation and starting branches, huts and barbarians. |
 | Research and economy | Advance catalog/prerequisites, owner science/treasuries, tax/luxury/science, maintenance, purchases/sales and production availability. | First-recipient provenance and late replacement borrowing now persist. Remaining owner timing, automatic government reactions, all effects and original discovery/rates/report paths stay open. |
 | Cities | Founding, population/workers/specialists, yields/growth/support/production, completion decisions, native city regions, Rename and HAPPY stages. | Remaining happiness/economy exceptions, native MAP/VIEW, city events and matching whole-city comparisons. |
-| Rivals and phases | Settlement, engineering, production/research/rates, routed assaults, city relief, occupation, replacement, elimination, escorted expeditions, frontier sampling, patrols, coastal sightings and reports, interception, coastal fire, air sorties, replay and saved meetings. | Other strategic target priorities, mixed-stack observation, obstructed sea routes and remaining lifecycle branches. |
+| Rivals and phases | Settlement, engineering, production/research/rates, routed assaults, city relief, occupation, replacement, elimination, escorted expeditions, frontier sampling, patrols, mixed-stack watches, coastal reports, interception, coastal fire, air sorties, replay and saved meetings. | Other strategic target priorities, special observer flags, obstructed sea routes and remaining lifecycle branches. |
 | Units and warfare | Catalog stats, movement, saved GoTo, engineering, activities, sea transport, air combat and recovery, combat, ordinary occupation and capital civil war. | ZOC, native route comparisons, home/disband, domain exceptions, nuclear combat, remaining initializer/phase branches, DOS stack order and native combat effects/sound. |
 | Diplomacy and trade | Human land reception, including a ship in port, ordinary sightings, saved rival-turn pauses, peace/tribute/Senate responses, treaties/contact delays and static native portraits. | Other observer and domain exceptions, AI-to-AI meetings, hidden force/ranking inputs, late political branches, reputation, remaining negotiations, diplomats/caravans and animated leader scenes. |
 | Governments and global systems | Effect sets/prerequisites, voluntary human revolution/choice, many owner-scoped effects and pollution/cleanup. | Rival government reactions, coups/full phase timing, remaining effects, warming and global events. |
@@ -78,10 +78,11 @@ Version 0.63 adds air strikes, interception, fuel, carrier recovery and diversio
 Version 0.64 adds contested frontier patrols, sampled island destinations and passenger landing controls. [Frontier patrol](NAVAL_PATROL.md)
 Version 0.65 adds coastal sightings, last-known fleet reports and a playable two-turn escape. [Crossing off Thebes](COASTAL_SIGHT.md)
 Version 0.66 restores resource placement, world and city art, and worked income across all twelve terrains. [Ostia](TERRAIN_RESOURCES.md)
+Version 0.67 adds mixed-stack lookout, sentry activation and a playable return to port. [The watch off Ostia](COASTAL_SIGHT.md#the-watch-off-ostia)
 
 | Order | Priority | Next playable milestone | Acceptance / unresolved work |
 | --- | --- | --- | --- |
-| 1 | P0 | Remaining rival missions and owner phases | Compare mixed-stack lookout and sentry wakeups, routes around obstructed coasts and the strategic mission sources still missing from the owner turn. |
+| 1 | P0 | Remaining rival missions and owner phases | Compare DOS fleet decisions on obstructed coasts, then trace the strategic mission sources still missing from the owner turn. |
 | 2 | P1 | Tribal huts and barbarians | Follow a unit from an undiscovered hut through entry, the DOS reward or encounter, its on-screen result and a save. |
 | 3 | P1 | Unit orders | ZOC, GoTo, home and disband, and remaining domain and nuclear exceptions. |
 | 4 | P1 | Complete original city/information paths | City MAP/VIEW/events then menus/advisors/reports/Civilopedia/Help/options, with matching state for each original screen path. |

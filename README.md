@@ -20,7 +20,13 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-In **0.66.0**, open Ostia and move a citizen from Fish to Gold. The city trades three food for one shield and four trade. All ten terrain resource sprites appear in the world and city views. [Terrain resources and yields](docs/TERRAIN_RESOURCES.md)
+In **0.67.0**, sail out to meet the Babylonian fleet off Ostia. Its cruiser wakes two squares away. Close the gap, end the turn and take your newly alerted transport back to port with its settlers. [Play the sentry watch](docs/COASTAL_SIGHT.md#the-watch-off-ostia)
+
+```powershell
+.\firstdawn.exe --seed 1 --civilization romans --civilizations 3 --scenario-start tests/scenarios/sentry_watch.json --save-dir save/sentry-watch
+```
+
+In the city of Ostia, move a citizen from Fish to Gold. The city trades three food for one shield and four trade. All ten terrain resource sprites appear in the world and city views. [Terrain resources and yields](docs/TERRAIN_RESOURCES.md)
 
 ```powershell
 .\firstdawn.exe --seed 1 --civilization romans --scenario-start tests/scenarios/resource_coast.json --city --save-dir save/resource-coast

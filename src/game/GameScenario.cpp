@@ -102,7 +102,7 @@ void applySetup(Game& game,const J& setup,std::string& error) {
         if (!setup["units"].isArray()) throw std::runtime_error("Scenario units must be an array");
         auto units=array();
         for (auto node:setup["units"].array) {
-            fields(node,{"id","type","x","y","owner","moves","activity","veteran","fuel","home","transport","land_destination","goto_destination","return_to_base","roster_slot"});
+            fields(node,{"id","type","x","y","owner","moves","activity","veteran","fuel","home","transport","land_destination","goto_destination","return_to_base","roster_slot","stack_order","seen_by"});
             const int type=rules.unit(string(node,"type"));
             if (type<0) throw std::runtime_error("Unknown scenario unit type");
             defaultField(node,"owner",number(0));
@@ -240,11 +240,16 @@ bool Game::scenario(const scrp::JsonValue& script,std::string& error,bool setupO
                 const auto& positions=script["expect"]["unit_positions"];
                 if (!positions.isArray()) throw std::runtime_error("Scenario unit positions must be an array");
                 for (const auto& position:positions.array) {
-                    fields(position,{"id","x","y","fuel","moves","return_to_base"});
+                    fields(position,{"id","x","y","fuel","moves","return_to_base","activity"});
                     const auto id=counter(position,"id");
                     const int x=integer(position,"x",0,rules_.width-1),y=integer(position,"y",0,rules_.height-1);
                     const auto* u=next.unit(id);
                     if (!u || u->x!=x || u->y!=y) throw std::runtime_error("Scenario position mismatch for unit "+std::to_string(id));
+                    if (position.contains("activity")) {
+                        const char* activity=u->activity==Activity::Active ? "active" : u->activity==Activity::Sentry ? "sentry" :
+                            u->activity==Activity::Fortified ? "fortified" : "working";
+                        if (string(position,"activity")!=activity) throw std::runtime_error("Scenario activity mismatch for unit "+std::to_string(id));
+                    }
                     if ((position.contains("fuel") && u->fuel!=integer(position,"fuel",0,INT32_MAX)) ||
                         (position.contains("moves") && u->moves!=integer(position,"moves",0,INT32_MAX)) ||
                         (position.contains("return_to_base") && u->returningToBase!=flag(position,"return_to_base")))

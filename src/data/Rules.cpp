@@ -747,9 +747,13 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
         }
         if (root.contains("coastal_sight")) {
             const auto& node=root["coastal_sight"];auto& policy=next.coastalSight;
-            if (!node.isObject() || node.size()!=4 || !node["extended_lookouts"].isArray() || !node["outer_ring"].isArray())
+            if (!node.isObject() || node.size()!=4u+node.contains("stack_visit_limit") || !node["extended_lookouts"].isArray() || !node["outer_ring"].isArray())
                 throw std::runtime_error("Invalid coastal sight policy");
             policy.enabled=boolean(node,"enabled");policy.reportPriority=integer(node,"report_priority",1,127);
+            if (node.contains("stack_visit_limit")) {
+                if (node["stack_visit_limit"].type==J::Type::Null) policy.stackVisitLimit.reset();
+                else policy.stackVisitLimit=counter(node,"stack_visit_limit",1);
+            }
             for (const auto& entry:node["extended_lookouts"].array) {
                 const int type=entry.type==J::Type::String ? next.unit(entry.str) : -1;
                 if (type<0 || next.units[size_t(type)].extendedLookout) throw std::runtime_error("Unknown or duplicate coastal lookout");

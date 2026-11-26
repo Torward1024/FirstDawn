@@ -88,8 +88,10 @@ void decks(const Rules& rules,const Limits& limits) {
         if (carried) CHECK(plane->fuel==rules.units[size_t(plane->type)].fuel);
         int moves=0;
         for (const auto& step:game.worldActions()) if (step.actor==2) {
-            ++moves;CHECK(step.before.size()==(carried ? 2u : 1u) && step.after.size()==step.before.size());
-            if (carried) CHECK(step.after.back().id==3 && step.after.back().x==step.x);
+            ++moves;CHECK(step.after.size()==step.before.size());
+            CHECK(std::any_of(step.after.begin(),step.after.end(),[&](const Unit& u){
+                return u.id==3 && u.x==step.x && u.y==step.y;
+            })==carried);
         }
         CHECK(moves>0);
         if (!owner && carried) {

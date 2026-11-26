@@ -66,9 +66,9 @@ int64_t Game::navalAttackValue(const Unit& ship,int x,int y,bool offshore) const
     const auto* ground=tile(x,y);
     if (!ground || !rules_.rivalAttack.enabled || !spec.attack || ship.moves<rules_.rivalAttack.minimumMoves) return 0;
     if (rules_.terrains[size_t(ground->terrain)].land && (spec.submarine || !offshore)) return 0;
-    const auto first=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.owner!=ship.owner && !u.transport && u.x==x && u.y==y;});
-    if (first==units_.end() || atPeace(ship.owner,first->owner) ||
-        (rules_.coastalSight.enabled && !rules_.terrains[size_t(ground->terrain)].land && !seesUnit(ship.owner,*first)) ||
+    const auto* first=stackHeadAt(x,y);
+    if (!first || first->owner==ship.owner || atPeace(ship.owner,first->owner) ||
+        (rules_.coastalSight.enabled && !rules_.terrains[size_t(ground->terrain)].land && !first->seenBy.count(ship.owner)) ||
         (!cityAt(x,y) && rules_.units[size_t(first->type)].domain==Domain::Air && !spec.interceptsAir)) return 0;
     return rivalAttackBonus(ship,*strongestDefender(ship,x,y),0);
 }

@@ -1,4 +1,5 @@
 #include "Game.h"
+#include "UnitStack.h"
 #include <algorithm>
 #include <set>
 #include <stdexcept>
@@ -39,16 +40,23 @@ uint64_t defenseStrength(const Rules& rules,const Unit& attacker,const Unit& def
     return veteran(rules,defender,strength);
 }
 }
+const Unit* Game::stackDefender(const std::vector<const Unit*>& stack,const Tile& ground) const {
+    if (stack.empty()) return nullptr;
+    const Unit* best=nullptr;uint64_t value=0;
+    for (size_t i=0;i<stack.size() && i<rules_.coastalSight.stackVisitLimit.value_or(UINT64_MAX);++i) {
+        const auto& u=*stack[i];
+        if (!rules_.terrains[size_t(ground.terrain)].land && rules_.units[size_t(u.type)].domain!=Domain::Sea) continue;
+        const auto score=defenderScore(u,ground);
+        if (!best || score>value) {best=&u;value=score;}
+    }
+    return best ? best : stack.front();
+}
 const Unit* Game::strongestDefender(const Unit& attacker,int x,int y) const {
     const auto* ground=tile(x,y);if (!ground) return nullptr;
-    const Unit* best=nullptr;uint64_t value=0;bool scored=false;
-    for (const auto& u:units_) if (u.owner!=attacker.owner && u.x==x && u.y==y) {
-        if (!best) best=&u;
-        if (!rules_.terrains[size_t(ground->terrain)].land && rules_.units[size_t(u.type)].domain!=Domain::Sea) continue;
-        const auto score=defenderScore(u,*ground);
-        if (!scored || score>value) {best=&u;value=score;scored=true;}
-    }
-    return best;
+    std::vector<const Unit*> stack;
+    for (const auto& u:units_) if (u.owner!=attacker.owner && u.x==x && u.y==y) stack.push_back(&u);
+    orderUnitStack(stack);
+    return stackDefender(stack,*ground);
 }
 uint64_t Game::attackEstimate(const Unit& attacker,const Unit& defender) const {
     auto attack=veteran(rules_,attacker,uint64_t(rules_.units[size_t(attacker.type)].attack)*8);
@@ -71,14 +79,14 @@ bool Game::attackUnit(EntityId attackerId,int x,int y,std::string& message) {
     if (a.domain==Domain::Land && !rules_.terrains[size_t(tile(attacker->x,attacker->y)->terrain)].land)
         return fail("notice.no_amphibious_attack");
     if (a.submarine && terrain.land) return fail("notice.submarine_target");
-    auto defender=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.owner!=attacker->owner && u.x==x && u.y==y;});
-    if (defender==units_.end()) return fail("notice.no_combat_target");
+    const auto* head=stackHeadAt(x,y);
+    if (!head || head->owner==attacker->owner) return fail("notice.no_combat_target");
     // Eligibility uses the encountered unit before selecting the best defender.
-    if (!city && rules_.units[size_t(defender->type)].domain==Domain::Air && !a.interceptsAir)
+    if (!city && rules_.units[size_t(head->type)].domain==Domain::Air && !a.interceptsAir)
         return fail("notice.needs_interceptor");
     // A lone unit, or a stack with no scored candidates, retains its first unit.
     const auto chosen=strongestDefender(*attacker,x,y)->id;
-    defender=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==chosen;});
+    auto defender=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==chosen;});
 
     uint64_t attack=veteran(rules_,*attacker,uint64_t(a.attack)*8);
     if (attacker->moves<3) attack=attack*uint64_t(attacker->moves)/3;

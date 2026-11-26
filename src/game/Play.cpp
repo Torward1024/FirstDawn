@@ -1119,8 +1119,10 @@ int play(const PlayOptions& options) {
         const SDL_Rect mapClip{sidebar,top,cols*tileSize,rows*tileSize};
         SDL_RenderSetClipRect(gfx.raw(),&mapClip);
         const auto* active=game.unit(selected);
+        const auto foreignSprites=game.foreignMapUnits(mapUnits,mapCities,0,options.reveal);
         for (const auto& unit:mapUnits) {
-            if (!unitVisibleOnMap(unit,game.seesUnit(0,unit),options.reveal) && !(replay.active() && replay.participant(unit.id))) continue;
+            if (unit.transport) continue;
+            if (unit.owner && !foreignSprites.count(unit.id) && !(replay.active() && replay.participant(unit.id))) continue;
             if (mapCityAt(unit.x,unit.y) && unit.activity!=Activity::Active) continue;
             if (active && active->x==unit.x && active->y==unit.y && active->activity==Activity::Active && unit.id!=selected) continue;
             const bool moving=paintMotion.unit==unit.id && paintMotion.active(now);
@@ -2448,9 +2450,10 @@ int play(const PlayOptions& options) {
                     }
                     pickerUnits.clear();
                     const Unit* foreign=nullptr;
+                    const auto foreignSprites=game.foreignMapUnits(game.units(),game.cities(),0,options.reveal);
                     for (const auto& unit:game.units()) if (unit.x==wx && unit.y==wy) {
                         if (playerCanSelect(unit)) pickerUnits.push_back(unit.id);
-                        else if (unitVisibleOnMap(unit,game.seesUnit(0,unit),options.reveal)) foreign=&unit;
+                        else if (foreignSprites.count(unit.id)) foreign=&unit;
                     }
                     if (!pickerUnits.empty()) { pickerIndex=0;unitPickerOpen=true; }
                     else if (foreign) {

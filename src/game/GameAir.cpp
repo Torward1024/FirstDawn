@@ -151,9 +151,12 @@ Unit* Game::editableUnit(EntityId id) {
 
 bool Game::airTarget(const Unit& plane,int x,int y) const {
     // Combat tests the first encountered unit before choosing the stack's defender.
-    const auto first=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.owner!=plane.owner && !u.transport && u.x==x && u.y==y;});
-    return first!=units_.end() && seesUnit(plane.owner,*first) && !atPeace(plane.owner,first->owner) &&
-        (cityAt(x,y) || rules_.units[size_t(first->type)].domain!=Domain::Air || rules_.units[size_t(plane.type)].interceptsAir);
+    const auto* first=stackHeadAt(x,y);
+    if (!first || first->owner==plane.owner || atPeace(plane.owner,first->owner)) return false;
+    const auto domain=rules_.units[size_t(first->type)].domain;
+    const bool marked=rules_.coastalSight.enabled && (domain==Domain::Sea || !rules_.terrains[size_t(tile(x,y)->terrain)].land);
+    const bool visible=marked ? first->seenBy.count(plane.owner)!=0 : observes(plane.owner,x,y);
+    return visible && (cityAt(x,y) || domain!=Domain::Air || rules_.units[size_t(plane.type)].interceptsAir);
 }
 
 bool Game::flyAirRoute(EntityId id,const Route& route,std::string& message) {

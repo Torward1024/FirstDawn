@@ -682,8 +682,8 @@ Movement slides interpolate the sprite after a successful command, including at
 the horizontal world seam. The configured default duration is a presentation
 policy pending timing comparison with DOS; the original game state is still discrete.
 Other orders wait until the slide completes; saving does not persist an animation.
-Enemy-triggered sentry activation and fortification's combat bonus require combat
-and opponents, which are not implemented yet.
+Foreign proximity can activate sentries. Fortification contributes to land defense
+and the choice of defender. [Sentry rules and comparisons](COASTAL_SIGHT.md#the-watch-off-ostia)
 
 ## Validation status
 
@@ -758,7 +758,8 @@ Catalog completeness must not be presented as complete game parity.
 
 ## Ordinary combat (0.8.0)
 
-The inspected build selects the first defender with the highest score. Selection
+The inspected build selects the first defender with the highest score in circular
+stack order, starting with the lowest occupied roster slot. Selection
 uses unit defense, terrain, fortification and veteran status, excluding walls and
 fortresses. Ocean stacks score only sea units; the first unit remains the fallback
 when there are no scored candidates, so a lone aircraft can still defend at sea.

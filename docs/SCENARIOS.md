@@ -21,6 +21,8 @@ In `resource_coast.json`, Ostia's worker starts on Fish. Release that citizen an
 
 In `coastal_lookout.json`, press Up to enter a submarine's range. Hold position or sail three squares east before ending the turn. The scenario checks the transport, its settlers and the responding cruiser's final position. [Controls and coordinates](COASTAL_SIGHT.md)
 
+In `sentry_watch.json`, approach the Babylonian stack twice, end the turn and sail your alerted transport into Ostia. The scenario checks each passenger's activity and position after the return. [Map controls](COASTAL_SIGHT.md#the-watch-off-ostia)
+
 In `sea_transport.json`, a rival ship meets a settler, a legion and a phalanx
 at Ur. It passes a two-tile island and reaches the larger island to the east.
 The phalanx and settler disembark first. The legion has an earlier roster slot
@@ -206,6 +208,7 @@ foreign owners use the remaining civilization indices. Defaults are player
 ownership, normal movement and fuel allowances, active activity and no veteran,
 home or transport status. `veteran` is a boolean. Supported setup activities are
 `active`, `sentry` and `fortified`; worker progress must come from normal commands.
+Use `roster_slot` and `stack_order` to stage a specific mixed formation. An optional `seen_by` array sets initial observation marks. An entry under `expect.unit_positions` may check the unit's `activity` alongside its coordinates.
 
 Each city requires `id`, `x`, `y` and `name`. Optional fields are `owner`,
 `population`, `food`, `food_deficit`, `shields`, `production`, `buildings` and `walls`. Defaults are

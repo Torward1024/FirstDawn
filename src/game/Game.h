@@ -53,6 +53,7 @@ struct Unit {
     std::set<int> seenBy{};
     bool returningToBase=false;
     bool fuelCharged=false; // The exhausted aircraft has paid for this turn aloft.
+    uint64_t stackOrder=0; // Circular order within this owner's square; the lowest roster slot leads.
     void clearLandDestination() { landTargetX=landTargetY=landTargetOwner=-1;landFieldTarget=portTarget=false; }
 };
 struct City {
@@ -214,6 +215,7 @@ public:
     bool fliesSorties(const Unit& unit) const;
     bool observes(int owner,int x,int y) const;
     bool seesUnit(int owner,const Unit& target) const;
+    std::set<EntityId> foreignMapUnits(const std::vector<Unit>& occupants,const std::vector<City>& towns,int observer,bool reveal) const;
     uint64_t researchCost(int owner=0) const;
     uint64_t researchAdvanceCount(int owner=0) const;
     bool knows(const std::string& id,int owner=0) const;
@@ -375,6 +377,9 @@ private:
     void createProducedUnit(const City& city,int type);
     uint64_t freeUnitSlot(int owner,const Unit* releasing=nullptr) const;
     void addUnit(Unit unit);
+    void enterStack(Unit& unit,int x,int y);
+    std::vector<Unit*> ridersInOrder(Unit& ship);
+    const Unit* stackHeadAt(int x,int y) const;
     uint64_t cityFoodBox(const City& city) const;
     uint64_t rivalCityCost(uint64_t base, int percent) const;
     bool resolveCityFood(City& city); // False when starvation removes this city.
@@ -429,8 +434,11 @@ private:
     bool requestSightContact(const Unit& moving);
     void resumeContact();
     uint64_t defenderScore(const Unit& unit,const Tile& tile) const;
+    const Unit* stackDefender(const std::vector<const Unit*>& stack,const Tile& ground) const;
     const Unit* strongestDefender(const Unit& attacker,int x,int y) const;
     bool moveWithReplay(EntityId unit,int dx,int dy,std::string& message);
+    std::vector<Unit> moveObservers(const Unit& mover,int x,int y) const;
+    void recordMove(WorldAction& action,const std::vector<Unit>& before) const;
     bool ridesWith(const Unit& passenger,const Unit& ship) const;
     bool diplomaticAudience(const Command& command,std::string& message);
     bool peaceResponse(const Command& command,std::string& message);
@@ -470,7 +478,7 @@ private:
     std::vector<size_t> offeredResearch() const;
     std::string workTechnology(Work kind,int terrain) const;
     void updateVision();
-    void scanCoast(EntityId mover,bool reports);
+    void scanCoast(EntityId mover,bool activeScan);
     void resolveNavalReport(int owner,int x,int y);
     void revealVision(int owner,int x,int y,int radius);
 };

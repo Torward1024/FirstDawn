@@ -1,0 +1,34 @@
+{
+  "setup": {
+    "turn":10,"year":-3500,"random_state":1,"default_terrain":"ocean","explored":true,
+    "terrain_rectangles":[
+      {"terrain":"grassland","x":29,"y":16,"width":4,"height":3},
+      {"terrain":"plains","x":32,"y":22,"width":4,"height":3}
+    ],
+    "peace_treaties":[[0,2]],
+    "cities":[
+      {"id":20,"name":"Ostia","x":30,"y":18,"production":"barracks","buildings":["palace"]},
+      {"id":21,"owner":2,"name":"Ur","x":32,"y":22,"production":"barracks","buildings":["palace"]}
+    ],
+    "units":[
+      {"id":1,"type":"sail","x":27,"y":20},
+      {"id":2,"type":"transport","x":30,"y":19,"activity":"sentry"},
+      {"id":3,"type":"settlers","x":30,"y":19,"activity":"sentry","transport":2},
+      {"id":4,"type":"militia","x":30,"y":18,"activity":"fortified"},
+      {"id":5,"owner":2,"type":"battleship","roster_slot":6,"x":30,"y":20,"activity":"sentry"},
+      {"id":6,"owner":2,"type":"cruiser","roster_slot":0,"x":30,"y":20,"activity":"sentry"},
+      {"id":7,"owner":2,"type":"transport","roster_slot":2,"x":30,"y":20,"activity":"sentry"},
+      {"id":8,"owner":2,"type":"settlers","roster_slot":1,"x":30,"y":20,"activity":"sentry","transport":7}
+    ]
+  },
+  "commands":[
+    {"order":"move","unit":1,"dx":1,"dy":0},
+    {"order":"move","unit":1,"dx":1,"dy":0},
+    {"order":"end_turn"},
+    {"order":"move","unit":2,"dx":0,"dy":-1}
+  ],
+  "expect":{"turn":11,"unit_positions":[
+    {"id":1,"x":29,"y":20},{"id":2,"x":30,"y":18,"activity":"active"},
+    {"id":3,"x":30,"y":18,"activity":"sentry"},{"id":4,"x":30,"y":18,"activity":"fortified"}
+  ]}
+}

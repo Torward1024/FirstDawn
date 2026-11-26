@@ -30,6 +30,26 @@ A fleet report records a water square and enters the same assignment queue as co
 | Relocation at `0x6CF8–0x6D0B` and the sighting scan at `0x88A6–0x901E` | 61 controlled encounters compare both observation directions and fleet signals. Four consecutive transport moves compare the three unit masks and each rival's queued reports. |
 | Report insertion at `0x19268–0x193E9` and assignment at `0x167A5–0x169C6` | 15 controlled assignment decisions include competing coordinates, convoy priority, distance across the seam and sleeping ships in port and at sea. |
 
-The extracted decisions use controlled terrain, city and stack inputs. The playable scenario combines them with FirstDawn movement, combat and save/load. Original mixed-stack head selection, special observer flags, sentry wakeups and long routes around blocked coasts still need comparisons. [DOS observations](../tests/fixtures/coastal_sight.json) · [Model comparisons](../tests/coastal_sight.cpp) · [SDL map controls](../tests/map_orders_ui.cpp)
+The extracted decisions use controlled terrain, city and stack inputs. The playable scenario combines them with FirstDawn movement, combat and save/load. [DOS observations](../tests/fixtures/coastal_sight.json) · [Model comparisons](../tests/coastal_sight.cpp) · [SDL map controls](../tests/map_orders_ui.cpp)
 
 In a local 1280 × 720 capture with original art, an enemy submarine two squares east of a Roman cruiser produced the same frame as empty water. Substituting a sail at that position changed only the ship's sprite. The SDL input test also plays both outcomes and reloads the cruiser's pursuit from the map.
+
+## The watch off Ostia
+
+```powershell
+.\firstdawn.exe --seed 1 --civilization romans --civilizations 3 --scenario-start tests/scenarios/sentry_watch.json --save-dir save/sentry-watch
+```
+
+1. Press **Right** once. The Babylonian cruiser wakes two squares away. Its battleship and transport remain on sentry. **F5** and **F9** save and reload this position.
+2. Press **Right** again. The battleship and transport wake. The settlers stay asleep aboard the transport. Rome and Babylon are at peace throughout the encounter.
+3. End the turn with **Enter**. The Babylonian watch alerts your transport. If the research list opens, choose an advance. Press **Tab** to select the transport, then **Up** to sail into Ostia with the settlers. The city's fortified militia keeps its orders.
+
+The lowest occupied slot in the owner's roster heads each square. An arrival links immediately after the former head. The adjacent watch follows that ring, including units that cannot wake. The stock DOS limit is ten visits. Set `coastal_sight.stack_visit_limit` to `null` to visit every member. At two squares only the head can sound the alarm. A moving submarine avoids this outer watch. A port can hide the observed unit while its lookout still wakes. An alert preserves movement and veteran status. Loading a game preserves the orders of sleeping units. Saves made before 0.67 reconstruct the ring from roster slots.
+
+The head's observation mark determines whether a fleet appears. Once visible, a sea-led stack displays its strongest eligible ship, with ties decided in ring order. The defender search uses the same visit limit as the adjacent watch. If a land or air unit leads on water, the first ship in the ring supplies the sprite. Embarked settlers remain aboard. A city displays its own tile. Clicking a foreign unit identifies the same piece the map draws.
+
+Forty-two comparisons execute the DOS roster lookup at `0x1C49A`, link insertion at `0x1ACF6`, sighting scan at `0x88A6`, sentry callbacks at `0x9A1B–0x9AC5` and map selection at `0x1C29D`. They record individual status bits, sight marks and sprite slots on controlled land, water and port squares, including a twelve-ship formation and the map seam. FirstDawn also checks departure, re-entry and reload of the formation. Special observer flags and original long-distance coastal routing still need comparisons. [DOS cases](../tests/fixtures/sentry_watch.json) · [Model tests](../tests/sentry_watch.cpp) · [Ostia scenario](../tests/scenarios/sentry_watch.json)
+
+In a second test, a mountain headland cuts the direct sea route to the submarine's report. With improved routing, the cruiser passes south of the cape and reaches the last reported square. Saving during the pursuit reproduces the same route. [Headland test](../tests/coastal_sight.cpp)
+
+With the installed DOS art, the visible mixed fleet produced the same 1280 × 720 FirstDawn frame as its battleship alone. Clearing the head's observation mark gave the empty-water frame even with marks on the other ships. Showing the fleet changed 540 pixels within its map tile.

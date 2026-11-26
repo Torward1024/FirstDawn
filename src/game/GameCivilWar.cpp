@@ -209,6 +209,7 @@ void Game::divideCivilWarUnits(int parent,int rebel) {
             changedIds.emplace(u->id,nextId_);
             u->rosterSlot=freeUnitSlot(side,u);
             u->id=nextId_++;u->owner=side;
+            enterStack(*u,u->x,u->y);
             if (city) u->home=city->id;
             else if (first || !matching) u->home=leader.home;
             else {

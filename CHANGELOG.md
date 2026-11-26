@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.67.0] - 2026-11-26
+
+- A nearby foreign unit wakes sentries, including at peace. An extended lookout can wake two squares away. Embarked land units at sea keep their sentry orders.
+- Mixed stacks keep their circular order across moves and saves. The lowest occupied roster slot controls detection. The map and tile inspection show the same representative from a visible stack.
+- Sail alongside a Babylonian convoy and bring the alerted Roman transport into Ostia. [Controls and DOS comparisons](docs/COASTAL_SIGHT.md#the-watch-off-ostia)
+
 ## [0.66.0] - 2026-11-25
 
 - All ten DOS terrain resource sprites now appear on the world map and city radius. The grassland shield mark uses its own coordinate pattern.

@@ -42,7 +42,13 @@ void humanRounds(const Rules& rules,const Limits& limits) {
             ++rival;field(units[rival],"owner").number=slot;
             field(cities[rival],"owner").number=slot;
         }
-        if (name=="idle") field(units[0],"activity")=parse("\"sentry\"");
+        if (name=="idle") {
+            // The keyboard trace supplies diplomacy separately from lookout scans.
+            // A fortified envoy meets the neighbors while the idle unit sleeps inland.
+            auto envoy=units[0];field(envoy,"id")=parse("4");field(envoy,"roster_slot")=parse("3");
+            field(envoy,"activity")=parse("\"fortified\"");units.push_back(std::move(envoy));
+            field(units[0],"activity")=parse("\"sentry\"");field(units[0],"x")=parse("25");field(units[0],"y")=parse("25");
+        }
         if (name!="middle") {field(cities[0],"production")=parse("\"barracks\"");field(cities[0],"shields")=parse("0");}
         auto capped=limits;capped.turns=11;
         Game game(rules,capped),loaded(rules,capped);

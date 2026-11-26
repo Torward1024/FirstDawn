@@ -36,7 +36,7 @@ public:
     }
     bool participant(EntityId id) const {
         const auto* a=current();return a && std::any_of(a->before.begin(),a->before.end(),[&](const Unit& u){
-            return u.id==id && (u.id==a->actor || (u.x==a->x && u.y==a->y));
+            return u.id==id && (u.id==a->actor || (a->kind==WorldActionKind::Battle && u.x==a->x && u.y==a->y));
         });
     }
     bool flash(uint64_t now,unsigned halfPeriod=75) const {return halfPeriod && active() && current()->kind==WorldActionKind::Battle && ((now-started_)/halfPeriod)%2==0;}

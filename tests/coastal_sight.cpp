@@ -57,7 +57,7 @@ void crossing(const Rules& rules,const Limits& limits,const J& reference) {
     auto bad=game.snapshot();field(actor(bad,1),"seen_by")=json("[2,2]");rejects(restored,bad);
     field(actor(bad,1),"seen_by")=json("[0]");rejects(restored,bad);
     field(actor(bad,1),"seen_by")=json("[999]");rejects(restored,bad);
-    bad=game.snapshot();field(actor(bad,2),"seen_by")=json("[2]");rejects(restored,bad);
+    bad=game.snapshot();field(actor(bad,2),"seen_by")=json("[0]");rejects(restored,bad);
     bad=game.snapshot();field(actor(bad,5),"following_report")=json("true");rejects(restored,bad);
     bad=game.snapshot();field(field(bad,"garrison_requests").array.front(),"sighting")=json("false");rejects(restored,bad);
     advance(game);advance(restored);CHECK(encode(restored.snapshot())==encode(game.snapshot()));
@@ -100,10 +100,37 @@ void harborAudience(const Rules& rules,const Limits& limits) {
     CHECK(restored.apply({Order::Audience,0,2,0,"decline"},error) && restored.audience().owner<0);
     field(actor(field(scene,"setup"),2),"type")=json("\"fighter\"");game=start(rules,limits,scene,true);
     CHECK(game.apply({Order::Move,1,1,0},error) && game.audience().owner<0);
+    auto& garrison=field(field(scene,"setup"),"units");
+    garrison.array.push_back(json(R"({"id":3,"owner":2,"type":"sail","x":10,"y":20,"roster_slot":3})"));
+    game=start(rules,limits,scene,true);CHECK(game.apply({Order::Move,1,1,0},error) && game.audience().owner<0);
+    field(garrison.array[1],"roster_slot")=number(4);
+    game=start(rules,limits,scene,true);CHECK(game.apply({Order::Move,1,1,0},error) && game.audience().owner==2);
+}
+
+void headland(const Rules& rules,const Limits& limits) {
+    auto scene=read("tests/scenarios/coastal_lookout.json");
+    auto& setup=field(scene,"setup");
+    field(setup,"terrain_rectangles").array.push_back(json(R"({"terrain":"mountains","x":26,"y":0,"width":2,"height":25})"));
+    auto game=start(rules,limits,scene,true);std::string error;
+    CHECK(game.apply({Order::Move,1,0,-1},error));
+    for (int i=0;i<3;++i) CHECK(game.apply({Order::Move,1,1,0},error));
+    bool rounded=false,reached=false;
+    Game loaded(rules,limits);
+    for (int turn=0;turn<3 && !reached;++turn) {
+        CHECK(loaded.restore(game.snapshot(),error));advance(game);advance(loaded);
+        CHECK(encode(game.snapshot())==encode(loaded.snapshot()));
+        for (const auto& a:game.worldActions()) if (a.actor==5 && a.kind==WorldActionKind::Move) {
+            CHECK(!rules.terrains[size_t(game.tile(a.x,a.y)->terrain)].land);
+            if (a.x==26 || a.x==27) {CHECK(a.y>=25);rounded=true;}
+            if (a.x==32 && a.y==22) reached=true;
+        }
+    }
+    CHECK(rounded && reached && game.unit(2)->transport==1);
 }
 }
 
 void testCoastalSight(const Rules& rules,const Limits& limits) {
     const auto reference=read("tests/fixtures/coastal_sight.json");
     decisions(rules,reference);crossing(rules,limits,reference);stationary(rules,limits);harborAudience(rules,limits);
+    headland(rules,limits);
 }

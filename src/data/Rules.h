@@ -236,6 +236,7 @@ struct NavalPatrolRules {
 struct CoastalSightRules {
     bool enabled = false;
     int reportPriority = 2;
+    std::optional<uint64_t> stackVisitLimit=10;
     std::vector<std::pair<int,int>> outerRing;
 };
 struct AirCampaignRules {

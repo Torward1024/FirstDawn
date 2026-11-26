@@ -790,6 +790,7 @@ uint64_t Game::freeUnitSlot(int owner,const Unit* releasing) const {
 }
 void Game::addUnit(Unit unit) {
     unit.rosterSlot=freeUnitSlot(unit.owner);
+    enterStack(unit,unit.x,unit.y);
     units_.push_back(std::move(unit));
 }
 void Game::createProducedUnit(const City& c,int type) {
@@ -1747,6 +1748,7 @@ scrp::JsonValue Game::snapshot() const {
     for (const auto& u : units_) {
         auto node = object(); put(node, "id", scrp::Json::uint64Value(u.id)); put(node, "type", text(rules_.units[u.type].id));
         put(node,"roster_slot",scrp::Json::uint64Value(u.rosterSlot));
+        if (u.stackOrder) put(node,"stack_order",scrp::Json::uint64Value(u.stackOrder));
         put(node, "x", num(u.x)); put(node, "y", num(u.y)); put(node, "moves", num(u.moves));
         put(node,"veteran",num(u.veteran ? 1 : 0));put(node,"fuel",num(u.fuel));put(node,"owner",num(u.owner));put(node,"transport",scrp::Json::uint64Value(u.transport));
         if (u.settlementHeading>=0) put(node,"settlement_heading",num(u.settlementHeading));
@@ -1985,6 +1987,9 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         if(!savedRules.contains("air_campaign") && rules_.source.contains("air_campaign")) savedRules.object.emplace_back("air_campaign",rules_.source["air_campaign"]);
         if(!savedRules.contains("naval_patrol") && rules_.source.contains("naval_patrol")) savedRules.object.emplace_back("naval_patrol",rules_.source["naval_patrol"]);
         if(!savedRules.contains("coastal_sight") && rules_.source.contains("coastal_sight")) savedRules.object.emplace_back("coastal_sight",rules_.source["coastal_sight"]);
+        for (auto& entry:savedRules.object) if (entry.first=="coastal_sight" && entry.second.isObject() &&
+            !entry.second.contains("stack_visit_limit") && rules_.source["coastal_sight"].contains("stack_visit_limit"))
+            entry.second.object.emplace_back("stack_visit_limit",rules_.source["coastal_sight"]["stack_visit_limit"]);
         // Restore suffix policies from right to left, after all older migrations.
         static const std::set<std::string> suffixPolicies{
             "rival_expansion","rival_land","rival_attacks","diplomacy","government_transition","peace_meetings",
@@ -2317,10 +2322,11 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 if (!scrp::Json::readUInt64(node["roster_slot"],u.rosterSlot) || !rosterSlots[u.owner].insert(u.rosterSlot).second)
                     throw std::runtime_error("Invalid or duplicate unit roster slot");
             } else missingSlots.push_back(next.units_.size());
+            if (node.contains("stack_order") && !scrp::Json::readUInt64(node["stack_order"],u.stackOrder))
+                throw std::runtime_error("Invalid saved stack order");
             if (node.contains("settlement_heading")) u.settlementHeading=integer(node,"settlement_heading",0,7);
             if (node.contains("land_heading")) u.landHeading=integer(node,"land_heading",0,7);
             if (node.contains("transport") && !scrp::Json::readUInt64(node["transport"],u.transport)) throw std::runtime_error("Invalid saved transport");
-            if (u.transport && !u.seenBy.empty()) throw std::runtime_error("Embarked unit has saved observers");
             if (node.contains("voyage")) {
                 const auto& v=node["voyage"];const auto stage=v["stage"].asString();
                 if (!next.rivalTransport(u) || u.transport || !v.isObject() || v.size()!=3u+v.contains("request_posture") ||

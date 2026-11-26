@@ -167,6 +167,9 @@ int main() {
         field(save, "units").array.push_back(unit(3, "frigate", 1, 10, 10));
         game = f.load(save); attack(game); CHECK(!game.unit(2) && game.unit(3));
         std::swap(field(save, "units").array[1], field(save, "units").array[2]);
+        game = f.load(save); attack(game); CHECK(!game.unit(2) && game.unit(3));
+        field(save,"units").array[1].object.emplace_back("roster_slot",parsed("0"));
+        field(save,"units").array[2].object.emplace_back("roster_slot",parsed("1"));
         game = f.load(save); attack(game); CHECK(game.unit(2) && !game.unit(3));
         save = f.battle(1, "armor"); f.tile(save).array[7].number = 1;
         field(save, "units").array.push_back(unit(3, "phalanx", 1, 10, 10));

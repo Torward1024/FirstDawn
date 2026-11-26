@@ -1,7 +1,6 @@
 #include "CoastalSight.h"
 #include "Game.h"
-#include <algorithm>
-#include <unordered_map>
+#include "UnitStack.h"
 
 namespace firstdawn {
 bool coastalCitySees(const UnitRule& mover,int distance,bool human,bool explored) {
@@ -14,31 +13,28 @@ CoastContact coastalContact(const UnitRule& mover,CoastSquare from,const UnitRul
     const bool outward=mover.extendedLookout && !other.submarine && (mover.domain!=Domain::Sea || to.water);
     const bool inward=other.extendedLookout && !mover.submarine && (other.domain!=Domain::Sea || from.water);
     return {outward && !to.city,inward && !from.city,
-        outward && to.water && !peace,inward && to.water && !peace};
+        outward && to.water && !peace,inward && to.water && !peace,inward};
 }
 
 bool Game::seesUnit(int owner,const Unit& target) const {
     if (owner==target.owner) return true;
     if (target.transport) return false;
     const auto& spec=rules_.units[size_t(target.type)];
-    if (rules_.coastalSight.enabled && (spec.domain==Domain::Sea || !rules_.terrains[size_t(tile(target.x,target.y)->terrain)].land))
-        return target.seenBy.count(owner)!=0;
+    if (rules_.coastalSight.enabled && (spec.domain==Domain::Sea || !rules_.terrains[size_t(tile(target.x,target.y)->terrain)].land)) {
+        const auto* head=stackHeadAt(target.x,target.y);
+        return head && head->seenBy.count(owner)!=0;
+    }
     return observes(owner,target.x,target.y);
 }
 
-void Game::scanCoast(EntityId mover,bool reports) {
+void Game::scanCoast(EntityId mover,bool activeScan) {
     if (!rules_.coastalSight.enabled) return;
     auto index=[&](int x,int y){return size_t(y)*rules_.width+x;};
-    std::unordered_map<size_t,Unit*> heads;
+    const auto stacks=groupUnitStacks(units_,rules_.width);
     std::unordered_map<size_t,int> ports;
-    for (auto& u:units_) {
-        if (u.transport) continue;
-        auto& head=heads[index(u.x,u.y)];
-        if (!head || u.rosterSlot<head->rosterSlot) head=&u;
-    }
     for (const auto& c:cities_) ports.emplace(index(c.x,c.y),c.owner);
     auto report=[&](int owner,int x,int y){
-        if (reports && owner && rules_.rivalMissions.enabled && rules_.rivalFleet.enabled && participant(owner))
+        if (activeScan && owner && rules_.rivalMissions.enabled && rules_.rivalFleet.enabled && participant(owner))
             insertLandMission(rules_.rivalMissions,rivalMissionRequests_[owner],{x,y,0,3,rules_.coastalSight.reportPriority,0,0,false,true});
     };
     auto scan=[&](Unit& u){
@@ -54,13 +50,20 @@ void Game::scanCoast(EntityId mover,bool reports) {
             if (std::max(dx,std::abs(y-u.y))!=distance) return;
             const auto cell=index(x,y);const auto port=ports.find(cell);
             const CoastSquare to{!rules_.terrains[size_t(ground->terrain)].land,port!=ports.end()};
-            if (!from.water && !to.water && spec.domain!=Domain::Sea && !from.city && !to.city) return;
             if (to.city && u.owner!=port->second && coastalCitySees(spec,distance,!port->second,tiles_[start].explored))
                 u.seenBy.insert(port->second);
-            const auto found=heads.find(cell);
-            if (found==heads.end() || found->second->owner==u.owner) return;
-            auto& other=*found->second;
+            const auto found=stacks.find(cell);
+            if (found==stacks.end() || found->second.front()->owner==u.owner) return;
+            const auto& stack=found->second;
+            auto& other=*stack.front();
             const auto contact=coastalContact(spec,from,rules_.units[size_t(other.type)],to,distance,atPeace(u.owner,other.owner));
+            if (activeScan && distance==1) {
+                for (size_t i=0;i<stack.size() && i<rules_.coastalSight.stackVisitLimit.value_or(UINT64_MAX);++i) {
+                    auto& guard=*stack[i];
+                    if (guard.activity==Activity::Sentry && (!to.water || rules_.units[size_t(guard.type)].domain!=Domain::Land))
+                        guard.activity=Activity::Active;
+                }
+            } else if (activeScan && contact.lookoutAlert && other.activity==Activity::Sentry) other.activity=Activity::Active;
             if (contact.seesOther) other.seenBy.insert(u.owner);
             if (contact.seenByOther) u.seenBy.insert(other.owner);
             if (contact.reportOther) report(u.owner,x,y);

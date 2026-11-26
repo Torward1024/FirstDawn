@@ -21,8 +21,10 @@ int main() {try {
             for (int id:{3,4,5}) CHECK(game.unit(id)->transport==2 && game.unit(id)->x==ship.x && game.unit(id)->y==ship.y);
             int steps=0;
             for (const auto& move:game.worldActions()) if (move.actor==ship.id) {
-                ++steps;CHECK(move.before.size()==4 && move.after.size()==4);
-                for (const auto& u:move.after) CHECK(u.x==move.x && u.y==move.y);
+                ++steps;CHECK(move.before.size()==move.after.size());
+                for (int id:{2,3,4,5}) CHECK(std::any_of(move.after.begin(),move.after.end(),[&](const Unit& u){
+                    return u.id==EntityId(id) && u.x==move.x && u.y==move.y;
+                }));
             }
             CHECK(steps==3);
         }

@@ -58,6 +58,6 @@ The DOS comparisons cover those decisions under controlled inputs. The
 multi-owner campaigns exercise FirstDawn's routing, combat, landing and
 save/load together. The SDL input test lands passengers through both Unload
 controls and founds the coastal city from the map. A separate crossing compares
-coastal observer flags, loss of contact and fleet reports. Mixed-stack ordering
-and original routes around obstructed coasts remain open. [Coastal sightings](COASTAL_SIGHT.md)
+coastal observer flags, loss of contact and fleet reports. The watch off Ostia
+compares mixed-stack ordering and sentry alerts. Original routes around obstructed coasts still need comparison. [Coastal sightings](COASTAL_SIGHT.md)
 [Reference cases](../tests/fixtures/naval_patrol.json) · [Model tests](../tests/naval_patrol.cpp) · [Map input test](../tests/map_orders_ui.cpp)

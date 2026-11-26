@@ -76,7 +76,7 @@ bool Game::occupyCity(EntityId unitId,EntityId cityId,int cost,std::string& mess
     const uint64_t balance=add(money(captor),plunder);
     if (!Limits::allows(limits_.money,balance)) {message="notice.money_limit";return false;}
 
-    mover->x=city->x;mover->y=city->y;mover->transport=0;mover->moves=std::max(0,mover->moves-cost);mover->seenBy.clear();
+    enterStack(*mover,city->x,city->y);mover->transport=0;mover->moves=std::max(0,mover->moves-cost);mover->seenBy.clear();
     if(captor) foreignTreasuries_[captor]=balance;else money_=balance;
     if(!formerOwner) money_-=plunder;
     else if(foreignTreasuries_.count(formerOwner)) foreignTreasuries_[formerOwner]=gold-plunder;

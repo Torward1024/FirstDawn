@@ -136,9 +136,13 @@ void destinations(const Rules& rules,const Limits& limits) {
 }
 
 void testCoastalSight(const Rules&,const Limits&);
+void testSentryWatch(const Rules&,const Limits&);
 int main(int argc,char** argv) {try {
     CHECK(scrp::Vfs::mountDir("assets"));Rules rules;Limits limits;std::string error;
     CHECK(rules.load(error) && limits.load(error));
+    if (argc==2 && std::string(argv[1])=="--watch") {
+        testSentryWatch(rules,limits);std::cout<<"Sentry watches and mixed stack display passed\n";return 0;
+    }
     if (argc==2 && std::string(argv[1])=="--sight") {
         testCoastalSight(rules,limits);std::cout<<"Coastal sighting and last reported positions passed\n";return 0;
     }
