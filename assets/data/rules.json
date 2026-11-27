@@ -5809,6 +5809,15 @@
     "enabled": true,"gold": 50,"barbarian_leader_ransom": 100,"minimum_distance": 4,"last_scroll_year": 1000,
     "minimum_site_quality": 5,"site_influence_radius": 3,"mercenaries": ["cavalry","legion"]
   },
+  "barbarian_raids": {
+    "enabled": true, "first_turn_by_difficulty": [150,120,90,60,30],
+    "pirate_period": 8, "crew_interval": 150, "polar_margin": 3, "minimum_sea_area": 16, "landing_distance": 8,
+    "city_draw_slots": 128, "search_radius": 6, "attempts": 99, "minimum_city_distance": 6,
+    "minimum_fighters": 2, "maximum_fighters": 99, "pirate_target_base": 50,
+    "ships": ["sail","frigate"], "marines": ["legion","knights"],
+    "early_army": ["cavalry","chariot"], "late_army": ["musketeers","cannon"], "leader": "diplomat",
+    "native_unrest": "gunpowder", "guerrillas": "industrialization", "mounted_marines": "explosives", "end_of_piracy": "automobile"
+  },
   "climate_events": {
     "pollution_weight": 2, "previous_warming_weight": 4, "warning": 12,
     "minimum_pollution": 7, "threshold": 16, "coastal_neighbors": 7, "fallout_range": 3,

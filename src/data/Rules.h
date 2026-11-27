@@ -420,6 +420,15 @@ struct HutRules {
     std::array<std::string,2> mercenaries{"cavalry","legion"};
     int leaderRansom=100;
 };
+struct BarbarianRaidRules {
+    bool enabled=false;
+    int firstTurn[5]{150,120,90,60,30};
+    int period=8, crewInterval=150, polarMargin=3, minimumSea=16, landingDistance=8;
+    int citySlots=128, radius=6, attempts=99, minimumDistance=6;
+    int minimumFighters=2, maximumFighters=99, targetBase=50;
+    int ship[2]{}, marine[2]{}, early[2]{}, late[2]{}, leader=0;
+    std::string nativeUnrest,guerrillas,knights,stopPirates;
+};
 struct Rules {
     ResourcePattern resourcePattern;
     CelebrationRule celebration;
@@ -472,6 +481,7 @@ struct Rules {
     SpecialMissionRules specialMissions;
     ClimateRules climate;
     HutRules huts;
+    BarbarianRaidRules raids;
     GovernmentTransitionRules governmentTransition;
     PeaceMeetingRules peaceMeeting;
     CityGrowthRules cityGrowth;

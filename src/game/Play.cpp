@@ -475,6 +475,10 @@ int play(const PlayOptions& options) {
     auto showCampaignNews=[&]() {
         if (campaign.open() || campaignNews.empty()) return;
         const auto event=campaignNews.front();campaignNews.pop_front();
+        if (event.focus) {
+            focusX=event.focus->first;focusY=event.focus->second;
+            view.center(focusX,focusY);
+        }
         const auto title=locale.text(event.key,translatedArguments(event.arguments));
         const bool discovery=event.key=="notice.technology_discovered";
         if (discovery || event.key=="notice.building_built") {
@@ -1204,7 +1208,6 @@ int play(const PlayOptions& options) {
         }
         if (!replay.active() && pendingTurnUI) {
             pendingTurnUI=false;choose(false);finishTurnUI();
-            if (const auto* u=game.unit(selected)) {focusX=u->x;focusY=u->y;if (!view.contains(u->x,u->y)) center();}
         }
         const auto& mapUnits=replay.active() ? replay.units() : game.units();
         const auto& mapCities=replay.active() ? replay.cities() : game.cities();

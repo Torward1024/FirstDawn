@@ -66,6 +66,7 @@ private:
     void start(uint64_t now) {
         started_=now;
         while (active() && ((!current()->visible && !reveal_) || !duration())) apply(actions_[index_++]);
+        if (active() && (current()->kind==WorldActionKind::Raid || current()->kind==WorldActionKind::Unload)) apply(*current());
         displayUnits_.clear();displayCities_.clear();
         for (const auto& p:units_) displayUnits_.push_back(p.second);
         for (const auto& p:cities_) displayCities_.push_back(p.second);

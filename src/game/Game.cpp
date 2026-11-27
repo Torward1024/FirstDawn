@@ -1208,6 +1208,8 @@ void Game::advanceOwnerUnits(std::optional<WorldSites>& sites) {
                 if (kind==UnitPass::Passenger && canActInRoster(*unit,kind)) {
                     landPassenger(*unit);
                     if (audience_.owner>=0) return;
+                    unit=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==id;});
+                    if (unit==units_.end()) {finishRivalUnit();continue;}
                     kind=unit->transport ? UnitPass::None : unitPass(*unit);
                 }
                 if (unit->portTarget && !validLandDestination(*unit)) unit->clearLandDestination();
@@ -1244,7 +1246,7 @@ void Game::runOwnerSlots(int first,int end,int humanSlot,RoundPart part,std::opt
     };
     for (int slot=first;slot<end && !gameOver();++slot) {
         if (part==RoundPart::Legacy && slot==humanSlot) startOwner(0);
-        if (!slot && !gameOver()) moveBarbarians();
+        if (!slot && !gameOver()) moveBarbarians(sites);
         if (!slot || gameOver()) continue;
         // Scenarios can include owner IDs without a generated participant.
         const bool alive=std::any_of(cities_.begin(),cities_.end(),[&](const City& c){return c.owner==slot;}) ||
@@ -1278,6 +1280,7 @@ void Game::continueTurn(RoundPart part) {
         runOwnerSlots(first,end,humanSlot,part,sites);
         if (audience_.owner>=0) return;
         if (outcome_==GameOutcome::Conquest) {finishConquestRound();return;}
+        if (!gameOver()) spawnBarbarianRaids(sites);
         ++turn_;
         advanceClimate();
         if (part==RoundPart::AfterInput) advanceCalendar();
@@ -1814,6 +1817,10 @@ scrp::JsonValue Game::snapshot() const {
         for(const auto& event:turnEvents_) {
             auto row=object(),arguments=array();put(row,"key",text(event.key));
             for(const auto& argument:event.arguments) {auto pair=array();pair.array={text(argument.first),text(argument.second)};arguments.array.push_back(std::move(pair));}
+            if (event.focus) {
+                auto point=object();put(point,"x",num(event.focus->first));put(point,"y",num(event.focus->second));
+                put(row,"focus",std::move(point));
+            }
             put(row,"arguments",std::move(arguments));events.array.push_back(std::move(row));
         }
         put(phase,"order",std::move(order));put(phase,"visited",std::move(visited));put(phase,"postures",std::move(postures));put(phase,"events",std::move(events));
@@ -2098,6 +2105,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         if(!savedRules.contains("special_missions") && rules_.source.contains("special_missions")) put(savedRules,"special_missions",rules_.source["special_missions"]);
         if(!savedRules.contains("climate_events") && rules_.source.contains("climate_events")) put(savedRules,"climate_events",rules_.source["climate_events"]);
         if(!savedRules.contains("tribal_huts") && rules_.source.contains("tribal_huts")) put(savedRules,"tribal_huts",rules_.source["tribal_huts"]);
+        if(!savedRules.contains("barbarian_raids") && rules_.source.contains("barbarian_raids")) put(savedRules,"barbarian_raids",rules_.source["barbarian_raids"]);
         for (auto& entry:savedRules.object) if (entry.first=="coastal_sight" && entry.second.isObject() &&
             !entry.second.contains("stack_visit_limit") && rules_.source["coastal_sight"].contains("stack_visit_limit"))
             entry.second.object.emplace_back("stack_visit_limit",rules_.source["coastal_sight"]["stack_visit_limit"]);
@@ -2106,7 +2114,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             "rival_expansion","rival_land","rival_attacks","diplomacy","government_transition","peace_meetings",
             "contact_scheduling","rival_occupation","rival_missions","rival_elimination","replacement_knowledge",
             "replacement_search","civilization_lifecycle","power_standings","civil_war_planning","civil_war",
-            "conquest_victory","retirement","civilization_score","rival_transport","rival_fleet","air_campaign","naval_patrol","coastal_sight","special_missions","climate_events","tribal_huts"
+            "conquest_victory","retirement","civilization_score","rival_transport","rival_fleet","air_campaign","naval_patrol","coastal_sight","special_missions","climate_events","tribal_huts","barbarian_raids"
         };
         for (auto it=rules_.source.object.rbegin();it!=rules_.source.object.rend();++it) {
             if (!suffixPolicies.count(it->first)) continue;
@@ -2514,7 +2522,9 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             }
             if (node.contains("goto_destination")) {
                 const auto& goal=node["goto_destination"];
-                if (u.owner || u.transport || u.activity!=Activity::Active || !goal.isObject() || goal.size()!=2)
+                const bool pirate=next.rules_.raids.enabled && u.owner==next.barbarianOwner() &&
+                    (u.type==next.rules_.raids.ship[0] || u.type==next.rules_.raids.ship[1]);
+                if ((u.owner && !pirate) || u.transport || u.activity!=Activity::Active || !goal.isObject() || goal.size()!=2)
                     throw std::runtime_error("Invalid saved GoTo order");
                 u.goTo=std::make_pair(integer(goal,"x",0,next.rules_.width-1),integer(goal,"y",0,next.rules_.height-1));
                 if (*u.goTo==std::make_pair(u.x,u.y)) throw std::runtime_error("Completed saved GoTo order");
@@ -2986,9 +2996,14 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                     !p.postures.emplace(std::make_pair(int(owner),size_t(region)),int(value)).second) throw std::runtime_error("Invalid saved regional posture");
             }
             for(const auto& row:phase["events"].array) {
-                if(!row.isObject() || row.object.size()!=2 || !row["arguments"].isArray() || !row.contains("key")) throw std::runtime_error("Invalid saved turn event");
+                if(!row.isObject() || row.object.size()!=2u+row.contains("focus") || !row["arguments"].isArray() || !row.contains("key")) throw std::runtime_error("Invalid saved turn event");
                 if(row["key"].type!=J::Type::String || row["key"].str.empty()) throw std::runtime_error("Invalid saved event key");
                 TurnEvent event;event.key=row["key"].str;
+                if (row.contains("focus")) {
+                    const auto& point=row["focus"];
+                    if (!point.isObject() || point.size()!=2) throw std::runtime_error("Invalid saved event location");
+                    event.focus=std::make_pair(integer(point,"x",0,next.rules_.width-1),integer(point,"y",0,next.rules_.height-1));
+                }
                 for(const auto& argument:row["arguments"].array) {
                     if(!argument.isArray() || argument.size()!=2 || argument.at(0).type!=J::Type::String || argument.at(1).type!=J::Type::String) throw std::runtime_error("Invalid saved event argument");
                     event.arguments.emplace_back(argument.at(0).str,argument.at(1).str);

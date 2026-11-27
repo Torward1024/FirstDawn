@@ -24,7 +24,7 @@ bool Game::seesUnit(int owner,const Unit& target) const {
         const auto* head=stackHeadAt(target.x,target.y);
         return head && head->seenBy.count(owner)!=0;
     }
-    return observes(owner,target.x,target.y);
+    return observes(owner,target.x,target.y) || (target.owner==barbarianOwner() && target.seenBy.count(owner));
 }
 
 void Game::scanCoast(EntityId mover,bool activeScan) {

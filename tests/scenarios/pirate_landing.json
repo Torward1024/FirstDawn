@@ -1,0 +1,17 @@
+{
+  "setup": {
+    "default_terrain": "grassland",
+    "terrain_rectangles": [{"x":0,"y":0,"width":40,"height":50,"terrain":"ocean"}],
+    "huts": [], "explored": true,
+    "turn": 151, "year": 1000, "random_state": 3019, "money": 0,
+    "cities": [{"id":10,"name":"Ostia","x":45,"y":25,"population":3,"production":"barracks"}],
+    "units": [{"id":1,"type":"phalanx","x":45,"y":25,"activity":"fortified"}]
+  },
+  "commands": [
+    {"order":"end_turn"},{"order":"end_turn"},{"order":"end_turn"},{"order":"end_turn"},
+    {"order":"end_turn"},{"order":"end_turn"},{"order":"end_turn"}
+  ],
+  "expect": {"turn":158,"cities":1,"units":3,"absent_units":[11],"unit_positions":[
+    {"id":12,"x":41,"y":27},{"id":13,"x":41,"y":25}
+  ]}
+}

@@ -20,7 +20,13 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-In **0.69.0**, five Roman patrols can encounter all five village outcomes on one turn. Move each patrol one tile east. At the first village, name the new city or press Escape to decline. [Five villages and their DOS rules](docs/TRIBAL_VILLAGES.md)
+In **0.70.0**, end the turn in Rome to face a barbarian uprising, or defend Ostia against a pirate landing. Fleets carry their fighters and leader across the sea, and you can save during the voyage. [Both scenarios and their DOS rules](docs/BARBARIAN_RAIDS.md)
+
+```powershell
+.\firstdawn.exe --seed 1 --civilization romans --civilizations 3 --scenario-start tests/scenarios/pirate_landing.json --save-dir save/pirates
+```
+
+Five Roman patrols can encounter all five village outcomes on one turn. Move each patrol one tile east. At the first village, name the new city or press Escape to decline. [Five villages and their DOS rules](docs/TRIBAL_VILLAGES.md)
 
 ```powershell
 .\firstdawn.exe --seed 1 --civilization romans --civilizations 3 --scenario-start tests/scenarios/five_villages.json --save-dir save/five-villages

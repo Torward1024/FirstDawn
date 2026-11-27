@@ -1,0 +1,12 @@
+{
+  "setup": {
+    "default_terrain":"grassland", "huts":[], "explored":true,
+    "turn":150, "year":1000, "random_state":1, "money":1000,
+    "cities":[{"id":10,"planning_slot":0,"name":"Rome","x":40,"y":25,"population":8,"production":"barracks"}],
+    "units":[{"id":1,"type":"phalanx","x":40,"y":25,"activity":"fortified"}]
+  },
+  "commands":[{"order":"end_turn"}],
+  "expect":{"turn":151,"cities":1,"units":4,"unit_positions":[
+    {"id":11,"x":38,"y":27},{"id":12,"x":36,"y":27},{"id":13,"x":36,"y":27}
+  ]}
+}

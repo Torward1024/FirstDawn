@@ -40,7 +40,8 @@ std::set<EntityId> Game::foreignMapUnits(const std::vector<Unit>& occupants,cons
         const Unit& head=*stack.front();const auto& terrain=rules_.terrains[size_t(tiles_[entry.first].terrain)];
         if (citySquares.count(entry.first)) continue;
         const bool marked=rules_.coastalSight.enabled && !terrain.land;
-        if (!reveal && !(marked ? head.seenBy.count(observer)!=0 : observes(observer,head.x,head.y))) continue;
+        const bool reported=head.owner==barbarianOwner() && head.seenBy.count(observer);
+        if (!reveal && !reported && !(marked ? head.seenBy.count(observer)!=0 : observes(observer,head.x,head.y))) continue;
         if (!terrain.land && rules_.units[size_t(head.type)].domain!=Domain::Sea) {
             const auto ship=std::find_if(stack.begin(),stack.end(),[&](auto u){return rules_.units[size_t(u->type)].domain==Domain::Sea;});
             if (ship!=stack.end()) {sprites.insert((*ship)->id);continue;}

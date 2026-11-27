@@ -37,7 +37,7 @@ bool Game::moveWithReplay(EntityId id,int dx,int dy,std::string& message) {
     const auto* destination=tile(action.x,action.y);if (!destination) {message="notice.world_edge";return false;}
     const bool sea=rules_.coastalSight.enabled && (rules_.units[size_t(actor->type)].domain==Domain::Sea ||
         !rules_.terrains[size_t(tile(actor->x,actor->y)->terrain)].land || !rules_.terrains[size_t(destination->terrain)].land);
-    action.visible=sea ? seesUnit(0,*actor) : tile(actor->x,actor->y)->visible || destination->visible;
+    action.visible=seesUnit(0,*actor) || (!sea && destination->visible);
     const auto* defender=strongestDefender(*actor,action.x,action.y);
     const bool battle=defender!=nullptr;const auto attackerType=rules_.units[size_t(actor->type)].id;
     const auto defenderType=battle ? rules_.units[size_t(defender->type)].id : std::string{};

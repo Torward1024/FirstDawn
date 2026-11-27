@@ -32,4 +32,4 @@ The stock generator clears the outer coast before assigning terrains. The Earth 
 
 The original map renderer draws the village after the terrain resource and before the fortress. The village uses a 15×15 rectangle at (241,113) in the player's SP257.PIC. Pixel comparisons cover both layers over Gold on the world map and in the city radius. The SDL test follows the five encounters with normal key input and saves, including a reload while naming the city. [SDL test](../tests/map_orders_ui.cpp)
 
-The reference runs isolate the original 16-bit routines and supply map queries and input. Full DOS encounter dialog captures belong to the events screen comparison. Periodic land uprisings and pirates have a separate barbarian requirement.
+The reference runs isolate the original 16-bit routines and supply map queries and input. Full DOS encounter dialog captures belong to the events screen comparison. Periodic land uprisings and pirate expeditions have separate formation and movement rules. [Barbarian raids](BARBARIAN_RAIDS.md)

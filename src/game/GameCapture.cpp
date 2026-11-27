@@ -68,13 +68,8 @@ bool Game::occupyCity(EntityId unitId,EntityId cityId,int cost,std::string& mess
         mover=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==unitId;});
     }
     const auto parentIdentity=moved ? participant(formerOwner)->civilization : std::string{};
-    const uint64_t denominator=add(total,1),size=city->population;
     const uint64_t gold=money(formerOwner);
-    // DOS rounds differently above this threshold. A repeated transfer can leave
-    // the census below the city's size; the caller also caps the award at the treasury.
-    const auto quotient=gold/denominator;
-    const uint64_t plunder=gold<rules_.capture.goldMultiplyThreshold/size ?
-        std::min(gold,gold*size/denominator) : (quotient && size>gold/quotient ? gold : quotient*size);
+    const uint64_t plunder=std::min(gold,cityTreasuryShare(*city,total));
     const uint64_t balance=add(money(captor),plunder);
     if (!Limits::allows(limits_.money,balance)) {message="notice.money_limit";return false;}
 

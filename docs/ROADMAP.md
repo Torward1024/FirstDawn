@@ -7,7 +7,7 @@ not the fraction of the original game restored.
 
 ## Baseline and progress
 
-Version **0.69.0** compares all five tribal village outcomes against DOS and makes the settlement decision playable across a save. [Tribal villages](TRIBAL_VILLAGES.md)
+Version **0.70.0** adds periodic land uprisings, pirate voyages and landings, with direct DOS comparisons for formation and first orders. [Barbarian raids](BARBARIAN_RAIDS.md)
 The 2026-11-06 audit remains the baseline for the full scope.
 [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) records delivered slices and
 validation. [parity.json](parity.json) owns requirement statuses;
@@ -18,7 +18,7 @@ The inventory has **4 verified, 111 partial, 6 missing and 0 unresearched** requ
 | Area | Available in the current build | Still required for original parity |
 | --- | --- | --- |
 | Engine and data | Separate pinned SCRP; JSON rules/limits/localization; image/font decoders; audited catalog fields. | Remaining resource associations, original audio and full original-save import. |
-| New game and world | Expanded maps, generation foundations, civilizations/difficulty/leader choices, starting sites and research offers. Special resources and grassland/river shields have DOS yield and artwork comparisons. | Exact setup and creation screens, remaining generation and starting branches, periodic uprisings and pirates. |
+| New game and world | Expanded maps, setup choices, starting sites, research offers, terrain specials, villages, periodic uprisings and pirate landings. | Exact setup and creation screens, remaining generation and starting branches, contested landings and later barbarian turns. |
 | Research and economy | Advance catalog/prerequisites, owner science/treasuries, tax/luxury/science, maintenance, purchases/sales and production availability. | First-recipient provenance and late replacement borrowing now persist. Remaining owner timing, automatic government reactions, all effects and original discovery/rates/report paths stay open. |
 | Cities | Founding, population/workers/specialists, yields/growth/support/production, completion decisions, native city regions, Rename and HAPPY stages. | Remaining happiness/economy exceptions, native MAP/VIEW, city events and matching whole-city comparisons. |
 | Rivals and phases | Settlement, engineering, production/research/rates, routed assaults, city relief, occupation, replacement, elimination, escorted expeditions, frontier sampling, patrols, mixed-stack watches, coastal reports, interception, coastal fire, air sorties, replay and saved meetings. | Other strategic target priorities, special observer flags, obstructed sea routes and remaining lifecycle branches. |
@@ -84,14 +84,16 @@ Version 0.68 adds campaigns with field orders, foreign missions, an interactive 
 
 Version 0.69 compares village placement and outcomes, including a founding offer, a mercenary's first turn and a scroll with no eligible advance. [Five villages](TRIBAL_VILLAGES.md)
 
-Next, trace a periodic land uprising and a pirate landing from appearance through the first barbarian turn. The remaining
+Version 0.70 follows the uprising near Rome and a fleet from open water to a landing near Ostia. [Encounters and comparisons](BARBARIAN_RAIDS.md)
+
+Next, compare fleet decisions on obstructed coasts and the outstanding rival mission assignments. The remaining
 unimplemented requirements are the three spacecraft contracts, sound playback,
 playable DOS save import and complete DOS campaign comparisons.
 
 | Order | Priority | Next playable milestone | Acceptance / unresolved work |
 | --- | --- | --- | --- |
 | 1 | P0 | Remaining rival missions and owner phases | Compare DOS fleet decisions on obstructed coasts, then trace the strategic mission sources still missing from the owner turn. |
-| 2 | P1 | Barbarian land and sea encounters | Restore periodic land uprisings and naval raiders. Compare the trigger, landing site, units and first movement with DOS. |
+| 2 | P1 | Barbarian encounters after landing | Compare contested beaches, continued pursuit, captured cities, leader ransom and original report screens in the same DOS positions. |
 | 3 | P1 | Unit orders | GoTo, domain and ZOC exceptions, pre-blast combat and international reactions. |
 | 4 | P1 | Complete original city/information paths | City MAP/VIEW/events then menus/advisors/reports/Civilopedia/Help/options, with matching state for each original screen path. |
 | 5 | P1 | Remaining governments/diplomacy/commerce | Rival/forced government changes, politics/reputation, negotiations, remaining mission consequences and same-state DOS screens. |

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.70.0] - 2026-11-27
+
+- The turn can now produce land uprisings and pirate fleets. City wealth, difficulty, global discoveries and geography determine which forces appear.
+- Pirates sail toward a city with their fighters and leader aboard. Explored landings and uprisings open a report and center the map. Saving at sea preserves the destination and cargo.
+- Two playable scenarios cover the uprising near Rome and the crossing to Ostia. The fixture records 20 DOS formation cases and seven first orders. [Barbarian raids](docs/BARBARIAN_RAIDS.md)
+
 ## [0.69.0] - 2026-11-27
 
 - An advanced tribe offers a city name and accepts Escape. GoTo waits for the decision, which can also be saved and resumed. The explorer survives either choice.

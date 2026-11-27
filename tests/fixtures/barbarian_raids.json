@@ -1,0 +1,33 @@
+{
+  "spawns": [
+    {"input":{"turn":149,"seed":1},"expected":{"units":[],"notices":[],"random_state":1}},
+    {"input":{"turn":150,"seed":1},"expected":{"units":[["cavalry",36,29,false,true],["cavalry",36,29,false,true],["diplomat",36,29,false,true]],"notices":["world.uprising"],"random_state":3403800452}},
+    {"input":{"turn":150,"seed":1,"explored":false},"expected":{"units":[["cavalry",36,29,false,false],["cavalry",36,29,false,false],["diplomat",36,29,false,false]],"notices":[],"random_state":3403800452}},
+    {"input":{"turn":150,"seed":1,"gold":0},"expected":{"units":[],"notices":[],"random_state":3357800067}},
+    {"input":{"turn":150,"seed":71771},"expected":{"units":[],"notices":[],"random_state":2477556146}},
+    {"input":{"turn":150,"seed":1,"discoveries":["gunpowder"]},"expected":{"units":[["cavalry",36,29,false,true],["cavalry",36,29,false,true],["diplomat",36,29,false,true]],"notices":["world.native_unrest"],"random_state":3403800452}},
+    {"input":{"turn":150,"seed":1,"cities":[[0,1,40,25,40]],"discoveries":["industrialization"]},"expected":{"units":[["musketeers",36,29,false,true],["musketeers",36,29,false,true],["musketeers",36,29,false,true],["musketeers",36,29,false,true],["cannon",36,29,false,true],["cannon",36,29,false,true],["cannon",36,29,false,true],["cannon",36,29,false,true],["musketeers",36,29,false,true],["musketeers",36,29,false,true],["musketeers",36,29,false,true],["diplomat",36,29,false,true]],"notices":["world.guerrillas"],"random_state":3403800452}},
+    {"input":{"turn":150,"seed":1,"cities":[[0,2,40,25,8]]},"expected":{"units":[],"notices":[],"random_state":2745024}},
+    {"input":{"turn":150,"seed":1,"cities":[[0,1,40,25,8],[1,2,44,20,8]]},"expected":{"units":[["cavalry",36,29,false,true],["cavalry",36,29,false,true],["diplomat",36,29,false,true]],"notices":["world.uprising"],"random_state":3403800452}},
+    {"input":{"turn":39,"difficulty":4,"seed":1,"coast":20},"expected":{"units":[["sail",0,27,false,false],["legion",0,27,true,false],["diplomat",0,27,true,false]],"notices":[],"random_state":415139642}},
+    {"input":{"turn":151,"seed":2,"coast":20},"expected":{"units":[["sail",0,42,false,false],["legion",0,42,true,false],["legion",0,42,true,false],["diplomat",0,42,true,false]],"notices":[],"random_state":1585885983}},
+    {"input":{"turn":303,"seed":7,"coast":20,"discoveries":["explosives"]},"expected":{"units":[["frigate",0,26,false,false],["knights",0,26,true,false],["knights",0,26,true,false],["knights",0,26,true,false],["diplomat",0,26,true,false]],"notices":[],"random_state":3144650392}},
+    {"input":{"turn":303,"seed":7,"coast":20,"discoveries":["automobile"]},"expected":{"units":[["cavalry",45,23,false,true],["cavalry",45,23,false,true],["cavalry",45,23,false,true],["diplomat",45,23,false,true]],"notices":["world.uprising"],"random_state":3964642358}},
+    {"input":{"turn":151,"seed":75000,"coast":20},"expected":{"units":[["sail",7,46,false,false],["legion",7,46,true,false],["legion",7,46,true,false],["diplomat",7,46,true,false]],"notices":[],"random_state":2898918019}},
+    {"input":{"turn":151,"seed":19,"coast":20},"expected":{"units":[["sail",0,23,false,false],["legion",0,23,true,false],["legion",0,23,true,false],["diplomat",0,23,true,false],["cavalry",34,22,false,true],["cavalry",34,22,false,true],["cavalry",34,22,false,true],["diplomat",34,22,false,true]],"notices":["world.uprising"],"random_state":4064983442}},
+    {"input":{"turn":150,"seed":1,"cities":[[0,1,40,25,8],[1,2,37,28,8]]},"expected":{"units":[["cavalry",35,33,false,true],["cavalry",35,33,false,true],["cavalry",35,33,false,true],["diplomat",35,33,false,true]],"notices":[],"random_state":1766988168}},
+    {"input":{"turn":120,"seed":3,"difficulty":1},"expected":{"units":[["cavalry",36,30,false,true],["cavalry",36,30,false,true],["diplomat",36,30,false,true]],"notices":["world.uprising"],"random_state":2280092966}},
+    {"input":{"turn":90,"seed":7,"difficulty":2},"expected":{"units":[["cavalry",45,23,false,true],["cavalry",45,23,false,true],["cavalry",45,23,false,true],["diplomat",45,23,false,true]],"notices":["world.uprising"],"random_state":3964642358}},
+    {"input":{"turn":60,"seed":9,"difficulty":3},"expected":{"units":[["cavalry",35,21,false,true],["cavalry",35,21,false,true],["cavalry",35,21,false,true],["diplomat",35,21,false,true]],"notices":["world.uprising"],"random_state":1833882224}},
+    {"input":{"turn":30,"seed":11,"difficulty":4},"expected":{"units":[["cavalry",42,20,false,true],["cavalry",42,20,false,true],["diplomat",42,20,false,true]],"notices":["world.uprising"],"random_state":1573625350}}
+  ],
+  "decisions": [
+    {"input":{"turn":152,"seed":2,"type":"sail","at":[2,25],"cargo":true,"coast":20},"expected":{"order":0,"target":[40,25],"notices":[]}},
+    {"input":{"turn":153,"seed":2,"type":"sail","at":[19,25],"cargo":true,"coast":20,"cities":[[0,1,23,25,8]]},"expected":{"order":117,"target":[255,255],"notices":["world.pirates_land"]}},
+    {"input":{"turn":153,"seed":2,"type":"sail","at":[19,25],"cargo":true,"coast":20,"cities":[[0,1,23,25,8]],"explored":false},"expected":{"order":117,"target":[255,255],"notices":[]}},
+    {"input":{"turn":153,"seed":2,"type":"sail","at":[19,25],"coast":20},"expected":{"order":32,"target":[255,255],"notices":["disperse"]}},
+    {"input":{"turn":153,"seed":2,"type":"cavalry","at":[34,25],"gold":0},"expected":{"order":2,"target":[255,255],"notices":[]}},
+    {"input":{"turn":153,"seed":117,"type":"cavalry","at":[34,25],"gold":0},"expected":{"order":4,"target":[255,255],"notices":[]}},
+    {"input":{"turn":153,"seed":32,"type":"musketeers","at":[39,25],"gold":0},"expected":{"order":3,"target":[255,255],"notices":[]}}
+  ]
+}

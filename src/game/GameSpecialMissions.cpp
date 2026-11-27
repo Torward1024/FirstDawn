@@ -235,9 +235,7 @@ void Game::updateHutSites(int x,int y,bool founded) {
 EntityId Game::createTribalUnit(int owner,int type,int x,int y) {
     if (!Limits::allows(limits_.units,units_.size()+1) || nextId_==UINT64_MAX) return 0;
     Unit recruit;recruit.id=nextId_++;recruit.owner=owner;recruit.type=type;recruit.x=x;recruit.y=y;
-    const City* nearest=nullptr;
-    for (const auto& city:cities_) if (!nearest || std::make_pair(mapDistance(x,y,city.x,city.y),city.planningSlot)<
-        std::make_pair(mapDistance(x,y,nearest->x,nearest->y),nearest->planningSlot)) nearest=&city;
+    const auto* nearest=nearestCityBySlot(x,y);
     if (nearest && nearest->owner==owner) recruit.home=nearest->id;
     // A fresh DOS roster slot has no movement until its owner's next turn.
     recruit.fuel=std::max(0,rules_.units[size_t(type)].fuel-1);
@@ -319,15 +317,24 @@ void Game::visitHut(EntityId id,std::string& message) {
     }
     updateVision();
 }
-void Game::moveBarbarians() {
+void Game::moveBarbarians(std::optional<WorldSites>& sites) {
     const int barbarian=barbarianOwner();
     std::vector<std::pair<uint64_t,EntityId>> roster;
     for (auto& u:units_) if (u.owner==barbarian) {
         u.moves=unitMovement(u);roster.emplace_back(u.rosterSlot,u.id);
     }
     std::sort(roster.begin(),roster.end());
+    std::set<EntityId> disembarked;
     for (const auto& member:roster) {
         const auto id=member.second;
+        if (rules_.raids.enabled) {
+            const auto* u=unit(id);
+            if (!u || u->activity!=Activity::Active || disembarked.count(id)) continue;
+            const auto& geography=replacementSites_.regionAreas.empty() ? turnSites(sites) : replacementSites_;
+            if (u->type==rules_.raids.ship[0] || u->type==rules_.raids.ship[1]) movePirateShip(id,geography,disembarked);
+            else if (rules_.units[size_t(u->type)].domain==Domain::Land) moveBarbarianLand(id,geography);
+            continue;
+        }
         // A zero-cost railroad circuit must still finish within one map traversal.
         for (size_t steps=0;steps<tiles_.size();++steps) {
             const auto* u=unit(id);

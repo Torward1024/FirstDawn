@@ -760,6 +760,40 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             p.sabotageRolls=integer(data,"sabotage_rolls",1,10000);
             p.deliveryReductions=techList(data["delivery_reductions"]);checkTechs(p.deliveryReductions);
         }
+        if (root.contains("barbarian_raids")) {
+            const auto& row=root["barbarian_raids"];auto& r=next.raids;
+            r.enabled=boolean(row,"enabled");
+            arrayInts(row,"first_turn_by_difficulty",r.firstTurn,5,INT32_MAX);
+            r.period=integer(row,"pirate_period",1,INT32_MAX);r.crewInterval=integer(row,"crew_interval",1,INT32_MAX);
+            r.polarMargin=integer(row,"polar_margin",0,INT32_MAX/2);r.minimumSea=integer(row,"minimum_sea_area",1,INT32_MAX);
+            r.landingDistance=integer(row,"landing_distance",1,INT32_MAX);r.citySlots=integer(row,"city_draw_slots",1,INT32_MAX);
+            r.radius=integer(row,"search_radius",1,INT32_MAX/2);r.attempts=integer(row,"attempts",1,INT32_MAX);
+            r.minimumDistance=integer(row,"minimum_city_distance",1,INT32_MAX);
+            r.minimumFighters=integer(row,"minimum_fighters",1,INT32_MAX-1);
+            r.maximumFighters=integer(row,"maximum_fighters",r.minimumFighters,INT32_MAX-1);
+            r.targetBase=integer(row,"pirate_target_base",0,INT32_MAX);
+            auto roster=[&](const char* key,int (&types)[2],Domain domain) {
+                const auto& list=row[key];
+                if (!list.isArray() || list.size()!=2) throw std::runtime_error("Invalid barbarian roster");
+                for (int i=0;i<2;++i) {
+                    types[i]=next.unit(list.at(size_t(i)).asString());
+                    if (types[i]<0 || next.units[size_t(types[i])].domain!=domain) throw std::runtime_error("Invalid barbarian unit");
+                }
+            };
+            roster("ships",r.ship,Domain::Sea);roster("marines",r.marine,Domain::Land);
+            roster("early_army",r.early,Domain::Land);roster("late_army",r.late,Domain::Land);
+            r.leader=next.unit(string(row,"leader"));
+            if (r.leader<0 || next.units[size_t(r.leader)].domain!=Domain::Land ||
+                next.units[size_t(r.ship[0])].capacity<3 || next.units[size_t(r.ship[1])].capacity<4)
+                throw std::runtime_error("Invalid barbarian leader or transport capacity");
+            auto advance=[&](const char* key) {
+                auto id=string(row,key);
+                if (next.technology(id)<0) throw std::runtime_error("Unknown barbarian era technology");
+                return id;
+            };
+            r.nativeUnrest=advance("native_unrest");r.guerrillas=advance("guerrillas");
+            r.knights=advance("mounted_marines");r.stopPirates=advance("end_of_piracy");
+        }
         if (root.contains("tribal_huts")) {
             const auto& row=root["tribal_huts"];auto& huts=next.huts;
             if (row["enabled"].type!=scrp::JsonValue::Type::Bool) throw std::runtime_error("Invalid tribal hut switch");

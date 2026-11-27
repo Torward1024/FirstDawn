@@ -89,7 +89,11 @@ struct CityOutput {
     std::vector<std::pair<int,int>> worked, available;
     std::vector<uint64_t> routeIncome;
 };
-struct TurnEvent { std::string key; std::vector<std::pair<std::string,std::string>> arguments; };
+struct TurnEvent {
+    std::string key;
+    std::vector<std::pair<std::string,std::string>> arguments;
+    std::optional<std::pair<int,int>> focus{};
+};
 // Captor -1 is an unattributed native loss, serialized as null; owner 0 is human.
 struct CivilizationLoss { int owner=0,captor=0;uint64_t turn=0;std::string reason;size_t generation=0; };
 struct CivilizationReplacement {
@@ -103,7 +107,7 @@ struct CivilWarSuccession {
     std::string previous,civilization;
 };
 bool permanentRivalLoss(const RivalEliminationRules&,uint64_t turn,int difficulty,bool human,bool barbarian,bool hasCity);
-enum class WorldActionKind { Move, Battle, FoundCity, Capture, FuelLoss };
+enum class WorldActionKind { Move, Battle, FoundCity, Capture, FuelLoss, Raid, Unload, Disperse };
 struct WorldAction {
     WorldActionKind kind=WorldActionKind::Move;
     EntityId actor=0;
@@ -310,7 +314,18 @@ private:
     EntityId pendingTribe_=0;
     void updateHutSites(int x,int y,bool founded);
     void visitHut(EntityId unit,std::string& message);
-    void moveBarbarians();
+    void moveBarbarians(std::optional<WorldSites>& sites);
+    void spawnBarbarianRaids(std::optional<WorldSites>& sites);
+    void movePirateShip(EntityId id,const WorldSites& sites,std::set<EntityId>& disembarked);
+    void moveBarbarianLand(EntityId id,const WorldSites& sites);
+    const City* nearestCityBySlot(int x,int y) const;
+    uint64_t cityTreasuryShare(const City& city,uint64_t census) const;
+    uint64_t raidChance(const City& city) const;
+    bool canSpawnRaid(size_t members) const;
+    uint64_t raidDraw(uint64_t range);
+    void markRaidObservers(Unit& unit,int x,int y) const;
+    void recordRaid(size_t first,int x,int y);
+    void disperseRaid(const Unit& unit);
     EntityId createTribalUnit(int owner,int type,int x,int y);
     void applyFallout(int x,int y);
     bool detonate(EntityId missile,int x,int y,std::string& message);
