@@ -36,6 +36,7 @@
         1
       ],
       "default_production": "militia",
+      "founding_defenders": ["musketeers", "riflemen"],
       "radius": [
         [
           -1,
@@ -5806,7 +5807,7 @@
   },
   "tribal_huts": {
     "enabled": true,"gold": 50,"barbarian_leader_ransom": 100,"minimum_distance": 4,"last_scroll_year": 1000,
-    "minimum_site_quality": 5,"mercenaries": ["cavalry","legion"]
+    "minimum_site_quality": 5,"site_influence_radius": 3,"mercenaries": ["cavalry","legion"]
   },
   "climate_events": {
     "pollution_weight": 2, "previous_warming_weight": 4, "warning": 12,

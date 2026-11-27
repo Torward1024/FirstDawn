@@ -211,7 +211,25 @@ bool Game::fieldMission(const Command& command,std::string& message) {
 }
 bool Game::hasHut(int x,int y) const {
     x=wrap(x);
-    return tile(x,y) && !cityAt(x,y) && huts_.count(size_t(y)*rules_.width+x)!=0;
+    return tile(x,y) && huts_.count(size_t(y)*rules_.width+x)!=0 && !cityAt(x,y);
+}
+
+void Game::updateHutSites(int x,int y,bool founded) {
+    if (huts_.empty()) return;
+    const int radius=rules_.huts.siteInfluenceRadius;
+    for (int dy=-radius;dy<=radius;++dy) for (int dx=-radius;dx<=radius;++dx) {
+        if (std::abs(dx)==radius && std::abs(dy)==radius) continue;
+        const int hx=wrap(int64_t(x)+dx);
+        const int64_t hy=int64_t(y)+dy;
+        if (hx<0 || hx>=rules_.width || hy<0 || hy>=rules_.height) continue;
+        const size_t cell=size_t(hy)*rules_.width+hx;
+        if (!huts_.count(cell)) continue;
+        if (founded) {reducedHutSites_.insert(cell);continue;}
+        const auto& inner=rules_.economy.radius;
+        if ((!dx && !dy) || std::find(inner.begin(),inner.end(),std::make_pair(dx,dy))!=inner.end() ||
+            std::none_of(cities_.begin(),cities_.end(),[&](const City& c){return mapDistance(hx,int(hy),c.x,c.y)<=radius;}))
+            reducedHutSites_.erase(cell);
+    }
 }
 
 EntityId Game::createTribalUnit(int owner,int type,int x,int y) {
@@ -221,7 +239,12 @@ EntityId Game::createTribalUnit(int owner,int type,int x,int y) {
     for (const auto& city:cities_) if (!nearest || std::make_pair(mapDistance(x,y,city.x,city.y),city.planningSlot)<
         std::make_pair(mapDistance(x,y,nearest->x,nearest->y),nearest->planningSlot)) nearest=&city;
     if (nearest && nearest->owner==owner) recruit.home=nearest->id;
-    recruit.moves=unitMovement(recruit);recruit.fuel=std::max(0,rules_.units[size_t(type)].fuel-1);
+    // A fresh DOS roster slot has no movement until its owner's next turn.
+    recruit.fuel=std::max(0,rules_.units[size_t(type)].fuel-1);
+    if (owner==barbarianOwner()) {
+        const size_t cell=size_t(y)*rules_.width+x;
+        huts_.erase(cell);reducedHutSites_.erase(cell);
+    }
     addUnit(recruit);return recruit.id;
 }
 
@@ -230,32 +253,38 @@ void Game::visitHut(EntityId id,std::string& message) {
     const int x=explorer.x,y=explorer.y,owner=explorer.owner;
     const size_t index=size_t(y)*rules_.width+x;
     huts_.erase(index);
+    const bool reduced=reducedHutSites_.erase(index)!=0;
     message="terrain."+rules_.terrains[size_t(tiles_[index].terrain)].id;
     if (owner==barbarianOwner() || rules_.units[size_t(explorer.type)].domain==Domain::Air) return;
     const auto& rules=rules_.huts;
-    int distance=INT32_MAX;size_t ownCities=0;
+    // With an empty city table the original startup state supplies coordinates (0,0).
+    int distance=cities_.empty() ? mapDistance(x,y,0,0) : INT32_MAX;
+    size_t ownCities=0;
     for (const auto& c:cities_) {
         distance=std::min(distance,mapDistance(x,y,c.x,c.y));ownCities+=c.owner==owner;
     }
     int result=random(4);
     if (result==0) {
-        const int quality=replacementSites_.quality.size()==tiles_.size() ? replacementSites_.quality[index]&7 : 0;
+        const int quality=!reduced && replacementSites_.quality.size()==tiles_.size() ? replacementSites_.quality[index]&7 : 0;
         if (distance<rules.minimumDistance) result=4;
         else if (quality<rules.minimumQuality) result=2;
     }
     if (result==1 && (!turn_ || year_>rules.lastScrollYear)) result=2;
     if (result==3 && (distance<rules.minimumDistance || !ownCities)) result=4;
     if (result==0) {
-        if (!foundCity(id,{},message,true)) {huts_.insert(index);return;}
+        if (!owner) pendingTribe_=id;
+        else if (!foundCity(id,{},message,true)) return;
         message="world.hut_town";
     } else if (result==1) {
+        if (!owner) turnEvents_.push_back({"world.hut_scrolls",{}});
         const auto& order=rules_.research.offerOrder;
         if (!order.empty()) {
             size_t pos=size_t(random(int(order.size())));
             for (size_t n=0;n<order.size();++n,pos=(pos+1)%order.size()) {
                 if (order[pos]<0) continue;
                 const auto& advance=rules_.technologies[size_t(order[pos])];
-                if (!knows(advance.id,owner) && std::all_of(advance.required.begin(),advance.required.end(),
+                // The DOS scroll table marks Future Tech and the four unused slots ineligible.
+                if (!advance.repeatable && !knows(advance.id,owner) && std::all_of(advance.required.begin(),advance.required.end(),
                     [&](const std::string& tech){return knows(tech,owner);})) {discover(advance.id,owner);break;}
             }
         }
@@ -263,7 +292,7 @@ void Game::visitHut(EntityId id,std::string& message) {
     } else if (result==2) {
         const auto cash=money(owner);
         if (uint64_t(rules.gold)>UINT64_MAX-cash || !Limits::allows(limits_.money,cash+uint64_t(rules.gold))) {
-            huts_.insert(index);message="notice.money_limit";return;
+            message="notice.money_limit";return;
         }
         if (owner) foreignTreasuries_[owner]=cash+uint64_t(rules.gold);else money_=cash+uint64_t(rules.gold);
         noticeArguments_={{"gold",std::to_string(rules.gold)}};message="world.hut_gold";
@@ -280,11 +309,14 @@ void Game::visitHut(EntityId id,std::string& message) {
         message="world.hut_raiders";
     } else {
         if (!createTribalUnit(owner,rules_.unit(rules.mercenaries[size_t(random(2))]),x,y)) {
-            huts_.insert(index);message="notice.unit_limit";return;
+            message="notice.unit_limit";return;
         }
         message="world.hut_mercenaries";
     }
-    if (!owner) turnEvents_.push_back({message,noticeArguments_});
+    if (!owner && result!=1) {
+        if (result!=2) noticeArguments_.clear();
+        turnEvents_.push_back({message,noticeArguments_});
+    }
     updateVision();
 }
 void Game::moveBarbarians() {

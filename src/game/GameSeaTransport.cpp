@@ -186,19 +186,24 @@ std::vector<size_t> Game::coastalRoute(const Unit& ship,const WorldSites& sites,
     return search({});
 }
 
-void Game::advancePortReinforcement(Unit& u,const WorldSites& sites) {
-    const int posture=rivalPosture(u,sites);
+void Game::advancePortReinforcement(Unit& reinforcement,const WorldSites& sites) {
+    const auto id=reinforcement.id;
+    const int posture=rivalPosture(reinforcement,sites);
     auto& visited=pendingTurn_.visited;pendingTurn_.started=true;
     std::vector<size_t> path;
-    while (u.moves>0 && (u.x!=u.landTargetX || u.y!=u.landTargetY)) {
+    auto* current=&reinforcement;
+    while (current->moves>0 && (current->x!=current->landTargetX || current->y!=current->landTargetY)) {
+        auto& u=*current;
         if (!visited.insert(size_t(u.y)*rules_.width+u.x).second) break;
         const int heading=rivalRouteDirection(u,posture,true,path);if (heading<0) break;
         const auto d=rules_.rivalOpening.directions[size_t(heading)];
         if (strongestDefender(u,wrap(int64_t(u.x)+d.first),u.y+d.second)) break;
         std::string message;
-        if (!moveWithReplay(u.id,d.first,d.second,message)) break;
-        if (rules_.improvedRivalRoutes) u.landHeading=heading;
-        if (requestSightContact(u)) return;
+        if (!moveWithReplay(id,d.first,d.second,message)) break;
+        current=editableUnit(id);
+        if (!current) return;
+        if (rules_.improvedRivalRoutes) current->landHeading=heading;
+        if (requestSightContact(*current)) return;
     }
 }
 
@@ -283,6 +288,10 @@ void Game::landPassenger(Unit& u) {
     if ((town && town->owner!=u.owner) || strongestDefender(u,target.x,target.y)) return;
     const int direction=pathDirection(u,size_t(target.y)*rules_.width+target.x);if (direction<0) return;
     const auto d=rules_.rivalOpening.directions[size_t(direction)];std::string message;
-    if (moveWithReplay(u.id,d.first,d.second,message) && !u.transport) requestSightContact(u);
+    const auto id=u.id;
+    if (moveWithReplay(id,d.first,d.second,message)) {
+        const auto* landed=unit(id);
+        if (landed && !landed->transport) requestSightContact(*landed);
+    }
 }
 }

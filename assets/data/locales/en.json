@@ -23,6 +23,8 @@
     "world.climate_warning": "Scientists report a sustained rise in global temperatures.",
     "world.hut_gold": "The tribe shares a metal deposit worth {gold} gold.",
     "world.hut_town": "An advanced tribe joins your civilization.",
+    "world.hut_name_required": "Choose a name for the tribal settlement.",
+    "world.hut_declined": "The tribe remains independent.",
     "world.hut_mercenaries": "Local mercenaries join your army.",
     "world.hut_scrolls": "The tribe shares scrolls of ancient wisdom.",
     "world.hut_raiders": "Barbarian raiders surround the village!",

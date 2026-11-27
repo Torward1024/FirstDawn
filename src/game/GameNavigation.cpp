@@ -127,7 +127,7 @@ bool Game::followGoTo(EntityId id,std::string& message) {
             if (arrived || audience_.owner>=0) found->goTo.reset();
             recordMove(action,before);
             worldActions_.push_back(std::move(action));
-            if (audience_.owner>=0) return true;
+            if (pendingTribe_ || audience_.owner>=0) return true;
             if (arrived) {message="notice.goto_arrived";return true;}
             if (!found->goTo && domain==Domain::Air) {message="notice.air_landed";return true;}
             if (!found->moves) {message="notice.goto_travelling";return true;}
@@ -141,7 +141,7 @@ void Game::advanceGoTo() {
     for (const auto& u:units_)
         if (!u.owner && u.moves && (u.goTo || u.returningToBase)) ordered.push_back(u.id);
     for (const auto id:ordered) {
-        if (audience_.owner>=0 || governmentChoice_ || conquestChoice()) break;
+        if (pendingTribe_ || audience_.owner>=0 || governmentChoice_ || conquestChoice()) break;
         const auto* u=unit(id);
         if (!u || !u->moves) continue;
         std::string message;

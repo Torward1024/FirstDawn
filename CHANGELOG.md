@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.69.0] - 2026-11-27
+
+- An advanced tribe offers a city name and accepts Escape. GoTo waits for the decision, which can also be saved and resumed. The explorer survives either choice.
+- City founding and destruction affect nearby village fertility. Mercenaries start with zero movement and receive a home only when the nearest city belongs to them. Scrolls announce the find before granting an eligible advance.
+- Five Roman patrols can encounter every outcome in one playable turn. The suite compares 53 encounters with the DOS executable, including a coastal village from the Tenochtitlan save, and checks placement across seven original-size maps. [Tribal villages](docs/TRIBAL_VILLAGES.md)
+
 ## [0.68.0] - 2026-11-26
 
 - Diplomats can establish embassies, investigate, steal technology, sabotage, bribe and incite revolts. Caravans can deliver trade and research, maintain city routes and contribute shields to wonders.

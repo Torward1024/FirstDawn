@@ -45,7 +45,9 @@ void Game::destroyCity(EntityId id) {
     cell.road=cell.railroad=cell.irrigation=cell.mine=cell.pollution=cell.fortress=false;
     recordCity(HistoryKind::Destroy,*city);
     forgetGarrisonRequest(*city);
+    const int x=city->x,y=city->y;
     cities_.erase(city);
+    updateHutSites(x,y,false);
     for (auto& c:cities_) c.tradeRoutes.erase(std::remove(c.tradeRoutes.begin(),c.tradeRoutes.end(),id),c.tradeRoutes.end());
     if (capital_==id) capital_=0;
     clampMovement();

@@ -217,6 +217,12 @@ int main(){try{
     for(size_t i=0;i<seam.tiles().size();++i)field(memory.array.front(),"cells").array.push_back(scrp::Json::uint64Value(i));
     field(seamState,"foreign_exploration")=std::move(memory);CHECK(seam.restore(seamState,error));
     CHECK(seam.apply({Order::EndTurn},error));CHECK(seam.unit(1) && seam.unit(1)->x==0 && seam.unit(1)->y==19);
+    // A mercenary can grow the roster while the rival settler is still moving.
+    auto village=seamState;village.object.emplace_back("tribal_huts",parsed("[1520]"));
+    field(village,"random_state")=parsed("1");CHECK(seam.restore(village,error));
+    CHECK(seam.hasHut(0,19) && seam.apply({Order::EndTurn},error) && !seam.hasHut(0,19));
+    CHECK(seam.unit(1)->x==0 && seam.unit(1)->y==19 && seam.unit(1)->settlementHeading==0);
+    CHECK(seam.units().size()==2 && seam.units().back().owner==2 && seam.units().back().home==20);
     Game natural(rules,limits);natural.newGame(1);
     CHECK(natural.apply({Order::FoundCity,1,0,0,"Rome"},error));
     for(int turn=0;turn<100;++turn) {

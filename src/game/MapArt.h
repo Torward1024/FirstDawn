@@ -18,7 +18,7 @@ public:
     bool drawUnit(scrp::Gfx& gfx, const SpriteLayer& layer, const UnitActivityVisual& visual,
                   bool sentry, bool fortified, int x, int y, int size,const std::string& civilization = {}) const;
     bool drawImprovements(scrp::Gfx& gfx,const ImprovementVisual& visual,bool road,
-                          bool mine,bool pollution,bool railroad,bool fortress,unsigned connections,unsigned rails,
+                              bool mine,bool pollution,bool railroad,bool fortress,bool hut,unsigned connections,unsigned rails,
                           const SpriteLayer* resource,int x,int y,int size,SDL_Color tint = {255,255,255,255}) const;
     int textWidth(const std::string& text, const std::string& role = "body") const;
     bool drawText(scrp::Gfx& gfx, int x, int y, const std::string& text, SDL_Color color,

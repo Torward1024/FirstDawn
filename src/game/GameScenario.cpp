@@ -54,6 +54,8 @@ void applySetup(Game& game,const J& setup,std::string& error) {
     const bool newTerrain=setup.contains("default_terrain") || setup.contains("terrain_rectangles");
     saved.object.erase(std::remove_if(saved.object.begin(),saved.object.end(),[&](const auto& p) {
         return p.first=="campaign_history" || p.first=="power_history" ||
+               ((newTerrain || setup.contains("cities") || setup.contains("huts")) && p.first=="reduced_hut_sites") ||
+               ((newTerrain || setup.contains("units") || setup.contains("cities") || setup.contains("huts")) && p.first=="pending_tribe") ||
                (newTerrain && (p.first=="land_route_field" || p.first=="tribal_huts")) ||
                ((newTerrain || setup.contains("tiles")) && p.first=="replacement_sites");
     }),saved.object.end());

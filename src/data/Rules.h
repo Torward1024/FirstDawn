@@ -158,6 +158,7 @@ struct CityEconomy {
     int priority[3]{100,10,1};
     std::vector<std::pair<int,int>> radius;
     std::string defaultProduction;
+    std::vector<std::string> foundingDefenders;
 };
 struct WorldSettings {
     int landMass=1, temperature=1, climate=1, age=1;
@@ -415,7 +416,7 @@ struct ClimateRules {
 };
 struct HutRules {
     bool enabled=false;
-    int gold=50,minimumDistance=4,lastScrollYear=1000,minimumQuality=5;
+    int gold=50,minimumDistance=4,lastScrollYear=1000,minimumQuality=5,siteInfluenceRadius=3;
     std::array<std::string,2> mercenaries{"cavalry","legion"};
     int leaderRansom=100;
 };

@@ -765,6 +765,7 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             if (row["enabled"].type!=scrp::JsonValue::Type::Bool) throw std::runtime_error("Invalid tribal hut switch");
             huts.enabled=row["enabled"].boolean;
             huts.gold=integer(row,"gold",0,INT32_MAX);
+            if (row.contains("site_influence_radius")) huts.siteInfluenceRadius=integer(row,"site_influence_radius",1,32);
             huts.leaderRansom=integer(row,"barbarian_leader_ransom",0,INT32_MAX);
             huts.minimumDistance=integer(row,"minimum_distance",0,INT32_MAX);
             huts.lastScrollYear=integer(row,"last_scroll_year",INT32_MIN,INT32_MAX);
@@ -887,6 +888,14 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
         for (int i = 0; i < 3; ++i) next.economy.centerMinimum[i] = counter(economy["center_minimum"],fields[i]);
         arrayInts(economy,"worker_priority",next.economy.priority,3,std::numeric_limits<int>::max());
         next.economy.defaultProduction = string(economy,"default_production");
+        if (economy.contains("founding_defenders")) {
+            const auto& defenders=economy["founding_defenders"];
+            if (!defenders.isArray()) throw std::runtime_error("Invalid founding defenders");
+            for (const auto& id:defenders.array) {
+                if (id.type!=J::Type::String || next.unit(id.str)<0) throw std::runtime_error("Unknown founding defender");
+                next.economy.foundingDefenders.push_back(id.str);
+            }
+        }
         if (next.unit(next.economy.defaultProduction) < 0) throw std::runtime_error("Unknown default city production");
         for (const auto& id:{root["start_unit"].asString(),next.economy.defaultProduction}) {
             const auto* p=next.product(id);

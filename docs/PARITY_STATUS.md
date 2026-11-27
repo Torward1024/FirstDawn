@@ -6,7 +6,7 @@ All entries are required for 1.0.0. See [the implementation audit](IMPLEMENTATIO
 Statuses describe complete behavior/presentation, not catalog presence. Broad partial
 items can contain tested subrules. No completion percentage is inferred from this inventory.
 
-Requirements: missing: 6, partial: 112, unresearched: 0, verified: 3.
+Requirements: missing: 6, partial: 111, unresearched: 0, verified: 4.
 See [the extraction strategy](PARITY.md) for evidence and release gates.
 
 ## 1. Startup through the first research decision
@@ -49,7 +49,7 @@ Dependencies: startup.
 | `ai-movement` | rule | partial | Restore AI exploration, settlement, routes, transport, threats, target selection and war operations. |
 | `ai-diplomacy` | rule | partial | Restore AI contact, attitudes, demands and agreements with persistent consequences. |
 | `barbarians` | rule | partial | Restore barbarian creation, leaders, movement, combat, ransom and city behavior. |
-| `huts` | rule | partial | Restore hut placement and all outcomes with eligibility and native random selection. |
+| `huts` | rule | verified | Restore hut placement and all outcomes with eligibility and native random selection. |
 | `calendar` | rule | partial | Compare turn/year progression, milestones and late-game behavior with the original. |
 | `exploration` | rule | partial | Compare sight, revealed maps, ownership/contact discovery, map exchange and minimap visibility. |
 | `screen-map` | screen | partial | Restore full native world interface, selection/sidebar, scroll/minimap interactions and turn prompts. |

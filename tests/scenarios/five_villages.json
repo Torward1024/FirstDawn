@@ -1,0 +1,32 @@
+{
+  "setup": {
+    "default_terrain": "grassland",
+    "explored": true,
+    "turn": 10,
+    "year": -3800,
+    "random_state": 175,
+    "known_technologies": [],
+    "money": 2,
+    "terrain_rectangles": [{"x":16,"y":15,"width":5,"height":5,"terrain":"river"}],
+    "tiles": [{"x":54,"y":20,"terrain":"ocean"},{"x":55,"y":21,"terrain":"mountains"}],
+    "huts": [{"x":18,"y":17},{"x":22,"y":15},{"x":34,"y":20},{"x":45,"y":16},{"x":54,"y":21}],
+    "cities": [{"id":30,"name":"Rome","x":34,"y":18,"production":"militia"}],
+    "units": [
+      {"id":1,"type":"militia","x":17,"y":17},
+      {"id":2,"type":"militia","x":21,"y":15},
+      {"id":3,"type":"militia","x":33,"y":20},
+      {"id":4,"type":"militia","x":44,"y":16},
+      {"id":5,"type":"militia","x":53,"y":21},
+      {"id":6,"type":"phalanx","x":34,"y":18}
+    ]
+  },
+  "commands": [
+    {"order":"move","unit":1,"dx":1,"dy":0},
+    {"order":"found_city","unit":1,"name":"Veii"},
+    {"order":"move","unit":2,"dx":1,"dy":0},
+    {"order":"move","unit":3,"dx":1,"dy":0},
+    {"order":"move","unit":4,"dx":1,"dy":0},
+    {"order":"move","unit":5,"dx":1,"dy":0}
+  ],
+  "expect": {"turn":10,"money":52,"cities":2,"units":10}
+}

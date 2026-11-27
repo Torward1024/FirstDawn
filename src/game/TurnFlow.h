@@ -25,7 +25,7 @@ public:
     }
     bool shouldAdvance(const Game& game, bool busy) const {
         // With no units left (the first-city tutorial), the original waits too.
-        return pending_ && !confirm_ && !busy && !game.conquestChoice() && !game.units().empty() && !game.hasReadyUnit();
+        return pending_ && !confirm_ && !busy && !game.conquestChoice() && !game.pendingTribe() && !game.units().empty() && !game.hasReadyUnit();
     }
     void reset() { pending_=false; }
     bool confirmationEnabled() const { return confirm_; }

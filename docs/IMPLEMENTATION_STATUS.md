@@ -1,6 +1,6 @@
 # Implementation audit: 2026-11-06
 
-FirstDawn **0.68.0** updates the full 0.42 scope audit, which reviewed
+FirstDawn **0.69.0** updates the full 0.42 scope audit, which reviewed
 all 121 acceptance descriptions, source/test anchors, the 38 commands then declared,
 173 catalog entries, 52 effect keys and 24 native-module records. Subsequent
 deliveries cover military replacement, starvation, human defeat, power standings
@@ -21,6 +21,7 @@ regression/reference evidence:
 
 | Delivered slice | Evidence | Broader work still open |
 | --- | --- | --- |
+| Tribal villages | 53 DOS encounters and seven placement masks, including a coastal raid on the Tenochtitlan campaign map. The SDL scenario saves while naming a tribal city, reloads and visits the remaining villages. [Tribal villages](TRIBAL_VILLAGES.md) | Full DOS dialog captures, periodic uprisings and pirates. |
 | Coastal sightings and reports | 61 DOS encounters, four consecutive moves and 15 fleet assignments. Another 42 encounters compare head selection, wakeups and fleet icons. The Ostia watch saves mid-approach and brings the Roman settlers back to port. [Coastal sightings](COASTAL_SIGHT.md) | Special observer flags, obstructed coast route comparisons and complete DOS owner turns. |
 | Naval reconnaissance and island selection | 23 DOS frontier cases, 64 candidate scores, 12 contact cases and six open-water traces. Two campaigns cover a contested coast, landing Roman settlers, a rival colony and a saved patrol. Both the U key and the Orders menu land a passenger in SDL. [Frontier patrol](NAVAL_PATROL.md) | Remaining strategic target priorities and long-distance routes around obstructed coasts. |
 | Air campaign | Five playable encounters cover city and carrier launches, fighter interception, bomber strikes, moving and sunk decks, a captured airfield, fuel loss and a saved return. Forty DOS decisions cover fuel service, landing, recall, base choice and spotted bombers. [Cases and controls](AIR_CAMPAIGN.md) | Exact observer flags, strategic bomber targets, original battle graphics and sound. |
@@ -61,7 +62,7 @@ regression/reference evidence:
 
 These are the useful results already delivered. Fully closing a broad inventory
 requirement requires all its acceptance clauses, original branches and screens.
-The current inventory has **3 verified, 112 partial, 6 missing and 0 unresearched**
+The current inventory has **4 verified, 111 partial, 6 missing and 0 unresearched**
 requirements. These counts describe coverage categories; they are not a game
 completion percentage.
 
@@ -70,7 +71,7 @@ completion percentage.
 | Area | Verified | Partial | Missing | Unresearched |
 | --- | --- | --- | --- | --- |
 | Startup through the first research decision | 2 | 15 | 0 | 0 |
-| Independent civilizations and rival turns | 0 | 11 | 0 | 0 |
+| Independent civilizations and rival turns | 1 | 10 | 0 | 0 |
 | Complete cities and the original city screen | 0 | 17 | 0 | 0 |
 | All unit orders and combat outcomes | 1 | 18 | 0 | 0 |
 | Diplomacy, espionage and caravan trade | 0 | 15 | 0 | 0 |
@@ -107,7 +108,7 @@ The inventory tracks 45 commands. Home and disband have comparisons. Trade, wond
 | P0 | Finish civilization lifecycle. | Military and starvation loss, early replacement, human defeat, civil war and the final rival's conquest trigger work. Observer flags, owner phase timing and barbarian cleanup remain open. |
 | P1 | Complete the other campaign endings. | The graph, replay, score and standings are connected. Palace awards, native ending artwork and spaceship assembly, flight and arrival remain open. |
 | P0 | Complete remaining rival missions and owner phases. | Coastal sighting, mixed-stack alerts, loss of contact and ordinary fleet response have DOS comparisons. Blocked sea routes and other strategic missions remain open. |
-| P1 | Complete world encounters and controls. | Village entry, land raiders and field orders work. Original village outcomes, periodic uprisings, pirates, GoTo and remaining ZOC and nuclear exceptions need comparisons. |
+| P1 | Complete world encounters and controls. | All five village outcomes have DOS comparisons. Periodic uprisings, pirates, remaining GoTo, ZOC and nuclear exceptions need comparisons. |
 | P1 | Complete governments and diplomacy. | Human revolution, ordinary meetings, diplomat missions and caravan routes work. Forced changes, rival negotiations, mission consequences and native scenes remain open. |
 | P1 | Complete screens and audio. | City MAP/VIEW/events, menus/advisors/reports/Civilopedia, Help/options, creation/discovery/wonder/endings and music/effects remain required. |
 | P1 | Deliver the spaceship path. | Assembly/parts, launch/transit/capital consequences, arrival/space victory and its screens remain missing. |

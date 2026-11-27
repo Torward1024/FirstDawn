@@ -1019,7 +1019,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
     government_=rules_.defaultGovernment;revolutionActive_=governmentChoice_=false;futureTechnologies_=freeAdvances_=0;
     capital_=0;spaceship_={};launched_=false;spaceshipLanding_.reset();
     climatePressure_=0;warmingEvents_=0;
-    huts_.clear();
+    huts_.clear();reducedHutSites_.clear();pendingTribe_=0;
     rivalMissionRequests_.clear();
     landSectors_.reset();landRouteField_={};
     foreignTreasuries_.clear();foreignEconomies_.clear();foreignResearch_.clear();conquestOwner_=-1;
@@ -1330,6 +1330,16 @@ bool Game::apply(const Command& command, std::string& message) {
     auto fail = [&](const char* reason) { message = reason; return false; };
     if(gameOver()) return fail(endingNotice());
     if (tiles_.empty()) return fail("notice.no_game");
+    if (pendingTribe_) {
+        if (command.unit!=pendingTribe_ || (command.order!=Order::FoundCity && command.order!=Order::Skip))
+            return fail("world.hut_name_required");
+        if (command.order==Order::FoundCity && !foundCity(pendingTribe_,command.name,message,true)) return false;
+        if (command.order==Order::Skip) message="world.hut_declined";
+        const auto* explorer=unit(pendingTribe_);
+        pendingTribe_=0;
+        if (explorer) requestSightContact(*explorer);
+        return true;
+    }
     if (awaitingYearLimitChoice()) {
         if (command.order!=Order::YearLimitChoice) return fail("retirement.question");
         if (command.name=="continue") {continuedAfterLimit_=true;message="retirement.continued";}
@@ -1633,6 +1643,11 @@ bool Game::foundCity(EntityId id,const std::string& requestedName,std::string& m
     if (!Limits::allows(limits_.cities, uint64_t(cities_.size()) + 1) || !Limits::allows(limits_.population, 1)) return fail("notice.city_limit");
     if (nextId_ == std::numeric_limits<EntityId>::max()) return fail("notice.id_overflow");
     City city; city.owner=it->owner; city.id=nextId_++; city.x=it->x; city.y=it->y; city.name=name; city.production=rules_.economy.defaultProduction;
+    for (const auto& defender:rules_.economy.foundingDefenders) {
+        const auto& required=rules_.units[size_t(rules_.unit(defender))].required;
+        if (std::all_of(required.begin(),required.end(),[&](const std::string& tech){return knows(tech,city.owner);}))
+            city.production=defender;
+    }
     std::set<uint64_t> slots;for(const auto& c:cities_) slots.insert(c.planningSlot);
     city.planningSlot=0;while(slots.count(city.planningSlot)) ++city.planningSlot;
     if (std::none_of(cities_.begin(),cities_.end(),[&](const City& c){return c.owner==it->owner;})) {
@@ -1644,6 +1659,8 @@ bool Game::foundCity(EntityId id,const std::string& requestedName,std::string& m
     for (auto& u:units_) if (u.activity==Activity::Working && u.x==it->x && u.y==it->y) cancelWork(u);
     chooseRivalProduction(cities_.back()); // Native selection still sees the founding settler.
     huts_.erase(size_t(it->y)*rules_.width+it->x);
+    reducedHutSites_.erase(size_t(it->y)*rules_.width+it->x);
+    updateHutSites(it->x,it->y,true);
     if (!tribe) units_.erase(it);
     updateVision();normalizeWorkers(); noticeArguments_ = {{"city", name}}; message = "notice.city_founded"; return true;
 }
@@ -1821,7 +1838,10 @@ scrp::JsonValue Game::snapshot() const {
     if (!huts_.empty()) {
         auto huts=array();for (size_t i:huts_) huts.array.push_back(scrp::Json::uint64Value(i));
         put(root,"tribal_huts",std::move(huts));
+        auto reduced=array();for (size_t i:reducedHutSites_) reduced.array.push_back(scrp::Json::uint64Value(i));
+        put(root,"reduced_hut_sites",std::move(reduced));
     }
+    if (pendingTribe_) put(root,"pending_tribe",scrp::Json::uint64Value(pendingTribe_));
     for (const auto& u : units_) {
         auto node = object(); put(node, "id", scrp::Json::uint64Value(u.id)); put(node, "type", text(rules_.units[u.type].id));
         put(node,"roster_slot",scrp::Json::uint64Value(u.rosterSlot));
@@ -1941,6 +1961,12 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         if (saveVersion>=2 && !root.contains("setup")) throw std::runtime_error("Missing saved setup");
         auto savedRules=root["rules"];
         for (auto& item:savedRules.object) {
+            if (item.first=="tribal_huts" && !item.second.contains("site_influence_radius") && rules_.source["tribal_huts"].contains("site_influence_radius"))
+                put(item.second,"site_influence_radius",rules_.source["tribal_huts"]["site_influence_radius"]);
+            if (item.first=="cities") for (auto& section:item.second.object)
+                if (section.first=="economy" && !section.second.contains("founding_defenders") &&
+                    rules_.source["cities"]["economy"].contains("founding_defenders"))
+                    put(section.second,"founding_defenders",rules_.source["cities"]["economy"]["founding_defenders"]);
             if (item.first=="rival_expansion" && !item.second.contains("engineering") && rules_.source["rival_expansion"].contains("engineering"))
                 put(item.second,"engineering",rules_.source["rival_expansion"]["engineering"]);
             if (item.first=="terrains") for (auto& terrain:item.second.array) {
@@ -3012,6 +3038,24 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             // Older campaigns could keep playing after their final recorded loss.
             next.outcome_=GameOutcome::Conquest;
             if (next.turn_==next.eliminations_.back().turn) next.finishConquestRound();
+        }
+        if (root.contains("reduced_hut_sites")) {
+            const auto& sites=root["reduced_hut_sites"];
+            if (!sites.isArray()) throw std::runtime_error("Invalid village fertility list");
+            for (const auto& value:sites.array) {
+                uint64_t index=0;
+                if (!scrp::Json::readUInt64(value,index) || index>=next.tiles_.size() || !next.huts_.count(size_t(index)) ||
+                    !next.reducedHutSites_.insert(size_t(index)).second) throw std::runtime_error("Invalid village fertility site");
+            }
+        } else for (const auto& c:next.cities_) next.updateHutSites(c.x,c.y,true);
+        if (root.contains("pending_tribe")) {
+            if (!scrp::Json::readUInt64(root["pending_tribe"],next.pendingTribe_) || !next.pendingTribe_)
+                throw std::runtime_error("Invalid tribal settlement choice");
+            const auto* explorer=next.unit(next.pendingTribe_);
+            if (!explorer || explorer->owner || explorer->transport || next.rules_.units[size_t(explorer->type)].domain==Domain::Air ||
+                next.gameOver() || next.cityAt(explorer->x,explorer->y) || next.hasHut(explorer->x,explorer->y) ||
+                !next.rules_.terrains[size_t(next.tile(explorer->x,explorer->y)->terrain)].land)
+                throw std::runtime_error("Invalid tribal settlement explorer");
         }
         next.updateVision();
         if (rules_.coastalSight.enabled && savedSight.size()!=next.units_.size()) {

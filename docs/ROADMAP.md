@@ -7,13 +7,13 @@ not the fraction of the original game restored.
 
 ## Baseline and progress
 
-Version **0.68.0** gives diplomats and caravans playable missions, restores home and disband orders, and adds tribal villages, nuclear fallout and climate events. [Field orders and foreign missions](CAMPAIGN_MISSIONS.md)
+Version **0.69.0** compares all five tribal village outcomes against DOS and makes the settlement decision playable across a save. [Tribal villages](TRIBAL_VILLAGES.md)
 The 2026-11-06 audit remains the baseline for the full scope.
 [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) records delivered slices and
 validation. [parity.json](parity.json) owns requirement statuses;
 [PARITY_STATUS.md](PARITY_STATUS.md) is the complete generated list of 121 contracts.
 
-The inventory has **3 verified, 112 partial, 6 missing and 0 unresearched** requirements. The verified requirements cover the DOS reference, special resources and the home/disband orders. Each other requirement keeps its own acceptance criteria.
+The inventory has **4 verified, 111 partial, 6 missing and 0 unresearched** requirements. The verified requirements cover the DOS reference, special resources, village rules and the home/disband orders.
 
 | Area | Available in the current build | Still required for original parity |
 | --- | --- | --- |
@@ -82,16 +82,16 @@ Version 0.67 adds mixed-stack lookout, sentry activation and a playable return t
 
 Version 0.68 adds campaigns with field orders, foreign missions, an interactive Civilopedia and global warming. [Foreign missions](CAMPAIGN_MISSIONS.md)
 
-For the next session, start with reproducible DOS village encounters. Compare the
-five results against the same site quality, distance, turn and RNG state in
-FirstDawn. Then compare a land uprising and a pirate landing. The remaining
+Version 0.69 compares village placement and outcomes, including a founding offer, a mercenary's first turn and a scroll with no eligible advance. [Five villages](TRIBAL_VILLAGES.md)
+
+Next, trace a periodic land uprising and a pirate landing from appearance through the first barbarian turn. The remaining
 unimplemented requirements are the three spacecraft contracts, sound playback,
 playable DOS save import and complete DOS campaign comparisons.
 
 | Order | Priority | Next playable milestone | Acceptance / unresolved work |
 | --- | --- | --- | --- |
 | 1 | P0 | Remaining rival missions and owner phases | Compare DOS fleet decisions on obstructed coasts, then trace the strategic mission sources still missing from the owner turn. |
-| 2 | P1 | Tribal huts and barbarians | Compare village outcomes in DOS, then restore periodic land uprisings and naval raiders. |
+| 2 | P1 | Barbarian land and sea encounters | Restore periodic land uprisings and naval raiders. Compare the trigger, landing site, units and first movement with DOS. |
 | 3 | P1 | Unit orders | GoTo, domain and ZOC exceptions, pre-blast combat and international reactions. |
 | 4 | P1 | Complete original city/information paths | City MAP/VIEW/events then menus/advisors/reports/Civilopedia/Help/options, with matching state for each original screen path. |
 | 5 | P1 | Remaining governments/diplomacy/commerce | Rival/forced government changes, politics/reputation, negotiations, remaining mission consequences and same-state DOS screens. |

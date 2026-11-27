@@ -549,7 +549,7 @@ int play(const PlayOptions& options) {
     };
     bool bypassMission=false;
     order = [&](Command command) {
-        command.unit = selected;
+        command.unit = game.pendingTribe() && (command.order==Order::FoundCity || command.order==Order::Skip) ? game.pendingTribe() : selected;
         const auto* previous = game.unit(selected);
         const Unit before = previous ? *previous : Unit{};
         if (!bypassMission && previous && command.order==Order::Move) {
@@ -928,9 +928,7 @@ int play(const PlayOptions& options) {
             const auto* deposit=game.tileResource(wx,wy);
             const auto* sprite=deposit && !deposit->id.empty() && visual.resource ? &*visual.resource : nullptr;
             require(art.drawImprovements(gfx,visuals.improvements,cell.road,cell.mine,cell.pollution,
-                cell.railroad,cell.fortress,connections,rails,sprite,x,y,size,tint),SDL_GetError());
-            if (game.hasHut(wx,wy) && visuals.improvements.hut)
-                require(art.draw(gfx,*visuals.improvements.hut,x,y,size,tint),SDL_GetError());
+                cell.railroad,cell.fortress,game.hasHut(wx,wy),connections,rails,sprite,x,y,size,tint),SDL_GetError());
         }
         else {
             if (game.hasHut(wx,wy)) gfx.fillRectScreen(x+size/4,y+size/2,size/2,size/3,{164,104,48,255});
@@ -2067,6 +2065,10 @@ int play(const PlayOptions& options) {
             if (++storyLine>=story[storyPage].size()) {storyLine=0;if (++storyPage>=story.size()) creatingWorld=false;}
         }
         if (!campaign.open() && !campaignNews.empty() && !replay.active()) showCampaignNews();
+        if (game.pendingTribe() && !naming && !campaign.open() && campaignNews.empty() && !replay.active()) {
+            selected=game.pendingTribe();renameCity=0;name=game.suggestedCityName();
+            nameEdited=false;naming=true;SDL_StartTextInput();
+        }
         if(!replay.active() && !motion.active(SDL_GetTicks64()) && game.eliminations().size()!=shownEliminations) {
             shownEliminations=game.eliminations().size();
             const auto& events=game.turnEvents();
@@ -2439,6 +2441,7 @@ int play(const PlayOptions& options) {
                 }
             }
         } else if (naming) {
+            if (game.pendingTribe() && event.type==SDL_KEYDOWN && keys.isBound(Action::Save,event.key.keysym.scancode)) saveSession();
             if (event.type == SDL_TEXTINPUT) {
                 const std::string input = event.text.text;
                 for (size_t pos = 0; pos < input.size();) {
@@ -2451,7 +2454,10 @@ int play(const PlayOptions& options) {
             }
             if (event.type == SDL_KEYDOWN && !event.key.repeat) {
                 if (event.key.keysym.sym == SDLK_BACKSPACE && !name.empty()) { scrp::Utf8::popBack(name); nameEdited = true; }
-                if (event.key.keysym.sym == SDLK_ESCAPE) { naming = false;renameCity=0;SDL_StopTextInput(); }
+                if (event.key.keysym.sym == SDLK_ESCAPE) {
+                    if (game.pendingTribe()) order({Order::Skip});
+                    naming = false;renameCity=0;SDL_StopTextInput();
+                }
                 if (event.key.keysym.sym == SDLK_RETURN && !name.empty()) {
                     if (order({renameCity ? Order::RenameCity : Order::FoundCity,0,0,0,name,renameCity})) {
                         naming=false;renameCity=0;SDL_StopTextInput();

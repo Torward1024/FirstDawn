@@ -233,6 +233,7 @@ public:
     PopulationSummary population() const;
     uint32_t seed() const { return seed_; }
     bool hasHut(int x,int y) const;
+    EntityId pendingTribe() const {return pendingTribe_;}
     int barbarianOwner() const {return int(rules_.civilizations.size());}
     const std::vector<Tile>& tiles() const { return tiles_; }
     const std::vector<Unit>& units() const { return units_; }
@@ -305,6 +306,9 @@ private:
     uint64_t warmingEvents_=0;
     void advanceClimate();
     std::set<size_t> huts_;
+    std::set<size_t> reducedHutSites_;
+    EntityId pendingTribe_=0;
+    void updateHutSites(int x,int y,bool founded);
     void visitHut(EntityId unit,std::string& message);
     void moveBarbarians();
     EntityId createTribalUnit(int owner,int type,int x,int y);

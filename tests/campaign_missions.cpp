@@ -146,6 +146,8 @@ void huts(const Rules& rules,const Limits& limits) {
     field(field(fertile,"replacement_sites"),"cells").array[16u*game.rules().width+16].array[0]=number(6);
     std::string error;CHECK(game.restore(fertile,error));
     accepted(game,{Order::Move,1,1,0},"world.hut_town");
+    CHECK(game.pendingTribe()==1 && !game.cityAt(16,16));persisted(game);
+    accepted(game,{Order::FoundCity,1,0,0,"New Town"},"notice.city_founded");
     CHECK(game.cityAt(16,16) && game.cityAt(16,16)->owner==0 && game.unit(1) && !game.hasHut(16,16));
     persisted(game);
     field(setup,"random_state")=number(7514);

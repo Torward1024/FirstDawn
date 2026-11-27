@@ -115,7 +115,7 @@ bool MapArt::drawUnit(scrp::Gfx& gfx, const SpriteLayer& layer, const UnitActivi
     return true;
 }
 bool MapArt::drawImprovements(scrp::Gfx& gfx,const ImprovementVisual& visual,bool road,
-                              bool mine,bool pollution,bool railroad,bool fortress,unsigned connections,unsigned rails,
+                              bool mine,bool pollution,bool railroad,bool fortress,bool hut,unsigned connections,unsigned rails,
                               const SpriteLayer* resource,int x,int y,int size,SDL_Color tint) const {
     if (pollution) for (const auto& layer:visual.pollution) {
         const auto& d=layer.destination;const auto& c=palette_[layer.palette];
@@ -132,6 +132,7 @@ bool MapArt::drawImprovements(scrp::Gfx& gfx,const ImprovementVisual& visual,boo
     }
     if (mine && !draw(gfx,visual.mine,x,y,size,tint)) return false;
     if (resource && !draw(gfx,*resource,x,y,size,tint)) return false;
+    if (hut && visual.hut && !draw(gfx,*visual.hut,x,y,size,tint)) return false;
     if (fortress && !draw(gfx,visual.fortress,x,y,size,tint)) return false;
     return true;
 }

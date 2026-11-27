@@ -138,7 +138,7 @@ bool Game::moveUnit(const Command& command,std::string& message,bool automated) 
         const auto id=it->id;
         visitHut(id,message);
         const auto* explorer=unit(id);
-        if (explorer && !explorer->owner && requestSightContact(*explorer)) message="notice.audience_requested";
+        if (!pendingTribe_ && explorer && !explorer->owner && requestSightContact(*explorer)) message="notice.audience_requested";
         return true;
     }
     if (!it->owner && requestSightContact(*it)) {message="notice.audience_requested";return true;}
