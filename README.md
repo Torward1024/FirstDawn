@@ -20,7 +20,9 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-In **0.70.0**, end the turn in Rome to face a barbarian uprising, or defend Ostia against a pirate landing. Fleets carry their fighters and leader across the sea, and you can save during the voyage. [Both scenarios and their DOS rules](docs/BARBARIAN_RAIDS.md)
+In **0.71.0**, move a diplomat into Babylon to inspect its garrison, establish an embassy or sabotage production. Triremes now risk sinking as they spend their last movement, and small islands share the original starting-site allocation. Sixteen campaign rules have DOS comparisons. [Rules and playable example](docs/CLASSIC_RULES.md)
+
+End the turn in Rome to face a barbarian uprising, or defend Ostia against a pirate landing. Fleets carry their fighters and leader across the sea, and you can save during the voyage. [Both scenarios and their DOS rules](docs/BARBARIAN_RAIDS.md)
 
 ```powershell
 .\firstdawn.exe --seed 1 --civilization romans --civilizations 3 --scenario-start tests/scenarios/pirate_landing.json --save-dir save/pirates

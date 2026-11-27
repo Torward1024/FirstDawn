@@ -279,6 +279,7 @@
         "minimum_sites": 32,
         "sites_relaxation": 64,
         "search_attempts": 4096,
+        "ranked_land_regions": 14,
         "shield_bonus": 2,
         "center_penalty": 16,
         "score_offset": 120,
@@ -3310,7 +3311,7 @@
         "science_bonus_percent": 0,
         "city_walls": false,
         "sea_movement": 1,
-        "safe_triremes": 1
+        "safe_triremes": 0
       },
       "category": "wonder",
       "scope": "civilization",
@@ -3702,6 +3703,7 @@
       "id": "romans",
       "name": "Romans",
       "leader": "Caesar",
+      "personality": {"aggression": 0, "expansion": 1, "civilization": 1},
       "city_names": [
         "Rome",
         "Caesarea",
@@ -3726,6 +3728,7 @@
       "id": "russians",
       "name": "Russians",
       "leader": "Stalin",
+      "personality": {"aggression": 1, "expansion": 0, "civilization": -1},
       "city_names": [
         "Moscow",
         "Leningrad",
@@ -3750,6 +3753,7 @@
       "id": "greeks",
       "name": "Greeks",
       "leader": "Alexander",
+      "personality": {"aggression": 0, "expansion": 1, "civilization": -1},
       "city_names": [
         "Athens",
         "Sparta",
@@ -3774,6 +3778,7 @@
       "id": "english",
       "name": "English",
       "leader": "Elizabeth I",
+      "personality": {"aggression": 0, "expansion": 1, "civilization": 0},
       "city_names": [
         "London",
         "Coventry",
@@ -3798,6 +3803,7 @@
       "id": "babylonians",
       "name": "Babylonians",
       "leader": "Hammurabi",
+      "personality": {"aggression": -1, "expansion": -1, "civilization": 1},
       "city_names": [
         "Babylon",
         "Sumer",
@@ -3822,6 +3828,7 @@
       "id": "zulus",
       "name": "Zulus",
       "leader": "Shaka",
+      "personality": {"aggression": 1, "expansion": 0, "civilization": 0},
       "city_names": [
         "Zimbabwe",
         "Ulundi",
@@ -3846,6 +3853,7 @@
       "id": "french",
       "name": "French",
       "leader": "Napoleon",
+      "personality": {"aggression": 1, "expansion": 1, "civilization": 1},
       "city_names": [
         "Paris",
         "Orleans",
@@ -3870,6 +3878,7 @@
       "id": "germans",
       "name": "Germans",
       "leader": "Frederick",
+      "personality": {"aggression": 1, "expansion": -1, "civilization": 1},
       "city_names": [
         "Berlin",
         "Leipzig",
@@ -3894,6 +3903,7 @@
       "id": "egyptians",
       "name": "Egyptians",
       "leader": "Ramesses",
+      "personality": {"aggression": 0, "expansion": 0, "civilization": 1},
       "city_names": [
         "Thebes",
         "Memphis",
@@ -3918,6 +3928,7 @@
       "id": "aztecs",
       "name": "Aztecs",
       "leader": "Montezuma",
+      "personality": {"aggression": 0, "expansion": -1, "civilization": 1},
       "city_names": [
         "Tenochtitlan",
         "Chiauhtia",
@@ -3942,6 +3953,7 @@
       "id": "americans",
       "name": "Americans",
       "leader": "Abe Lincoln",
+      "personality": {"aggression": -1, "expansion": 0, "civilization": 1},
       "city_names": [
         "Washington",
         "New York",
@@ -3966,6 +3978,7 @@
       "id": "chinese",
       "name": "Chinese",
       "leader": "Mao Tse Tung",
+      "personality": {"aggression": 0, "expansion": 0, "civilization": 1},
       "city_names": [
         "Peking",
         "Shanghai",
@@ -3990,6 +4003,7 @@
       "id": "indians",
       "name": "Indians",
       "leader": "M.Gandhi",
+      "personality": {"aggression": -1, "expansion": -1, "civilization": 0},
       "city_names": [
         "Delhi",
         "Bombay",
@@ -4014,6 +4028,7 @@
       "id": "mongols",
       "name": "Mongols",
       "leader": "Genghis Khan",
+      "personality": {"aggression": 1, "expansion": 1, "civilization": -1},
       "city_names": [
         "Samarkand",
         "Bokhara",
@@ -5803,7 +5818,8 @@
     "delivery_distance_bonus": 10, "delivery_divisor": 24,
     "delivery_reductions": ["rail_road", "flight"],
     "domestic_divisor": 16, "foreign_divisor": 8, "route_rounding": 4,
-    "bribe_base": 750, "revolt_base": 1000, "palace_distance_cap": 16, "sabotage_rolls": 99
+    "bribe_base": 750, "revolt_base": 1000, "palace_distance_cap": 16, "sabotage_rolls": 99,
+    "sabotage_targets": ["palace", "barracks", "granary", "temple", "marketplace", "library", "courthouse", "city_walls", "aqueduct", "bank", "cathedral", "university", "mass_transit", "colosseum", "factory", "manufacturing_plant", "sdi_defense", "recycling_center", "power_plant", "hydro_plant", "nuclear_plant", "ss_structural", "ss_component", "ss_module"]
   },
   "tribal_huts": {
     "enabled": true,"gold": 50,"barbarian_leader_ransom": 100,"minimum_distance": 4,"last_scroll_year": 1000,

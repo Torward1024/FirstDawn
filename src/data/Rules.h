@@ -94,6 +94,7 @@ struct RivalResearchRules {
 };
 struct CivilizationRule {
     std::string id, name, leader;
+    std::array<int,3> traits{}; // Aggression, expansion and interest in science.
     std::vector<std::string> cityNames, starting;
 };
 struct BuildingRule : ProductionRule {
@@ -171,6 +172,7 @@ struct WorldSettings {
 };
 struct WorldSize { std::string id, name; int width=0, height=0; };
 struct WorldStartRules {
+    int rankedLandRegions=14;
     int polarPatches=20, scoreBorder=2, marginX=8, marginY=8;
     int minimumQuality=12, qualityRelaxation=32, minimumSites=32, sitesRelaxation=64;
     int searchAttempts=4096, shieldBonus=2, centerPenalty=16;
@@ -407,6 +409,7 @@ struct SpecialMissionRules {
     int domesticDistance=10, routeLimit=3, deliveryDistanceBonus=10, deliveryDivisor=24;
     int domesticDivisor=16, foreignDivisor=8, routeRounding=4;
     int bribeBase=750, revoltBase=1000, palaceDistanceCap=16, sabotageRolls=99;
+    std::vector<std::string> sabotageTargets;
     std::vector<std::string> deliveryReductions;
 };
 struct ClimateRules {

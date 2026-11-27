@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [0.71.0] - 2026-11-27
+
+- Stock-size maps use the DOS island ranking when placing civilizations and awarding opening bonuses. Ordered research offers match ten saved DOS positions, including free advances and Future Tech.
+- Triremes check for loss on the order that exhausts their movement. Guard sightings follow the original control probes. Pollution warnings and terrain changes follow the DOS turn order.
+- Diplomats can inspect a foreign city's own exploration and garrison. Embassies use the original leader traits and intelligence limits. Sabotage reproduces the DOS industrial building mask, and caravans can help a wonder in their home city.
+- Sixteen roadmap rules now have comparisons spanning new-game setup through retirement. The city tests follow purchased production through completion, insolvency and the next city's accounts. [Comparison index](docs/CLASSIC_RULES.md)
+
 ## [0.70.0] - 2026-11-27
 
 - The turn can now produce land uprisings and pirate fleets. City wealth, difficulty, global discoveries and geography determine which forces appear.

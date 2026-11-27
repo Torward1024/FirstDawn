@@ -85,6 +85,7 @@ def catalog(executable):
     expiry = list(struct.unpack_from("<22h", image, OFFSETS["wonder_expiry"]))
     cities = []
     leaders = []
+    personalities = []
     for nation in range(14):
         cities.append([image[OFFSETS["city_names"] + (nation * 16 + city) * 13:
                              OFFSETS["city_names"] + (nation * 16 + city + 1) * 13]
@@ -92,9 +93,10 @@ def catalog(executable):
         record = nation if nation < 7 else nation + 1
         start = OFFSETS["civilizations"] + record * 58
         leaders.append(image[start:start + 16].split(b"\0", 1)[0].decode("ascii"))
+        personalities.append(dict(zip(("aggression","expansion","civilization"),struct.unpack_from("<3h",image,start+48))))
     return {"sha256": digest, "root_image_size": len(image), "offsets": OFFSETS,
             "technologies": technologies, "units": units, "buildings": buildings,
-            "wonder_expiry": expiry, "city_names": cities, "leaders": leaders}
+            "wonder_expiry": expiry, "city_names": cities, "leaders": leaders, "personalities": personalities}
 
 
 def check_rules(data, rules):
@@ -154,6 +156,8 @@ def check_rules(data, rules):
     for i, name in enumerate(order):
         if name not in nations or nations[name]["city_names"] != data["city_names"][i] or nations[name]["leader"] != data["leaders"][i]:
             differences.append("Civilization names/leader: " + name)
+        if name not in nations or nations[name].get("personality") != data["personalities"][i]:
+            differences.append("Civilization personality: " + name)
     return differences
 
 

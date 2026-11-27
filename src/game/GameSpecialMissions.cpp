@@ -14,6 +14,36 @@ uint64_t product(uint64_t a,uint64_t b) {
 }
 }
 
+std::optional<EmbassyReport> Game::embassyReport(int owner) const {
+    if (!embassies_.count(owner) || eliminated(owner)) return std::nullopt;
+    const auto* p=participant(owner);
+    if (!p) return std::nullopt;
+    const auto& nation=rules_.civilizations.at(size_t(rules_.civilization(p->civilization)));
+    EmbassyReport report;
+    report.civilization=nation.id;report.leader=nation.leader;report.traits=nation.traits;
+    report.government=government(owner);report.treasury=money(owner);
+    for (const auto& c:cities_) if (c.owner==owner && cityEffect(c,"capital")) report.capital=c.name;
+    if (difficulty_<=1) report.troops=size_t(std::count_if(units_.begin(),units_.end(),[&](const Unit& u){
+        const auto& type=rules_.units[size_t(u.type)];
+        return u.owner==owner && !type.foundCity && type.ability!="nuclear";
+    }));
+    for (const auto& other:participants_) {
+        if (other.owner==owner || eliminated(other.owner)) continue;
+        const bool peace=atPeace(owner,other.owner);
+        if (peace || (!other.owner && contacts_.count(owner))) report.relations.emplace_back(other.owner,peace);
+    }
+    int y=100+8*int(report.relations.size())+(report.troops ? 12 : 0);
+    for (int trait:report.traits) if (trait) y+=8;
+    for (auto i=rules_.research.offerOrder.rbegin();i!=rules_.research.offerOrder.rend();++i) {
+        if (*i<0) continue;
+        const auto& tech=rules_.technologies[size_t(*i)];
+        if (tech.repeatable || !knows(tech.id,owner)) continue;
+        report.advances.push_back(tech.id);
+        if ((y+=8)>=192) break;
+    }
+    return report;
+}
+
 bool Game::sameTradeRegion(const City& home,const City& destination,bool payment) const {
     std::vector<size_t> fallback;
     if (replacementSites_.region.size()!=tiles_.size()) {
@@ -50,9 +80,9 @@ std::vector<MissionOption> Game::missionsAt(const Unit& u,int x,int y) const {
         const int production=rules_.building(city->production);
         const bool wonder=!foreign && production>=0 && rules_.buildings[size_t(production)].category=="wonder";
         std::vector<MissionOption> options;
-        if (home!=cities_.end() && home->id!=city->id) {
+        if (home!=cities_.end() && (home->id!=city->id || wonder)) {
             const int distance=mapDistance(home->x,home->y,x,y);
-            const bool eligible=foreign || distance>=p.domesticDistance || (!wonder && !sameTradeRegion(*home,*city,false));
+            const bool eligible=home->id!=city->id && (foreign || distance>=p.domesticDistance || (!wonder && !sameTradeRegion(*home,*city,false)));
             if (eligible || wonder) options.push_back({Order::Trade,0,eligible});
         }
         if (wonder) options.push_back({Order::HelpWonder});
@@ -67,7 +97,7 @@ std::vector<MissionOption> Game::missionsAt(const Unit& u,int x,int y) const {
     if (city) {
         const bool hasGovernment=owner!=barbarianOwner();
         std::vector<MissionOption> options={{Order::Embassy,0,hasGovernment && !embassies_.count(owner)},
-            {Order::Investigate},{Order::StealTechnology,0,hasGovernment && !city->technologyStolen},{Order::Sabotage}};
+            {Order::Investigate},{Order::StealTechnology,0,!city->technologyStolen},{Order::Sabotage}};
         uint64_t cost=0;
         bool allowed=distance!=0;
         try {
@@ -119,6 +149,25 @@ bool Game::caravanDelivery(const Unit& u,City& dest,std::string& message) {
     removeUnits({u.id});updateVision();message="notice.caravan_delivered";return true;
 }
 
+void Game::resolveRivalDiplomatArrival(const Unit& u) {
+    if (!rules_.terrains[size_t(tile(u.x,u.y)->terrain)].land || u.transport) return;
+    const City* dest=nullptr;
+    for (const auto& c:cities_) {
+        if (mapDistance(u.x,u.y,c.x,c.y)>1) continue;
+        if (!dest || std::make_pair(mapDistance(u.x,u.y,c.x,c.y),c.planningSlot)<
+                     std::make_pair(mapDistance(u.x,u.y,dest->x,dest->y),dest->planningSlot)) dest=&c;
+    }
+    if (!dest || dest->owner==u.owner) return;
+    if (!dest->owner && atPeace(0,u.owner)) {removeUnits({u.id});updateVision();return;}
+    int dx=dest->x-u.x;
+    if (rules_.wrapX && std::abs(dx)>1) dx=dx>0 ? -1 : 1;
+    const Order action=dest->technologyStolen ? Order::Sabotage : Order::StealTechnology;
+    const bool playerCity=dest->owner==0;
+    std::string message;
+    if (fieldMission({action,u.id,dx,dest->y-u.y},message) && playerCity)
+        turnEvents_.push_back({message,noticeArguments_});
+}
+
 bool Game::fieldMission(const Command& command,std::string& message) {
     const auto* actor=unit(command.unit);
     if (!actor) {message="notice.no_unit";return false;}
@@ -132,6 +181,7 @@ bool Game::fieldMission(const Command& command,std::string& message) {
     const auto options=missionsAt(u,x,y);
     const auto option=std::find_if(options.begin(),options.end(),[&](const MissionOption& o){return o.order==command.order;});
     if (option==options.end() || !option->enabled) {message="notice.mission_unavailable";return false;}
+    probeLandControl(u,x,y);
     auto city=std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.x==x && c.y==y;});
     auto convert=[&](const Unit& old,EntityId home){
         if (nextId_==UINT64_MAX) throw std::overflow_error("Converted unit id overflow");
@@ -164,30 +214,42 @@ bool Game::fieldMission(const Command& command,std::string& message) {
     } else if (command.order==Order::Investigate) {
         message="notice.city_investigated";
     } else if (command.order==Order::StealTechnology) {
-        if (atPeace(u.owner,city->owner) && command.name!="war") {message="notice.peace_treaty";return false;}
-        peaceTreaties_.erase(std::minmax(u.owner,city->owner));
+        if (!u.owner) {
+            if (atPeace(u.owner,city->owner) && command.name!="war") {message="notice.peace_treaty";return false;}
+            peaceTreaties_.erase(std::minmax(u.owner,city->owner));
+        }
         const auto& advances=rules_.research.offerOrder;
         const size_t first=advances.empty() ? 0 : size_t(random(int(advances.size())));
         for (size_t i=0;i<advances.size();++i) {
             const int index=advances[(first+i)%advances.size()];
             if (index<0) continue;
             const auto& t=rules_.technologies.at(size_t(index));
-            if (!knows(t.id,city->owner) || knows(t.id,u.owner)) continue;
+            if (t.repeatable || !knows(t.id,city->owner) || knows(t.id,u.owner)) continue;
             discover(t.id,u.owner);city->technologyStolen=true;
             noticeArguments_.emplace_back("technology",t.id);
             removeUnits({u.id});updateVision();message="notice.technology_stolen";return true;
         }
+        if (u.owner) {
+            auto sabotage=command;sabotage.order=Order::Sabotage;
+            return fieldMission(sabotage,message);
+        }
         message="notice.no_technology_to_steal";return true;
     } else if (command.order==Order::Sabotage) {
         bool destroyed=false;
+        const auto& targets=rules_.specialMissions.sabotageTargets;
         if (random(2) || !city->shields) {
             for (int attempt=1;attempt<=rules_.specialMissions.sabotageRolls;++attempt) {
                 const auto index=size_t(random(24));
-                if (attempt==rules_.specialMissions.sabotageRolls || index>=rules_.buildings.size()) continue;
-                const auto& b=rules_.buildings[index];
-                if (b.category!="building" || effect(b.effects,"capital") || !city->buildings.erase(b.id)) continue;
-                if (b.walls) city->walls=false;
-                noticeArguments_.emplace_back("item",b.id);destroyed=true;break;
+                if (attempt==rules_.specialMissions.sabotageRolls || index==0 || index>15 || index>=targets.size()) continue;
+                // DOS sign-extends its 16-bit mask. Slot 15 therefore matches
+                // and clears the entire upper word, including industrial plants.
+                const size_t end=index==15 ? targets.size() : index+1;
+                for (size_t i=index;i<end;++i) {
+                    if (!city->buildings.erase(targets[i])) continue;
+                    if (rules_.buildings[size_t(rules_.building(targets[i]))].walls) city->walls=false;
+                    destroyed=true;
+                }
+                if (destroyed) {noticeArguments_.emplace_back("item",targets[index]);break;}
             }
         }
         if (!destroyed) city->shields=0;

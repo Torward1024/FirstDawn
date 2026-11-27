@@ -151,7 +151,7 @@ void Game::advanceGoTo() {
             followGoTo(id,message);
             if (message=="notice.goto_unreachable") turnEvents_.push_back({message,{}});
         }
-        finishFlight(id,message);
+        finishUnitMovement(id,message);
     }
 }
 } // namespace firstdawn

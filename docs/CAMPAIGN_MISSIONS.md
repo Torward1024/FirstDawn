@@ -36,6 +36,8 @@ The generated [parity inventory](PARITY_STATUS.md) tracks the remaining acceptan
 
 ## November 26 backlog checkpoint
 
+This table records the 0.68 checkpoint. The [0.71 comparison index](CLASSIC_RULES.md) covers the later verification of control, climate and individual missions.
+
 Of the 31 missing and three unresearched requirements in 0.67.0, two now
 meet their acceptance criteria, 26 have implementations or research with open
 comparisons, and six still lack their playable or validation path.

@@ -1,6 +1,6 @@
 # Implementation audit: 2026-11-06
 
-FirstDawn **0.70.0** updates the full 0.42 scope audit, which reviewed
+FirstDawn **0.71.0** updates the full 0.42 scope audit, which reviewed
 all 121 acceptance descriptions, source/test anchors, the 38 commands then declared,
 173 catalog entries, 52 effect keys and 24 native-module records. Subsequent
 deliveries cover military replacement, starvation, human defeat, power standings
@@ -21,6 +21,7 @@ regression/reference evidence:
 
 | Delivered slice | Evidence | Broader work still open |
 | --- | --- | --- |
+| Sixteen classic rules | New-game rosters, saved research offers, calendar boundaries, city income and purchases, trireme losses, control probes, diplomat missions, caravans, warming and retirement. [Per-rule comparisons](CLASSIC_RULES.md) | Strategic opponent orders, the separate screen contracts and complete DOS campaigns. |
 | Periodic barbarian attacks | 20 DOS formations and seven first orders. Rome and Ostia scenarios exercise land and sea raids, including a saved voyage and disembarkation. [Barbarian raids](BARBARIAN_RAIDS.md) | Contested beaches, subsequent pursuit, occupied cities and same-state DOS dialogs. |
 | Tribal villages | 53 DOS encounters and seven placement masks, including a coastal raid on the Tenochtitlan campaign map. The SDL scenario saves while naming a tribal city, reloads and visits the remaining villages. [Tribal villages](TRIBAL_VILLAGES.md) | Full DOS dialog captures. |
 | Coastal sightings and reports | 61 DOS encounters, four consecutive moves and 15 fleet assignments. Another 42 encounters compare head selection, wakeups and fleet icons. The Ostia watch saves mid-approach and brings the Roman settlers back to port. [Coastal sightings](COASTAL_SIGHT.md) | Special observer flags, obstructed coast route comparisons and complete DOS owner turns. |
@@ -63,26 +64,25 @@ regression/reference evidence:
 
 These are the useful results already delivered. Fully closing a broad inventory
 requirement requires all its acceptance clauses, original branches and screens.
-The current inventory has **4 verified, 111 partial, 6 missing and 0 unresearched**
-requirements. These counts describe coverage categories; they are not a game
-completion percentage.
+The current inventory has **20 verified, 95 partial, 6 missing and 0 unresearched**
+requirements. Each count represents a roadmap contract.
 
 ## Complete requirement coverage by area
 
 | Area | Verified | Partial | Missing | Unresearched |
 | --- | --- | --- | --- | --- |
-| Startup through the first research decision | 2 | 15 | 0 | 0 |
-| Independent civilizations and rival turns | 1 | 10 | 0 | 0 |
-| Complete cities and the original city screen | 0 | 17 | 0 | 0 |
-| All unit orders and combat outcomes | 1 | 18 | 0 | 0 |
-| Diplomacy, espionage and caravan trade | 0 | 15 | 0 | 0 |
-| Governments, wonders and global events | 0 | 12 | 0 | 0 |
-| Spaceships and every ending | 0 | 5 | 3 | 0 |
+| Startup through the first research decision | 6 | 11 | 0 | 0 |
+| Independent civilizations and rival turns | 2 | 9 | 0 | 0 |
+| Complete cities and the original city screen | 3 | 14 | 0 | 0 |
+| All unit orders and combat outcomes | 3 | 16 | 0 | 0 |
+| Diplomacy, espionage and caravan trade | 4 | 11 | 0 | 0 |
+| Governments, wonders and global events | 1 | 11 | 0 | 0 |
+| Spaceships and every ending | 1 | 4 | 3 | 0 |
 | Advisors, reports and Civilopedia | 0 | 5 | 0 | 0 |
 | Close graphics, input and audio comparisons | 0 | 10 | 1 | 0 |
 | Persistence and full-game release validation | 0 | 4 | 2 | 0 |
 
-The inventory tracks 45 commands. Home and disband have comparisons. Trade, wonder assistance and six diplomat missions have playable entry points and tests. Explicit embark and the two spacecraft orders remain open.
+The inventory tracks 45 commands. Home, disband, retirement, year-limit decisions, research choices, purchases, wonder assistance, embassy, investigation and sabotage have comparisons. Explicit embark and the two spacecraft orders remain open.
 
 ## Corrections to the November 6 baseline
 

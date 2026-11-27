@@ -765,6 +765,11 @@
                   "minimum": 1,
                   "maximum": 2147483647
                 },
+                "ranked_land_regions": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 32767
+                },
                 "search_attempts": {
                   "type": "integer",
                   "minimum": 1,
@@ -3092,6 +3097,16 @@
           "leader": {
             "type": "string",
             "minLength": 1
+          },
+          "personality": {
+            "type": "object",
+            "properties": {
+              "aggression": {"type": "integer", "minimum": -1, "maximum": 1},
+              "expansion": {"type": "integer", "minimum": -1, "maximum": 1},
+              "civilization": {"type": "integer", "minimum": -1, "maximum": 1}
+            },
+            "required": ["aggression", "expansion", "civilization"],
+            "additionalProperties": false
           },
           "city_names": {
             "type": "array",

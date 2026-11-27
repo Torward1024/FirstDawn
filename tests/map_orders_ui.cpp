@@ -37,7 +37,7 @@ void checkSaved(const Game& expected,const std::string& directory,const char* st
     throw std::runtime_error(std::string("Map orders UI checkpoint failed at ")+step);
 }
 
-enum class Mission { Recall, Strike, UnloadKey, UnloadMenu, Escape, Hold, Watch, Embassy, Villages, Uprising };
+enum class Mission { Recall, Strike, UnloadKey, UnloadMenu, Escape, Hold, Watch, Embassy, Inspect, Villages, Uprising };
 void playMission(const Rules& rules,const Limits& limits,const std::string& resources,Mission mission) {
     const bool landing=mission==Mission::UnloadKey || mission==Mission::UnloadMenu;
     const bool lookout=mission==Mission::Escape || mission==Mission::Hold;
@@ -46,7 +46,7 @@ void playMission(const Rules& rules,const Limits& limits,const std::string& reso
     options.diagnostic=resources.empty();options.civilization="romans";options.competition=3;
     options.scenarioStart=true;options.script=mission==Mission::Uprising ? "tests/scenarios/land_uprising.json" :
         mission==Mission::Villages ? "tests/scenarios/five_villages.json" :
-        mission==Mission::Embassy ? "tests/scenarios/foreign_missions.json" :
+        mission==Mission::Embassy || mission==Mission::Inspect ? "tests/scenarios/foreign_missions.json" :
         mission==Mission::Watch ? "tests/scenarios/sentry_watch.json" : lookout ? "tests/scenarios/coastal_lookout.json" :
         landing ? "tests/scenarios/frontier_patrol.json" : "tests/scenarios/carrier_strike.json";
     options.saveDirectory="build/map-order-input-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
@@ -81,6 +81,13 @@ void playMission(const Rules& rules,const Limits& limits,const std::string& reso
                     if (id==4) dismiss(); // The scroll precedes its discovery announcement.
                     checkSaved(expected,options.saveDirectory,"village patrol");
                 }
+            } else if (mission==Mission::Inspect) {
+                key(SDLK_RIGHT);key(SDLK_DOWN);key(SDLK_RETURN);
+                key(SDLK_b);key(SDLK_c);key(SDLK_s);key(SDLK_r);key(SDLK_a);
+                key(SDLK_ESCAPE);order({Order::Investigate,1,1,0});
+                checkSaved(expected,options.saveDirectory,"foreign city inspection");
+                key(SDLK_F9);std::this_thread::sleep_for(250ms);
+                checkSaved(expected,options.saveDirectory,"return from investigation");
             } else if (mission==Mission::Embassy) {
                 key(SDLK_F10);key(SDLK_DOWN);key(SDLK_DOWN);key(SDLK_RETURN);
                 key(SDLK_RETURN);key(SDLK_ESCAPE);
@@ -179,7 +186,11 @@ int main(int argc,char** argv) {try {
     CHECK(scrp::Vfs::mountDir("assets"));Rules rules;Limits limits;std::string error;
     CHECK(rules.load(error) && limits.load(error));
     if (watch) {playMission(rules,limits,resources,Mission::Watch);return 0;}
-    if (embassy) {playMission(rules,limits,resources,Mission::Embassy);return 0;}
+    if (embassy) {
+        playMission(rules,limits,resources,Mission::Embassy);
+        playMission(rules,limits,resources,Mission::Inspect);
+        return 0;
+    }
     if (villages) {playMission(rules,limits,resources,Mission::Villages);return 0;}
     if (raids) {playMission(rules,limits,resources,Mission::Uprising);return 0;}
     playMission(rules,limits,resources,lookout ? Mission::Escape : landing ? Mission::UnloadKey : Mission::Recall);

@@ -6,7 +6,7 @@ All entries are required for 1.0.0. See [the implementation audit](IMPLEMENTATIO
 Statuses describe complete behavior/presentation, not catalog presence. Broad partial
 items can contain tested subrules. No completion percentage is inferred from this inventory.
 
-Requirements: missing: 6, partial: 111, unresearched: 0, verified: 4.
+Requirements: missing: 6, partial: 95, unresearched: 0, verified: 20.
 See [the extraction strategy](PARITY.md) for evidence and release gates.
 
 ## 1. Startup through the first research decision
@@ -21,11 +21,11 @@ Dependencies: none.
 | `startup-settings` | rule | partial | All new-game choices affect saved game state; cancel/back and defaults match original transitions. |
 | `world-generation` | rule | partial | Replace the development generator with native landmass, climate, age, terrain, rivers and coast generation. |
 | `world-specials` | rule | verified | Restore special-resource placement and grassland shield patterns with native yields and artwork. |
-| `starting-sites` | rule | partial | Restore continent/site evaluation, rival allocation, spacing and starting units. |
-| `starting-bonuses` | rule | partial | Replace the optional fixed mod bonus with native geographic compensation and its selection sequence. |
-| `civilization-selection` | rule | partial | All fourteen civilizations support native availability, shared slots/colors, rival selection and leader names. |
+| `starting-sites` | rule | verified | Restore continent/site evaluation, rival allocation, spacing and starting units. |
+| `starting-bonuses` | rule | verified | Replace the optional fixed mod bonus with native geographic compensation and its selection sequence. |
+| `civilization-selection` | rule | verified | All fourteen civilizations support native availability, shared slots/colors, rival selection and leader names. |
 | `difficulty` | rule | partial | Apply all difficulty-dependent human/AI rules; trace defaults and every native difficulty branch. |
-| `research-offers` | rule | partial | Compare implemented native slot order, two protected choices and modulo-three cycle in original games, including bonus/free advances. |
+| `research-offers` | rule | verified | Compare implemented native slot order, two protected choices and modulo-three cycle in original games, including bonus/free advances. |
 | `research-progression` | rule | partial | Rival science/costs, completion-time weighted selection, Chieftain suppression and owner effects are implemented. Compare full owner scheduling, government reactions, first-discovery rewards and original discovery presentation. |
 | `screen-main` | screen | partial | Restore original main menu, new/load/quit and all original entry branches. |
 | `screen-world-config` | screen | partial | Restore original world-choice and map parameter sequence; controls must change the generated world. |
@@ -50,7 +50,7 @@ Dependencies: startup.
 | `ai-diplomacy` | rule | partial | Restore AI contact, attitudes, demands and agreements with persistent consequences. |
 | `barbarians` | rule | partial | Restore barbarian creation, leaders, movement, combat, ransom and city behavior. |
 | `huts` | rule | verified | Restore hut placement and all outcomes with eligibility and native random selection. |
-| `calendar` | rule | partial | Compare turn/year progression, milestones and late-game behavior with the original. |
+| `calendar` | rule | verified | Compare turn/year progression, milestones and late-game behavior with the original. |
 | `exploration` | rule | partial | Compare sight, revealed maps, ownership/contact discovery, map exchange and minimap visibility. |
 | `screen-map` | screen | partial | Restore full native world interface, selection/sidebar, scroll/minimap interactions and turn prompts. |
 | `screen-events` | screen | partial | Display original encounters, huts, barbarian and turn-event dialogs without skipping pending choices. |
@@ -65,16 +65,16 @@ Dependencies: turns.
 | --- | --- | --- | --- |
 | `city-founding` | rule | partial | Compare legal sites, naming, capital allocation, initial tiles and settler consumption. |
 | `city-labor` | rule | partial | Compare city radius, shared tiles, automatic assignment, manual workers and specialist restrictions/cycling. |
-| `city-yields` | rule | partial | Verify every terrain/special/improvement yield, center minimum, government adjustment and rounding. |
+| `city-yields` | rule | verified | Verify every terrain/special/improvement yield, center minimum, government adjustment and rounding. |
 | `city-growth` | rule | partial | Verify food boxes, retention, growth caps, starvation, settler population cost and celebration growth. |
 | `city-support` | rule | partial | Verify food/shield support, home-city reassignment, away units and insufficient support consequences. |
 | `city-trade` | rule | partial | Verify corruption, waste, tax/science/luxury rounding, specialists and treasury across all governments. |
 | `city-happiness` | rule | partial | Verify content/happy/unhappy stages, martial law, away troops, disorder, celebrations and riots. |
 | `city-production` | rule | partial | Verify availability, obsolescence, switching penalties, shield overflow, completion and defaults. |
 | `city-building-effects` | rule | partial | Audit every ordinary building effect, location/exclusion rule, upkeep and obsolete-building behavior. |
-| `city-buy` | rule | partial | Restore rush purchase prices, restrictions, treasury changes and completion timing. |
+| `city-buy` | rule | verified | Restore rush purchase prices, restrictions, treasury changes and completion timing. |
 | `city-sell` | rule | partial | Native refunds, per-city limits, owner validation, immediate effects and saved history implemented. Compare full native city/dialog layout and navigation. |
-| `city-maintenance` | rule | partial | Verify insolvency, maintenance order, exemptions and forced sales/losses. |
+| `city-maintenance` | rule | verified | Verify insolvency, maintenance order, exemptions and forced sales/losses. |
 | `screen-city` | screen | partial | Restore complete original city layout, background, citizens, workers, yields, stores, supported/present units and buildings. |
 | `screen-production` | screen | partial | Restore unit/building/wonder chooser with native icons, costs, prerequisites and help. |
 | `screen-buy-sell` | screen | partial | Restore original purchase/sale confirmations, prices and unavailable-action feedback. |
@@ -91,7 +91,7 @@ Dependencies: turns, cities.
 | --- | --- | --- | --- |
 | `unit-catalog-behavior` | rule | partial | Audit all 28 unit types beyond numeric catalog fields, including domain and special-ability exceptions. |
 | `movement-cost` | rule | partial | Restore native partial-movement chance, terrain/roads/rails, diagonals, wrapping and movement exhaustion. |
-| `zone-of-control` | rule | partial | Restore enemy zone checks, exceptions and interaction with cities, embarkation and diplomacy. |
+| `zone-of-control` | rule | verified | Restore enemy zone checks, exceptions and interaction with cities, embarkation and diplomacy. |
 | `orders-activity` | rule | partial | Compare skip, sleep/sentry, fortify, wake, movement retention and per-unit turn order. |
 | `orders-goto` | rule | partial | Restore goto/path selection, long-distance movement, interruption and keyboard/mouse flow. |
 | `orders-home-disband` | rule | verified | Restore home-city reassignment and disband eligibility, shield effects and confirmations. |
@@ -99,7 +99,7 @@ Dependencies: turns, cities.
 | `pillage` | rule | partial | Complete treaty consequences and original confirmation alongside implemented destruction priority. |
 | `sea-transport` | rule | partial | Compare loading/unloading, capacity, coastal entry, stack/cargo loss and transport orders. |
 | `air-units` | rule | partial | Compare fuel, bases/carriers, refueling, interception, bomber/fighter restrictions and crash timing. |
-| `trireme-loss` | rule | partial | Compare coast safety, wonder exemptions, native random draws and loss timing. |
+| `trireme-loss` | rule | verified | Compare coast safety, wonder exemptions, native random draws and loss timing. |
 | `combat` | rule | partial | Compare defender selection, strengths, randomness, promotion, stack loss and every sea/air/city exception. |
 | `capture` | rule | partial | Complete native spoils ordering, post-capture production, ownership effects, capitals and full turn comparisons. |
 | `civil-war` | rule | partial | Restore capital-loss civil-war conditions, city/unit split and successor civilizations. |
@@ -120,14 +120,14 @@ Dependencies: turns, orders.
 | `contact` | rule | partial | Restore first contact, embassies, attitudes, reputation, leader personalities and communication eligibility. |
 | `treaties` | rule | partial | Restore war/peace, ceasefire if supported, demands, tributes, alliances and all native treaty branches. |
 | `negotiations` | rule | partial | Restore exchange/gifts of advances, money/maps and negotiation acceptance conditions. |
-| `embassy` | rule | partial | Restore diplomat embassy establishment, costs/consumption and information access. |
-| `investigate` | rule | partial | Restore diplomat city investigation, information visibility and unit consumption. |
-| `sabotage` | rule | partial | Restore sabotage targets, outcomes, costs, randomness and diplomatic consequences. |
+| `embassy` | rule | verified | Restore diplomat embassy establishment, costs/consumption and information access. |
+| `investigate` | rule | verified | Restore diplomat city investigation, information visibility and unit consumption. |
+| `sabotage` | rule | verified | Restore sabotage targets, outcomes, costs, randomness and diplomatic consequences. |
 | `steal-tech` | rule | partial | Restore technology theft selection, restrictions, discovery effects and consequences. |
 | `bribe` | rule | partial | Restore unit bribery eligibility/prices, conversion, home state and failure branches. |
 | `incite` | rule | partial | Restore city revolt prices, immunity, acquisition effects and diplomatic consequences. |
 | `caravan-trade` | rule | partial | Restore route eligibility, partner/distance/goods effects, immediate reward and recurring trade. |
-| `caravan-wonder` | rule | partial | Restore wonder assistance restrictions, shields, completion and caravan consumption. |
+| `caravan-wonder` | rule | verified | Restore wonder assistance restrictions, shields, completion and caravan consumption. |
 | `screen-diplomacy` | screen | partial | Restore all original leader meetings, portraits/animations, negotiation options and responses. |
 | `screen-diplomat` | screen | partial | Restore embassy/investigation/sabotage/theft/bribery/revolt menus and confirmations. |
 | `screen-caravan` | screen | partial | Restore caravan destination/action dialogs, route display and delivery messages. |
@@ -146,7 +146,7 @@ Dependencies: cities, diplomacy.
 | `wonder-effects` | rule | partial | Audit all 21 wonder effects by owner/scope, expiry, capture/destruction and global interactions. |
 | `wonder-competition` | rule | partial | Restore uniqueness, competing production, cancellation and completion/expiry notifications. |
 | `pollution` | rule | partial | Compare industrial/population pollution, cleanup, meltdown and event random draws/order. |
-| `global-warming` | rule | partial | Restore global pollution threshold, warming probability, map conversion and feedback. |
+| `global-warming` | rule | verified | Restore global pollution threshold, warming probability, map conversion and feedback. |
 | `world-events` | rule | partial | Enumerate all remaining reachable global/city event branches and implement their actual conditions and effects. |
 | `technology-effects` | rule | partial | Audit all advance effects beyond prerequisites, including bridges, railroad, governments and global obsolescence. |
 | `screen-government` | screen | partial | Restore revolution confirmation and government selection with original timing and feedback. |
@@ -165,7 +165,7 @@ Dependencies: orders, global.
 | `spaceship-assembly` | rule | missing | Enable native structural/components/modules production, placement, limits and statistics. |
 | `spaceship-launch` | rule | missing | Restore launch eligibility, flight time, arrival probability and capital-loss effects. |
 | `victory` | rule | partial | Restore conquest/space victory triggers and ordering relative to other civilization phases. |
-| `defeat-retirement` | rule | partial | Restore elimination defeat, retirement/year-limit flow and continuation choices. |
+| `defeat-retirement` | rule | verified | Restore elimination defeat, retirement/year-limit flow and continuation choices. |
 | `score` | rule | partial | Restore scoring components, difficulty modifiers, ranking, history and persistent hall of fame. |
 | `screen-spaceship` | screen | missing | Restore ship view, assembly controls, stats, launch/arrival presentation and all unavailable states. |
 | `screen-ending` | screen | partial | Restore victory, defeat, retirement, ending artwork, animations and continuation. |
@@ -233,8 +233,8 @@ Dependencies: endgame, presentation.
 | FoundCity | partial | `city-founding` |
 | Skip | partial | `orders-activity` |
 | EndTurn | partial | `turn-dispatch` |
-| Retire | partial | `defeat-retirement` |
-| YearLimitChoice | partial | `defeat-retirement` |
+| Retire | verified | `defeat-retirement` |
+| YearLimitChoice | verified | `defeat-retirement` |
 | Production | partial | `city-production` |
 | RenameCity | partial | `screen-city-name` |
 | Sentry | partial | `orders-activity` |
@@ -247,21 +247,21 @@ Dependencies: endgame, presentation.
 | AutoWorkers | partial | `city-labor` |
 | CycleSpecialist | partial | `city-labor` |
 | CleanPollution | partial | `settler-work` |
-| Research | partial | `research-offers` |
+| Research | verified | `research-offers` |
 | TradeRates | partial | `city-trade` |
 | Government | partial | `government-transition` |
-| BuyProduction | partial | `city-buy` |
+| BuyProduction | verified | `city-buy` |
 | SellBuilding | partial | `city-sell` |
 | Railroad | partial | `settler-work` |
 | Fortress | partial | `settler-work` |
 | Pillage | partial | `pillage` |
 | Trade | partial | `caravan-trade` |
-| HelpWonder | partial | `caravan-wonder` |
+| HelpWonder | verified | `caravan-wonder` |
 | Embark | missing | `sea-transport` |
 | Unload | partial | `sea-transport` |
-| Embassy | partial | `embassy` |
-| Investigate | partial | `investigate` |
-| Sabotage | partial | `sabotage` |
+| Embassy | verified | `embassy` |
+| Investigate | verified | `investigate` |
+| Sabotage | verified | `sabotage` |
 | StealTechnology | partial | `steal-tech` |
 | Bribe | partial | `bribe` |
 | Incite | partial | `incite` |

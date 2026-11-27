@@ -159,27 +159,18 @@ void Game::completeBuilding(City& c,const BuildingRule& b) {
     if (!c.owner) turnEvents_.push_back({"notice.building_built",{{"city",c.name},{"item",b.id}}});
 }
 void Game::advanceUnits() {
-    std::vector<EntityId> lost;
+    // Old saves and scenario starts can resume with an exhausted ship whose
+    // last order predates the immediate hazard check.
+    std::vector<EntityId> pending;
+    for (const auto& u:units_) if (!u.owner && !u.moves && !u.triremeChecked && rules_.units[size_t(u.type)].trireme)
+        pending.push_back(u.id);
+    std::string message;
+    for (const auto id:pending) finishUnitMovement(id,message);
     for (auto& u:units_) {
-        const auto& r=rules_.units[size_t(u.type)];
         if (u.owner!=0) continue;
-        if (r.trireme && !u.moves && !cityAt(u.x,u.y)) {
-            City probe;probe.x=u.x;probe.y=u.y;probe.owner=u.owner;
-            const int risk=effect(rules_.policies,"trireme_loss_percent");
-            if (!cityEffect(probe,"safe_triremes") && (risk==50 ? random(2)!=0 : random(100)>=100-risk)) {
-                bool coast=false;
-                for (const auto& d:rules_.rivalOpening.directions) {
-                    const auto* ground=tile(u.x+d.first,u.y+d.second);
-                    if (ground && rules_.terrains[size_t(ground->terrain)].land) {coast=true;break;}
-                }
-                if (!coast) lost.push_back(u.id);
-            }
-        }
+        u.triremeChecked=false;
         u.moves=unitMovement(u);
     }
-    for (const auto id:lost) if (const auto* u=unit(id))
-        turnEvents_.push_back({"notice.unit_lost",{{"item",rules_.units[size_t(u->type)].id}}});
-    if (!lost.empty()) removeUnits({lost.begin(),lost.end()});
 }
 void Game::advanceEnvironment() {
     // Pollution is generated separately from worker cleanup and saved terrain yields.
@@ -260,8 +251,7 @@ void Game::advanceClimate() {
         if (mapping==settings.terrainChanges.end()) continue;
         int sea=0;
         for (int dy=-1;dy<=1;++dy) for (int dx=-1;dx<=1;++dx) {
-            const auto* neighbor=tile(wrap(int64_t(x)+dx),y+dy);
-            if ((dx || dy) && neighbor && !rules_.terrains[size_t(neighbor->terrain)].land) ++sea;
+            if ((dx || dy) && oceanProbe(x+dx,y+dy)) ++sea;
         }
         const bool coastal=sea>=coast;
         if (!coastal && ((uint64_t(x)*11+uint64_t(y)*13)&7)!=warmingEvents_) continue;

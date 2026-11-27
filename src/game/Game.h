@@ -54,6 +54,7 @@ struct Unit {
     bool returningToBase=false;
     bool fuelCharged=false; // The exhausted aircraft has paid for this turn aloft.
     uint64_t stackOrder=0; // Circular order within this owner's square; the lowest roster slot leads.
+    bool triremeChecked=false;
     void clearLandDestination() { landTargetX=landTargetY=landTargetOwner=-1;landFieldTarget=portTarget=false; }
 };
 struct City {
@@ -150,6 +151,14 @@ enum class Order { Move, FoundCity, RenameCity, Skip, EndTurn, Production, BuyPr
 struct Command { Order order; EntityId unit = 0; int dx = 0, dy = 0; std::string name{}; EntityId city = 0; uint64_t citizen = 0; };
 struct MissionOption { Order order; uint64_t price=0; bool enabled=true; };
 struct DiplomaticContact { uint64_t turn=0; bool received=false; uint64_t defer=0; };
+struct EmbassyReport {
+    std::string civilization,leader,government,capital;
+    std::array<int,3> traits{};
+    uint64_t treasury=0;
+    std::optional<size_t> troops;
+    std::vector<std::pair<int,bool>> relations;
+    std::vector<std::string> advances;
+};
 struct Audience { int owner=-1; bool received=false; std::string offer{};uint64_t gold=0; };
 bool sightContactEligible(Domain moving,Domain other,bool land,bool otherLand);
 
@@ -250,6 +259,7 @@ public:
     const City* cityAt(int x, int y) const;
     std::vector<MissionOption> missionsAt(const Unit& unit,int x,int y) const;
     const std::set<int>& embassies() const { return embassies_; }
+    std::optional<EmbassyReport> embassyReport(int owner) const;
     CityOutput cityOutput(EntityId id, bool economy = true) const;
     const std::vector<TurnEvent>& turnEvents() const { return turnEvents_; }
     const std::vector<WorldAction>& worldActions() const { return worldActions_; }
@@ -263,6 +273,7 @@ public:
     std::optional<LandMission> navalEscortRequest(const Unit& ship,std::optional<int> landingPosture) const;
     bool hasGarrison(const City& city) const;
     const Tile* tile(int x, int y) const;
+    bool exploredBy(int owner,int x,int y) const;
     int wrap(int64_t x) const;
     void newGame(uint32_t seed, const std::string& civilization = {}, int difficulty = -1,
                  const std::string& leader = {}, std::optional<WorldSettings> world = std::nullopt,
@@ -453,7 +464,8 @@ private:
     void advanceAircraft(EntityId id);
     void serviceAircraft(int owner);
     bool consumeFlightFuel(Unit& plane);
-    void finishFlight(EntityId id,std::string& message);
+    void finishUnitMovement(EntityId id,std::string& message);
+    bool oceanProbe(int x,int y) const;
     int64_t navalAttackValue(const Unit& ship,int x,int y,bool offshore) const;
     std::vector<size_t> navalRoute(const Unit& ship,bool intercept,std::optional<size_t> station={}) const;
     void advanceRivalLandUnit(Unit& unit,const WorldSites& sites,bool freeRail);
@@ -466,6 +478,8 @@ private:
     std::vector<size_t> travelPath(const Unit& unit,int x,int y,int posture,bool freeRail=false) const;
     bool obeysLandControl(const Unit& unit) const;
     bool controlBlocks(const Unit& unit,int x,int y,std::array<EntityId,2>* encountered=nullptr) const;
+    bool probeLandControl(const Unit& unit,int x,int y);
+    void resolveRivalDiplomatArrival(const Unit& unit);
     int travelCost(const Unit& unit,const Tile& from,const Tile& to,bool goTo) const;
     bool followGoTo(EntityId unit,std::string& message);
     void advanceGoTo();

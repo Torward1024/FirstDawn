@@ -3,6 +3,52 @@
 #include <stdexcept>
 
 namespace firstdawn {
+bool Game::oceanProbe(int x,int y) const {
+    if (rules_.width!=rules_.generation.referenceWidth || rules_.height!=rules_.generation.referenceHeight) {
+        const auto* cell=tile(x,y);
+        return cell && !rules_.terrains[size_t(cell->terrain)].land;
+    }
+    // The unwrapped DOS pixel read crosses into the minimap on the previous row
+    // at the west edge. The eastern neighbor is in the starting-quality plane.
+    if (y<0) y=0;
+    if (x<0) {
+        if (!y) return false;
+        const auto& mini=tiles_[size_t(y-1)*rules_.width+rules_.width-1];
+        return mini.explored && !rules_.terrains[size_t(mini.terrain)].land;
+    }
+    if (x>=rules_.width) return false;
+    if (y>=rules_.height) {
+        // The first row beneath the terrain contains the north row's DOS region
+        // ranks. Both land and water ranks start at one (the largest region).
+        const auto& north=replacementSites_.northRankOne;
+        return size_t(x)<north.size() && north[size_t(x)];
+    }
+    return !rules_.terrains[size_t(tiles_[size_t(y)*rules_.width+x].terrain)].land;
+}
+
+void Game::finishUnitMovement(EntityId id,std::string& message) {
+    auto* u=editableUnit(id);
+    if (!u || u->moves>0) return;
+    const auto& type=rules_.units[size_t(u->type)];
+    if (type.trireme && !u->owner) {
+        if (u->triremeChecked) return;
+        u->triremeChecked=true;
+        City probe;probe.x=u->x;probe.y=u->y;probe.owner=u->owner;
+        if (cityEffect(probe,"safe_triremes")) return;
+        const int risk=effect(rules_.policies,"trireme_loss_percent");
+        if (risk==50 ? random(2)==0 : random(100)<100-risk) return;
+        for (const auto& d:rules_.rivalOpening.directions)
+            if (!oceanProbe(u->x+d.first,u->y+d.second)) return;
+        message="notice.unit_lost";
+        turnEvents_.push_back({message,{{"item",type.id}}});
+    } else {
+        if (!consumeFlightFuel(*u)) return;
+        message="notice.air_fuel_lost";
+    }
+    noticeArguments_={{"item",type.id}};
+    removeUnits({id});updateVision();
+}
+
 bool Game::ridesWith(const Unit& passenger,const Unit& ship) const {
     if (passenger.transport==ship.id) return true;
     if (passenger.owner!=ship.owner || passenger.x!=ship.x || passenger.y!=ship.y ||
@@ -42,6 +88,17 @@ int Game::travelCost(const Unit& unit,const Tile& from,const Tile& to,bool goTo)
     if (from.road && to.road) return to.railroad && !goTo ? 0 : rules_.improvements.roadMovement;
     return ground.movement*3;
 }
+bool Game::probeLandControl(const Unit& u,int x,int y) {
+    std::array<EntityId,2> guards{};
+    const bool blocked=controlBlocks(u,x,y,u.owner ? nullptr : &guards);
+    for (const auto id:guards) {
+        if (!id) continue;
+        auto* guard=editableUnit(id);
+        guard->seenBy.insert(0);
+        tiles_[size_t(guard->y)*rules_.width+guard->x].explored=true;
+    }
+    return blocked;
+}
 bool Game::moveUnit(const Command& command,std::string& message,bool automated) {
     auto it=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==command.unit;});
     auto fail=[&](const char* key){message=key;return false;};
@@ -50,14 +107,7 @@ bool Game::moveUnit(const Command& command,std::string& message,bool automated) 
     const int x=wrap(int64_t(it->x)+command.dx),y=it->y+command.dy;
     const auto* target=tile(x,y);if (!target) return fail("notice.world_edge");
     const auto& terrain=rules_.terrains[size_t(target->terrain)];const auto& spec=rules_.units[size_t(it->type)];
-    std::array<EntityId,2> guards{};
-    const bool blocked=controlBlocks(*it,x,y,it->owner ? nullptr : &guards);
-    for (const auto id:guards) if (id) {
-        auto guard=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==id;});
-        guard->seenBy.insert(0);
-        tiles_[size_t(guard->y)*rules_.width+guard->x].explored=true;
-    }
-    if (blocked) {it->goTo.reset();return fail("notice.zone_of_control");}
+    if (probeLandControl(*it,x,y)) {it->goTo.reset();return fail("notice.zone_of_control");}
     const auto* destCity=cityAt(x,y);
     if (spec.ability=="nuclear" && ((destCity && destCity->owner!=it->owner) ||
         std::any_of(units_.begin(),units_.end(),[&](const Unit& v){return v.x==x && v.y==y && v.owner!=it->owner;}))) {

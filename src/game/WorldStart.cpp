@@ -19,6 +19,93 @@ void validateMap(const Rules& rules,const std::vector<int>& terrain) {
     for (int t:terrain) if (t<0 || size_t(t)>=rules.terrains.size())
         throw std::runtime_error("Invalid terrain for starting-site evaluation");
 }
+
+std::vector<size_t> scanLabels(const Rules& rules,const WorldSites& sites,const std::vector<bool>& selected) {
+    // A tie uses the scanline label left by the last merge, including recycled
+    // labels. A flood fill alone cannot resolve equal-sized islands at the cutoff.
+    std::vector<size_t> label(selected.size()),above(rules.width),row(rules.width);
+    std::set<size_t> used;
+    for (int y=0;y<rules.height;++y) {
+        size_t current=0;
+        for (int x=0;x<rules.width;++x) {
+            const size_t i=size_t(y)*rules.width+x;
+            if (!selected[sites.region[i]]) {row[x]=current=0;continue;}
+            for (int nx=std::max(0,x-1);nx<=std::min(x+1,rules.width-1);++nx) {
+                const auto neighbor=above[nx];
+                if (!neighbor || current==neighbor) continue;
+                if (current) {
+                    std::replace(above.begin(),above.end(),current,neighbor);
+                    std::replace(row.begin(),row.begin()+x,current,neighbor);
+                    used.erase(current);
+                }
+                current=neighbor;
+            }
+            if (!current) {
+                current=1;while (used.count(current)) ++current;
+                used.insert(current);
+            }
+            row[x]=label[sites.region[i]]=current;
+        }
+        row.swap(above);
+    }
+    return label;
+}
+// Extra islands share one site count and an area of one in the DOS startup tables.
+std::vector<size_t> startingGeography(const Rules& rules,const WorldSites& sites,GeneratedWorld& world) {
+    world.regions=sites.region;
+    world.regionSizes=sites.regionAreas;
+    auto counts=sites.siteCounts;
+    const auto& g=rules.generation;
+    if (rules.width!=g.referenceWidth || rules.height!=g.referenceHeight || !g.start.rankedLandRegions) return counts;
+    std::vector<size_t> islands;
+    std::vector<bool> land(counts.size());
+    for (size_t i=0;i<world.terrain.size();++i) {
+        const size_t r=sites.region[i];
+        if (!land[r] && rules.terrains[size_t(world.terrain[i])].land) {land[r]=true;islands.push_back(r);}
+    }
+    const auto limit=size_t(g.start.rankedLandRegions);
+    if (islands.size()<=limit) return counts;
+    const auto label=scanLabels(rules,sites,land);
+    std::sort(islands.begin(),islands.end(),[&](size_t a,size_t b) {
+        return sites.regionAreas[a]!=sites.regionAreas[b] ? sites.regionAreas[a]>sites.regionAreas[b] : label[a]<label[b];
+    });
+    const size_t remainder=counts.size();
+    counts.push_back(0);world.regionSizes.push_back(1);
+    std::vector<bool> small(remainder);
+    for (size_t i=limit;i<islands.size();++i) {
+        small[islands[i]]=true;counts.back()+=counts[islands[i]];
+    }
+    for (auto& region:world.regions) if (small[region]) region=remainder;
+    return counts;
+}
+}
+
+void WorldSites::indexNorthRow(const Rules& rules) {
+    if (rules.width!=rules.generation.referenceWidth || rules.height!=rules.generation.referenceHeight) return;
+    // Adjacent cells have different region IDs precisely when one is water.
+    // This recovers the pre-polar classes even after loading a terraformed map.
+    std::vector<bool> group(regionAreas.size());
+    for (size_t i=1;i<region.size();++i) {
+        const auto neighbor=region[i%rules.width ? i-1 : i-rules.width];
+        group[region[i]]=region[i]==neighbor ? group[neighbor] : !group[neighbor];
+    }
+    northRankOne.assign(size_t(rules.width),false);
+    for (bool value:{false,true}) {
+        std::vector<size_t> largest;
+        for (size_t r=0;r<regionAreas.size();++r) if (group[r]==value) {
+            if (!largest.empty() && regionAreas[r]<regionAreas[largest.front()]) continue;
+            if (!largest.empty() && regionAreas[r]>regionAreas[largest.front()]) largest.clear();
+            largest.push_back(r);
+        }
+        if (largest.empty()) continue;
+        size_t first=largest.front();
+        if (largest.size()>1) {
+            auto selected=group;if (!value) selected.flip();
+            const auto labels=scanLabels(rules,*this,selected);
+            first=*std::min_element(largest.begin(),largest.end(),[&](size_t a,size_t b){return labels[a]<labels[b];});
+        }
+        for (size_t x=0;x<northRankOne.size();++x) if (region[x]==first) northRankOne[x]=true;
+    }
 }
 
 bool worldHut(uint32_t seed,int x,int y,int height) {
@@ -73,6 +160,7 @@ WorldSites evaluateWorldSites(const Rules& rules,uint32_t seed,const std::vector
     sites.siteCounts.assign(*std::max_element(sites.region.begin(),sites.region.end())+1,0);
     sites.regionAreas.resize(sites.siteCounts.size());
     for (auto region:sites.region) ++sites.regionAreas[region];
+    sites.indexNorthRow(rules);
     const int border=std::min({config.scoreBorder,w/2,h/2});
     for (int y=border;y<h-border;++y) for (int x=border;x<w-border;++x) {
         const size_t p=index(x,y);const int center=terrain[p];
@@ -103,6 +191,7 @@ GeneratedWorld prepareCivilizations(const Rules& rules,uint32_t seed,GeneratedWo
         rules.civilization(civilization)<0) throw std::runtime_error("Invalid starting competition");
     world.civilizations.clear();
     auto sites=evaluateWorldSites(rules,seed,world.terrain);
+    const auto startCounts=startingGeography(rules,sites,world);
     const auto& config=rules.generation.start;
     const int w=rules.width,h=rules.height;
     const auto index=[&](int x,int y){return size_t(y)*size_t(w)+size_t(x);};
@@ -137,7 +226,7 @@ GeneratedWorld prepareCivilizations(const Rules& rules,uint32_t seed,GeneratedWo
             const int64_t neededSites=int64_t(config.minimumSites)-attempt/config.sitesRelaxation;
             if (land(x,y) && sites.quality[p]>=config.minimumQuality-attempt/config.qualityRelaxation &&
                 distance>=int64_t(competition.minimumDistance)-attempt/competition.distanceRelaxation &&
-                (neededSites<=0 || sites.siteCounts[sites.region[p]]>=uint64_t(neededSites)) &&
+                (neededSites<=0 || startCounts[world.regions[p]]>=uint64_t(neededSites)) &&
                 !worldHut(seed,x,y,h) && !occupied(x,y)) {
                 if (human || attempt<competition.rivalAttempts) accept(x,y);
                 return;
@@ -165,9 +254,6 @@ GeneratedWorld prepareCivilizations(const Rules& rules,uint32_t seed,GeneratedWo
             place(slot,competition.slots[size_t(slot-1)][size_t(identity/stride)],false);
         }
     }
-    world.regions=sites.region;
-    world.regionSizes.assign(sites.siteCounts.size(),0);
-    for (size_t region:world.regions) ++world.regionSizes[region];
     world.sites=std::move(sites);
     return world;
 }

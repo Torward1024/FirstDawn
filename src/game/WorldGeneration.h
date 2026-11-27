@@ -13,6 +13,8 @@ struct WorldSites {
     std::vector<size_t> region;
     std::vector<size_t> siteCounts;
     std::vector<size_t> regionAreas;
+    std::vector<bool> northRankOne;
+    void indexNorthRow(const Rules& rules);
 };
 bool worldSpecial(const Rules& rules,uint32_t seed,int x,int y);
 bool worldHut(uint32_t seed,int x,int y,int height);

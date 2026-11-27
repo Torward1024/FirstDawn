@@ -1110,6 +1110,12 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
     scanCoast(0,false);
     if (const auto* human=participant(0); human && human->slot>1) continueTurn(RoundPart::BeforeInput);
 }
+bool Game::exploredBy(int owner,int x,int y) const {
+    const auto* t=tile(x,y);
+    if (!t || !owner) return t && t->explored;
+    const auto found=rivalExploration_.find(owner);
+    return found!=rivalExploration_.end() && found->second.count(size_t(y)*rules_.width+wrap(x));
+}
 void Game::updateVision() {
     for (auto& t : tiles_) t.visible = false;
     for (const auto& u : units_) revealVision(u.owner,u.x,u.y,rules_.units[u.type].sight);
@@ -1158,6 +1164,7 @@ Game::UnitPass Game::unitPass(const Unit& u) const {
     if (rivalWarship(u)) return UnitPass::Warship;
     if (rules_.airCampaign.rivalSorties && fliesSorties(u)) return UnitPass::Aircraft;
     if (rules_.rivalOpening.enabled && spec.foundCity) return UnitPass::Settlers;
+    if (rules_.rivalLand.enabled && spec.ability=="diplomat") return UnitPass::Military;
     if (!rules_.rivalLand.enabled || spec.domain!=Domain::Land || !rules_.terrains[size_t(tile(u.x,u.y)->terrain)].land) return UnitPass::None;
     const auto role=rules_.rivalSelection.roles.find(spec.id);
     return role!=rules_.rivalSelection.roles.end() && (role->second==1 || role->second==2) ? UnitPass::Military : UnitPass::None;
@@ -1174,7 +1181,7 @@ bool Game::canActInRoster(const Unit& u,UnitPass kind) const {
         (pendingTurn_.stage==UnitPass::Roster && u.activity==Activity::Fortified)) return false;
     const bool hasCity=std::any_of(cities_.begin(),cities_.end(),[&](const City& c){return c.owner==u.owner;});
     if (kind==UnitPass::Settlers) return u.activity==Activity::Active && (!hasCity || rules_.rivalExpansion.enabled);
-    return kind==UnitPass::Military && hasCity;
+    return kind==UnitPass::Military && (hasCity || rules_.units[size_t(u.type)].ability=="diplomat");
 }
 void Game::advanceOwnerUnits(std::optional<WorldSites>& sites) {
     if (!rules_.generation.native) return;
@@ -1216,7 +1223,8 @@ void Game::advanceOwnerUnits(std::optional<WorldSites>& sites) {
                 if (canActInRoster(*unit,kind)) {
                     if (kind==UnitPass::SeaTransport) advanceRivalTransport(*unit,turnSites(sites));
                     else if (kind==UnitPass::Warship) advanceWarship(id,turnSites(sites));
-                    else if (kind==UnitPass::Aircraft) {advanceAircraft(id);std::string message;finishFlight(id,message);}
+                    else if (kind==UnitPass::Aircraft) {advanceAircraft(id);std::string message;finishUnitMovement(id,message);}
+                    else if (rules_.units[size_t(unit->type)].ability=="diplomat") resolveRivalDiplomatArrival(*unit);
                     else if (unit->portTarget) advancePortReinforcement(*unit,turnSites(sites));
                     else if (kind==UnitPass::Settlers) advanceRivalSettler(*unit,turnSites(sites));
                     else {
@@ -1281,8 +1289,8 @@ void Game::continueTurn(RoundPart part) {
         if (audience_.owner>=0) return;
         if (outcome_==GameOutcome::Conquest) {finishConquestRound();return;}
         if (!gameOver()) spawnBarbarianRaids(sites);
-        ++turn_;
         advanceClimate();
+        ++turn_;
         if (part==RoundPart::AfterInput) advanceCalendar();
         first=0;
     }
@@ -1545,7 +1553,7 @@ bool Game::apply(const Command& command, std::string& message) {
         if (!fliesSorties(*it)) return fail("notice.aircraft_required");
         Game next=*this;next.worldActions_.clear();
         if (!(strike ? next.flyAirStrike(it->id,command.dx,command.dy,message) : next.returnToBase(it->id,message))) return false;
-        next.finishFlight(command.unit,message);
+        next.finishUnitMovement(command.unit,message);
         *this=std::move(next);return true;
     }
     if (it->returningToBase) {
@@ -1560,8 +1568,9 @@ bool Game::apply(const Command& command, std::string& message) {
         auto previousActions=std::move(worldActions_);worldActions_.clear();
         const auto previous=it->goTo;
         it->goTo=std::make_pair(command.dx,command.dy);
-        if (followGoTo(it->id,message)) {finishFlight(command.unit,message);return true;}
-        it->goTo=previous;worldActions_=std::move(previousActions);
+        if (followGoTo(it->id,message)) {finishUnitMovement(command.unit,message);return true;}
+        if (message!="notice.zone_of_control") it->goTo=previous;
+        worldActions_=std::move(previousActions);
         return false;
     }
     if (it->goTo) {
@@ -1573,11 +1582,11 @@ bool Game::apply(const Command& command, std::string& message) {
     if (command.order==Order::Sentry || command.order==Order::Fortify) {
         if (fliesSorties(*it)) worldActions_.clear();
         it->activity=command.order==Order::Sentry ? Activity::Sentry : Activity::Fortified;
-        it->moves=0; message="notice.unit_waiting"; finishFlight(command.unit,message);return true;
+        it->moves=0; message="notice.unit_waiting"; finishUnitMovement(command.unit,message);return true;
     }
     if (command.order == Order::Skip) {
         if (fliesSorties(*it)) worldActions_.clear();
-        it->moves=0;message="notice.skipped";finishFlight(command.unit,message);return true;
+        it->moves=0;message="notice.skipped";finishUnitMovement(command.unit,message);return true;
     }
     if (command.order==Order::Pillage) {
         if (!rules_.units[size_t(it->type)].canPillage || it->transport) return fail("notice.cannot_pillage");
@@ -1627,9 +1636,12 @@ bool Game::apply(const Command& command, std::string& message) {
         if (!moveWithReplay(command.unit,command.dx,command.dy,message)) {worldActions_=std::move(previous);return false;}
         if (auto* survivor=editableUnit(command.unit);survivor && bombing && !airbaseAt(0,survivor->x,survivor->y))
             survivor->returningToBase=true;
-        finishFlight(command.unit,message);return true;
+        finishUnitMovement(command.unit,message);return true;
     }
-    if (command.order==Order::Move) return moveUnit(command,message);
+    if (command.order==Order::Move) {
+        if (!moveUnit(command,message)) return false;
+        finishUnitMovement(command.unit,message);return true;
+    }
     if (command.order == Order::FoundCity) return foundCity(it->id,command.name,message);
     return fail("notice.unsupported_order");
 }
@@ -1888,6 +1900,7 @@ scrp::JsonValue Game::snapshot() const {
         if (u.goTo) {auto target=object();put(target,"x",num(u.goTo->first));put(target,"y",num(u.goTo->second));put(node,"goto_destination",std::move(target));}
         if (u.returningToBase) put(node,"return_to_base",boolean(true));
         if (u.fuelCharged) put(node,"flight_fuel_charged",boolean(true));
+        if (u.triremeChecked) put(node,"trireme_checked",boolean(true));
         put(node, "activity", text(u.activity == Activity::Sentry ? "sentry" : u.activity == Activity::Fortified ? "fortified" : u.activity==Activity::Working ? "working" : "active"));
         if (u.activity==Activity::Working) {
             auto task=object();put(task,"kind",text(workName(u.work)));put(task,"remaining",scrp::Json::uint64Value(u.workRemaining));
@@ -1967,7 +1980,28 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         const int saveVersion=integer(root,"schema_version",1,3);
         if (saveVersion>=2 && !root.contains("setup")) throw std::runtime_error("Missing saved setup");
         auto savedRules=root["rules"];
+        auto inheritAfter=[](J& saved,const J& installed,const char* key,const char* predecessor) {
+            if (saved.contains(key) || !installed.contains(key)) return;
+            const auto at=std::find_if(saved.object.begin(),saved.object.end(),[&](const auto& p){return p.first==predecessor;});
+            if (at!=saved.object.end()) saved.object.emplace(std::next(at),key,installed[key]);
+        };
         for (auto& item:savedRules.object) {
+            if (item.first=="civilizations") for (auto& civ:item.second.array) {
+                const auto i=rules_.civilization(civ["id"].str);
+                if (i>=0) inheritAfter(civ,rules_.source["civilizations"].at(size_t(i)),"personality","leader");
+            }
+            if (item.first=="generator") for (auto& mode:item.second.object) if (mode.first=="civ1")
+                for (auto& section:mode.second.object) if (section.first=="finalization")
+                    inheritAfter(section.second,rules_.source["generator"]["civ1"]["finalization"],"ranked_land_regions","search_attempts");
+            if (item.first=="special_missions")
+                inheritAfter(item.second,rules_.source["special_missions"],"sabotage_targets","sabotage_rolls");
+            if (item.first=="buildings" && !root["rules"]["special_missions"].contains("sabotage_targets"))
+                for (auto& building:item.second.array) if (building["id"].str=="lighthouse")
+                    for (auto& entry:building.object) if (entry.first=="effects")
+                        for (auto& value:entry.second.object) if (value.first=="safe_triremes" && value.second.asInt()==1) {
+                            const auto i=rules_.building("lighthouse");
+                            if (i>=0 && rules_.source["buildings"].at(size_t(i))["effects"]["safe_triremes"].asInt()==0) value.second=num(0);
+                        }
             if (item.first=="tribal_huts" && !item.second.contains("site_influence_radius") && rules_.source["tribal_huts"].contains("site_influence_radius"))
                 put(item.second,"site_influence_radius",rules_.source["tribal_huts"]["site_influence_radius"]);
             if (item.first=="cities") for (auto& section:item.second.object)
@@ -2534,6 +2568,12 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 if (order.type!=J::Type::Bool || !order.boolean || u.goTo || !next.fliesSorties(u) ||
                     u.transport || u.activity!=Activity::Active) throw std::runtime_error("Invalid saved aircraft return order");
                 u.returningToBase=true;
+            }
+            if (node.contains("trireme_checked")) {
+                const auto& checked=node["trireme_checked"];
+                if (checked.type!=J::Type::Bool || !checked.boolean || u.owner || u.moves || !rules_.units[size_t(u.type)].trireme)
+                    throw std::runtime_error("Invalid saved trireme hazard check");
+                u.triremeChecked=true;
             }
             if (node.contains("flight_fuel_charged")) {
                 const auto& charged=node["flight_fuel_charged"];

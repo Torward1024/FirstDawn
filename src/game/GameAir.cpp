@@ -273,13 +273,6 @@ bool Game::consumeFlightFuel(Unit& plane) {
     worldActions_.push_back(std::move(action));return true;
 }
 
-void Game::finishFlight(EntityId id,std::string& message) {
-    auto* u=editableUnit(id);
-    if (!u || u->moves || !consumeFlightFuel(*u)) return;
-    message="notice.air_fuel_lost";noticeArguments_={{"item",rules_.units[size_t(u->type)].id}};
-    removeUnits({id});updateVision();
-}
-
 void Game::serviceAircraft(int owner) {
     std::set<EntityId> lost;
     for (auto& u:units_) if (u.owner==owner && rules_.units[size_t(u.type)].domain==Domain::Air) {

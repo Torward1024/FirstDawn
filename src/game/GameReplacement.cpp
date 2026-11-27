@@ -66,6 +66,7 @@ void Game::readReplacementState(const J& root) {
         }
         for(size_t r=0;r<regions;++r) if(!area[r] || replacementSites_.siteCounts[r]>area[r]) throw std::runtime_error("Invalid saved replacement region size");
         replacementSites_.regionAreas=std::move(area);
+        replacementSites_.indexNorthRow(rules_);
     }
     if(!root.contains("replacements")) return;
     const auto& history=root["replacements"];

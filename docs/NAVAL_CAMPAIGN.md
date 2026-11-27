@@ -62,7 +62,7 @@ using synthetic rosters, terrain lookups, movement and random results.
 | --- | --- | --- |
 | Passage and landing signal | `0x17ADE–0x17B2A`, `0x17B55–0x17BD1` | 12 cases cover remaining movement, missing destinations, land, wrap and four landing postures. |
 | Warship attack score | `0x18C88–0x18E3F` | 18 comparisons cover stack and attacker costs, city weighting, posture and the attack threshold. |
-| Trireme loss | `0x7C73–0x7CB7`, `0x7D46–0x7E01` | 16 combinations of owner, movement, shore and die result. An exhausted human trireme draws before checking the surrounding coast. The rival skips the draw. |
+| Trireme loss | `0x7C73–0x7CB7`, `0x7D46–0x7E01` | 16 combinations of owner, movement, shore and die result. The exhausting human order draws before checking the coast, including with the Lighthouse. A rival ship skips the draw. [Timing and save coverage](CLASSIC_RULES.md) |
 | Carrier movement | `0x6DF3–0x6FC3` | 12 single-passenger cases cover both owners, port and open water, active and sentried aircraft, and land passengers. |
 
 Carriers take friendly aircraft from their square at sea. A sentried aircraft

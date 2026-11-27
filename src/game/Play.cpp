@@ -320,6 +320,7 @@ int play(const PlayOptions& options) {
     CitizenRoster roster{0,cityScreen.citizenSlots()};
     size_t cityBuildingFirst=0,cityUnitFirst=0;int cityTab=0;
     bool naming = false, nameEdited = false, cityOpen = false, running = true, memorialOpen = false, unitPickerOpen = false, populationOpen = false;
+    std::optional<Command> pendingInspection;
     EntityId renameCity=0;
     auto openRename=[&]() {
         if (selectedCity>=game.cities().size() || game.cities()[selectedCity].owner) return;
@@ -539,16 +540,23 @@ int play(const PlayOptions& options) {
         campaign.show(locale.text("intelligence.title"),std::move(rows));
     };
     dossier=[&](int owner) {
-        const auto* p=game.participant(owner);
-        const auto name=p ? dataName("civilization."+p->civilization,p->civilization) : std::to_string(owner);
+        const auto report=game.embassyReport(owner);
+        if (!report) return;
+        const auto name=dataName("civilization."+report->civilization,report->civilization);
         std::vector<CampaignDialog::Row> rows;
-        rows.push_back({dataName("government."+game.government(owner),game.government(owner))});
-        rows.push_back({locale.text("intelligence.treasury",{{"gold",std::to_string(game.money(owner))}})});
-        rows.push_back({locale.text("intelligence.science",{{"science",std::to_string(game.research(owner))}})});
-        rows.push_back({locale.text(game.atPeace(0,owner) ? "intelligence.peace" : "intelligence.war")});
-        for (const auto& other:game.participants()) if (other.owner && other.owner!=owner && !game.eliminated(other.owner) && game.atPeace(owner,other.owner))
-            rows.push_back({locale.text("intelligence.treaty",{{"nation",dataName("civilization."+other.civilization,other.civilization)}})});
-        for (const auto& tech:rules.technologies) if (game.knows(tech.id,owner)) rows.push_back({dataName("technology."+tech.id,tech.name)});
+        rows.push_back({locale.text("intelligence.leader",{{"title",locale.text("intelligence.title."+report->government)},{"leader",dataName("leader."+report->civilization,report->leader)}})});
+        static constexpr const char* traits[][2]={{"friendly","aggressive"},{"perfectionist","expansionistic"},{"militaristic","civilized"}};
+        for (size_t i=0;i<report->traits.size();++i) if (report->traits[i])
+            rows.push_back({locale.text(std::string("intelligence.")+traits[i][report->traits[i]>0])});
+        rows.push_back({locale.text("intelligence.capital",{{"city",report->capital.empty() ? locale.text("intelligence.no_capital") : report->capital}})});
+        rows.push_back({dataName("government."+report->government,report->government)});
+        rows.push_back({locale.text("intelligence.treasury",{{"gold",std::to_string(report->treasury)}})});
+        if (report->troops) rows.push_back({locale.text("intelligence.military",{{"count",std::to_string(*report->troops)}})});
+        for (const auto& relation:report->relations) {
+            const auto* other=game.participant(relation.first);
+            rows.push_back({locale.text(relation.second ? "intelligence.treaty" : "intelligence.hostile",{{"nation",dataName("civilization."+other->civilization,other->civilization)}})});
+        }
+        for (const auto& tech:report->advances) rows.push_back({dataName("technology."+tech,rules.technologies[size_t(rules.technology(tech))].name)});
         campaign.show(name,std::move(rows),openIntelligence);
     };
     bool bypassMission=false;
@@ -583,12 +591,14 @@ int play(const PlayOptions& options) {
                         auto perform=[&,choice,command,owner,tx,ty](std::string mode) {
                             Command action=command;action.order=choice.order;action.name=std::move(mode);
                             if (action.order==Order::Audience) action.name="diplomat";
-                            if (!order(action)) return;
-                            if (action.order==Order::Embassy) dossier(owner);
                             if (action.order==Order::Investigate) {
                                 const auto* target=game.cityAt(tx,ty);if (!target) return;
+                                pendingInspection=action;
                                 selectedCity=size_t(target-game.cities().data());cityMap.reset();cityTab=0;cityOpen=true;
+                                cityUnitFirst=cityBuildingFirst=0;return;
                             }
+                            if (!order(action)) return;
+                            if (action.order==Order::Embassy) dossier(owner);
                         };
                         rows.push_back({title,[&,choice,title,perform,owner](){
                             if (choice.order==Order::Bribe || choice.order==Order::Incite ||
@@ -1510,7 +1520,7 @@ int play(const PlayOptions& options) {
                 const int wx=game.wrap(int64_t(city.x)+offset.first);const int64_t mapY=int64_t(city.y)+offset.second;
                 if (mapY<0 || mapY>=rules.height) continue;
                 const int wy=int(mapY),x=ui.map.x+column*16,y=ui.map.y+row*16;const auto* tile=game.tile(wx,wy);if (!tile) continue;
-                if (!tile->explored && !options.reveal) continue;
+                if (!game.exploredBy(city.owner,wx,wy) && !options.reveal) continue;
                 drawTerrain(wx,wy,x,y,16,{255,255,255,255});
                 if (centerTile && nativeAtlas) require(art.drawCity(gfx,visuals.city,city.population,city.walls,game.hasGarrison(city),x,y,16),SDL_GetError());
                 const bool worked=centerTile || std::find(output.worked.begin(),output.worked.end(),std::make_pair(wx,wy))!=output.worked.end();
@@ -1547,7 +1557,7 @@ int play(const PlayOptions& options) {
             }
             for (int i=0;i<4;++i) button(ui.tab(i),locale.text(i==0 ? "city.screen.info" : i==1 ? "city.screen.happy" : i==2 ? "city.screen.map" : "city.screen.view"),cityTab==i,i<3);
             if (cityTab==0) {
-                std::vector<const Unit*> present;for (const auto& u:game.units()) if (playerCanSelect(u) && u.x==city.x && u.y==city.y) present.push_back(&u);
+                std::vector<const Unit*> present;for (const auto& u:game.units()) if (u.owner==city.owner && u.x==city.x && u.y==city.y) present.push_back(&u);
                 const int routeHeight=int(std::min<size_t>(city.tradeRoutes.size(),3))*8;
                 const int columns=std::max(1,(ui.info.w-8)/16),rows=std::max(1,(ui.info.h-32-routeHeight)/24);const size_t slots=size_t(columns)*size_t(rows);
                 cityUnitFirst=CityScreen::pageFirst(cityUnitFirst,present.size(),slots);
@@ -1627,7 +1637,7 @@ int play(const PlayOptions& options) {
                 const int sampleWidth=std::min(160,r.w),sampleHeight=std::min(100,r.h);
                 for (int y=0;y<sampleHeight;++y) for (int x=0;x<sampleWidth;++x) {
                     const int wx=int(int64_t(x)*rules.width/sampleWidth),wy=int(int64_t(y)*rules.height/sampleHeight);const auto* tile=game.tile(wx,wy);
-                    SDL_Color color{0,0,0,255};if (tile && (tile->explored || options.reveal)) {const auto& c=rules.terrains[tile->terrain].color;color={Uint8(c[0]),Uint8(c[1]),Uint8(c[2]),255};}
+                    SDL_Color color{0,0,0,255};if (tile && (game.exploredBy(city.owner,wx,wy) || options.reveal)) {const auto& c=rules.terrains[tile->terrain].color;color={Uint8(c[0]),Uint8(c[1]),Uint8(c[2]),255};}
                     gfx.fillRectScreen(r.x+x*r.w/sampleWidth,r.y+y*r.h/sampleHeight,(x+1)*r.w/sampleWidth-x*r.w/sampleWidth,(y+1)*r.h/sampleHeight-y*r.h/sampleHeight,color);
                 }
                 gfx.drawRectScreen(r.x+int(int64_t(city.x)*r.w/rules.width)-1,r.y+int(int64_t(city.y)*r.h/rules.height)-1,3,3,white);
@@ -2588,6 +2598,10 @@ int play(const PlayOptions& options) {
                 if (event.type==SDL_MOUSEBUTTONDOWN && event.button.button==SDL_BUTTON_LEFT) {
                     if (CityScreen::contains(cityScreen.exit,event.button.x,event.button.y)) cityOpen=false;
                     for (int i=0;i<3;++i) if (CityScreen::contains(cityScreen.tab(i),event.button.x,event.button.y)) cityTab=i;
+                }
+                if (!cityOpen && pendingInspection) {
+                    const auto action=*pendingInspection;pendingInspection.reset();
+                    selected=action.unit;order(action);
                 }
                 draw();continue;
             }

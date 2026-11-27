@@ -553,6 +553,10 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
         std::unordered_set<std::string> civilizations;
         for (const auto& node:root["civilizations"].array) {
             CivilizationRule c;c.id=string(node,"id");c.name=string(node,"name");c.leader=string(node,"leader");
+            if (node.contains("personality")) {
+                const auto& t=node["personality"];
+                c.traits={integer(t,"aggression",-1,1),integer(t,"expansion",-1,1),integer(t,"civilization",-1,1)};
+            }
             if (!civilizations.insert(c.id).second) throw std::runtime_error("Duplicate civilization id");
             c.starting=techList(node["starting_technologies"]);checkTechs(c.starting);
             for (const auto& id:c.starting) for (const auto& required:next.technologies[size_t(next.technology(id))].required)
@@ -745,21 +749,6 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             u.canPillage=boolean(node,"can_pillage");
             next.units.push_back(u);
         }
-        if (root.contains("special_missions")) {
-            const auto& data=root["special_missions"];auto& p=next.specialMissions;
-            p.domesticDistance=integer(data,"domestic_distance",0,INT32_MAX);
-            p.routeLimit=integer(data,"route_limit",1,INT32_MAX);
-            p.deliveryDistanceBonus=integer(data,"delivery_distance_bonus",0,INT32_MAX);
-            p.deliveryDivisor=integer(data,"delivery_divisor",1,INT32_MAX);
-            p.domesticDivisor=integer(data,"domestic_divisor",1,INT32_MAX);
-            p.foreignDivisor=integer(data,"foreign_divisor",1,INT32_MAX);
-            p.routeRounding=integer(data,"route_rounding",0,INT32_MAX);
-            p.bribeBase=integer(data,"bribe_base",0,INT32_MAX);
-            p.revoltBase=integer(data,"revolt_base",0,INT32_MAX);
-            p.palaceDistanceCap=integer(data,"palace_distance_cap",1,INT32_MAX);
-            p.sabotageRolls=integer(data,"sabotage_rolls",1,10000);
-            p.deliveryReductions=techList(data["delivery_reductions"]);checkTechs(p.deliveryReductions);
-        }
         if (root.contains("barbarian_raids")) {
             const auto& row=root["barbarian_raids"];auto& r=next.raids;
             r.enabled=boolean(row,"enabled");
@@ -868,6 +857,36 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             b.exclusiveGroup=node["exclusive_group"].str;
             b.requiredBuildings=techList(node["requires_buildings"]);b.requiredWonders=techList(node["requires_wonders"]);
             next.buildings.push_back(std::move(b));
+        }
+        if (root.contains("special_missions")) {
+            const auto& data=root["special_missions"];auto& p=next.specialMissions;
+            p.domesticDistance=integer(data,"domestic_distance",0,INT32_MAX);
+            p.routeLimit=integer(data,"route_limit",1,INT32_MAX);
+            p.deliveryDistanceBonus=integer(data,"delivery_distance_bonus",0,INT32_MAX);
+            p.deliveryDivisor=integer(data,"delivery_divisor",1,INT32_MAX);
+            p.domesticDivisor=integer(data,"domestic_divisor",1,INT32_MAX);
+            p.foreignDivisor=integer(data,"foreign_divisor",1,INT32_MAX);
+            p.routeRounding=integer(data,"route_rounding",0,INT32_MAX);
+            p.bribeBase=integer(data,"bribe_base",0,INT32_MAX);
+            p.revoltBase=integer(data,"revolt_base",0,INT32_MAX);
+            p.palaceDistanceCap=integer(data,"palace_distance_cap",1,INT32_MAX);
+            p.sabotageRolls=integer(data,"sabotage_rolls",1,10000);
+            if (data.contains("sabotage_targets")) {
+                const auto& targets=data["sabotage_targets"];
+                if (!targets.isArray() || targets.size()!=24) throw std::runtime_error("Expected 24 sabotage slots");
+                std::set<std::string> seen;
+                for (const auto& target:targets.array) {
+                    if (target.type!=J::Type::String || next.building(target.str)<0 || !seen.insert(target.str).second)
+                        throw std::runtime_error("Invalid sabotage target");
+                    p.sabotageTargets.push_back(target.str);
+                }
+            } else {
+                for (const auto& b:next.buildings) {
+                    if (p.sabotageTargets.size()==24) break;
+                    p.sabotageTargets.push_back(b.id);
+                }
+            }
+            p.deliveryReductions=techList(data["delivery_reductions"]);checkTechs(p.deliveryReductions);
         }
         auto checkWonders=[&](const std::vector<std::string>& list) {
             for (const auto& id:list) {
@@ -1098,6 +1117,8 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
                 g.erosion.emplace(from,to);
             }
             auto& start=g.start;const auto& finalization=node["finalization"];
+            if (finalization.contains("ranked_land_regions"))
+                start.rankedLandRegions=integer(finalization,"ranked_land_regions",0,32767);
             start.polarPatches=integer(finalization,"polar_patches",0,INT32_MAX);
             start.scoreBorder=integer(finalization,"score_border",0,INT32_MAX);
             start.marginX=integer(finalization,"margin_x",0,INT32_MAX);
