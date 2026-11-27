@@ -1,0 +1,17 @@
+{
+  "setup": {
+    "default_terrain": "river",
+    "known_technologies": [],
+    "year": -3960,
+    "turn": 2,
+    "units": [{"id": 1, "type": "settlers", "x": 18, "y": 25}],
+    "cities": [{"id": 2, "name": "Rome", "x": 16, "y": 25, "buildings": ["palace"]}],
+    "capital": 2
+  },
+  "commands": [
+    {"order": "research", "technology": "alphabet"},
+    {"order": "trade_rates", "luxury": 0, "tax": 5},
+    {"order": "end_turn"}
+  ],
+  "expect": {"turn": 3, "cities": 1}
+}

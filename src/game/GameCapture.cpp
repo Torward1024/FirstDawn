@@ -113,7 +113,7 @@ bool Game::occupyCity(EntityId unitId,EntityId cityId,int cost,std::string& mess
         const auto former=foreignKnowledge_.find(formerOwner);
         const int choice=formerOwner && former==foreignKnowledge_.end() ? -1 :
             selectCapturedAdvance(rules_,foreignKnowledge_[captor],formerOwner ? former->second : known_,personality);
-        if(choice>=0) {acquired=rules_.technologies[size_t(choice)].id;discover(acquired,captor);(void)researchAdvanceCount(captor);}
+        if(choice>=0) {acquired=rules_.technologies[size_t(choice)].id;discover(acquired,captor,formerOwner);(void)researchAdvanceCount(captor);}
         if(!razed) {
             city=std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.id==cityId;});
             city->production=rules_.economy.defaultProduction;

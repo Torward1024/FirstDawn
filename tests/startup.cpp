@@ -73,8 +73,7 @@ int main() {
         // Navigation is a draft. Back/cancel/load requests never change game state.
         game.newGame(73,"",-1,"",std::nullopt,1);Startup flow;flow.begin(game,false);
         flow.back();CHECK(flow.step==Startup::Step::Main);
-        CHECK(flow.choose(rules,limits)==Startup::Action::None && flow.step==Startup::Step::Size);
-        flow.choose(rules,limits);CHECK(flow.step==Startup::Step::Difficulty);
+        CHECK(flow.choose(rules,limits)==Startup::Action::None && flow.step==Startup::Step::Difficulty);
         flow.move(4,rules);flow.choose(rules,limits);
         CHECK(flow.difficulty==4 && flow.step==Startup::Step::Competition);
         flow.choose(rules,limits);CHECK(flow.step==Startup::Step::Civilization);
@@ -91,12 +90,12 @@ int main() {
         flow.choose(rules,capped);CHECK(flow.leader=="Ada");
         flow.back();flow.back();CHECK(flow.step==Startup::Step::Competition);
         flow.back();CHECK(flow.step==Startup::Step::Difficulty && flow.selected==4);
-        flow.back();CHECK(flow.step==Startup::Step::Size);flow.back();flow.selected=1;CHECK(flow.choose(rules,limits)==Startup::Action::Load && flow.open());
+        flow.back();CHECK(flow.step==Startup::Step::Main);flow.selected=1;CHECK(flow.choose(rules,limits)==Startup::Action::Load && flow.open());
         CHECK(encode(game.snapshot())==baseline);
-        flow.begin(game,true);flow.selected=2;flow.choose(rules,limits);CHECK(!flow.open());
+        flow.begin(game,true);flow.selected=flow.hallRow()+1;flow.choose(rules,limits);CHECK(!flow.open());
         flow.begin(game,true);flow.back();CHECK(!flow.open());
         flow.begin(game,false);flow.move(-1000,rules);CHECK(flow.selected<flow.rows(rules));
-        flow.selected=2;CHECK(flow.choose(rules,limits)==Startup::Action::Quit);
+        flow.selected=flow.rows(rules)-1;CHECK(flow.choose(rules,limits)==Startup::Action::Quit);
         for (bool resume:{false,true}) {
             flow.begin(game,resume);flow.selected=flow.hallRow();
             CHECK(flow.choose(rules,limits)==Startup::Action::HallOfFame && flow.step==Startup::Step::Main);

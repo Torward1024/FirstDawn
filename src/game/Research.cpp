@@ -27,7 +27,7 @@ RivalScienceResult collectRivalScience(uint64_t progress,uint64_t science,int bo
     return {progress>=cost ? 0 : progress,progress>=cost,progress};
 }
 int selectRivalAdvance(const Rules& rules,const std::set<std::string>& known,
-    const std::set<std::string>& human,int personality,int difficulty,uint64_t turn,uint32_t& state) {
+    const std::set<std::string>& human,int personality,int difficulty,uint64_t turn,uint32_t& state,int omitWinner) {
     const auto& policy=rules.rivalResearch;
     auto random=[&](int range) {
         if (range<0) throw std::runtime_error("Invalid research random range");
@@ -45,13 +45,27 @@ int selectRivalAdvance(const Rules& rules,const std::set<std::string>& known,
         const int64_t weight=int64_t(weights[0])+int64_t(weights[1])*personality;
         if (weight<0 || weight>INT32_MAX/policy.randomMultiplier) throw std::runtime_error("Research random range overflow");
         const int score=random(int(weight*policy.randomMultiplier));
-        if (score>best) {best=score;winner=index;}
+        if (score>best && index!=omitWinner) {best=score;winner=index;}
     }
     if (winner>=0 && turn && difficulty==policy.suppressionDifficulty) {
         const auto& tech=rules.technologies[size_t(winner)];
         if ((tech.repeatable || !human.count(tech.id)) && random(policy.suppressionRange)!=0) return -1;
     }
     return winner;
+}
+std::string Game::rollScienceAdvice(int omitWinner) {
+    if (!rules_.rivalResearch.enabled) return {};
+    uint32_t state=uint32_t(randomCounter_);
+    const auto personality=rules_.rivalResearch.personalities.at(civilization_);
+    const int recommended=selectRivalAdvance(rules_,known_,known_,personality,difficulty_,0,state,omitWinner);
+    randomCounter_=state;
+    return !difficulty_ && recommended>=0 ? rules_.technologies[size_t(recommended)].id : std::string{};
+}
+void Game::pauseForResearch(uint64_t nextSlot,std::vector<EntityId> grown,std::optional<std::string> advice) {
+    researchDecision_=true;
+    scienceResumeSlot_=nextSlot;
+    growingDuringResearch_=std::move(grown);
+    scienceRecommendation_=advice ? std::move(*advice) : rollScienceAdvice();
 }
 uint64_t Game::research(int owner) const {
     if (!owner) return research_;
@@ -84,6 +98,10 @@ void Game::collectRivalResearch(const City& city,uint64_t science) {
     uint32_t state=uint32_t(randomCounter_);
     const int index=selectRivalAdvance(rules_,foreignKnowledge_[city.owner],known_,personality,difficulty_,turn_,state);
     randomCounter_=state;
-    if (index>=0) discover(rules_.technologies[size_t(index)].id,city.owner);
+    if (index>=0) {
+        discover(rules_.technologies[size_t(index)].id,city.owner);
+        if (campaignTurns_ && rules_.rivalSelection.enabled)
+            for (auto& own:cities_) if (own.owner==city.owner) chooseRivalProduction(own);
+    }
 }
 }

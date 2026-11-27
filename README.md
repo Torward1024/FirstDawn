@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-In **0.71.0**, move a diplomat into Babylon to inspect its garrison, establish an embassy or sabotage production. Triremes now risk sinking as they spend their last movement, and small islands share the original starting-site allocation. Sixteen campaign rules have DOS comparisons. [Rules and playable example](docs/CLASSIC_RULES.md)
+In **0.72.0**, start a generated world, customize its geography or choose EARTH for historical starting positions. At the first research decision you can inspect an advance or save and return to the same point in the city turn. [Campaign opening and DOS comparisons](docs/STARTUP_CAMPAIGN.md)
 
 End the turn in Rome to face a barbarian uprising, or defend Ostia against a pirate landing. Fleets carry their fighters and leader across the sea, and you can save during the voyage. [Both scenarios and their DOS rules](docs/BARBARIAN_RAIDS.md)
 
@@ -104,19 +104,19 @@ guards can call for reinforcements on the next turn. A field sentry can wake
 for the order, while a needed city guard stays to defend its post.
 [Rival city missions](docs/RIVAL_MISSIONS.md)
 
-Press **G** or choose **Orders → GoTo**, then click a map square.
+Press **G** or choose **Orders в†’ GoTo**, then click a map square.
 The unit uses its remaining movement and continues in later turns. Rival land
 armies also plan complete routes to their city targets. On a matched six-tile
 journey, the new route gets a chariot there one turn earlier.
 [Travel orders and DOS comparison](docs/TRAVEL_ORDERS.md)
 
-Open **World → PowerGraph** to follow each civilization's
-strength, or **World → Civilization Score** to see citizens, wonders and the
+Open **World в†’ PowerGraph** to follow each civilization's
+strength, or **World в†’ Civilization Score** to see citizens, wonders and the
 current total. F11 opens World. Both reports also appear at scored endings.
 [Campaign reports](docs/CAMPAIGN_REPORTS.md)
 
 You can watch your civilization grow on the replay map. Open
-**Game → View Replay** for quick or complete playback, or write a dated
+**Game в†’ View Replay** for quick or complete playback, or write a dated
 chronicle to `replay.txt` in your save directory. Conquest and the final year
 also offer the replay. [Historical replay](docs/HISTORICAL_REPLAY.md)
 
@@ -198,10 +198,11 @@ Long-range targets, remaining occupation/lifecycle branches and original diploma
   three through seven, with native paired slots, availability and start spacing.
   Participant identities and palette bindings persist across sessions. Geographic
   compensation grants extra settlers and weighted starting advances; scoring and
-  weights are JSON. The complete native startup sequence remains pending.
+  weights are JSON. EARTH reads the licensed MAP.PIC and places civilizations on their historical squares.
+  [Opening sequence and comparisons](docs/STARTUP_CAMPAIGN.md)
 - Civilization totals sum all cities. F1 shows inhabitants, population points,
   workers, specialists, treasury and collected research. Specialist taxes/science
-  accumulate each turn and persist in saves. F6 selects research; F2 allocates
+  accumulate each turn and persist in saves. F6 displays the science report. F2 allocates
   luxury, tax and science rates. Seven-player starts offer all fourteen civilizations;
   lower competition counts restrict the available color slots as in the original.
   The research chooser shows eligible advances only, hiding locked and already
@@ -222,7 +223,7 @@ Long-range targets, remaining occupation/lifecycle branches and original diploma
   persists separately for each owner; costs, weights and exclusions are JSON.
   Discoveries unlock products, remove obsolete barracks and propagate through the
   Great Library. Native rivals cannot select Future Tech; mods may enable it.
-  Full government decisions, discovery dialogs and owner-phase timing remain pending.
+  Discoveries show the era artwork and the Civilopedia entry. Research resumes between city slots after a choice or a reload.
 - Open Buildings (S) in a city, select a building and confirm its sale. The list
   supports mouse, arrows and paging; the confirmation defaults to Cancel. Stock
   rules allow one sale per city per turn for the building's shield cost, including
@@ -428,7 +429,7 @@ are read-only and never belong in this repository.
 | Civilization population summary | F1 |
 | Center selected unit | C |
 | Save / load | F5 / F9 |
-| Research / luxury-tax-science rates | F6 / F2 |
+| Science report / luxury-tax-science rates | F6 / F2 |
 | Quit / close dialog | Escape |
 
 Enlarge or maximize the window to see more of the map at 2x scale. The initial
@@ -519,6 +520,6 @@ owners' licenses and are supplied separately by the user. Dependencies retain th
 own licenses; SDL2 uses the [zlib license](https://www.libsdl.org/license.php).
 
 Map sizes are configured in `assets/data/rules.json` under `generator.sizes`.
-Choose a size after **Start a New Game** or **Customize World**, or pass
+Choose **Customize World** and press **Tab** at land mass to select a size, or pass
 `--map-size huge`. Add more presets in JSON; `limits.json` controls optional caps.
 The 120x75 and 160x100 presets contain 2.25 and 4 times the original tile count.

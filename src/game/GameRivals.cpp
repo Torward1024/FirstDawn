@@ -225,6 +225,11 @@ void Game::advanceRivalSettler(Unit& settler,const WorldSites& sites) {
             values.push_back(tile(nx,ny) ? qualityAt(size_t(ny)*rules_.width+nx) : 0);
         }
         int decision=openingSettlementDecision(config,values,nearest,blocked);
+        if (decision<0 && campaignTurns_ && difficulty_ && nearestCity && !nearestCity->owner && !blocked &&
+            nearest>1 && researchAdvanceCount(owner)<researchAdvanceCount() &&
+            values.front()>=rules_.campaignDifficulty.frontierQuality &&
+            nearest+values.front()>=rules_.campaignDifficulty.frontierDistanceScore)
+            decision=0;
         if (decision<0 && pendingTurn_.part!=RoundPart::Legacy && rules_.rivalLand.enabled) {
             const int priority=localDefensePriority(rules_,*current,units_,*tile(x,y),nullptr);
             if (priority) requestDefense(owner,x,y,priority);

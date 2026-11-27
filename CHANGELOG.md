@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.72.0] - 2026-11-27
+
+- Restored historical Earth, native new-game defaults, the creation narrative, competition, tribe and leader entry. The title menu accepts four manual save slots and six autosaves.
+- Added the first science decision within the city turn, the Chieftain recommendation, advance help, the F6 science report, illustrated discoveries and per-recipient acquisition sources. Saving during the choice preserves the remaining city work.
+- Added difficulty-dependent wonder attempts, rival government reviews, frontier and peace rules, historian visibility and palace award thresholds. [Opening campaign comparisons](docs/STARTUP_CAMPAIGN.md)
+
 ## [0.71.0] - 2026-11-27
 
 - Stock-size maps use the DOS island ranking when placing civilizations and awarding opening bonuses. Ordered research offers match ten saved DOS positions, including free advances and Future Tech.
@@ -49,7 +55,7 @@
 ## [0.64.0] - 2026-11-21
 
 - Rival ships sample islands for exploration and expeditions. A cruiser can persist on its chosen course, fight an encountered transport and resume the patrol after a save.
-- The **U** key and **Orders → Unload** select a passenger for landing. The passenger spends its own movement to go ashore.
+- The **U** key and **Orders в†’ Unload** select a passenger for landing. The passenger spends its own movement to go ashore.
 - Two playable scenarios cover a three-civilization encounter near Antium and a rival expedition choosing between two islands. [Frontier patrol](docs/NAVAL_PATROL.md)
 
 ## [0.63.0] - 2026-11-18
@@ -201,7 +207,7 @@
 
 ## [0.48.0] - 2026-11-13
 
-- Enable Game → Retire during play. Voluntary retirement closes the current turn.
+- Enable Game в†’ Retire during play. Voluntary retirement closes the current turn.
 - Show a retirement warning 20 years before the difficulty-specific final year.
   Players can finish the campaign or continue playing past the deadline.
 - Save and restore the decision and extended play. A later conquest can still

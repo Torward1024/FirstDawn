@@ -1,4 +1,5 @@
 {
+  "discovery_icon": {"file":"ICONPG1.PIC","frame":[320,200],"columns":1,"pivot":[0,0],"fallback":"#000000"},
   "campaign_picture": {"file":"BIRTH0.PIC","frame":[320,200],"columns":1,"pivot":[0,0],"fallback":"#000000"},
   "civ1_map": {
     "file": "SP257.PIC",
@@ -39,6 +40,7 @@
     ],
     "fallback": "#88AA44"
   },
+  "civ1_menu_selection": {"file":"SP299.PIC","frame":[32,16],"columns":10,"pivot":[0,0],"fallback":"#00BBBB"},
   "civ1_units": {
     "file": "SP257.PIC",
     "frame": [
@@ -78,6 +80,9 @@
     ],
     "fallback": "#FFFFFF"
   },
+  "civ1_font_setup": {"file": "FONTS.CV", "frame": [16, 10], "columns": 16, "pivot": [0, 0], "fallback": "#FFFFFF"},
+  "civ1_font_discovery": {"file": "FONTS.CV", "frame": [16, 9], "columns": 16, "pivot": [0, 0], "fallback": "#FFFFFF"},
+  "civ1_font_credit": {"file":"FONTS.CV","frame":[16,15],"columns":16,"pivot":[0,0],"fallback":"#FFFFFF"},
   "civ1_font_small": {
     "file": "FONTS.CV",
     "frame": [

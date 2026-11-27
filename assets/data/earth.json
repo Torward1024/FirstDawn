@@ -1,0 +1,16 @@
+{
+  "picture": "MAP.PIC",
+  "terrain_by_color": [
+    null, "ocean", "forest", "swamp", null, null, "plains", "tundra",
+    null, "river", "grassland", "jungle", "hills", "mountains", "desert", "arctic"
+  ],
+  "starts": {
+    "romans": [36,19], "russians": [44,12],
+    "babylonians": [45,22], "zulus": [42,42],
+    "germans": [38,15], "french": [33,16],
+    "egyptians": [41,24], "aztecs": [5,23],
+    "americans": [12,18], "chinese": [66,19],
+    "greeks": [39,18], "english": [31,14],
+    "indians": [57,24], "mongols": [49,19]
+  }
+}

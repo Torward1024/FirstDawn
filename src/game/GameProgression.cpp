@@ -104,35 +104,73 @@ void Game::borrowReplacementKnowledge(int owner) {
     if(!p.enabled || !turn_) return;
     for(const int index:rules_.research.offerOrder) if(index>=0) {
         const auto& id=rules_.technologies[size_t(index)].id;
-        if(replacementKnowledgeEligible(id) && random(p.randomRange)==p.winningValue) discover(id,owner);
+        if(replacementKnowledgeEligible(id) && random(p.randomRange)==p.winningValue) discover(id,owner,owner);
     }
 }
-void Game::discover(const std::string& id,int owner) {
+std::optional<int> Game::technologySource(int owner,const std::string& id) const {
+    const auto found=technologySources_.find(owner);
+    if (found!=technologySources_.end()) {
+        const auto tech=found->second.find(id);
+        if (tech!=found->second.end()) return tech->second;
+    }
+    return {};
+}
+void Game::discover(const std::string& id,int owner,int source,bool announcement) {
     const std::string discovered=id;
     const int t=rules_.technology(discovered);if (t<0) throw std::runtime_error("Unknown discovered technology");
     const auto& rule=rules_.technologies[size_t(t)];
     if (!rule.repeatable && knows(discovered,owner)) return;
     // Native turn-zero grants return before writing the first-discoverer table.
     // Acquisition/capture/Great Library grants retain an existing first owner.
-    if(turn_ && discoveryOrigins_.emplace(discovered,owner).second)
+    const bool first=turn_ && discoveryOrigins_.emplace(discovered,owner).second;
+    if(first)
         history_.events.push_back(historicalEvent(HistoryKind::Discovery,owner,discovered));
+    const auto knewSlot=[&](size_t slot) {
+        if (slot>=rules_.research.offerOrder.size()) return false;
+        const int index=rules_.research.offerOrder[slot];
+        return index>=0 && knows(rules_.technologies[size_t(index)].id);
+    };
+    const bool modern=knewSlot(54),scientists=knewSlot(20);
+    if (!rule.repeatable) technologySources_[owner][discovered]=source;
     if (rule.repeatable) {
         auto& count=owner ? foreignResearch_[owner].future : futureTechnologies_;
         count=plus(count,1);
     }
     (owner ? foreignKnowledge_[owner] : known_).insert(discovered);
+    if (campaignTurns_ && turn_) {
+        const auto* receiver=participant(owner);
+        if ((!owner || embassies_.count(owner)) && receiver) {
+            if (source==GreatLibrary)
+                turnEvents_.push_back({"world.library_acquisition",{{"civilization",receiver->civilization},{"technology",discovered}}});
+            else if (owner) {
+                const auto* donor=source!=Independent && source!=owner ? participant(source) : nullptr;
+                if (donor) turnEvents_.push_back({"world.foreign_acquisition",{{"civilization",receiver->civilization},
+                    {"donor",donor->civilization},{"technology",discovered}}});
+                else turnEvents_.push_back({"world.foreign_discovery",{{"civilization",receiver->civilization},{"technology",discovered}}});
+            }
+        } else if (receiver && first && !knows(discovered) && knows(rules_.campaignDifficulty.discoveryMessageAdvance,owner) &&
+                   !random(rules_.campaignDifficulty.discoveryMessageChance)) {
+            turnEvents_.push_back({"world.discovery_emissary",{{"civilization",receiver->civilization},{"technology",discovered}}});
+        }
+    }
     for (auto& c:cities_) if (c.owner==owner) for (const auto& building:rule.removesBuildings) {
         if (c.buildings.erase(building) && !owner) turnEvents_.push_back({"notice.building_obsolete",{{"city",c.name},{"item",building}}});
     }
-    if (!owner && researchTarget_==discovered) {researchTarget_.clear();research_=0;}
+    if (!owner && researchTarget_==discovered) {researchTarget_.clear();research_=0;researchDecision_=true;}
     clampMovement();
-    if (!owner) turnEvents_.push_back({"notice.technology_discovered",{{"technology",discovered}}});
+    if (!owner) turnEvents_.push_back({"notice.technology_discovered",{{"technology",discovered},
+        {"modern",modern ? "1" : "0"},{"scientists",scientists ? "1" : "0"},{"announcement",announcement ? "1" : "0"}}});
+    if (first) for (const auto& city:cities_) if (!city.owner) for (const auto& id:city.buildings) {
+        const auto& b=rules_.buildings.at(size_t(rules_.building(id)));
+        if (b.category=="wonder" && b.obsolete==discovered)
+            turnEvents_.push_back({"notice.wonder_expired",{{"item",id},{"technology",discovered}}});
+    }
     // The Great Library receives a shared discovery immediately, regardless of prerequisites.
     if (!rule.repeatable) for (const auto& city:cities_) if (!knows(discovered,city.owner)) {
         const int needed=cityEffect(city,"shared_advances");if (!needed) continue;
         int count=knows(discovered) ? 1 : 0;
         for (const auto& nation:foreignKnowledge_) count+=nation.second.count(discovered)!=0;
-        if (count>=needed) discover(discovered,city.owner);
+        if (count>=needed) discover(discovered,city.owner,GreatLibrary);
     }
 }
 void Game::refreshProduction() {

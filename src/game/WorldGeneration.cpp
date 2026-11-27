@@ -1,4 +1,7 @@
 #include "WorldGeneration.h"
+#include "core/civ1/PicDecoder.h"
+#include "scrp/Config.h"
+#include "scrp/Vfs.h"
 #include <algorithm>
 #include <cstdlib>
 #include <stdexcept>
@@ -164,9 +167,44 @@ public:
         return {std::move(map),state,-1,-1,{},{},{}};
     }
 };
+
+GeneratedWorld loadEarth(const Rules& rules,uint32_t seed) {
+    scrp::JsonValue binding;
+    std::string error;
+    if (!scrp::loadConfig("data/earth.json",binding,&error)) throw std::runtime_error(error);
+    const auto file=binding["picture"].asString();
+    std::vector<uint8_t> bytes;
+    civ1::PicImage pic;
+    if (!scrp::Vfs::read(file,bytes)) throw std::runtime_error("Missing Earth map: "+file);
+    if (!civ1::decodePic(bytes,scrp::diagnosticPalette(),pic,error)) throw std::runtime_error(file+": "+error);
+    if (rules.width!=rules.generation.referenceWidth || rules.height!=rules.generation.referenceHeight ||
+        pic.image.width<rules.width || pic.image.height<rules.height) throw std::runtime_error("Invalid Earth map dimensions");
+    GeneratedWorld result;
+    result.randomState=seed;
+    const auto& colors=binding["terrain_by_color"];
+    if (!colors.isArray() || colors.size()!=16) throw std::runtime_error("Invalid Earth terrain palette");
+    std::array<int,16> terrain;
+    for (size_t i=0;i<terrain.size();++i) terrain[i]=rules.terrain(colors.at(i).asString());
+    for (int y=0;y<rules.height;++y) for (int x=0;x<rules.width;++x) {
+        const auto color=pic.image.pixels[size_t(y)*pic.image.width+x];
+        if (color>=terrain.size() || terrain[color]<0) throw std::runtime_error("Unknown Earth terrain color in "+file);
+        result.terrain.push_back(terrain[color]);
+    }
+    for (const auto& slot:rules.competition.slots) for (const auto& civ:slot) {
+        const auto& start=binding["starts"][civ.c_str()];
+        const int x=start.at(0).asInt(-1),y=start.at(1).asInt(-1);
+        if (!start.isArray() || start.size()!=2 || x<0 || x>=rules.width || y<0 || y>=rules.height ||
+            x!=start.at(0).asNumber(-1) || y!=start.at(1).asNumber(-1) ||
+            !rules.terrains[size_t(result.terrain[size_t(y)*rules.width+x])].land)
+            throw std::runtime_error("Invalid Earth start for "+civ);
+        result.historicalStarts.emplace(civ,std::array<int,2>{x,y});
+    }
+    return result;
+}
 }
 GeneratedWorld generateWorld(const Rules& rules,uint32_t seed,const WorldSettings& settings) {
     if (!settings.valid() || !rules.generation.native) throw std::runtime_error("Invalid native world generation settings");
+    if (settings.earth) return loadEarth(rules,seed);
     return Generator(rules,seed,settings).run();
 }
 }

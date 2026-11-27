@@ -94,6 +94,7 @@ void Game::clearRivalSlot(int owner) {
     removeUnits(std::move(removed));
     for (auto& u:units_) u.seenBy.erase(owner);
     foreignTreasuries_.erase(owner);foreignEconomies_.erase(owner);foreignResearch_.erase(owner);
+    technologySources_.erase(owner);
     foreignKnowledge_.erase(owner);startingKnowledge_.erase(owner);rivalExploration_.erase(owner);
     rivalMissionRequests_.erase(owner);
     embassies_.erase(owner);contacts_.erase(owner);
@@ -135,6 +136,8 @@ std::optional<uint64_t> Game::splitCapital(const City& capital,int captor) {
     foreignEconomies_[rebel]={government(parent),rules_.civilWar.initialRates};
     // The initializer may pass borrowed discoveries to the Great Library. The
     // split then overwrites the successor's own knowledge and advance counter.
+    technologySources_.erase(rebel);
+    if (technologySources_.count(parent)) technologySources_[rebel]=technologySources_.at(parent);
     foreignKnowledge_.erase(rebel);
     if (foreignKnowledge_.count(parent)) foreignKnowledge_[rebel]=foreignKnowledge_.at(parent);
     if (startingKnowledge_.count(parent)) startingKnowledge_[rebel]=startingKnowledge_.at(parent);

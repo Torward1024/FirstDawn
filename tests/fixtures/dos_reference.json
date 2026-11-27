@@ -15,6 +15,7 @@
   },
   "city_slot": 5,
   "slot": {"turn":267,"player":1,"year":1170,"difficulty":4,"city":"Tenochtitlan","x":66,"y":20,"population":13,"city_owner":1},
+  "science_report_rgb_sha256": "346ce43470adc6de0b70e2f9560ccaf9d5a79f775ecfe69d6842c1e675c4729b",
   "happy_pixels": [
     [[0,0,320,20],"4927623abc7394b34f9b9ac2751affefde1e739ff0512975274efe24cacdbff4"],
     [[96,108,227,191],"a8acb7ee292eaaa707bb57609f1622f5d2f22bd00fb850b70521d6f23bb06524"]

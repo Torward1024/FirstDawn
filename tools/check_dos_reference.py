@@ -42,7 +42,7 @@ def driver_header(data):
                 data_bytes=resident, first_export=first, exports=list(entries))
 
 
-def check(folder, capture=None, slot_files=None):
+def check(folder, capture=None, slot_files=None, science_report=None):
     reference = json.loads((Path(__file__).resolve().parents[1] / "tests/fixtures/dos_reference.json").read_text())
     checksums = {**reference["companion_sha256"], "CIV.EXE": SUPPORTED_SHA256}
     for name, expected in checksums.items():
@@ -72,6 +72,20 @@ def check(folder, capture=None, slot_files=None):
             if digest(image.crop(tuple(crop)).tobytes()) != expected:
                 raise ValueError(f"Reference pixel mismatch in {crop}")
         result["screen"] = "Tenochtitlan HAPPY"
+    if science_report:
+        from PIL import Image
+        with Image.open(science_report) as source:
+            image = source.convert("RGB")
+        width, height = image.size
+        fitted_width = min(width, height * 320 // 200)
+        fitted_height = fitted_width * 200 // 320
+        if fitted_width < 320:
+            raise ValueError("Science report capture is smaller than the DOS canvas")
+        x, y = (width - fitted_width) // 2, (height - fitted_height) // 2
+        frame = image.crop((x, y, x + fitted_width, y + fitted_height))
+        if digest(frame.resize((320, 200), Image.Resampling.NEAREST).tobytes()) != reference["science_report_rgb_sha256"]:
+            raise ValueError("Science Report differs from the DOS RGB frame")
+        result["science_report"] = "Rome, 3940 BC, Alphabet, 64000 matching RGB pixels"
     return result
 
 
@@ -80,8 +94,9 @@ if __name__ == "__main__":
     parser.add_argument("folder", type=Path)
     parser.add_argument("--slot-files", type=Path, help="Directory containing the private reference SVE/MAP pair")
     parser.add_argument("--capture", type=Path, help="Unscaled reference HAPPY capture (requires Pillow)")
+    parser.add_argument("--science-report", type=Path, help="DOS or FirstDawn capture of the opening_science_report scenario (requires Pillow)")
     args = parser.parse_args()
     try:
-        print(json.dumps(check(args.folder, args.capture, args.slot_files), indent=2))
+        print(json.dumps(check(args.folder, args.capture, args.slot_files, args.science_report), indent=2))
     except (OSError, ValueError, ImportError) as exc:
         parser.exit(1, f"{exc}\n")

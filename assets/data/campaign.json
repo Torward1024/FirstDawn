@@ -1,8 +1,39 @@
 {
   "text_files": ["BLURB0.TXT", "BLURB1.TXT", "BLURB2.TXT", "BLURB3.TXT", "BLURB4.TXT", "HELP.TXT"],
+  "welcome_file": "KING.TXT",
+  "welcome_border": {"atlas":"civ1_coast","origins":[[192,120],[224,120]]},
+  "scientists": "invention",
+  "advisor_space_parts": ["ss_structural", "ss_component"],
+  "science_face": {
+    "region":[120,0,40,60],"palette":"","modern_advance":"invention",
+    "governments":{
+      "anarchy":["GOVT0A.PIC","GOVT0M.PIC"], "despotism":["GOVT0A.PIC","GOVT0M.PIC"],
+      "monarchy":["GOVT1A.PIC","GOVT1M.PIC"], "communism":["GOVT3A.PIC","GOVT3A.PIC"],
+      "republic":["GOVT2A.PIC","GOVT2M.PIC"], "democracy":["GOVT2A.PIC","GOVT2M.PIC"]
+    }
+  },
+  "selection_atlas": "civ1_menu_selection",
+  "monarchy_notice": "monarchy",
+  "intro": {
+    "credits": "CREDITS.TXT", "panorama": ["BIRTH0.PIC", "BIRTH1.PIC"],
+    "credit_cues": [[10, 0], [50, -1], [70, 1], [120, 2], [160, -1], [170, 3], [190, 4], [210, 5], [230, 6], [250, 7], [270, 8], [290, 9], [310, 10], [330, 11], [350, 12], [370, -1], [384, 13], [404, 14], [436, -1], [450, 15], [470, 16], [490, 17], [510, 18], [530, 19], [550, 20], [570, 21], [590, 22], [610, 23], [630, -1]]
+  },
+  "start_labels": [[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]],
   "story": "STORY.TXT",
-  "creation": ["BIRTH0.PIC", "BIRTH1.PIC", "BIRTH2.PIC", "BIRTH3.PIC", "BIRTH4.PIC", "BIRTH5.PIC", "BIRTH6.PIC", "BIRTH7.PIC", "BIRTH8.PIC"],
+  "creation": ["BIRTH1.PIC", "BIRTH2.PIC", "BIRTH3.PIC", "BIRTH4.PIC", "BIRTH5.PIC", "BIRTH6.PIC", "BIRTH7.PIC", "BIRTH8.PIC"],
+  "story_cues": [0, 192, 336, 624, 768, 912, 1104, 1200, 1440, 1632, 1872, 2016, 2256, 2352, 2496, 2688, 2880, 3168, 3456, 3648, 3744, 3840, 3936, 4032, 4224, 4416, 4608, 4800, 4992, 5184, 5376, 5568, 5760, 6000, 6192, 6336, 6528, 6720, 7008, 7296, 7584, 7872, 8064, 8512, 65535],
+  "story_cycles": [
+    [[146, 152, 21], [183, 187, 5], [188, 191, 17]],
+    [[48, 56, 11], [32, 47, 10], [141, 148, 13], [176, 183, 23], [211, 215, 3], [152, 155, 1], [57, 79, 15]],
+    [[80, 95, 17], [96, 111, 7], [112, 127, 30], [136, 140, 10], [184, 188, 11]],
+    [[134, 138, 5], [139, 143, 10], [240, 241, 23], [96, 101, 25], [242, 244, 30], [245, 250, 12], [251, 252, 11], [102, 105, 21]],
+    [[184, 187, 21], [180, 183, 16], [135, 140, 12], [214, 215, 21], [96, 102, 17]],
+    [[136, 138, 21], [129, 131, 8], [246, 249, 21], [250, 254, 12]],
+    [[246, 249, 21], [250, 251, 10], [208, 210, 11], [135, 138, 16]],
+    [[208, 210, 16], [216, 218, 11], [131, 134, 16], [48, 53, 25], [246, 249, 64]]
+  ],
   "discovery": ["DISCOVR1.PIC", "DISCOVR2.PIC"],
+  "research_lamp": {"atlas": "civ1_coast", "x": 160, "y": 120, "size": 8},
   "modern_discovery": "electricity",
   "pictures": [
     {

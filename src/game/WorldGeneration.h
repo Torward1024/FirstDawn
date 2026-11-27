@@ -1,6 +1,9 @@
 #pragma once
 #include "data/Rules.h"
+#include <array>
 #include <cstdint>
+#include <map>
+#include <string>
 #include <vector>
 
 namespace firstdawn {
@@ -25,6 +28,8 @@ struct GeneratedWorld {
     std::vector<StartingCivilization> civilizations{};
     std::vector<size_t> regions{}, regionSizes{}; // Pre-polar geography used by compensation.
     WorldSites sites{};
+    std::map<std::string,std::array<int,2>> historicalStarts{};
+    uint64_t firstHistorianTurn=0;
 };
 struct StartingPackage {
     int owner=0, score=0, settlers=1;
@@ -43,6 +48,7 @@ WorldSites evaluateWorldSites(const Rules& rules, uint32_t seed, const std::vect
 std::vector<size_t> worldRegions(const Rules& rules,const std::vector<int>& terrain);
 GeneratedWorld prepareWorldStart(const Rules& rules, uint32_t seed, GeneratedWorld world);
 GeneratedWorld prepareCivilizations(const Rules& rules,uint32_t seed,GeneratedWorld world,
-                                   const std::string& civilization,int count);
+                                   const std::string& civilization,int count,bool menu=false,bool customTribe=false);
+std::string customTribeIdentity(const Rules& rules,uint32_t seed,const WorldSettings& settings,int count);
 StartingBonuses evaluateStartingBonuses(const Rules& rules,const GeneratedWorld& world);
 }

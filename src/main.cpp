@@ -9,6 +9,7 @@
 #include <charconv>
 #include <algorithm>
 #include <cstdlib>
+#include <ctime>
 #include <filesystem>
 #include <iostream>
 
@@ -29,6 +30,7 @@ int run(int argc, char** argv) {
     std::vector<std::string> mods;
     bool verify = false, list = false, smoke = false, gallery = false;
     firstdawn::PlayOptions play;
+    bool explicitSeed=false;
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
         if (arg == "--help") {
@@ -40,9 +42,10 @@ int run(int argc, char** argv) {
                       << "  --difficulty 0..4 Set a new game's difficulty\n"
                       << "  --civilizations N Set the total civilization count (1 for solo)\n"
                       << "  --leader NAME     Set a new game's leader name\n"
+                      << "  --earth           Start on the licensed historical Earth map\n"
                       << "  --map-size ID     Select a JSON map size preset (original/large/huge)\n"
                       << "  --setup-screen ID Inspect a startup or world configuration screen\n"
-                      << "  --report ID       Open the power or score report for the current position\n"
+                      << "  --report ID       Open the science, power or score report for the current position\n"
                       << "  --script FILE     Execute a JSON command scenario\n"
                       << "  --scenario-start FILE  Play a scenario before its first command\n"
                       << "  --simulate FILE   Verify a scenario without SDL or original assets\n"
@@ -75,6 +78,7 @@ int run(int argc, char** argv) {
         else if (arg == "--list") { list = true; gallery = true; }
         else if (arg == "--gallery") gallery = true;
         else if (arg == "--game") gallery = false;
+        else if (arg == "--earth") play.earth = true;
         else if (arg == "--diagnostic") play.diagnostic = true;
         else if (arg == "--reveal-map") play.reveal = true;
         else if (arg == "--tile-catalog") play.catalog = true;
@@ -108,7 +112,7 @@ int run(int argc, char** argv) {
             if (arg == "--map-size") play.mapSize = argv[i];
             if (arg == "--report") {
                 play.report=argv[i];
-                if (play.report!="power" && play.report!="score") {std::cerr<<"Unknown campaign report\n";return 2;}
+                if (play.report!="science" && play.report!="power" && play.report!="score") {std::cerr<<"Unknown campaign report\n";return 2;}
             }
             if (arg=="--civilizations") {
                 const std::string value=argv[i];
@@ -125,6 +129,7 @@ int run(int argc, char** argv) {
                 }
             }
             if (arg == "--seed") {
+                explicitSeed=true;
                 const std::string value = argv[i];
                 const auto parsed = std::from_chars(value.data(), value.data() + value.size(), play.seed);
                 if (parsed.ec != std::errc{} || parsed.ptr != value.data() + value.size()) { std::cerr << "Invalid seed\n"; return 2; }
@@ -140,6 +145,8 @@ int run(int argc, char** argv) {
         if (!scrp::Vfs::mountDir(mod)) { std::cerr << "Mod directory not found: " << mod << '\n'; return 1; }
     if (play.simulate || !gallery) {
         play.base = base.u8string(); play.resources = resourceDir; play.smoke = smoke;
+        if (!explicitSeed && play.script.empty() && !play.smoke && play.setupScreen.empty())
+            play.seed=uint32_t(std::time(nullptr))&0x7fffu;
         return firstdawn::play(play);
     }
     civ::ViewerConfig config;

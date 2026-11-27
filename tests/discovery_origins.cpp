@@ -73,7 +73,7 @@ int main(){try{
     Game g=native;CHECK(g.scenario(pending,error));capture(g);CHECK(g.conquestChoice() && !g.eliminated(3));roundTrip(g,rules,limits);
     Game loaded(rules,limits);CHECK(loaded.restore(g.snapshot(),error));
     CHECK(g.apply({Order::Research,0,0,0,"physics"},error));CHECK(loaded.apply({Order::Research,0,0,0,"physics"},error));
-    CHECK(encoded(g.snapshot())==encoded(loaded.snapshot()));CHECK(g.technologyOrigin("physics")==3 && g.eliminated(3));roundTrip(g,rules,limits);
+    CHECK(encoded(g.snapshot())==encoded(loaded.snapshot()));CHECK(g.technologyOrigin("physics")==3 && g.technologySource(0,"physics")==3 && g.eliminated(3));roundTrip(g,rules,limits);
     // Borrowing also participates in the original two-owner Great Library grant.
     auto shared=scenario;auto& share=field(shared,"setup");field(share,"random_state")=scrp::Json::uint64Value(2708534849u);
     field(share,"known_technologies").array.push_back(text("physics"));field(share,"discovery_origins").array.push_back(origin("physics",3));
@@ -87,7 +87,7 @@ int main(){try{
     g=native;CHECK(g.scenario(world,error));CHECK(g.technologyOrigin("electricity")==3);CHECK(g.cityEffect(*g.cityAt(5,5),"trade_bonus")==1);
     field(ws,"known_technologies").array.push_back(text("electricity"));CHECK(g.scenario(world,error));CHECK(g.cityEffect(*g.cityAt(5,5),"trade_bonus")==0);
     // Missing provenance migrates as unknown, never a fabricated first discoverer.
-    auto old=stable;erase(old,"discovery_origins");auto& oldKnown=field(old,"foreign_knowledge").array;oldKnown.erase(std::remove_if(oldKnown.begin(),oldKnown.end(),[](const auto& n){return n["owner"].asInt()==3;}),oldKnown.end());CHECK(g.restore(old,error));CHECK(!g.technologyOrigin("physics"));
+    auto old=stable;erase(old,"discovery_origins");erase(old,"advance_sources");auto& oldKnown=field(old,"foreign_knowledge").array;oldKnown.erase(std::remove_if(oldKnown.begin(),oldKnown.end(),[](const auto& n){return n["owner"].asInt()==3;}),oldKnown.end());CHECK(g.restore(old,error));CHECK(!g.technologyOrigin("physics"));
     auto oldActive=base;field(oldActive,"turn")=scrp::Json::uint64Value(1);field(field(oldActive,"knowledge"),"known")=parse("[\"alphabet\"]");erase(oldActive,"discovery_origins");
     Game migrated(dev,limits);CHECK(migrated.restore(oldActive,error));CHECK(!migrated.technologyOrigin("alphabet"));CHECK(migrated.snapshot()["discovery_origins"].size()==1);roundTrip(migrated,dev,limits);
     auto legacy=native.snapshot();erase(field(legacy,"rules"),"replacement_knowledge");CHECK(g.restore(legacy,error));

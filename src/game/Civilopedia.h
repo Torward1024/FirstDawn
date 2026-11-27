@@ -12,6 +12,8 @@ public:
     Civilopedia(const Rules&,const scrp::Localization&,const scrp::JsonValue& bindings);
     void index(CampaignDialog&);
     void setLongText(bool show) {longText_=show;}
+    bool hasHelp(const std::string& topic) const;
+    void note(CampaignDialog&,const std::string& topic);
     void help(CampaignDialog&,const std::string& topic={});
     void article(CampaignDialog&,int kind,const std::string& id,std::function<void()> back={});
 private:

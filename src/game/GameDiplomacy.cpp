@@ -162,6 +162,7 @@ bool Game::peaceResponse(const Command& command,std::string& message) {
                 const auto& identity=partner ? partner->civilization : rules_.civilizations.at(size_t(owner)).id;
                 next.history_.events.push_back(next.historicalEvent(HistoryKind::Peace,0,identity));
             }
+            if (!difficulty_ && campaignTurns_) next.clearPeaceFrontier(owner);
             contact.defer=rules_.peaceMeeting.treatyDelay;
             next.audience_.offer=senate ? "senate" : "signed";next.audience_.gold=0;
             message=senate ? "notice.senate_peace" : "notice.peace_signed";

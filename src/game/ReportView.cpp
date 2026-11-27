@@ -67,22 +67,69 @@ void drawGraph(const Game& game,const ReplayStyle& style,const scrp::Localizatio
     }
 }
 
+std::string localized(const scrp::Localization& locale,const std::string& key,const std::string& fallback) {
+    const auto value=locale.text(key);
+    return value==key ? fallback : value;
+}
+
+void reportHeader(const Game& game,const scrp::Localization& locale,const ReportInk& ink,const char* title,int background) {
+    ink.gfx.fillRectScreen(0,0,320,200,ink.color(background));
+    ink.text(160,2,locale.text(title),15,false,true);
+    const auto& id=game.civilization();
+    const auto nation=game.tribeName().empty() ? localized(locale,"civilization."+id,id) : game.tribeName();
+    const auto& gov=game.government();
+    ink.text(160,10,locale.text("report.realm",{{"realm",localized(locale,"report.realm."+gov,gov)},{"nation",nation}}),15,false,true);
+    const auto year=game.year();
+    const auto magnitude=year<0 ? uint64_t(-(year+1))+1 : uint64_t(year);
+    ink.text(160,18,locale.text("report.leader",{{"title",localized(locale,"report.title."+gov,gov)},{"leader",game.leader()},
+        {"date",locale.text(year<0 ? "replay.bc" : "replay.ad",{{"year",std::to_string(magnitude)}})}}),15,false,true);
+}
+
+void drawScience(const Game& game,const scrp::Localization& locale,const ReportInk& ink,
+                 const Visuals& visuals,const std::function<void(int,int)>& scienceFace) {
+    reportHeader(game,locale,ink,"report.science",1);
+    // The report draws the last tally below the breakthrough threshold.
+    const auto cost=game.researchCost()-(game.year()<0 ? 1u : 2u);
+    const auto step=std::clamp<uint64_t>(2432/(std::min<uint64_t>(cost,2432)+1),1,64);
+    const auto span=std::min<uint64_t>(cost,2432)*step;
+    const int width=std::clamp(int(span/8)+8,8,304),left=160-width/2;
+    if (left>40) scienceFace(278,2);
+    ink.gfx.fillRectScreen(left,25,width,16,ink.color(9));
+    const auto tally=std::min(game.research(),cost);
+    const auto bulb=visuals.cityResources.find("science");
+    // Several beakers can occupy the same pixel column on large, modded scales.
+    for (int dx=0;dx<width-7 && bulb!=visuals.cityResources.end();++dx) {
+        const auto first=(uint64_t(dx)*8+step-1)/step;
+        if (first>=tally) break;
+        if (first*step/8==uint64_t(dx)) ink.icon(bulb->second,left+dx,33,11);
+    }
+    const auto& rules=game.rules();
+    auto name=[&](int index) {
+        const auto& tech=rules.technologies.at(size_t(index));
+        return localized(locale,"technology."+tech.id,tech.name);
+    };
+    const int target=rules.technology(game.researchTarget());
+    if (target>=0) {
+        const auto text=locale.text("report.researching",{{"advance",name(target)}});
+        ink.text(161,26,text,0,false,true);ink.text(160,26,text,15,false,true);
+    }
+    int row=0;
+    for (int index:rules.research.offerOrder) {
+        if (index<0) continue;
+        const auto& id=rules.technologies.at(size_t(index)).id;
+        if (!game.knownTechnologies().count(id)) continue;
+        ink.text(8+100*(row%3),42+7*(row/3),name(index),game.technologyOrigin(id)==0 ? 15 : 11);
+        if (++row==66) break;
+    }
+}
+
 void drawScore(const Game& game,const scrp::Localization& locale,const ReportInk& ink,const Visuals& visuals) {
     const auto& rules=game.rules();
     const auto& p=rules.civilizationScore;
-    ink.gfx.fillRectScreen(0,0,320,200,ink.color(3));
-    ink.text(160,2,locale.text("report.score"),15,false,true);
-    auto translated=[&](const std::string& key,const std::string& fallback) {
-        const auto value=locale.text(key);return value==key ? fallback : value;
-    };
+    reportHeader(game,locale,ink,"report.score",3);
     const auto& id=game.civilization();
-    const auto nation=translated("civilization."+id,id);
-    const auto& gov=game.government();
-    ink.text(160,10,locale.text("report.realm",{{"realm",translated("report.realm."+gov,gov)},{"nation",nation}}),15,false,true);
+    const auto nation=localized(locale,"civilization."+id,id);
     const auto year=game.year();
-    const auto magnitude=year<0 ? uint64_t(-(year+1))+1 : uint64_t(year);
-    ink.text(160,18,locale.text("report.leader",{{"title",translated("report.title."+gov,gov)},{"leader",game.leader()},
-        {"date",locale.text(year<0 ? "replay.bc" : "replay.ad",{{"year",std::to_string(magnitude)}})}}),15,false,true);
     if (game.continuedAfterYearLimit()) {ink.text(160,100,locale.text("report.completed"),15,false,true);return;}
     ScoreDetails details;
     CivilizationScore score;
@@ -98,7 +145,7 @@ void drawScore(const Game& game,const scrp::Localization& locale,const ReportInk
             ship=flight.shipBonus(p);possibleShip=landing->year!=year;
         }
     } catch (const std::runtime_error&) {ink.text(160,100,locale.text("notice.economy_overflow"),15,true,true);return;}
-    const auto adjective=translated("civilization_adjective."+id,nation);
+    const auto adjective=localized(locale,"civilization_adjective."+id,nation);
     const bool hasShip=game.spaceshipLanding() && game.spaceshipLanding()->population && game.spaceshipLanding()->success;
     const auto layout=scoreLayout(details,hasShip,score.pollution || score.peaceTurns || score.future);
     auto section=[&](int y,const char* key,uint64_t points) {
@@ -115,7 +162,7 @@ void drawScore(const Game& game,const scrp::Localization& locale,const ReportInk
     for (const auto& w:layout.wonders) {
         const auto& building=rules.buildings.at(w.building);
         if (const auto i=visuals.buildingIcons.find(building.id);i!=visuals.buildingIcons.end()) ink.icon(i->second,w.x,w.y,14);
-        ink.text(w.x+20,w.y+2,translated("building."+building.id,building.name),11,false,false,131);
+        ink.text(w.x+20,w.y+2,localized(locale,"building."+building.id,building.name),11,false,false,131);
     }
     if (layout.moreWonders) ink.text(298,layout.totalY-10,"...");
     if (hasShip) ink.text(16,layout.shipY,locale.text(possibleShip ? "report.ship_possible" : "report.ship",{{"points",std::to_string(ship)}}),15,true);
@@ -133,9 +180,10 @@ void drawScore(const Game& game,const scrp::Localization& locale,const ReportInk
 }
 
 void paintCampaignReport(ReportPage page,const Game& game,const ReplayStyle& style,const scrp::Localization& locale,
-                         scrp::Gfx& gfx,const MapArt* art,const Visuals& visuals) {
+                         scrp::Gfx& gfx,const MapArt* art,const Visuals& visuals,const std::function<void(int,int)>& scienceFace) {
     const ReportInk ink{gfx,art};
-    if (page==ReportPage::Power) drawGraph(game,style,locale,ink);
+    if (page==ReportPage::Science) drawScience(game,locale,ink,visuals,scienceFace);
+    else if (page==ReportPage::Power) drawGraph(game,style,locale,ink);
     else if (page==ReportPage::Score) drawScore(game,locale,ink,visuals);
 }
 }

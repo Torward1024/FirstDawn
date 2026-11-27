@@ -83,6 +83,7 @@
       "transparent_index": 0,
       "remap": []
     },
+    {"id":"civ1_menu_selection","palette":"SP257.PAL","transparent_index":0,"remap":[[7,11],[22,3]]},
     {
       "id": "civ1_units",
       "palette": "SP257.PAL",
@@ -2267,6 +2268,9 @@
     "index": 0
   },
   "fonts": {
+    "credit": {"atlas":"civ1_font_credit","index":4},
+    "discovery": {"atlas": "civ1_font_discovery", "index": 5},
+    "setup": {"atlas": "civ1_font_setup", "index": 6},
     "body": {
       "atlas": "civ1_font",
       "index": 0

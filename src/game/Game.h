@@ -75,7 +75,11 @@ struct City {
     bool hasSoldBuilding=false;
     bool technologyStolen=false;
 };
+struct GovernmentSurvey {
+    int64_t support=0,trade=0;
+};
 struct CityOutput {
+    GovernmentSurvey governmentSurvey;
     uint64_t food = 0, shields = 0, trade = 0, consumption = 0, foodBox = 0;
     uint64_t grossShields = 0;
     std::array<uint64_t,3> specialists{};
@@ -177,11 +181,15 @@ public:
     PurchaseQuote purchaseQuote(EntityId city) const;
     SaleQuote saleQuote(EntityId city,const std::string& building) const;
     uint64_t research(int owner=0) const;
+    bool researchPhasePaused() const {return scienceResumeSlot_.has_value();}
+    const std::string& scienceRecommendation() const {return scienceRecommendation_;}
     const std::string& researchTarget() const { return researchTarget_; }
+    bool needsResearchChoice() const {return researchTarget_.empty() && (researchDecision_ || (!campaignTurns_ && research_));}
     const std::set<std::string>& knownTechnologies() const { return known_; }
     const std::array<int,3>& tradeRates(int owner=0) const;
     const std::string& civilization() const { return civilization_; }
     const std::string& leader() const { return leader_; }
+    const std::string& tribeName() const { return tribeName_; }
     int difficulty() const { return difficulty_; }
     int competition() const { return competition_; }
     const std::vector<StartingCivilization>& participants() const { return participants_; }
@@ -233,8 +241,12 @@ public:
     bool seesUnit(int owner,const Unit& target) const;
     std::set<EntityId> foreignMapUnits(const std::vector<Unit>& occupants,const std::vector<City>& towns,int observer,bool reveal) const;
     uint64_t researchCost(int owner=0) const;
+    int researchLamp() const;
+    std::optional<uint64_t> discoveryForecast(uint64_t science) const;
     uint64_t researchAdvanceCount(int owner=0) const;
     bool knows(const std::string& id,int owner=0) const;
+    enum AdvanceSource { GreatLibrary=-2, Independent=-1 };
+    std::optional<int> technologySource(int owner,const std::string& id) const;
     std::optional<int> technologyOrigin(const std::string& id) const;
     bool canResearch(const std::string& id) const;
     std::vector<size_t> researchChoices() const;
@@ -245,6 +257,7 @@ public:
     std::vector<std::string> productionChoices(EntityId city) const;
     PopulationSummary population() const;
     uint32_t seed() const { return seed_; }
+    int openingBorder() const {return openingBorder_;}
     bool hasHut(int x,int y) const;
     EntityId pendingTribe() const {return pendingTribe_;}
     int barbarianOwner() const {return int(rules_.civilizations.size());}
@@ -254,7 +267,7 @@ public:
     const Unit* unit(EntityId id) const;
     bool hasReadyUnit() const;
     bool irrigationWater(int x,int y) const;
-    std::array<uint64_t,3> tileYield(int x,int y,bool center = false,EntityId workedCity = 0) const;
+    std::array<uint64_t,3> tileYield(int x,int y,bool center = false,EntityId workedCity = 0, GovernmentSurvey* survey = nullptr) const;
     const TerrainResource* tileResource(int x,int y) const;
     const City* cityAt(int x, int y) const;
     std::vector<MissionOption> missionsAt(const Unit& unit,int x,int y) const;
@@ -277,7 +290,8 @@ public:
     int wrap(int64_t x) const;
     void newGame(uint32_t seed, const std::string& civilization = {}, int difficulty = -1,
                  const std::string& leader = {}, std::optional<WorldSettings> world = std::nullopt,
-                 int competition = -1);
+                 int competition = -1,const std::string& tribeName = {},bool fromMenu = false);
+    std::string customIdentity(uint32_t seed,WorldSettings world,int count) const;
     bool apply(const Command& command, std::string& message);
     const std::vector<std::pair<std::string, std::string>>& noticeArguments() const { return noticeArguments_; }
     std::string suggestedCityName(int owner=0) const;
@@ -303,8 +317,17 @@ private:
     std::optional<uint64_t> splitCapital(const City&,int captor);
     void divideCivilWarUnits(int parent,int rebel);
     std::string researchTarget_;
+    bool researchDecision_=false;
+    // Normal campaigns use the whole DOS round. Isolated scenario replays can start inside its callers.
+    bool campaignTurns_=false;
+    std::optional<uint64_t> scienceResumeSlot_;
+    std::vector<EntityId> growingDuringResearch_;
+    std::string scienceRecommendation_;
+    std::string rollScienceAdvice(int omitWinner=-1);
+    void pauseForResearch(uint64_t nextSlot,std::vector<EntityId> grown,std::optional<std::string> advice={});
     std::string civilization_;
     std::string leader_;
+    std::string tribeName_;
     int difficulty_ = 0;
     int competition_ = 1;
     std::vector<StartingCivilization> participants_;
@@ -320,6 +343,12 @@ private:
     int climatePressure_=0;
     uint64_t warmingEvents_=0;
     void advanceClimate();
+    void advanceRivalWonders();
+    void reviewRivalGovernment(int owner,const GovernmentSurvey& survey);
+    void setRivalGovernment(int owner,const std::string& next);
+    void evaluatePalaceAward();
+    void publishHistorian();
+    void clearPeaceFrontier(int owner);
     std::set<size_t> huts_;
     std::set<size_t> reducedHutSites_;
     EntityId pendingTribe_=0;
@@ -343,6 +372,7 @@ private:
     std::optional<SpaceshipLanding> spaceshipLanding_;
     std::set<std::string> builtWonders_;
     std::map<int,std::set<std::string>> foreignKnowledge_;
+    std::map<int,std::map<std::string,int>> technologySources_;
     std::map<std::string,int> discoveryOrigins_; // -1 is unknown provenance migrated from an older save.
     std::map<int,std::set<size_t>> rivalExploration_;
     std::map<int,std::vector<LandMission>> rivalMissionRequests_;
@@ -352,7 +382,7 @@ private:
     std::map<int,uint64_t> foreignTreasuries_;
     struct ResearchState { uint64_t progress=0, future=0; };
     std::map<int,ResearchState> foreignResearch_;
-    struct EconomyState { std::string government; std::array<int,3> rates; };
+    struct EconomyState { std::string government; std::array<int,3> rates; bool unrest=false; };
     // Missing entries use JSON starting policies, never the human's current state.
     std::map<int,EconomyState> foreignEconomies_;
     int conquestOwner_ = -1;
@@ -407,6 +437,8 @@ private:
     scrp::JsonValue writeHistory() const;
     void readHistory(const scrp::JsonValue& root);
     uint64_t palaceAwards_=0;
+    int openingBorder_=0;
+    uint64_t nextHistorianTurn_=0;
     std::vector<Tile> tiles_;
     std::vector<Unit> units_;
     std::vector<City> cities_;
@@ -486,6 +518,7 @@ private:
     bool rivalRouteStep(const Unit& unit,int direction,int posture) const;
     int64_t rivalAttackBonus(const Unit& unit,const Unit& enemy,int posture) const;
     void continueTurn(RoundPart part=RoundPart::AfterInput);
+    void finishHumanTurn(RoundPart part);
     void runOwnerSlots(int first,int end,int humanSlot,RoundPart part,std::optional<WorldSites>& sites);
     void finishRivalUnit();
     bool requestSightContact(const Unit& moving);
@@ -508,7 +541,7 @@ private:
     void advanceWork(bool legacy);
     void advanceUnits();
     void clampMovement();
-    void discover(const std::string& id,int owner=0);
+    void discover(const std::string& id,int owner=0,int source=Independent,bool announcement=false);
     bool replacementKnowledgeEligible(const std::string& id) const;
     void borrowReplacementKnowledge(int owner);
     void refreshProduction();

@@ -164,6 +164,7 @@ struct CityEconomy {
 struct WorldSettings {
     int landMass=1, temperature=1, climate=1, age=1;
     int width=0, height=0;
+    bool earth=false;
     bool valid() const {
         return landMass>=0 && landMass<3 && temperature>=0 && temperature<3 &&
                climate>=0 && climate<3 && age>=0 && age<3 && width>=0 && height>=0 &&
@@ -423,6 +424,18 @@ struct HutRules {
     std::array<std::string,2> mercenaries{"cavalry","legion"};
     int leaderRansom=100;
 };
+struct CampaignDifficultyRules {
+    int frontierQuality=9,frontierDistanceScore=14,discoveryMessageChance=3;
+    int historianStart=80,historianStartRange=50,historianInterval=20,historianIntervalRange=40;
+    std::string discoveryMessageAdvance;
+    int citySlots=128,populationDivisor=100,treasuryDivisor=3,palaceFactor=7,peaceRadius=2;
+    int specialWonder=-1,excludedForceUnit=-1,governmentPeriod=8,communistCityThreshold=10,shortfallWeight=5;
+    std::string marketplace;
+    std::array<int,2> abroadPenalties{};
+    std::array<std::string,4> governments{};
+    std::string specialAdvance;
+    std::vector<std::pair<int,int>> wonderDraws;
+};
 struct BarbarianRaidRules {
     bool enabled=false;
     int firstTurn[5]{150,120,90,60,30};
@@ -485,6 +498,7 @@ struct Rules {
     ClimateRules climate;
     HutRules huts;
     BarbarianRaidRules raids;
+    CampaignDifficultyRules campaignDifficulty;
     GovernmentTransitionRules governmentTransition;
     PeaceMeetingRules peaceMeeting;
     CityGrowthRules cityGrowth;

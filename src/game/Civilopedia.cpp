@@ -46,6 +46,15 @@ void Civilopedia::index(CampaignDialog& dialog) {
     for (int kind:{0,1,6,2,3,4,5}) rows.push_back({locale_.text(headings[kind]),[this,&dialog,kind](){category(dialog,kind);}});
     dialog.show(locale_.text("menu.civilopedia"),std::move(rows));
 }
+bool Civilopedia::hasHelp(const std::string& topic) const {return texts_[5].count(lookupKey(topic))!=0;}
+void Civilopedia::note(CampaignDialog& dialog,const std::string& topic) {
+    const auto found=texts_[5].find(lookupKey(topic));
+    if (found==texts_[5].end()) return;
+    std::vector<CampaignDialog::Row> rows;
+    paragraphs(rows,found->second);
+    dialog.show(locale_.text("setup.civ_note"),std::move(rows));
+    dialog.note=true;
+}
 void Civilopedia::help(CampaignDialog& dialog,const std::string& topic) {
     if (topic.empty() || !texts_[5].count(lookupKey(topic))) category(dialog,5);
     else article(dialog,5,topic,[](){});

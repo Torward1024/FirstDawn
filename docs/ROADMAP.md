@@ -7,19 +7,19 @@ not the fraction of the original game restored.
 
 ## Baseline and progress
 
-Version **0.71.0** closes sixteen campaign rules, from the starting roster and bonus settlers to the calendar and retirement. [Comparison index](CLASSIC_RULES.md)
+Version **0.72.0** closes all seventeen contracts from the title screen through the first research decision. [Opening paths and comparisons](STARTUP_CAMPAIGN.md)
 The 2026-11-06 audit remains the baseline for the full scope.
 [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) records delivered slices and
 validation. [parity.json](parity.json) owns requirement statuses;
 [PARITY_STATUS.md](PARITY_STATUS.md) is the complete generated list of 121 contracts.
 
-The inventory has **20 verified, 95 partial, 6 missing and 0 unresearched** requirements. The new comparisons cover starts, research choices, the calendar, city income and purchases, diplomacy, sea travel, control, climate and retirement.
+The inventory has **31 verified, 84 partial, 6 missing and 0 unresearched** requirements. The new comparisons cover starts, research choices, the calendar, city income and purchases, diplomacy, sea travel, control, climate and retirement.
 
 | Area | Available in the current build | Still required for original parity |
 | --- | --- | --- |
 | Engine and data | Separate pinned SCRP; JSON rules/limits/localization; image/font decoders; audited catalog fields. | Remaining resource associations, original audio and full original-save import. |
-| New game and world | Expanded maps, setup choices, starting sites and bonuses, research offers, terrain specials, villages, periodic uprisings and pirate landings. | Exact setup and creation screens, remaining terrain generation, contested landings and later barbarian turns. |
-| Research and economy | Advance catalog/prerequisites, owner science/treasuries, tax/luxury/science, maintenance, purchases/sales and production availability. | First-recipient provenance and late replacement borrowing now persist. Remaining owner timing, automatic government reactions, all effects and original discovery/rates/report paths stay open. |
+| New game and world | Expanded maps, setup choices, starting sites and bonuses, research offers, terrain specials, villages, periodic uprisings and pirate landings. | Contested landings and later barbarian turns. |
+| Research and economy | Advance catalog/prerequisites, owner science/treasuries, tax/luxury/science, maintenance, purchases/sales and production availability. | Remaining catalog effects, budget and advisor report presentation, and broader owner scheduling. |
 | Cities | Founding, population/workers/specialists, yields/growth/support/production, completion decisions, native city regions, Rename and HAPPY stages. | Remaining happiness/economy exceptions, native MAP/VIEW, city events and matching whole-city comparisons. |
 | Rivals and phases | Settlement, engineering, production/research/rates, routed assaults, city relief, occupation, replacement, elimination, escorted expeditions, frontier sampling, patrols, mixed-stack watches, coastal reports, interception, coastal fire, air sorties, replay and saved meetings. | Other strategic target priorities, special observer flags, obstructed sea routes and remaining lifecycle branches. |
 | Units and warfare | Catalog stats, movement and zones of control, saved GoTo, engineering, trireme losses, sea transport, air combat and recovery, ordinary occupation and capital civil war. | Native route comparisons, nuclear combat order, remaining initializer/phase branches, DOS stack order and native combat effects/sound. |
@@ -42,10 +42,10 @@ presentation stage closes comparisons instead of postponing all graphics.
 | A. Government progression | Voluntary human path delivered; close rival decisions, forced coups, discovery offers and exact owner/city timing and effect comparisons. | `government-transition`, `government-effects`, `screen-government`, `save-state` |
 | B. Opponent interaction | Ordinary bilateral peace/tribute and saved land-contact pauses delivered; close native observer/domain exceptions, AI-to-AI meetings, owner scheduling, political inputs and animated leader scenes. | `contact`, `treaties`, `ai-diplomacy`, `turn-dispatch`, `screen-diplomacy` |
 | C. Campaign warfare | Ordinary occupation, local city missions, early replacement, late loss and live capital civil war work. Close remaining occupation, lifecycle and routing exceptions. | `ai-movement`, `capture`, `elimination`, `civil-war`, `screen-capture` |
-| D. World and unit actions | Complete terrain generation, later barbarian turns, GoTo, domain and nuclear exceptions with native feedback. | `world-generation`, `barbarians`, `orders-goto`, `nuclear` |
+| D. World and unit actions | Complete later barbarian turns, GoTo, domain and nuclear exceptions with native feedback. | `world-generation`, `barbarians`, `orders-goto`, `nuclear` |
 | E. Diplomats and commerce | Compare the remaining mission prices, consequences, negotiation choices and screens. | `steal-tech`, `bribe`, `incite`, `caravan-trade`, `negotiations`, `screen-intelligence` |
 | F. City and global rules | Complete research progression, happiness, support, growth, trade, government and catalog effects, competition, pollution and events. | `city-happiness`, `city-support`, `city-building-effects`, `technology-effects`, `wonder-effects`, `world-events` |
-| G. Every information path | City MAP/VIEW/events, setup/discovery, Game/Orders/World menus, advisors, reports, Civilopedia, help and options; split by screen. | `screen-city`, `screen-city-events`, `screen-main`, `screen-discovery`, `screen-game-menu`, `screen-advisors`, `screen-world-menu`, `screen-civilopedia`, `screen-options` |
+| G. Every information path | City MAP/VIEW/events, Game/Orders/World menus, advisors, reports, Civilopedia, help and options; split by screen. | `screen-city`, `screen-city-events`, `screen-main`, `screen-discovery`, `screen-game-menu`, `screen-advisors`, `screen-world-menu`, `screen-civilopedia`, `screen-options` |
 | H. Endings | Spaceship assembly/launch/arrival and victory, original ending and score screens, history/replay and Hall of Fame. | `spaceship-assembly`, `spaceship-launch`, `victory`, `score`, `screen-ending`, `screen-score` |
 | I. Presentation and audio closure | All remaining sprites/layers/palettes/fonts/cursors, animation/modal timing and original sound/music/options. Investigate audio formats early, before dependent blocks. | `graphics-terrain`, `graphics-screens`, `graphics-animation`, `audio-formats`, `audio-playback`, `input-parity`, `viewport-scaling`, `localization` |
 | J. Compatibility and 1.0 gate | Import complete original saves, classify reachable native branches and compare full games across civilizations/difficulties/governments and all endings. | `original-saves`, `native-semantic-map`, `resource-coverage`, `full-games` |
@@ -87,6 +87,8 @@ Version 0.69 compares village placement and outcomes, including a founding offer
 Version 0.70 follows the uprising near Rome and a fleet from open water to a landing near Ostia. [Encounters and comparisons](BARBARIAN_RAIDS.md)
 
 Version 0.71 closes sixteen individual requirements with comparisons against the supported DOS build. [Campaign rules](CLASSIC_RULES.md)
+
+Version 0.72 adds historical Earth, the full setup sequence, the science advisor, and save continuation between two human cities. [Startup campaign](STARTUP_CAMPAIGN.md)
 
 Next, compare fleet decisions on obstructed coasts and the outstanding rival mission assignments. The remaining
 unimplemented requirements are the three spacecraft contracts, sound playback,

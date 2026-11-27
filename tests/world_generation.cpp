@@ -140,15 +140,16 @@ int main() {
             CHECK(!rules.parse(bad,error));CHECK(encode(rules.source)==validRules);
         }
         // Explicit large sizes are also checked by the startup draft and cancellation.
-        Startup flow;flow.begin(game,true);flow.selected=flow.rows(rules)-1;
-        flow.choose(rules,limits);CHECK(flow.step==Startup::Step::Size);
+        Startup flow;flow.begin(game,true);flow.selected=3;
+        flow.choose(rules,limits);CHECK(flow.step==Startup::Step::LandMass);
+        flow.openSize();CHECK(flow.step==Startup::Step::Size);
         flow.selected=2;flow.choose(rules,limits);CHECK(flow.world.width==160);
         flow.selected=0;flow.choose(rules,limits);CHECK(flow.step==Startup::Step::Temperature);
         flow.selected=2;flow.choose(rules,limits);flow.selected=0;flow.choose(rules,limits);
         flow.selected=2;flow.choose(rules,limits);CHECK(flow.step==Startup::Step::Difficulty);
         CHECK(flow.world.landMass==0 && flow.world.temperature==2 && flow.world.climate==0 && flow.world.age==2);
         flow.back();CHECK(flow.step==Startup::Step::Age && flow.selected==2);
-        flow.back();flow.back();flow.back();flow.back();flow.back();CHECK(flow.step==Startup::Step::Main);
+        flow.back();flow.back();flow.back();flow.back();CHECK(flow.step==Startup::Step::Main);
         flow.back();CHECK(!flow.open());
         CHECK(game.worldSettings().width==80);
         // Small and non-square modded maps terminate, including no river-source hills.

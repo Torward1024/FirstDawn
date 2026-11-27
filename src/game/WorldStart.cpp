@@ -183,8 +183,18 @@ WorldSites evaluateWorldSites(const Rules& rules,uint32_t seed,const std::vector
     return sites;
 }
 
+static int drawTribe(GeneratedWorld& world,const CampaignDifficultyRules& rules,int count,bool custom) {
+    world.firstHistorianTurn=uint64_t(rules.historianStart)+random(world.randomState,rules.historianStartRange);
+    return custom ? random(world.randomState,std::max(1,count-1)) : 0;
+}
+std::string customTribeIdentity(const Rules& rules,uint32_t seed,const WorldSettings& settings,int count) {
+    auto world=generateWorld(rules,seed,settings);
+    const uint64_t patches=uint64_t(rules.generation.start.polarPatches)*rules.width/rules.generation.referenceWidth;
+    for (uint64_t n=0;n<4*patches;++n) random(world.randomState,rules.width);
+    return rules.competition.slots.at(size_t(drawTribe(world,rules.campaignDifficulty,count,true)))[0];
+}
 GeneratedWorld prepareCivilizations(const Rules& rules,uint32_t seed,GeneratedWorld world,
-                                   const std::string& civilization,int count) {
+                                   const std::string& civilization,int count,bool menu,bool customTribe) {
     const auto& competition=rules.competition;
     const int humanSlot=competition.slot(civilization);
     if (count<1 || (count>1 && (size_t(count)>competition.slots.size() || humanSlot>count)) ||
@@ -200,6 +210,7 @@ GeneratedWorld prepareCivilizations(const Rules& rules,uint32_t seed,GeneratedWo
     const uint64_t patches=uint64_t(config.polarPatches)*uint64_t(w)/uint64_t(rules.generation.referenceWidth);
     for (uint64_t n=0;n<patches;++n) for (int y:{0,1,h-2,h-1})
         world.terrain[index(random(world.randomState,w),y)]=tundra;
+    if (menu) drawTribe(world,rules.campaignDifficulty,count,customTribe);
     const int mx=std::min(config.marginX,(w-1)/2),my=std::min(config.marginY,(h-1)/2);
     auto land=[&](int x,int y) {return rules.terrains[size_t(world.terrain[index(x,y)])].land;};
     auto occupied=[&](int x,int y) {
@@ -208,6 +219,10 @@ GeneratedWorld prepareCivilizations(const Rules& rules,uint32_t seed,GeneratedWo
     };
     auto place=[&](int slot,const std::string& id,bool human) {
         auto accept=[&](int x,int y) {
+            if (!world.historicalStarts.empty()) {
+                const auto& fixed=world.historicalStarts.at(id);
+                x=fixed[0];y=fixed[1];
+            }
             world.civilizations.push_back({human ? 0 : slot,slot,x,y,id});
             if (human) {world.startX=x;world.startY=y;}
         };
@@ -215,7 +230,10 @@ GeneratedWorld prepareCivilizations(const Rules& rules,uint32_t seed,GeneratedWo
         for (int64_t attempt=1;attempt<=budget;++attempt) {
             const int x=random(world.randomState,w-2*mx)+mx,y=random(world.randomState,h-2*my)+my;
             // DOS consumes one final candidate before abandoning an unplaceable rival.
-            if (!human && attempt>competition.rivalAttempts) return;
+            if (!human && attempt>competition.rivalAttempts) {
+                if (!world.historicalStarts.empty()) accept(x,y);
+                return;
+            }
             const size_t p=index(x,y);
             int64_t distance=30;
             for (const auto& other:world.civilizations) {
@@ -228,10 +246,11 @@ GeneratedWorld prepareCivilizations(const Rules& rules,uint32_t seed,GeneratedWo
                 distance>=int64_t(competition.minimumDistance)-attempt/competition.distanceRelaxation &&
                 (neededSites<=0 || startCounts[world.regions[p]]>=uint64_t(neededSites)) &&
                 !worldHut(seed,x,y,h) && !occupied(x,y)) {
-                if (human || attempt<competition.rivalAttempts) accept(x,y);
+                if (human || attempt<competition.rivalAttempts || !world.historicalStarts.empty()) accept(x,y);
                 return;
             }
         }
+        if (!world.historicalStarts.empty()) {accept(0,0);return;}
         // Only the human gets a bounded fallback on tiny/modded worlds. Failed rivals
         // are omitted, as in DOS; never manufacture terrain or share a starting cell.
         size_t best=world.terrain.size();

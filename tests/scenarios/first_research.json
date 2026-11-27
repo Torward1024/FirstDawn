@@ -1,0 +1,20 @@
+{
+  "setup": {
+    "default_terrain": "grassland",
+    "explored": true,
+    "campaign_turns": true,
+    "known_technologies": [],
+    "units": [{"id": 1, "type": "settlers", "x": 18, "y": 25}],
+    "cities": [
+      {"id": 2, "name": "Rome", "x": 16, "y": 25, "planning_slot": 1, "production": "militia", "buildings": ["palace"]},
+      {"id": 3, "name": "Ostia", "x": 20, "y": 25, "planning_slot": 5, "production": "militia"}
+    ],
+    "tiles": [
+      {"x": 16, "y": 25, "terrain": "river", "road": true},
+      {"x": 20, "y": 25, "terrain": "river", "road": true}
+    ],
+    "capital": 2
+  },
+  "commands": [{"order": "trade_rates", "luxury": 0, "tax": 0}, {"order": "end_turn"}],
+  "expect": {"turn": 1, "cities": 2}
+}

@@ -1465,6 +1465,53 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
         }
         if(next.rivalOccupation.enabled && (next.rivalResearch.advanceWeights.size()!=next.technologies.size() ||
             next.rivalResearch.personalities.size()!=next.civilizations.size())) throw std::runtime_error("Occupation requires advance valuation data");
+        if (root.contains("campaign_difficulty")) {
+            const auto& data=root["campaign_difficulty"];auto& p=next.campaignDifficulty;
+            p.citySlots=integer(data,"wonder_city_slots",1,INT32_MAX);
+            p.populationDivisor=integer(data,"wonder_population_divisor",1,INT32_MAX);
+            p.treasuryDivisor=integer(data,"treasury_divisor",1,INT32_MAX);
+            p.palaceFactor=integer(data,"palace_factor",5,100);
+            p.peaceRadius=integer(data,"peace_radius",0,INT32_MAX);
+            p.frontierQuality=integer(data,"frontier_quality",1,255);
+            p.historianStart=integer(data,"historian_start",1,INT32_MAX);
+            p.historianStartRange=integer(data,"historian_start_range",1,INT32_MAX);
+            p.historianInterval=integer(data,"historian_interval",1,INT32_MAX);
+            p.historianIntervalRange=integer(data,"historian_interval_range",1,INT32_MAX);
+            p.frontierDistanceScore=integer(data,"frontier_distance_score",1,INT32_MAX);
+            p.discoveryMessageChance=integer(data,"discovery_message_chance",1,INT32_MAX);
+            p.discoveryMessageAdvance=data["discovery_message_advance"].asString();
+            if (next.technology(p.discoveryMessageAdvance)<0) throw std::runtime_error("Unknown discovery message advance");
+            p.governmentPeriod=integer(data,"government_period",1,1024);
+            p.communistCityThreshold=integer(data,"communist_city_threshold",0,INT32_MAX);
+            p.shortfallWeight=integer(data,"shield_shortfall_weight",0,100);
+            p.marketplace=data["marketplace"].asString();
+            if (next.building(p.marketplace)<0 || !data["government_choices"].isArray() || data["government_choices"].size()!=4 ||
+                !data["abroad_penalties"].isArray() || data["abroad_penalties"].size()!=2) throw std::runtime_error("Invalid campaign government policy");
+            for (size_t i=0;i<p.governments.size();++i) {
+                p.governments[i]=data["government_choices"].at(i).asString();
+                if (next.government(p.governments[i])<0) throw std::runtime_error("Unknown campaign government");
+            }
+            for (size_t i=0;i<2;++i) {
+                const auto& n=data["abroad_penalties"].at(i);p.abroadPenalties[i]=n.asInt(-1);
+                if (p.abroadPenalties[i]<0 || p.abroadPenalties[i]>100 || n.asNumber(-1)!=p.abroadPenalties[i])
+                    throw std::runtime_error("Invalid campaign unit penalty");
+            }
+            p.specialAdvance=data["special_advance"].asString();
+            p.specialWonder=next.building(data["special_wonder"].asString());
+            p.excludedForceUnit=next.unit(data["excluded_force_unit"].asString());
+            const auto& pairs=data["wonder_draws"];
+            if (p.specialWonder<0 || p.excludedForceUnit<0 || next.technology(p.specialAdvance)<0 ||
+                !pairs.isArray() || !pairs.size() || pairs.size()>INT32_MAX) throw std::runtime_error("Invalid campaign difficulty policy");
+            std::set<int> distinct;
+            for (const auto& pair:pairs.array) {
+                const int ordinary=next.building(pair.at(0).asString()),wonder=next.building(pair.at(1).asString());
+                if (!pair.isArray() || pair.size()!=2 || ordinary<0 || wonder<0 || !distinct.insert(wonder).second ||
+                    next.buildings[size_t(ordinary)].category!="building" || next.buildings[size_t(wonder)].category!="wonder")
+                    throw std::runtime_error("Invalid campaign wonder pair");
+                p.wonderDraws.emplace_back(ordinary,wonder);
+            }
+            if (!distinct.count(p.specialWonder)) throw std::runtime_error("Missing special campaign wonder");
+        }
         *this = std::move(next); error.clear(); return true;
     } catch (const std::exception& e) { error = std::string("rules.json: ") + e.what(); return false; }
 }

@@ -1,6 +1,6 @@
-# Implementation audit: 2026-11-06
+# Implementation audit, updated 2026-11-27
 
-FirstDawn **0.71.0** updates the full 0.42 scope audit, which reviewed
+FirstDawn **0.72.0** updates the full 0.42 scope audit, which reviewed
 all 121 acceptance descriptions, source/test anchors, the 38 commands then declared,
 173 catalog entries, 52 effect keys and 24 native-module records. Subsequent
 deliveries cover military replacement, starvation, human defeat, power standings
@@ -10,6 +10,8 @@ deadline have playable, saved outcomes across all five difficulties. The first
 career result now includes the normal score, difficulty rating, historical
 comparison and a persistent Hall of Fame entry.
 Campaigns retain a dated journal and turn-by-turn power samples. World opens the graph and score report. Scored endings connect them to replay and standings.
+The campaign opening now includes historical Earth, native setup screens and resumable per-city research decisions. All seventeen opening contracts have comparison records. [Startup campaign](STARTUP_CAMPAIGN.md)
+
 The [roadmap](ROADMAP.md) owns delivery priorities; [parity.json](parity.json)
 owns statuses and [PARITY_STATUS.md](PARITY_STATUS.md) is generated from it.
 
@@ -44,7 +46,7 @@ regression/reference evidence:
 | Ordinary rival city occupation | 908 model checks, 96 native advance selections and 20 empty-city scores. Owner treasury/knowledge, capital/home/cargo, replay and saved contact continuation, three SDL paths and CLI replay. | Remaining task/production branches, native cached totals, capital/lifecycle effects and full conquest presentation. |
 | Ordinary city missions and routes | 384 native task and fallback cases, 104 cold searches, a 260-sector land graph and two complete distant assault traces. Weighted and DOS-compatible routes reach the city after a saved turn or obstruction. | Other strategic task sources, obstructed sea routes, strategic air targets and remaining owner phases. |
 | Late rival military elimination | 120 native gates and16 unit/exploration cleanup cases; saved history/technology choice/contact continuation and3 additional SDL paths. | Remaining initializer/status/observer exceptions, barbarian cleanup and original ending/score/popup flow. |
-| Discovery origins and late replacement knowledge | 3121 checks,64 native grant-metadata cases and 64 complete borrowing loops; exact borrowing RNG, dead-slot count reset, saved capture choice, legacy unknowns, Great Library effects, wide counters and rollback. | Other initializer exceptions, per-owner acquisition-source/status fields and original discovery presentation. |
+| Discovery origins and late replacement knowledge | 3121 checks,64 native grant-metadata cases and 64 complete borrowing loops; exact borrowing RNG, dead-slot count reset, saved capture choice, legacy unknowns, Great Library effects, wide counters and rollback. | Other replacement initializer exceptions and global status bits. Per-recipient sources and the original discovery sequence are covered by the opening campaign comparison. |
 | Ordinary early military replacement | 41 native candidate-search/refusal fixtures; paired identities, new settlers, cached sites, success/no-site/reused/late outcomes, saved choices/contacts and three SDL replay paths. | Barbarian cleanup, native status/source/observer exceptions, non-military loss, human outcomes and original ending presentation. |
 | Starvation and human defeat | 90 native settler-census/defeat cases and18 starvation callbacks; nullable loss attribution, frozen/saved human result, carried/sleeping founders, saved contacts and5 additional SDL paths. | Original ending artwork, score, continuation and exact owner/city phase interleaving. |
 | Power standings and capital partition planning | 40 standings, 90 cost factors, 96 capture gates and 40 partitions with palace choices. Saved ranks adjust rival food and shield costs in play. | Native region grouping and the population adjustment word. |
@@ -64,14 +66,14 @@ regression/reference evidence:
 
 These are the useful results already delivered. Fully closing a broad inventory
 requirement requires all its acceptance clauses, original branches and screens.
-The current inventory has **20 verified, 95 partial, 6 missing and 0 unresearched**
+The current inventory has **31 verified, 84 partial, 6 missing and 0 unresearched**
 requirements. Each count represents a roadmap contract.
 
 ## Complete requirement coverage by area
 
 | Area | Verified | Partial | Missing | Unresearched |
 | --- | --- | --- | --- | --- |
-| Startup through the first research decision | 6 | 11 | 0 | 0 |
+| Startup through the first research decision | 17 | 0 | 0 | 0 |
 | Independent civilizations and rival turns | 2 | 9 | 0 | 0 |
 | Complete cities and the original city screen | 3 | 14 | 0 | 0 |
 | All unit orders and combat outcomes | 3 | 16 | 0 | 0 |
@@ -111,7 +113,7 @@ The inventory tracks 45 commands. Home, disband, retirement, year-limit decision
 | P0 | Complete remaining rival missions and owner phases. | Coastal sighting, mixed-stack alerts, loss of contact and ordinary fleet response have DOS comparisons. Blocked sea routes and other strategic missions remain open. |
 | P1 | Complete world encounters and controls. | Villages, periodic raid formation and first orders have DOS comparisons. Contested landings, continued pursuit, remaining GoTo, ZOC and nuclear exceptions need comparisons. |
 | P1 | Complete governments and diplomacy. | Human revolution, ordinary meetings, diplomat missions and caravan routes work. Forced changes, rival negotiations, mission consequences and native scenes remain open. |
-| P1 | Complete screens and audio. | City MAP/VIEW/events, menus/advisors/reports/Civilopedia, Help/options, creation/discovery/wonder/endings and music/effects remain required. |
+| P1 | Complete screens and audio. | City MAP/VIEW/events, menus/advisors/reports/Civilopedia, Help/options, wonder and ending presentations, music and sound effects remain required. |
 | P1 | Deliver the spaceship path. | Assembly/parts, launch/transit/capital consequences, arrival/space victory and its screens remain missing. |
 | P2 | Close reference comparisons and compatibility. | Same-state whole-screen/input/audio comparisons, original save import, complete semantic extraction and full original reference games remain required for 1.0. |
 

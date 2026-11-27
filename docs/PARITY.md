@@ -72,8 +72,7 @@ from complete original-game requirements. Package ranks in the generated backlog
 record dependency structure; a broad partial package can support later delivery
 blocks once their specific prerequisites exist and are tested.
 
-Review the active queue after each block and record unfinished branches. Startup,
-city interfaces and remaining rules retain their full acceptance contracts.
+Review the active queue after each block and record unfinished branches. The startup package has seventeen verified contracts. City interfaces and remaining rules are tracked in their respective packages.
 [Current delivery priorities](ROADMAP.md#active-delivery-queue)
 
 Screen work accompanies every package. The final presentation package closes
@@ -81,11 +80,7 @@ remaining comparisons and shared input/audio gaps; it is not permission to defer
 all original interfaces until gameplay is finished. Every package must produce a
 playable path with state persistence, not disconnected placeholder controls.
 
-The next native investigation is first-contact state and meeting flow. Founding,
-guards, roaming and tactical attack estimates/preferences have isolated native
-comparisons; observer masks and the complete strategic/engineering/owner dispatcher
-remain open. Further startup scoring and native branch coverage
-remain linked to their original requirements.
+The active queue continues with fleet decisions on obstructed coasts and outstanding rival mission assignments. Founding, guard duty, roaming and tactical attack estimates have native comparisons. Observer masks and later strategic, engineering and owner decisions remain open. The opening package records its evidence separately. [Startup campaign](STARTUP_CAMPAIGN.md)
 
 ## Commands and private exports
 

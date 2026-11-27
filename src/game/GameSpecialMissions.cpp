@@ -225,7 +225,7 @@ bool Game::fieldMission(const Command& command,std::string& message) {
             if (index<0) continue;
             const auto& t=rules_.technologies.at(size_t(index));
             if (t.repeatable || !knows(t.id,city->owner) || knows(t.id,u.owner)) continue;
-            discover(t.id,u.owner);city->technologyStolen=true;
+            discover(t.id,u.owner,city->owner);city->technologyStolen=true;
             noticeArguments_.emplace_back("technology",t.id);
             removeUnits({u.id});updateVision();message="notice.technology_stolen";return true;
         }

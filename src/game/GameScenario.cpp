@@ -48,7 +48,7 @@ void defaultField(J& node,const char* key,J value) {
     if (!node.contains(key)) field(node,key)=std::move(value);
 }
 void applySetup(Game& game,const J& setup,std::string& error) {
-    fields(setup,{"default_terrain","terrain_rectangles","explored","tiles","huts","units","cities","random_state","money","capital","government","government_transition","foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","peace_treaties","diplomatic_contacts","audience","known_technologies","turn","year","discovery_origins","power_rankings","peace_turns","future_technologies","spaceship","spaceship_landing","palace_awards"});
+    fields(setup,{"default_terrain","terrain_rectangles","explored","tiles","huts","units","cities","random_state","money","capital","government","government_transition","foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","peace_treaties","diplomatic_contacts","audience","known_technologies","campaign_turns","turn","year","discovery_origins","power_rankings","peace_turns","future_technologies","spaceship","spaceship_landing","palace_awards"});
     auto saved=game.snapshot(); const auto& rules=game.rules();
     // A supplied position starts its own history, including any pre-existing cities.
     const bool newTerrain=setup.contains("default_terrain") || setup.contains("terrain_rectangles");
@@ -157,11 +157,15 @@ void applySetup(Game& game,const J& setup,std::string& error) {
     for (const auto* key:{"government","government_transition","foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","peace_treaties","diplomatic_contacts","audience","discovery_origins"}) if (setup.contains(key)) field(saved,key)=setup[key];
     if (setup.contains("known_technologies")) field(field(saved,"knowledge"),"known")=setup["known_technologies"];
     if (setup.contains("known_technologies") || setup.contains("foreign_knowledge")) {
-        auto& initial=field(saved,"starting_knowledge").array;
-        initial.erase(std::remove_if(initial.begin(),initial.end(),[&](const auto& nation) {
-            return nation["owner"].asInt()==0 ? setup.contains("known_technologies") : setup.contains("foreign_knowledge");
-        }),initial.end());
+        for (const auto key:{"starting_knowledge","advance_sources"}) if (saved.contains(key)) {
+            auto& entries=field(saved,key).array;
+            entries.erase(std::remove_if(entries.begin(),entries.end(),[&](const auto& record) {
+                return record["owner"].asInt()==0 ? setup.contains("known_technologies") : setup.contains("foreign_knowledge");
+            }),entries.end());
+        }
     }
+    if (setup.contains("campaign_turns"))
+        field(field(saved,"setup"),"campaign_turns")=boolean(flag(setup,"campaign_turns"));
     auto nextId=counter(saved,"next_id");
     for (const auto* key:{"units","cities"}) for (const auto& entity:saved[key].array) {
         const auto id=counter(entity,"id");

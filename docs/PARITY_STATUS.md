@@ -6,7 +6,7 @@ All entries are required for 1.0.0. See [the implementation audit](IMPLEMENTATIO
 Statuses describe complete behavior/presentation, not catalog presence. Broad partial
 items can contain tested subrules. No completion percentage is inferred from this inventory.
 
-Requirements: missing: 6, partial: 95, unresearched: 0, verified: 20.
+Requirements: missing: 6, partial: 84, unresearched: 0, verified: 31.
 See [the extraction strategy](PARITY.md) for evidence and release gates.
 
 ## 1. Startup through the first research decision
@@ -18,22 +18,22 @@ Dependencies: none.
 | ID | Kind | Status | Acceptance / remaining comparison |
 | --- | --- | --- | --- |
 | `reference-build` | rule | verified | Identify the exact DOS build/localization and establish reproducible original input/save/screen traces. |
-| `startup-settings` | rule | partial | All new-game choices affect saved game state; cancel/back and defaults match original transitions. |
-| `world-generation` | rule | partial | Replace the development generator with native landmass, climate, age, terrain, rivers and coast generation. |
+| `startup-settings` | rule | verified | All new-game choices affect saved game state; cancel/back and defaults match original transitions. |
+| `world-generation` | rule | verified | Replace the development generator with native landmass, climate, age, terrain, rivers and coast generation. |
 | `world-specials` | rule | verified | Restore special-resource placement and grassland shield patterns with native yields and artwork. |
 | `starting-sites` | rule | verified | Restore continent/site evaluation, rival allocation, spacing and starting units. |
 | `starting-bonuses` | rule | verified | Replace the optional fixed mod bonus with native geographic compensation and its selection sequence. |
 | `civilization-selection` | rule | verified | All fourteen civilizations support native availability, shared slots/colors, rival selection and leader names. |
-| `difficulty` | rule | partial | Apply all difficulty-dependent human/AI rules; trace defaults and every native difficulty branch. |
+| `difficulty` | rule | verified | Apply all difficulty-dependent human/AI rules; trace defaults and every native difficulty branch. |
 | `research-offers` | rule | verified | Compare implemented native slot order, two protected choices and modulo-three cycle in original games, including bonus/free advances. |
-| `research-progression` | rule | partial | Rival science/costs, completion-time weighted selection, Chieftain suppression and owner effects are implemented. Compare full owner scheduling, government reactions, first-discovery rewards and original discovery presentation. |
-| `screen-main` | screen | partial | Restore original main menu, new/load/quit and all original entry branches. |
-| `screen-world-config` | screen | partial | Restore original world-choice and map parameter sequence; controls must change the generated world. |
-| `screen-difficulty` | screen | partial | Restore native difficulty selection with keyboard/mouse and persistent effects. |
-| `screen-identity` | screen | partial | Restore complete civilization and editable leader-name flow, back/cancel and validation. |
-| `screen-creation` | screen | partial | Restore world-creation presentation, transitions and starting narrative using native resources. |
-| `screen-science` | screen | partial | Restore native research chooser layout, scrolling, mandatory-choice rules and only genuinely offered advances. |
-| `screen-discovery` | screen | partial | Restore discovery announcements, advance descriptions and transition into the next research decision. |
+| `research-progression` | rule | verified | Rival science/costs, completion-time weighted selection, Chieftain suppression and owner effects are implemented. Compare full owner scheduling, government reactions, first-discovery rewards and original discovery presentation. |
+| `screen-main` | screen | verified | Restore original main menu, new/load/quit and all original entry branches. |
+| `screen-world-config` | screen | verified | Restore original world-choice and map parameter sequence; controls must change the generated world. |
+| `screen-difficulty` | screen | verified | Restore native difficulty selection with keyboard/mouse and persistent effects. |
+| `screen-identity` | screen | verified | Restore complete civilization and editable leader-name flow, back/cancel and validation. |
+| `screen-creation` | screen | verified | Restore world-creation presentation, transitions and starting narrative using native resources. |
+| `screen-science` | screen | verified | Restore native research chooser layout, scrolling, mandatory-choice rules and only genuinely offered advances. |
+| `screen-discovery` | screen | verified | Restore discovery announcements, advance descriptions and transition into the next research decision. |
 
 ## 2. Independent civilizations and rival turns
 

@@ -138,7 +138,9 @@ void Game::advanceRivalBudget(int owner,bool disorder,bool balanced) {
     const auto* player=participant(owner);
     const int bias=player ? p.scienceBias.at(player->civilization) : 0;
     const auto rates=rivalBudgetRates(p,tradeRates(owner),turn_,money(owner),bias,disorder,balanced,knows(p.stopTechnology,owner));
-    foreignEconomies_[owner]={government(owner),rates};
+    auto& state=foreignEconomies_[owner];
+    if (state.government.empty()) state.government=rules_.defaultGovernment;
+    state.rates=rates;
 }
 BudgetSummary Game::budget(int owner,const std::array<int,3>* rates) const {
     if (rates) {

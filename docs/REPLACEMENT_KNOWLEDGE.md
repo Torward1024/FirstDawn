@@ -18,8 +18,7 @@ its subsequent repetitions retain that origin.
 Owner 0 identifies the human in FirstDawn. The original uses civilization slots
 1 through 7 and reserves slot 0 for barbarians; native fixture adapters account
 for that difference. An origin identifies the owner slot, not a dated civilization
-identity or the source of every individual acquisition. Other global status bits,
-per-owner acquisition-source bytes and original discovery presentation remain open.
+identity. Version 0.72 records how each recipient acquired its advances and renders the discovery using the preceding era. Other global status bits remain open. [Opening campaign comparisons](STARTUP_CAMPAIGN.md)
 
 Eliminating an owner does not erase its historical origins. History does not grant
 knowledge or independently obsolete wonders: the native wonder query scans current
