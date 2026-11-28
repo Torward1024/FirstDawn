@@ -1,38 +1,50 @@
-# Diplomatic meetings
+# Diplomacy, espionage and caravan trade
 
-Version 0.38.0 adds ordinary sight contacts and saved rival-turn continuation to
-the 0.37 peace/tribute/leader scenes and the 0.35 reception path. Full diplomacy remains partial.
-SCRP and its pinned revision are unchanged.
+FirstDawn 0.76 completes the fifteen requirements in this roadmap package. Four earlier comparisons covered embassies, city investigation, sabotage and wonder deliveries. This release completes the other eleven. [Requirement inventory](PARITY_STATUS.md)
 
-## Playable flow
+## Meeting a ruler
 
-An eligible human land encounter stops before combat for an emissary's Yes/No
-request. Double-clicking a visible foreign land unit is another entry. No refuses
-the emissary. A human pre-combat request does not
-execute the interrupted attack; the player retries it explicitly after the meeting.
+An emissary can interrupt a move or a rival turn. Yes opens the audience, No sends the envoy away, and Check Intelligence opens the foreign dossier when an embassy exists. Dismissing that dossier returns to the same emissary. A diplomat who visits a foreign city and selects Meet with the ruler has already requested the audience. The diplomat spends its remaining movement and enters the court directly. An automatic contact normally waits sixteen turns. Signing a treaty adds another sixteen. A diplomat can visit sooner.
 
-Receiving the emissary evaluates the ordinary regional/military pressure branch:
+Regional forces, power rankings, personality, past hostilities, nuclear forces, third parties, government, and the two treasuries affect the conversation. The player can trade or concede advances, exchange money, sign or break peace, receive a gift, answer demands about a third party and hire the ruler to fight another nation. The Senate can overrule the refusal of a peace offer. Paying a demand, signing and ending a meeting are separate decisions. Saved proceedings preserve charges, agreements and the interrupted turn. [Political decisions and council comparisons](INDEPENDENT_TURNS.md)
 
-- An ordinary peace proposal defaults to Reject. Accept signs bilateral peace;
-  the existing movement/attack and rival-planning paths honor that treaty.
-- Republic/Democracy's Senate can overrule rejection of an ordinary peace offer.
-  It does not force payment of rejected tribute.
-- A demand for tribute requires strictly more cash than its quoted price. Payment
-  transfers gold to that rival and opens a separate peace-signing decision. Paying
-  tribute alone does not create a treaty; neither step is repeated after loading.
-- An unaffordable hostile demand ends without an agreement. An existing peace pair
-  is shown as an existing agreement rather than silently canceled.
+Each ruler uses the font selected by the DOS audience. Speech starts at column 36 on the lower court backdrop, and the choice highlight remaps the stone colors beneath it.
 
-The signed treaty or Senate response remains visible until acknowledged. Pending
-reception, quoted tribute, paid tribute awaiting signature and signed confirmation
-all survive F5/F9. World orders wait during the meeting. Up/Down and Enter choose;
-Escape rejects the current proposal or returns from a confirmation. Mouse rows,
-resize and quit work. Queued confirmations cannot answer a second dialog or end
-an extra turn.
+The supported DOS audience has no map-exchange offer or separately timed ceasefire. A pre-existing alliance flag appears as ALLIED in the intelligence overview and clears when peace ends. The ordinary peace signature sets the peace bit. A paid invitation to fight a third party transfers the price and closes the audience. These distinctions follow the executed treaty handlers and the choices available in the DOS audience.
 
-Normal contact eligibility uses 16 elapsed turns. Signing adds the native extra
-16-turn deferral, giving the stock 32-turn automatic-contact interval. Exact
-unsigned subtraction preserves this behavior near the maximum turn counter.
+## Intelligence and field missions
+
+The advisor lists living civilizations in physical slot order. It shows the player's own summary and marks foreign slots without embassies. A numbered INFO button or its number key opens the corresponding foreign dossier. The dossier shows traits, capital, government, treasury, diplomatic relations and known advances in descending DOS slot order. Chieftain and Warlord also show a troop count. Escape or a click returns to the overview. Establishing an embassy opens its dossier directly.
+
+The city menu offers embassy, investigation, theft, sabotage, revolt and audience in DOS order. Ineligible choices are dimmed. The original price arithmetic divides before multiplying. An isolated unit may desert, with the target's treasury, distance to its palace and unit cost determining the quote. The diplomat survives a bribe. A capital resists incitement, and civil disorder halves a revolt's price. Under a treaty the player can pay twice the quote for subversion. Ordinary revolt breaks peace and leaves a grievance with the former owner. Defecting troops in the city and eligible neighboring squares enter the new owner's roster in their former physical order. Units inside another city keep their allegiance.
+
+Theft starts at one random advance slot, scans all 72 slots with wraparound, grants the first eligible discovery and consumes the successful diplomat. An unsuccessful human search leaves the diplomat available. A city supplies one successful theft. Under peace, the player must confirm the breach. Republic and Democracy can veto the order before the treaty, diplomat or random state changes.
+
+## Caravan accounts
+
+A caravan entering a foreign city makes its delivery immediately. A suitable domestic city offers the choice to continue moving, establish a route, or contribute to a wonder under construction. The receipt names the goods, home city, destination and revenue. Eight goods cycle by the caravan's roster slot. All eight use the same payment calculation.
+
+The payment uses the home and destination cities' stored local trade from their last city calculation. The distance bonus, the original packed-region lookup, domestic discount, and destination knowledge of Railroad and Flight are applied in the original integer order. A delivery pays the same amount into the owner's treasury and research. It consumes the caravan, even when a duplicate destination or a weak trade bid leaves the route list intact. The home city has three slots. Foreign partners count double in the replacement comparison, and equal value leaves an established route in place. City INFO shows recurring income. [City accounts and INFO](CITY_SCREEN.md)
+
+## Original presentation and comparisons
+
+The game loads the local KING, BACK and GOVT pictures and palettes. Fourteen portraits use seven court layouts. The ruler's physical slot and power ranking select the council figures. The king supplies palette entries 64 through 143. Eye, mouth and council patches update independently. English diplomatic speech is read from the local KING.TXT sections. Translated text and UI choices use the active locale. Animation uses a presentation clock so frame rate does not change a saved campaign's random state.
+
+| DOS routine or resource | Compared results |
+| --- | --- |
+| Diplomat overlay 22 | 27 bribery quotes, 36 revolt quotes and 20 theft searches, including the final random state. |
+| Root delivery routine at 0x14CD0 | 64 payments to both treasury and research, and 48 three-slot route tables. The tests include empty slots, ties, duplicates, zero cached trade and foreign weighting. |
+| Audience overlay 6 | Draw callbacks at 0x21AC and 0x2362 supplied coordinates and sprite selections for 98 combinations. Two complete 320 by 200 court frames per combination compare the SDL rendering against those original draws using local art. Each frame also checks the two palette changes underneath a selected answer. The audience font selection at 0x180F supplies the typeface for each of the fourteen rulers. |
+| ISOUND.CVL | All 14 motifs, 14 anthems and the threat cue compare with the driver's per-interrupt PIT output. Both the number of periods and the stream fingerprint are checked. |
+
+CI compares numeric DOS results without the original game. With the supported licensed installation, the following commands also compare the court pixels and speaker output. The source executable identity is in the [parity inventory](parity.json).
+
+```powershell
+.\build\cmake\firstdawn_peace_ui_tests.exe Source_Resources
+.\build\cmake\firstdawn_unit_orders_tests.exe Source_Resources/ISOUND.CVL
+.\build\cmake\firstdawn_air_orders_ui_tests.exe --embassy Source_Resources
+.\firstdawn.exe --verify --resources Source_Resources
+```
 
 ## Sight contacts and turn continuation
 
@@ -60,24 +72,7 @@ hides the unit and end-turn prompts.
 Each exposed segment is transactional. A rejected reply or failed continuation
 keeps its previous checkpoint. Earlier committed city work is retained across a
 meeting. Settlers, sentries and military units check for contact in roster order.
-AI-to-AI meetings and full per-unit observer masks remain open. The current human-facing
-entry still requires a visible foreign land unit; all airborne, naval and port/cargo
-contact exceptions have not been integrated.
-
-## Leader artwork and palettes
-
-JSON binds all fourteen civilizations to their owned KINGnn.PIC/KINGnn.PAL files.
-The original portrait region is `(181,67,139,133)`, displayed at `(90,0)` in the
-native 320x200 scene. BACK files follow government and Invention-era bindings.
-The scene stays at native logical scale inside an expanded canvas.
-
-Background and leader textures retain their appropriate palettes independently;
-applying a leader PAL to the backdrop would replace its colors with unused
-palette entries. A synthetic PIC/PAL SDL regression checks actual background and
-portrait pixels without original assets. Source pictures remain read-only/local.
-
-This is static presentation. Ranked guards, leader/greeting animations, original
-sound, every royal title and whole-scene DOS pixel comparisons remain open.
+Rival councils and the land, air and shipping observation cases are covered in [Independent turns](INDEPENDENT_TURNS.md).
 
 ## Rules and persistence
 
@@ -93,7 +88,7 @@ older compatible rules adopt it without starting a turn or creating a contact.
 `Audience` / scenario `audience` uses `dx` for the foreign owner and `name` for
 `request`, `receive`, `decline` or `leave`. `Peace` / scenario `peace` answers the
 current quote with `name: "accept"` or `"reject"` and the same owner in `dx`.
-It is not yet a complete remote communication or treaty-breaking command.
+The diplomat order uses the adjacent city and the visiting unit. A hostile action can end peace subject to the government and mission rules.
 
 Schema-3 saves retain the earlier contact/audience fields. Automatic meetings add
 `sight_probe`. Paused rivals save `pending_turn` with the active `owner_slot`,
@@ -107,7 +102,7 @@ inconsistent peace/confirmation stages, invalid tribute and impossible pending
 choices atomically. Old received summaries without an offer remain dismissible;
 compatible old rules adopt the optional policy without granting a treaty.
 
-## Evidence, validation and remaining scope
+## Earlier DOS comparisons
 
 The supported owned executable hash is in [parity.json](parity.json). Contact
 eligibility is owned root `0x156CD..0x156DE`; bilateral contact is recorded at
@@ -116,7 +111,7 @@ nuclear/mercy/price branches (`0x02A0..0x04B1`), rival-council gate
 (`0x05B3..0x0606`), tribute/signing (`0x0964..0x0D2A`) and treaty deferral
 (`0x1A99`). The portrait mapping is in the owned data table at `DS:38E8`.
 
-The new model suite compares 192 independent native assessments and tests treaty
+The peace model suite compares 192 independent native assessments and tests treaty
 responses, Senate, tribute balances, overflow rollback, saved stages, old states
 and maximum turn counters. Six independent SDL replays cover signing, rejection,
 Senate, paid tribute and continuation; the rendering regression checks palette
@@ -129,18 +124,3 @@ contact model adds 251 checks including a saved mid-movement RNG comparison with
 an uninterrupted turn, multi-owner pauses and atomic malformed-state rejection.
 Four SDL continuations cover pending/chained/signed states and movement replay;
 a CLI scenario closes two rival meetings and completes exactly one turn.
-
-The numeric oracle covers clean bilateral relations without late hegemonic or
-third-party/grudge flags. The game adapter uses current land components and actual
-unit forces; native hidden city-reserve caches/rankings and full observer masks
-are not restored. Technology exchanges/counteroffers can precede or follow peace
-in the original and remain open, along with diplomatic reputation, alliances,
-treaty breaking, Chieftain city-stack cleanup and rival government-change effects.
-Greeting/animation RNG and full native owner scheduling are not claimed by these
-isolated assessment comparisons.
-
-Ordinary adjacent [rival occupation](RIVAL_OCCUPATION.md) is delivered in0.39.
-Ordinary city targets and saved local/fallback routes are integrated in0.40.
-Version 0.57 saves the shared land route field when a marching army meets the
-human. Other mission sources, full dispatcher visibility and remaining
-negotiation branches stay in the [roadmap](ROADMAP.md).

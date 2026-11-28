@@ -1,5 +1,7 @@
 # Classic campaign rules
 
+The later [diplomatic campaign comparisons](DIPLOMACY.md) complete the remaining mission, caravan and intelligence requirements from this checkpoint.
+
 I compared these sixteen roadmap requirements against my English DOS installation. The executable fingerprint and DOSBox settings are recorded in the [reference procedure](CAMPAIGN_MISSIONS.md). The repository contains numeric outcomes, map digests and synthetic positions. The ordinary test suite runs without a DOS installation.
 
 | Roadmap requirement | Behavior in FirstDawn | Comparison |

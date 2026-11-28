@@ -5846,6 +5846,7 @@
   "special_missions": {
     "domestic_distance": 10, "route_limit": 3,
     "delivery_distance_bonus": 10, "delivery_divisor": 24,
+    "goods": ["silk", "silver", "wine", "copper", "gems", "dye", "salt", "spice"],
     "delivery_reductions": ["rail_road", "flight"],
     "domestic_divisor": 16, "foreign_divisor": 8, "route_rounding": 4,
     "bribe_base": 750, "revolt_base": 1000, "palace_distance_cap": 16, "sabotage_rolls": 99,

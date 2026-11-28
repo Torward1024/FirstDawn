@@ -20,6 +20,8 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
+In **0.76.0**, I can receive an emissary, check an embassy dossier, negotiate in the animated throne room, bribe a unit, incite a revolt or send a caravan. The game reads the portraits, speeches and IBM speaker music from my local DOS installation. [Diplomacy, espionage and trade](docs/DIPLOMACY.md)
+
 In **0.75.0**, I can direct the original unit orders, fight and hear the DOS battles, and occupy cities. The comparisons cover all 28 unit types, transport and air missions, nuclear fallout and what happens when a capital or the last city falls. [Orders and combat](docs/UNIT_ORDERS.md)
 
 In **0.74.0**, I can manage a city through INFO, HAPPY, MAP and VIEW, direct its workers and production, and see the city change when construction finishes. Four complete Moscow frames match the DOS display pixel for pixel. [City controls and DOS comparisons](docs/CITY_SCREEN.md)
@@ -175,7 +177,7 @@ Military land units now retain city garrisons and send surplus defenders/offensi
 units on local patrols; see [rival land units](docs/RIVAL_LAND.md) for the bounded
 initial patrol path. [Tactical attacks and replay](docs/RIVAL_ATTACKS.md) now add
 favorable adjacent battles, persisted peace pairs and visible opponent actions.
-Long-range targets, remaining occupation/lifecycle branches and original diplomatic flows remain open.
+The later rival, occupation and diplomatic comparisons are in the [implementation audit](docs/IMPLEMENTATION_STATUS.md).
 
 - SCRP provides JSON, layered resources/configuration, saves and SDL2 presentation.
 - Original PIC v3/PAL decoding supports X0/X1, LZW, RLE and M0 palettes.
@@ -464,7 +466,7 @@ Pollution halves tile yields, rounding upward. Industry and population can gener
 pollution; an unsafe nuclear plant in disorder can melt down. Global warming is pending.
 Shift+P removes one improvement layer, leaving fortresses and pollution intact.
 Fighters, diplomats and caravans cannot pillage; cities cannot be pillaged.
-Treaty-breaking checks and diplomatic consequences are pending. Try
+Attacking or pillaging under a peace treaty requires confirmation and can draw a Senate veto. Try
 `firstdawn.exe --script tests/scenarios/pillage.json` for a prepared map.
 A small hidden memorial honors my father.
 

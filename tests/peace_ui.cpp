@@ -1,6 +1,9 @@
 #define SDL_MAIN_HANDLED
 #include "game/Play.h"
 #include "game/MeetingArt.h"
+#include "core/civ1/Resources.h"
+#include <algorithm>
+#include <map>
 #include "game/Game.h"
 #include "scrp/Json.h"
 #include "scrp/Vfs.h"
@@ -47,10 +50,111 @@ void paletteIsolation(const std::string& run) {
     }
     SDL_DestroyRenderer(renderer);SDL_DestroyWindow(window);SDL_Quit();scrp::Vfs::unmountAll();
 }
-int main(){try{
+// Recompose the original draw calls independently, then compare the SDL framebuffer.
+void courtComparisons(const char* folder) {
+    using namespace firstdawn;
+    auto require=[](bool ok,const std::string& why){if (!ok) throw std::runtime_error(why);};
+    scrp::Vfs::unmountAll();scrp::Vfs::mountDir("assets");
+    if (folder) require(scrp::Vfs::mountDir(folder),"Cannot mount original resources");
+    Rules rules;Visuals visuals;std::string error;
+    require(rules.load(error) && visuals.load(rules,error),error);
+    const auto& v=visuals.meeting;
+    const auto fonts=read("assets/data/campaign.json")["audience_fonts"];
+    // Font numbers returned by the DOS audience are one-based.
+    const std::pair<const char*,int> leaderFonts[]={{"romans",8},{"babylonians",9},{"germans",3},{"egyptians",9},
+        {"americans",3},{"greeks",8},{"indians",9},{"russians",3},{"zulus",8},{"french",3},{"aztecs",9},
+        {"chinese",8},{"english",3},{"mongols",9}};
+    for (const auto& [nation,id]:leaderFonts)
+        require(visuals.fonts.at(fonts[nation].str).index==id-1,"Incorrect original audience font");
+    const char* governments[]={"anarchy","monarchy","republic","anarchy","monarchy","republic","communism"};
+    SDL_Window* window=nullptr;SDL_Renderer* renderer=nullptr;
+    civ1::ViewerConfig config;std::map<std::string,scrp::IndexedImage> sources;
+    if (folder) {
+        require(civ1::loadViewerConfig(config,error),error);require(SDL_Init(SDL_INIT_VIDEO)==0,SDL_GetError());
+        window=SDL_CreateWindow("court",0,0,320,200,SDL_WINDOW_HIDDEN);
+        renderer=window ? SDL_CreateRenderer(window,-1,SDL_RENDERER_SOFTWARE) : nullptr;require(renderer,SDL_GetError());
+    }
+    auto source=[&](const std::string& file)->const scrp::IndexedImage& {
+        if (!sources.count(file)) {
+            civ1::PicImage pic;std::string provenance;
+            require(civ1::loadImage(file,config,pic,provenance,error),error);
+            sources.emplace(file,std::move(pic.image));
+        }
+        return sources.at(file);
+    };
+    const auto rows=read("tests/fixtures/diplomatic_courts.json");
+    scrp::Gfx gfx;
+    if (folder) {
+        gfx.configure(read("assets/data/game.json")["gfx"]);
+        require(gfx.init(renderer,320,200) && gfx.assets().loadRegistry(),"Cannot initialize court comparison");
+    }
+    for (const auto& row:rows.array) {
+        const int portrait=row.at(0).asInt(),layout=row.at(1).asInt();
+        const std::string file="KING"+std::string(portrait<10 ? "0" : "")+std::to_string(portrait)+".PIC";
+        const auto leader=std::find_if(v.portraits.begin(),v.portraits.end(),[&](const auto& e){return e.second==file;});
+        require(leader!=v.portraits.end(),"Missing bound ruler");
+        const auto& back=v.backgrounds.at(governments[layout])[layout>=3 && layout!=6];
+        const auto& court=v.courts.at(back);
+        int figure=0;
+        for (const auto& call:row.at(5).array) {
+            const int id=call.at(0).asInt(),x=call.at(1).asInt(),y=call.at(2).asInt();
+            if (id<100) {
+                const auto& body=row.at(4).at(size_t(figure++));const auto& offset=court.offsets.at(size_t((id-10)/3));
+                require(x==body.at(1).asInt()+offset[0] && y==body.at(2).asInt()+offset[1],"Council coordinates differ");
+            } else require(x==v.faces.at(file)[0] && y==v.faces.at(file)[1]+(id>=300 ? 20 : 0),"Portrait coordinates differ");
+        }
+        if (!folder) continue;
+        auto expected=source(back);const auto& king=source(file);const auto& guards=source(court.file);
+        auto palette=[&](const std::string& stem) {
+            auto p=expected.palette;std::vector<uint8_t> bytes;
+            require(scrp::Vfs::read(stem.substr(0,stem.find('.'))+".PAL",bytes) && civ1::decodePalette(bytes,p,error),"Missing original scene palette");
+            return p;
+        };
+        expected.palette=palette(back);const auto kingColors=palette(file);
+        std::copy(kingColors.begin()+64,kingColors.begin()+144,expected.palette.begin()+64);
+        auto stamp=[&](const J& call) {
+            int id=call.at(0).asInt(),x=call.at(1).asInt(),y=call.at(2).asInt();
+            const auto& sprite=id<100 ? guards : king;
+            int sx=181,sy=67,w=139,h=133;
+            if (id<4) {sx=80*id+1;sy=101;w=78;h=99;}
+            else if (id<100) {sx=161+29*((id-10)%3);sy=1+25*((id-10)/3);w=28;h=24;}
+            else if (id>=200) {
+                const int n=id%100,cell=n+2*(n>=8)+2*(n>=11);
+                sx=1+60*(cell%5);sy=1+50*(cell/5)+(id>=300 ? 20 : 0);w=59;h=id>=300 ? 29 : 20;
+            }
+            for (int j=0;j<h;++j) for (int i=0;i<w;++i) {
+                const auto pixel=sprite.pixels.at(size_t(sy+j)*sprite.width+sx+i);
+                if (pixel) expected.pixels.at(size_t(y+j)*320+x+i)=pixel;
+            }
+        };
+        MeetingArt art;
+        for (int phase=0;phase<2;++phase) {
+            for (const auto& call:row.at(size_t(4+phase)).array) stamp(call);
+            gfx.beginFrame();
+            require(art.draw(gfx,v,leader->first,governments[layout],layout>=3 && layout!=6,0,0,error,
+                {row.at(2).asInt(),row.at(3).asInt(),1,false,uint64_t(100+phase*12*167),"hello"}),error);
+            std::vector<uint8_t> pixels(320*200*4);
+            require(SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_RGBA32,pixels.data(),320*4)==0,SDL_GetError());
+            require(pixels==expected.rgba(),"Court frame differs for "+file+" / "+back+" phase "+std::to_string(phase));
+            const SDL_Rect choice{39,167,225,8};
+            require(art.highlight(gfx,choice,choice.x,choice.y),"Cannot draw court choice");
+            require(SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_RGBA32,pixels.data(),320*4)==0,SDL_GetError());
+            auto selected=expected;
+            for (int y=choice.y;y<choice.y+choice.h;++y) for (int x=choice.x;x<choice.x+choice.w;++x) {
+                auto& value=selected.pixels[size_t(y)*320+x];
+                if (value==7) value=11;
+                else if (value==8) value=3;
+            }
+            require(pixels==selected.rgba(),"Court choice differs for "+file+" / "+back);
+        }
+    }
+    if (folder) {gfx.shutdown();SDL_DestroyRenderer(renderer);SDL_DestroyWindow(window);SDL_Quit();}
+    scrp::Vfs::unmountAll();
+}
+int main(int argc,char** argv){try{
     SDL_SetMainReady();SDL_setenv("SDL_VIDEODRIVER","dummy",1);
     const auto run=std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
-    paletteIsolation(run);
+    paletteIsolation(run);courtComparisons(argc>1 ? argv[1] : nullptr);
     for(const std::string mode:{"accept","signed","reject","senate","tribute","paid"}) {
         firstdawn::PlayOptions options;options.base=std::filesystem::current_path().u8string();options.resources="unavailable-originals";options.diagnostic=true;options.saveDirectory="build/peace-ui-"+run+"-"+mode;
         options.script=options.saveDirectory+"/scenario.json";
@@ -119,5 +223,5 @@ int main(){try{
             throw std::runtime_error("Peace UI changed state: "+mode+" (snapshots in "+options.saveDirectory+")");
         }
     }
-    std::cout<<"Peace UI: palette isolation and 6 input replays passed\n";return 0;
+    std::cout<<"Peace UI: 98 court layouts, palette isolation and 6 input replays passed\n";return 0;
 }catch(const std::exception& e){std::cerr<<"Peace UI failure: "<<e.what()<<'\n';return 1;}}

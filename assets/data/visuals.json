@@ -2268,6 +2268,8 @@
     "index": 0
   },
   "fonts": {
+    "court_roman": {"atlas":"civ1_court_roman","index":7},
+    "court_babylonian": {"atlas":"civ1_court_babylonian","index":8},
     "credit": {"atlas":"civ1_font_credit","index":4},
     "discovery": {"atlas": "civ1_font_discovery", "index": 5},
     "setup": {"atlas": "civ1_font_setup", "index": 6},
@@ -3244,6 +3246,33 @@
     "enabled": true,
     "background_atlas": "meeting_background",
     "leader_atlas": "meeting_leader",
+    "council_atlas": "meeting_council",
+    "selection_atlas": "meeting_selection",
+    "faces": {
+      "KING00.PIC": [133, 29],
+      "KING01.PIC": [139, 29],
+      "KING02.PIC": [133, 33],
+      "KING03.PIC": [131, 29],
+      "KING04.PIC": [128, 20],
+      "KING05.PIC": [130, 46],
+      "KING06.PIC": [127, 32],
+      "KING07.PIC": [128, 37],
+      "KING08.PIC": [130, 26],
+      "KING09.PIC": [124, 35],
+      "KING10.PIC": [130, 22],
+      "KING11.PIC": [124, 42],
+      "KING12.PIC": [128, 22],
+      "KING13.PIC": [131, 19]
+    },
+    "courts": {
+      "BACK0A.PIC": {"file": "GOVT0A.PIC", "offsets": [[32, 17], [17, 12], [15, 13], [30, 7]]},
+      "BACK1A.PIC": {"file": "GOVT1A.PIC", "offsets": [[29, 6], [23, 10], [26, 3], [27, 9]]},
+      "BACK2A.PIC": {"file": "GOVT2A.PIC", "offsets": [[26, 15], [29, 8], [24, 4], [25, 6]]},
+      "BACK0M.PIC": {"file": "GOVT0M.PIC", "offsets": [[25, 14], [22, 8], [30, 6], [27, 2]]},
+      "BACK1M.PIC": {"file": "GOVT1M.PIC", "offsets": [[23, 8], [32, 5], [21, 13], [22, 8]]},
+      "BACK2M.PIC": {"file": "GOVT2M.PIC", "offsets": [[26, 6], [19, 5], [33, 6], [22, 6]]},
+      "BACK3A.PIC": {"file": "GOVT3A.PIC", "offsets": [[19, 7], [23, 10], [25, 7], [28, 12]]}
+    },
     "modern_technology": "invention",
     "portrait": [
       181,

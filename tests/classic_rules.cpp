@@ -195,6 +195,119 @@ void diplomats(const Rules& rules,const Limits& limits,const J& evidence) {
         }
     }
 }
+void fieldCampaign(const Rules& rules,const Limits& limits) {
+    const auto facts=read("tests/fixtures/diplomatic_campaign.json");
+    const auto base=read("tests/scenarios/foreign_missions.json");
+    auto quoted=[&](const J& row,bool revolt) {
+        auto scene=base;auto& setup=field(scene,"setup");
+        auto& cities=field(setup,"cities").array;
+        auto palace=json(R"({"id":22,"name":"Seat","owner":2,"y":10,"production":"militia","buildings":["palace"]})");
+        field(palace,"x")=number(16+row.at(1).asInt());cities.push_back(palace);
+        if (revolt) field(cities[1],"population")=row.at(2);
+        else {
+            cities.erase(cities.begin()+1);
+            auto target=json(R"({"id":4,"owner":2,"x":16,"y":10,"type":"militia"})");
+            field(target,"type").str=rules.units.at(size_t(row.at(2).asInt())).id;
+            field(setup,"units").array.push_back(target);
+        }
+        auto purse=json(R"([{"owner":2,"money":0}])");field(purse.array[0],"money")=row.at(0);
+        field(setup,"foreign_treasuries")=purse;
+        auto g=start(rules,limits,scene,true);
+        if (revolt && row.at(3).asInt()) {
+            auto state=g.snapshot();field(field(state,"cities").array[1],"disorder_turns")=number(1);restore(g,state);
+        }
+        const auto choices=g.missionsAt(*g.unit(1),16,10);
+        const auto found=std::find_if(choices.begin(),choices.end(),[&](const MissionOption& o){return o.order==(revolt ? Order::Incite : Order::Bribe);});
+        CHECK(found!=choices.end() && found->canQuote && found->price==uint64_t(row.at(revolt ? 4 : 3).asInt()));
+        CHECK(found->enabled==(g.money()>=found->price));
+    };
+    for (const auto& row:facts["bribes"].array) quoted(row,false);
+    for (const auto& row:facts["revolts"].array) quoted(row,true);
+    for (const auto& row:facts["deliveries"].array) {
+        const bool foreign=row.at(0).boolean;
+        auto scene=base;auto& setup=field(scene,"setup");
+        field(field(setup,"cities").array[1],"x")=number(24);
+        field(field(setup,"cities").array[1],"owner")=number(foreign ? 2 : 0);
+        field(actor(setup,2),"x")=number(23);
+        if (!row.at(1).asInt()) field(setup,"tiles")=json(R"([{"x":5,"y":5,"terrain":"ocean"}])");
+        J known=json("[]");
+        for (int i=0;i<2;++i) if (row.at(2).asInt()&(1<<i)) known.array.push_back(json(i ? R"("flight")" : R"("rail_road")"));
+        if (foreign) {
+            auto foreignKnown=json(R"([{"owner":2,"known":[]}])");field(foreignKnown.array[0],"known")=known;
+            field(setup,"foreign_knowledge")=foreignKnown;
+        } else field(setup,"known_technologies")=known;
+        auto g=start(rules,limits,scene,true);
+        auto state=g.snapshot();
+        field(field(state,"cities").array[0],"local_trade")=row.at(3);
+        field(field(state,"cities").array[1],"local_trade")=row.at(4);
+        restore(g,state);
+        const auto cash=g.money(),science=g.research(),price=uint64_t(row.at(5).asInt());
+        const auto goods=rules.specialMissions.goods.at(g.unit(2)->rosterSlot%8);
+        std::string notice;CHECK(g.apply({Order::Trade,2,1,0},notice));
+        CHECK(!g.unit(2) && g.money()==cash+price && g.research()==science+price);
+        CHECK(g.cities()[0].lastLocalTrade==uint64_t(row.at(3).asInt()) && g.cities()[1].lastLocalTrade==uint64_t(row.at(4).asInt()));
+        CHECK(g.cities()[0].tradeRoutes==std::vector<EntityId>{21} && g.cities()[1].tradeRoutes.empty());
+        CHECK(std::find(g.noticeArguments().begin(),g.noticeArguments().end(),std::make_pair(std::string("goods"),goods))!=g.noticeArguments().end());
+    }
+    for (const auto& row:facts["routes"].array) {
+        auto scene=base;auto& setup=field(scene,"setup");auto& cities=field(setup,"cities").array;
+        for (int i=2;i<=4;++i) {
+            auto c=cities[1];field(c,"id")=number(20+i);field(c,"x")=number(30+i*2);
+            field(c,"name").str="Port"+std::to_string(i);cities.push_back(c);
+        }
+        for (int i=1;i<=4;++i) field(cities[i],"owner")=number(row.at(2).asInt()&(1<<(i-1)) ? 2 : 0);
+        auto g=start(rules,limits,scene,true);auto state=g.snapshot();auto& saved=field(state,"cities").array;
+        auto routes=json("[]");
+        for (const auto& partner:row.at(0).array) routes.array.push_back(number(20+partner.asInt()));
+        field(saved[0],"trade_routes")=routes;
+        for (int i=1;i<=4;++i) field(saved[i],"local_trade")=row.at(1).at(i-1);
+        restore(g,state);std::string result;
+        CHECK(g.apply({Order::Trade,2,1,0},result) && !g.unit(2));
+        std::vector<EntityId> expected;
+        for (const auto& partner:row.at(3).array) expected.push_back(20+partner.asInt());
+        CHECK(g.cities()[0].tradeRoutes==expected);
+    }
+    auto known=[&](const J& slots) {
+        auto ids=json("[]");
+        for (const auto& slot:slots.array) ids.array.push_back(json("\""+rules.technologies.at(size_t(rules.research.offerOrder.at(size_t(slot.asInt())))).id+"\""));
+        return ids;
+    };
+    for (const auto& row:facts["thefts"].array) {
+        auto scene=base;auto& setup=field(scene,"setup");field(setup,"known_technologies")=known(row.at(1));
+        auto rival=json(R"([{"owner":2,"known":[]}])");field(rival.array[0],"known")=known(row.at(2));
+        field(setup,"foreign_knowledge")=rival;field(setup,"random_state")=row.at(0);
+        auto g=start(rules,limits,scene,true);std::string notice;
+        CHECK(g.apply({Order::StealTechnology,1,1,0},notice));
+        const int slot=row.at(3).asInt();
+        CHECK(g.cities()[1].technologyStolen==(slot>=0) && bool(g.unit(1))==(slot<0));
+        if (slot>=0) CHECK(g.knows(rules.technologies.at(size_t(rules.research.offerOrder.at(size_t(slot)))).id));
+        CHECK(g.snapshot()["random_state"].number==row.at(4).number);
+    }
+    for (bool covert:{false,true}) {
+        auto scene=base;auto& setup=field(scene,"setup");field(setup,"peace_treaties")=json("[[0,2,true]]");
+        field(setup,"money")=number(3000);
+        field(setup,"units").array.push_back(json(R"({"id":4,"owner":2,"type":"phalanx","x":16,"y":11})"));
+        field(setup,"cities").array.push_back(json(R"({"id":22,"owner":2,"name":"Capital","x":17,"y":10,"production":"militia","buildings":["palace"]})"));
+        field(setup,"units").array.push_back(json(R"({"id":5,"owner":2,"type":"militia","x":17,"y":10})"));
+        auto g=start(rules,limits,scene,true);std::string message;
+        CHECK(g.allied(0,2));restore(g,g.snapshot());
+        const auto offers=g.missionsAt(*g.unit(1),16,10);
+        const auto price=std::find_if(offers.begin(),offers.end(),[](const MissionOption& o){return o.order==Order::Incite;})->price;
+        const auto money=g.money();
+        CHECK(g.apply({Order::Incite,1,1,0,covert ? "subvert" : "war"},message));
+        CHECK(!g.unit(1) && !g.unit(4) && g.unit(5)->owner==2 && g.cities()[1].owner==0);
+        CHECK(g.atPeace(0,2)==covert && g.allied(0,2)==covert && g.grudge(2,0)!=covert && !g.grudge(0,2));
+        CHECK(g.money()==money-price*(covert ? 2 : 1));
+        CHECK(std::any_of(g.units().begin(),g.units().end(),[](const Unit& u){return !u.owner && u.home==21 && u.x==16 && u.y==11;}));
+        restore(g,g.snapshot());CHECK(g.allied(0,2)==covert);
+    }
+    for (const auto* government:{"republic","democracy"}) {
+        auto g=start(rules,limits,base,true);auto state=g.snapshot();field(state,"government").str=government;
+        field(state,"peace_treaties")=json("[[0,2]]");restore(g,state);
+        const auto before=encode(g.snapshot());std::string notice;
+        CHECK(!g.apply({Order::StealTechnology,1,1,0,"war"},notice) && notice=="notice.senate_veto" && encode(g.snapshot())==before);
+    }
+}
 void intelligence(const Rules& rules,const Limits& limits,const J& rows) {
     auto scene=read("tests/scenarios/foreign_missions.json");auto& setup=field(scene,"setup");
     field(field(setup,"cities").array.at(1),"buildings")=json(R"(["palace"])");
@@ -295,6 +408,7 @@ void previousRules(const Rules& rules,const Limits& limits) {
     for (auto& nation:field(saved,"civilizations").array) erase(nation,"personality");
     auto& config=field(field(field(saved,"generator"),"civ1"),"finalization");
     erase(config,"ranked_land_regions");erase(field(saved,"special_missions"),"sabotage_targets");
+    erase(field(saved,"special_missions"),"goods");
     for (auto& b:field(saved,"buildings").array) if (b["id"].str=="lighthouse") field(field(b,"effects"),"safe_triremes")=number(1);
     restore(g,previous);CHECK(encode(g.snapshot())==encode(current));
     field(config,"search_attempts")=number(19);rejects(g,previous);
@@ -433,6 +547,6 @@ int main() {try {
     diplomats(rules,limits,evidence);wonder(rules,limits,evidence["wonder"]);warming(rules,limits,evidence["warming"]);
     seaRisk(rules,limits);zones(rules,limits,evidence["control"]);
     smallIslands(rules,evidence["islands"]);climatePressure(rules,limits,evidence["pressure"]);
-    intelligence(rules,limits,evidence["dossiers"]);rivalDiplomats(rules,limits);cityEconomy(rules,limits);previousRules(rules,limits);
+    fieldCampaign(rules,limits);intelligence(rules,limits,evidence["dossiers"]);rivalDiplomats(rules,limits);cityEconomy(rules,limits);previousRules(rules,limits);
     std::cout<<"Classic rules comparisons passed\n";return 0;
 } catch (const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}}

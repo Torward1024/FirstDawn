@@ -424,6 +424,7 @@ struct SpecialMissionRules {
     int bribeBase=750, revoltBase=1000, palaceDistanceCap=16, sabotageRolls=99;
     std::vector<std::string> sabotageTargets;
     std::vector<std::string> deliveryReductions;
+    std::vector<std::string> goods;
 };
 struct DisasterRules {
     std::vector<std::string> demands;

@@ -1,5 +1,7 @@
 # Field orders, foreign missions and the DOS reference
 
+The 0.76 diplomatic campaign covers all fifteen diplomacy, espionage and trade contracts. The current mission rules, original screen behavior and comparison procedures are in [Diplomacy](DIPLOMACY.md).
+
 ## Reproduce the reference
 
 I use an English DOS Civilization installation from the 474.01 family. The supported CIV.EXE has SHA-256 `68c4ef132963b066fbeb42314047856ff8f9792a5fde2bdbc05bb23a0ec54970`. The canonical 474.01 executable has a different digest. ASOUND.CVL, MGRAPHIC.EXE and MISC.EXE match the 474.01 build manifest byte for byte. The executable fingerprint identifies the precise local variant. [474.01 manifest](https://github.com/sjmelia/civd/blob/edb32b495af4acc47c8a9ac4e93b74871f8ab70f/civ.sha256)
@@ -36,7 +38,7 @@ The generated [parity inventory](PARITY_STATUS.md) tracks the remaining acceptan
 
 ## November 26 backlog checkpoint
 
-This table records the 0.68 checkpoint. The [0.71 comparison index](CLASSIC_RULES.md) covers the later verification of control, climate and individual missions.
+This historical table records the 0.68 checkpoint. Use the [current inventory](PARITY_STATUS.md) for present-day status. The [0.71 comparison index](CLASSIC_RULES.md) covers the later verification of control, climate and individual missions.
 
 Of the 31 missing and three unresearched requirements in 0.67.0, two now
 meet their acceptance criteria, 26 have implementations or research with open

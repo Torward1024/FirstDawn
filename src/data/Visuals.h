@@ -55,6 +55,10 @@ struct MeetingVisual {
     bool enabled=false;
     std::string backgroundAtlas,leaderAtlas,modernTechnology;
     Rect portrait{181,67,139,133};
+    struct Court {std::string file;std::array<std::array<int,2>,4> offsets{};};
+    std::string councilAtlas,selectionAtlas;
+    std::map<std::string,Court> courts;
+    std::map<std::string,std::array<int,2>> faces;
     std::map<std::string,std::string> portraits;
     std::map<std::string,std::array<std::string,2>> backgrounds;
 };

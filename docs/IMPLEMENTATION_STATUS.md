@@ -1,21 +1,12 @@
 # Implementation audit, updated 2026-11-28
 
-FirstDawn **0.75.0** updates the full 0.42 scope audit, which reviewed
-all 121 acceptance descriptions, source/test anchors, the 38 commands then declared,
-173 catalog entries, 52 effect keys and 24 native-module records. Subsequent
-deliveries cover military replacement, starvation, human defeat, power standings
-and live civil war after ordinary capital capture. Conquest now produces a saved
-terminal result and its original score. Voluntary retirement and the calendar
-deadline have playable, saved outcomes across all five difficulties. The first
-career result now includes the normal score, difficulty rating, historical
-comparison and a persistent Hall of Fame entry.
-Campaigns retain a dated journal and turn-by-turn power samples. World opens the graph and score report. Scored endings connect them to replay and standings.
-The campaign opening now includes historical Earth, native setup screens and resumable per-city research decisions. All seventeen opening contracts have comparison records. [Startup campaign](STARTUP_CAMPAIGN.md)
+FirstDawn **0.76.0** has **81 verified, 37 partial, 3 missing and 0 unresearched** requirements. The count covers 121 original-game contracts, 47 commands, 173 catalog entries, 52 effect keys and 24 native modules. Version 1.0 requires the entire inventory.
 
-All eleven independent-turn requirements have comparison records. The audit includes owner order across year changes, treaties, strategic and economic decisions, spacecraft fitting, raids, scouting, map presentation and queued reports. [Independent turns](INDEPENDENT_TURNS.md)
+All five opening roadmap sections through diplomacy have comparison records. With 0.76, a diplomat can visit a ruler, consult intelligence, steal an advance or finance a revolt. Caravans deliver named goods and credit their home civilization. Negotiations use the original court art and IBM speaker cues. [Diplomacy and DOS comparisons](DIPLOMACY.md)
 
-The [roadmap](ROADMAP.md) owns delivery priorities; [parity.json](parity.json)
-owns statuses and [PARITY_STATUS.md](PARITY_STATUS.md) is generated from it.
+The next package covers governments, wonders and global events. Eleven of its twelve contracts are partial. The remaining missing contracts across the whole project are the spacecraft screen, playable DOS-save import and full-campaign comparisons.
+
+The [roadmap](ROADMAP.md) owns delivery priorities. The [requirement inventory](parity.json) supplies the counts and the [generated comparison index](PARITY_STATUS.md).
 
 ## Verification by milestone
 
@@ -24,6 +15,7 @@ remains partial. Each row records the evidence and remaining scope at the time o
 
 | Delivered slice | Evidence | Broader work still open |
 | --- | --- | --- |
+| Diplomacy, espionage and caravan trade (0.76) | 195 DOS mission, theft, delivery and route cases, 98 court configurations, 29 speaker traces and playable mission and meeting scenarios. [Diplomatic campaign](DIPLOMACY.md) | All 15 requirements have comparisons. |
 | All unit orders and combat outcomes (0.75) | Sixty DOS movement cases, both combat animation outcomes, six fallout boards, six speaker fingerprints, classic and improved routes, and occupation and saved military decisions. [Unit orders](UNIT_ORDERS.md) | All 19 requirements have comparisons. |
 | Complete cities and the original city screen (0.74) | Four full 320×200 DOS frames, three transaction dialogs, 35 worker rosters, 72 celebration branches, 2,268 building choices, 936 industrial outputs and 299 panorama layers. [All seventeen city contracts](CITY_SCREEN.md) | Original ship placement, full campaigns and audio remain separate contracts. |
 | Independent civilizations and rival turns (0.73) | Nine native year transitions, 18 councils, ten interventions, 36 spacecraft completions, 16 bomber scans and 17 missile selections. The UI replays a saved turn and palace choice. [All eleven requirements](INDEPENDENT_TURNS.md) | Player spacecraft controls and arrival, complete matched DOS campaigns and the remaining dedicated screen and audio contracts. |
@@ -68,9 +60,6 @@ remains partial. Each row records the evidence and remaining scope at the time o
 | Voluntary human government changes | 64 native phase decisions, prerequisite/Pyramids choices, effects, saved waiting/mandatory state and seven SDL replays. | Rival choices, coups/discovery offers, exact owner/city scheduling and original revolution presentation. |
 | Existing owner economy/research paths | Separate treasuries, rates, growth/production stores and rival research/budget choices have model/native comparisons and continuation tests. | Full owner scheduling, strategic decisions, transitions and remaining native economic branches. |
 
-The current inventory has **54 verified, 63 partial, 4 missing and 0 unresearched**
-requirements. Each count represents a roadmap contract.
-
 ## Complete requirement coverage by area
 
 | Area | Verified | Partial | Missing | Unresearched |
@@ -79,7 +68,7 @@ requirements. Each count represents a roadmap contract.
 | Independent civilizations and rival turns | 11 | 0 | 0 | 0 |
 | Complete cities and the original city screen | 17 | 0 | 0 | 0 |
 | All unit orders and combat outcomes | 19 | 0 | 0 | 0 |
-| Diplomacy, espionage and caravan trade | 4 | 11 | 0 | 0 |
+| Diplomacy, espionage and caravan trade | 15 | 0 | 0 | 0 |
 | Governments, wonders and global events | 1 | 11 | 0 | 0 |
 | Spaceships and every ending | 1 | 6 | 1 | 0 |
 | Advisors, reports and Civilopedia | 0 | 5 | 0 | 0 |
@@ -103,8 +92,7 @@ The inventory tracks 47 commands. Home, disband, retirement, year-limit decision
 
 | Priority | Finding | Implementation evidence / remaining outcome |
 | --- | --- | --- |
-| P0 | Diplomacy, espionage and caravan trade. | Complete the remaining negotiations, mission consequences, caravan transactions and original player-facing screens. |
-| P1 | Complete governments and global events. | Forced government changes, wonder effects and global events have outstanding comparisons. |
+| P0 | Complete governments and global events. | Forced government changes, wonder effects and global events have outstanding comparisons. |
 | P1 | Complete screens and audio. | Finish menus, advisors, Civilopedia, Help, options, wonder and ending presentations, music and sound effects. |
 | P1 | Deliver the player's spaceship path. | Rivals fit parts, can launch and have a projected arrival. Human cities deliver parts. Original placement and launch controls, arrival, space victory and its screens remain open. |
 | P2 | Close reference comparisons and compatibility. | Compare whole campaigns, complete original-save import, and finish screen, input, audio and native-module coverage for 1.0. |
@@ -114,6 +102,8 @@ The complete transfer sequence and the active delivery queue are in [ROADMAP.md]
 All seventeen city contracts have comparison records. [City management](CITY_SCREEN.md)
 
 ## Validation and audit limits
+
+All 146 Windows tests passed in 325 seconds for version 0.76. The Release executable replayed foreign missions, a peace agreement, tribute and interrupted negotiations. The licensed installation matched 195 rule cases, 196 court frames and 29 IBM speaker streams. The input replays established an embassy, consulted intelligence, inspected a foreign city and confirmed a caravan payment. Resource verification decoded 116 images, 38 palettes, nine font sets, six combat sounds and 29 diplomatic cues with zero errors. Ten images still use unverified inherited palettes. [Comparison method and reproduction](DIPLOMACY.md)
 
 Version 0.75 passed all 146 Windows tests. The Release executable completed carrier, coastal assault, sentry, occupation and civil-war scenarios. The DOS probes reproduced 60 movement results, 38 combat drawing calls, six fallout boards and six IBM speaker streams. The installed-resource check decoded 116 images, 38 palettes, nine font sets and six combat cues with zero decode errors. Ten images still use an unverified inherited palette. [Unit orders and combat comparisons](UNIT_ORDERS.md)
 

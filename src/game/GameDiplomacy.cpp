@@ -98,7 +98,13 @@ bool Game::diplomaticAudience(const Command& command,std::string& message) {
         const auto choices=missionsAt(*agent,x,y);
         if (std::none_of(choices.begin(),choices.end(),[](const MissionOption& o){return o.order==Order::Audience && o.enabled;}))
             return fail("notice.mission_unavailable");
-        agent->moves=0;agent->goTo.reset();audience_={cityAt(x,y)->owner,false};message="notice.audience_requested";return true;
+        Game next=*this;
+        auto envoy=std::find_if(next.units_.begin(),next.units_.end(),[&](const Unit& u){return u.id==command.unit;});
+        envoy->moves=0;envoy->goTo.reset();next.audience_={cityAt(x,y)->owner,true};
+        next.audience_.diplomatVisit=true;
+        try {next.prepareMeeting();}
+        catch(const std::overflow_error&) {return fail("notice.diplomacy_overflow");}
+        *this=std::move(next);message="notice.audience_received";return true;
     }
     if (command.name=="request") {
         if (conquestChoice()) return fail("notice.choose_captured_technology");
@@ -109,6 +115,9 @@ bool Game::diplomaticAudience(const Command& command,std::string& message) {
     }
     if (audience_.owner<0 || command.dx!=audience_.owner) return fail("notice.no_audience");
     if (command.name=="terms" && audienceCanNegotiate()) {audience_.offer="terms";message="notice.audience_received";return true;}
+    if (audience_.offer=="partners" && command.name=="back") {
+        audience_.offer="terms";message="notice.audience_received";return true;
+    }
     if (audience_.offer=="terms" || audience_.offer=="partners") {
         const auto choices=treatyChoices();
         if (std::none_of(choices.begin(),choices.end(),[&](const auto& x){return x.first==command.name;})) return fail("notice.invalid_audience_choice");
@@ -181,7 +190,7 @@ bool Game::diplomaticAudience(const Command& command,std::string& message) {
                 const int index=audienceTechnology();if (index<0) return fail("notice.invalid_audience_choice");
                 discover(rules_.technologies[size_t(index)].id,owner,0);
             }
-            const bool hostile=assessMeeting(rules_.peaceMeeting,meetingContext(owner)).hostile;
+            const bool hostile=!audience_.waiveTribute && assessMeeting(rules_.peaceMeeting,meetingContext(owner)).hostile;
             if (!yes && hostile && atPeace(owner,0)) setRivalAccord(0,owner,false);
             audience_.offer=!yes && hostile ? "refused" : atPeace(0,owner) ? "existing" : "peace";
         } else if (yes) {
@@ -279,7 +288,7 @@ MeetingContext Game::meetingContext(int owner) const {
 }
 int Game::audienceTechnology() const {
     if (audience_.offer=="demand_advance") return exchangeAdvance(audience_.owner,0,true);
-    if (audience_.offer=="gift_advance") return exchangeAdvance(0,audience_.owner);
+    if (audience_.offer=="gift_advance" || audience_.offer=="exchange") return exchangeAdvance(0,audience_.owner);
     return -1;
 }
 bool Game::offerConcession(int owner,int first) {
@@ -298,7 +307,7 @@ bool Game::offerConcession(int owner,int first) {
 }
 void Game::prepareMeeting(bool exchanges,bool checkAllies) {
     if(!rules_.peaceMeeting.enabled) return;
-    const int owner=audience_.owner;audience_.gold=0;audience_.target=-1;
+    const int owner=audience_.owner;audience_.gold=0;audience_.target=-1;audience_.pactDemand=false;
     const auto context=meetingContext(owner);
     if (campaignCouncil() && participant(owner) && context.rivalNuclear) nuclearWarnings_.insert(owner);
     auto assessment=assessMeeting(rules_.peaceMeeting,context);
@@ -321,15 +330,16 @@ void Game::prepareMeeting(bool exchanges,bool checkAllies) {
         surpriseAttacks_.try_emplace(owner,false);
         audience_.offer="existing";return;
     }
+    const auto memory=hostilities_.find({owner,0});
+    const bool recentBattle=memory!=hostilities_.end() && memory->second.battle;
     if (exchanges && campaignCouncil() && participant(owner)) {
         const auto foreign=foreignKnowledge_.find(owner);
         const size_t count=foreign==foreignKnowledge_.end() ? 0 : foreign->second.size();
-        if (known_.size()>=count && (atPeace(0,owner) || !assessment.hostile || count<=size_t(rules_.rivalCouncil.earlyExchange)) &&
+        if (known_.size()>=count && ((!recentBattle && !assessment.hostile) || count<=size_t(rules_.rivalCouncil.earlyExchange)) &&
             !audienceAdvances().empty()) {audience_.offer="exchange";return;}
     }
     if (campaignCouncil() && participant(owner)) {
-        const auto memory=hostilities_.find({owner,0});
-        const bool canDemand=!assessment.mercy && (assessment.hostile || memory==hostilities_.end() || !memory->second.battle);
+        const bool canDemand=(assessment.hostile || !allied(0,owner)) && !assessment.mercy && (assessment.hostile || !recentBattle);
         if (assessment.senateFalls && !rules_.campaignDifficulty.governments[2].empty())
             setRivalGovernment(owner,rules_.campaignDifficulty.governments[2]);
         if (checkAllies && canDemand) {
@@ -337,13 +347,25 @@ void Game::prepareMeeting(bool exchanges,bool checkAllies) {
                 !atPeace(owner,p.owner) && atPeace(0,p.owner)) {
                 if (audience_.target<0 || participant(audience_.target)->slot<p.slot) audience_.target=p.owner;
             }
-            if (audience_.target>=0) {audience_.offer="cancel_pact";return;}
+            if (audience_.target>=0) {
+                audience_.offer="cancel_pact";
+                audience_.pactDemand=assessment.hostile;
+                return;
+            }
         }
         if (canDemand && !(assessment.hostile && money_>assessment.tribute) && exchangeAdvance(owner,0,true)>=0) {
             audience_.offer="demand_advance";return;
         }
     }
-    if(atPeace(0,owner)) {audience_.offer="existing";return;}
+    if(atPeace(0,owner)) {
+        if (!campaignCouncil()) {audience_.offer="existing";return;}
+        if (assessment.hostile && money_>assessment.tribute) {
+            audience_.offer="tribute";audience_.gold=assessment.tribute;
+        } else if (assessment.hostile && assessment.tribute>uint64_t(rules_.peaceMeeting.priceUnit)) {
+            setRivalAccord(0,owner,false);audience_.offer="provoked";
+        } else audience_.offer=audience_.diplomatVisit && !assessment.hostile ? "peace" : "existing";
+        return;
+    }
     audience_.offer=assessment.hostile ? (money_>assessment.tribute ? "tribute" : "refused") : "peace";
     audience_.gold=audience_.offer=="tribute" ? assessment.tribute : 0;
 }
@@ -362,11 +384,12 @@ bool Game::peaceResponse(const Command& command,std::string& message) {
         if(!gold || money_<=gold) return fail("notice.tribute_unavailable");
         if(gold>UINT64_MAX-treasury || !Limits::allows(limits_.money,treasury+gold)) return fail("notice.money_limit");
         next.money_-=gold;next.foreignTreasuries_[owner]=treasury+gold;
-        next.audience_.offer="peace";next.audience_.gold=0;message="notice.tribute_paid";
+        next.audience_.offer=next.atPeace(0,owner) && !audience_.diplomatVisit ? "existing" : "peace";
+        next.audience_.gold=0;message="notice.tribute_paid";
     } else {
         auto& contact=next.contacts_[owner];contact.turn=turn_;contact.received=true;contact.defer=0;
         if(accepting || senate) {
-            if (next.peaceTreaties_.insert(std::minmax(0,owner)).second) {
+            if (next.peaceTreaties_.try_emplace(std::minmax(0,owner),false).second) {
                 const auto* partner=participant(owner);
                 const auto& identity=partner ? partner->civilization : rules_.civilizations.at(size_t(owner)).id;
                 next.history_.events.push_back(next.historicalEvent(HistoryKind::Peace,0,identity));
@@ -381,6 +404,11 @@ bool Game::peaceResponse(const Command& command,std::string& message) {
             contact.defer=rules_.peaceMeeting.treatyDelay;
             next.audience_.offer=senate ? "senate" : "signed";next.audience_.gold=0;
             message=senate ? "notice.senate_peace" : "notice.peace_signed";
+        } else if (next.atPeace(0,owner)) {
+            next.setRivalAccord(0,owner,false);
+            next.audience_.offer="provoked";next.audience_.gold=0;
+            if (contacts_.count(owner)) next.contacts_[owner]=contacts_.at(owner);else next.contacts_.erase(owner);
+            message="notice.treaty_cancelled";
         } else if (!tribute && next.offerConcession(owner,0)) {
             if (contacts_.count(owner)) next.contacts_[owner]=contacts_.at(owner);else next.contacts_.erase(owner);
             message="notice.audience_received";

@@ -110,9 +110,10 @@ void playMission(const Rules& rules,const Limits& limits,const std::string& reso
                 }
                 CHECK(autosaved);
                 key(SDLK_RIGHT);key(SDLK_RETURN);order({Order::Embassy,1,1,0});
-                key(SDLK_ESCAPE);key(SDLK_ESCAPE);
+                key(SDLK_ESCAPE);
                 checkSaved(expected,options.saveDirectory,"embassy and dossier");
-                key(SDLK_RIGHT);order({Order::Trade,2,1,0});
+                click(132,4);key(SDLK_2);key(SDLK_ESCAPE);key(SDLK_ESCAPE);
+                key(SDLK_RIGHT);order({Order::Trade,2,1,0});key(SDLK_RETURN);
                 checkSaved(expected,options.saveDirectory,"caravan delivery");
             } else if (mission==Mission::Watch) {
                 key(SDLK_RIGHT);order({Order::Move,1,1,0});checkSaved(expected,options.saveDirectory,"outer watch");

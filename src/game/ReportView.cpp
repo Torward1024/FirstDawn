@@ -11,6 +11,13 @@ SDL_Color diagnosticPalette(unsigned index) {
     return colors[index%colors.size()];
 }
 
+std::vector<int> intelligenceOwners(const Game& game) {
+    std::vector<int> owners;
+    for (const auto& p:game.participants()) if (!game.eliminated(p.owner)) owners.push_back(p.owner);
+    std::sort(owners.begin(),owners.end(),[&](int a,int b){return game.participant(a)->slot<game.participant(b)->slot;});
+    return owners;
+}
+
 namespace {
 struct ReportInk {
     scrp::Gfx& gfx;
@@ -83,6 +90,61 @@ void reportHeader(const Game& game,const scrp::Localization& locale,const Report
     const auto magnitude=year<0 ? uint64_t(-(year+1))+1 : uint64_t(year);
     ink.text(160,18,locale.text("report.leader",{{"title",localized(locale,"report.title."+gov,gov)},{"leader",game.leader()},
         {"date",locale.text(year<0 ? "replay.bc" : "replay.ad",{{"year",std::to_string(magnitude)}})}}),15,false,true);
+}
+
+void drawIntelligence(const Game& game,const ReplayStyle& style,const scrp::Localization& locale,
+                      const ReportInk& ink,int subject) {
+    reportHeader(game,locale,ink,"intelligence.report",1);
+    auto nation=[&](int owner) {
+        const auto& id=game.participant(owner)->civilization;
+        return !owner && !game.tribeName().empty() ? game.tribeName() : localized(locale,"civilization."+id,id);
+    };
+    if (subject<0) {
+        int row=0;
+        for (int owner:intelligenceOwners(game)) {
+            const int y=32+24*row++,slot=game.participant(owner)->slot;
+            const auto color=style.colors.at(size_t(slot)%style.colors.size());
+            ink.gfx.drawLineScreen(4,y-2,316,y-2,ink.color(9));
+            const auto report=game.embassyReport(owner);
+            if (!report) {ink.text(96,y,locale.text("intelligence.unrepresented"),color);continue;}
+            ink.text(8,y,nation(owner)+": "+report->leader,15,true,false,150);
+            auto facts=localized(locale,"government."+report->government,report->government)+", "+std::to_string(report->treasury)+"$";
+            if (report->troops) facts+=locale.text("intelligence.unit_count",{{"count",std::to_string(*report->troops)}});
+            ink.text(160,y,facts,color);
+            int number=0;
+            for (const auto& [other,peace]:report->relations) {
+                ink.text(16+96*(number%3),y+8+(number/3)*8,nation(other)+": "+locale.text(game.allied(owner,other) ? "intelligence.allied" : peace ? "intelligence.peace_short" : "intelligence.war_short"),7,false,false,95);
+                ++number;
+            }
+            if (owner) {
+                const int top=row*24+20;
+                ink.gfx.fillRectScreen(281,top,38,10,ink.color(color));
+                ink.gfx.drawRectScreen(281,top,38,10,ink.color(0));
+                ink.text(300,top+1,locale.text("intelligence.info",{{"row",std::to_string(row)}}),0,false,true);
+            }
+        }
+        return;
+    }
+    const auto report=game.embassyReport(subject);
+    if (!report) return;
+    ink.text(16,32,locale.text("intelligence.subject",{{"nation",nation(subject)}}),15,true);
+    int y=44;
+    auto line=[&](int x,const std::string& s,int color){ink.text(x,y,s,color);y+=8;};
+    line(16,locale.text("intelligence.leader",{{"title",locale.text("intelligence.title."+report->government)},{"leader",report->leader}}),9);
+    constexpr const char* traits[][2]={{"friendly","aggressive"},{"perfectionist","expansionistic"},{"militaristic","civilized"}};
+    for (size_t i=0;i<report->traits.size();++i) if (report->traits[i])
+        line(24,locale.text(std::string("intelligence.")+traits[i][report->traits[i]>0]),7);
+    y+=4;
+    line(16,locale.text("intelligence.capital",{{"city",report->capital.empty() ? locale.text("intelligence.no_capital") : report->capital}}),9);
+    line(16,locale.text("diplomacy.government",{{"government",localized(locale,"government."+report->government,report->government)}}),9);
+    line(16,locale.text("intelligence.treasury",{{"gold",std::to_string(report->treasury)}}),9);
+    if (report->troops) {line(16,locale.text("intelligence.military",{{"count",std::to_string(*report->troops)}}),9);y+=4;}
+    line(16,locale.text("intelligence.affairs"),9);
+    for (const auto& [other,peace]:report->relations)
+        line(24,locale.text(peace ? "intelligence.treaty" : "intelligence.hostile",{{"nation",nation(other)}}),7);
+    y+=4;line(16,locale.text("intelligence.advances"),9);
+    for (const auto& id:report->advances)
+        line(24,localized(locale,"technology."+id,game.rules().technologies.at(size_t(game.rules().technology(id))).name),7);
 }
 
 void drawScience(const Game& game,const scrp::Localization& locale,const ReportInk& ink,
@@ -180,9 +242,10 @@ void drawScore(const Game& game,const scrp::Localization& locale,const ReportInk
 }
 
 void paintCampaignReport(ReportPage page,const Game& game,const ReplayStyle& style,const scrp::Localization& locale,
-                         scrp::Gfx& gfx,const MapArt* art,const Visuals& visuals,const std::function<void(int,int)>& scienceFace) {
+                         scrp::Gfx& gfx,const MapArt* art,const Visuals& visuals,const std::function<void(int,int)>& scienceFace,int dossierOwner) {
     const ReportInk ink{gfx,art};
-    if (page==ReportPage::Science) drawScience(game,locale,ink,visuals,scienceFace);
+    if (page==ReportPage::Intelligence || page==ReportPage::Dossier) drawIntelligence(game,style,locale,ink,page==ReportPage::Dossier ? dossierOwner : -1);
+    else if (page==ReportPage::Science) drawScience(game,locale,ink,visuals,scienceFace);
     else if (page==ReportPage::Power) drawGraph(game,style,locale,ink);
     else if (page==ReportPage::Score) drawScore(game,locale,ink,visuals);
 }

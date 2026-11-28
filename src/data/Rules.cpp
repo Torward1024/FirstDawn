@@ -943,6 +943,7 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
                     p.sabotageTargets.push_back(b.id);
                 }
             }
+            if (data.contains("goods")) p.goods=techList(data["goods"]);
             p.deliveryReductions=techList(data["delivery_reductions"]);checkTechs(p.deliveryReductions);
         }
         auto checkWonders=[&](const std::vector<std::string>& list) {

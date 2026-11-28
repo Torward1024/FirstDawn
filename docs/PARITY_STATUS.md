@@ -6,7 +6,7 @@ All entries are required for 1.0.0. See [the implementation audit](IMPLEMENTATIO
 Statuses describe complete behavior/presentation, not catalog presence. Broad partial
 items can contain tested subrules. No completion percentage is inferred from this inventory.
 
-Requirements: missing: 3, partial: 48, unresearched: 0, verified: 70.
+Requirements: missing: 3, partial: 37, unresearched: 0, verified: 81.
 See [the extraction strategy](PARITY.md) for evidence and release gates.
 
 ## 1. Startup through the first research decision
@@ -117,21 +117,21 @@ Dependencies: turns, orders.
 
 | ID | Kind | Status | Acceptance / remaining comparison |
 | --- | --- | --- | --- |
-| `contact` | rule | partial | Restore first contact, embassies, attitudes, reputation, leader personalities and communication eligibility. |
-| `treaties` | rule | partial | Restore war/peace, ceasefire if supported, demands, tributes, alliances and all native treaty branches. |
-| `negotiations` | rule | partial | Restore exchange/gifts of advances, money/maps and negotiation acceptance conditions. |
+| `contact` | rule | verified | Restore first contact, embassies, attitudes, reputation, leader personalities and communication eligibility. |
+| `treaties` | rule | verified | Restore war/peace, ceasefire if supported, demands, tributes, alliances and all native treaty branches. |
+| `negotiations` | rule | verified | Restore exchange/gifts of advances, money/maps and negotiation acceptance conditions. |
 | `embassy` | rule | verified | Restore diplomat embassy establishment, costs/consumption and information access. |
 | `investigate` | rule | verified | Restore diplomat city investigation, information visibility and unit consumption. |
 | `sabotage` | rule | verified | Restore sabotage targets, outcomes, costs, randomness and diplomatic consequences. |
-| `steal-tech` | rule | partial | Restore technology theft selection, restrictions, discovery effects and consequences. |
-| `bribe` | rule | partial | Restore unit bribery eligibility/prices, conversion, home state and failure branches. |
-| `incite` | rule | partial | Restore city revolt prices, immunity, acquisition effects and diplomatic consequences. |
-| `caravan-trade` | rule | partial | Restore route eligibility, partner/distance/goods effects, immediate reward and recurring trade. |
+| `steal-tech` | rule | verified | Restore technology theft selection, restrictions, discovery effects and consequences. |
+| `bribe` | rule | verified | Restore unit bribery eligibility/prices, conversion, home state and failure branches. |
+| `incite` | rule | verified | Restore city revolt prices, immunity, acquisition effects and diplomatic consequences. |
+| `caravan-trade` | rule | verified | Restore route eligibility, partner/distance/goods effects, immediate reward and recurring trade. |
 | `caravan-wonder` | rule | verified | Restore wonder assistance restrictions, shields, completion and caravan consumption. |
-| `screen-diplomacy` | screen | partial | Restore all original leader meetings, portraits/animations, negotiation options and responses. |
-| `screen-diplomat` | screen | partial | Restore embassy/investigation/sabotage/theft/bribery/revolt menus and confirmations. |
-| `screen-caravan` | screen | partial | Restore caravan destination/action dialogs, route display and delivery messages. |
-| `screen-intelligence` | screen | partial | Restore embassy intelligence, foreign government/treasury/research and relationship information. |
+| `screen-diplomacy` | screen | verified | Restore all original leader meetings, portraits/animations, negotiation options and responses. |
+| `screen-diplomat` | screen | verified | Restore embassy/investigation/sabotage/theft/bribery/revolt menus and confirmations. |
+| `screen-caravan` | screen | verified | Restore caravan destination/action dialogs, route display and delivery messages. |
+| `screen-intelligence` | screen | verified | Restore embassy intelligence, foreign government/treasury/research and relationship information. |
 
 ## 6. Governments, wonders and global events
 
@@ -256,18 +256,18 @@ Dependencies: endgame, presentation.
 | Railroad | verified | `settler-work` |
 | Fortress | verified | `settler-work` |
 | Pillage | verified | `pillage` |
-| Trade | partial | `caravan-trade` |
+| Trade | verified | `caravan-trade` |
 | HelpWonder | verified | `caravan-wonder` |
 | Embark | verified | `sea-transport` |
 | Unload | verified | `sea-transport` |
 | Embassy | verified | `embassy` |
 | Investigate | verified | `investigate` |
 | Sabotage | verified | `sabotage` |
-| StealTechnology | partial | `steal-tech` |
-| Bribe | partial | `bribe` |
-| Incite | partial | `incite` |
-| Audience | partial | `contact` |
-| Peace | partial | `treaties` |
+| StealTechnology | verified | `steal-tech` |
+| Bribe | verified | `bribe` |
+| Incite | verified | `incite` |
+| Audience | verified | `contact` |
+| Peace | verified | `treaties` |
 | ShipPart | partial | `spaceship-assembly` |
 | Launch | missing | `spaceship-launch` |
 | AutoProduction | verified | `city-production` |

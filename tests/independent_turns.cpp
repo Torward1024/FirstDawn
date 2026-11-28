@@ -99,6 +99,9 @@ void concessions(const Rules& rules,const Limits& limits,J fixture) {
     field(setup,"rival_contacts")=parse("[[2,3,true]]");field(setup,"peace_treaties")=parse("[[0,3]]");
     position(game,fixture);answer(game,"request");answer(game,"receive");
     CHECK(game.audience().offer=="cancel_pact" && game.audience().target==3);
+    auto demanding=game.snapshot();
+    field(field(demanding,"audience"),"pact_demand")=parse("true");
+    restore(game,demanding);CHECK(game.audience().pactDemand);
     restore(game,game.snapshot());answer(game,"accept");
     CHECK(!game.atPeace(0,3) && game.audience().offer=="demand_advance");
     restore(game,game.snapshot());answer(game,"accept");CHECK(game.knows("pottery",2) && game.audience().offer=="peace");
@@ -132,7 +135,8 @@ void treatyPolitics(const Rules& rules,const Limits& limits,J fixture) {
             auto u=defender;field(u,"id")=parse(std::to_string(50+i));army.push_back(std::move(u));
         }
         Game agreement(rules,limits);position(agreement,script);
-        answer(agreement,"request");answer(agreement,"receive");answer(agreement,"terms");answer(agreement,"hire");answer(agreement,partner.c_str());
+        answer(agreement,"request");answer(agreement,"receive");answer(agreement,"terms");answer(agreement,"hire");
+        answer(agreement,"back");CHECK(agreement.audience().offer=="terms");answer(agreement,"hire");answer(agreement,partner.c_str());
         CHECK(agreement.audience().gold==uint64_t(quote["price"].asInt()));
         const auto treasury=agreement.money();answer(agreement,"accept");
         CHECK(agreement.money()==(treasury>=uint64_t(quote["price"].asInt()) ? treasury-quote["price"].asInt() : treasury));

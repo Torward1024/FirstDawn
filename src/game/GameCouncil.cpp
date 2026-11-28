@@ -119,7 +119,7 @@ void Game::setRivalAccord(int first,int second,bool peace) {
     const bool wasPeace=peaceTreaties_.count(pair)!=0;
     if (!first || !second) surpriseAttacks_.erase(first ? first : second);
     if (peace) {
-        peaceTreaties_.insert(pair);
+        peaceTreaties_.try_emplace(pair,false);
         for (const auto& key:{std::pair<int,int>{first,second},{second,first}}) {
             auto entry=hostilities_.find(key);
             if (entry!=hostilities_.end()) {entry->second.battle=false;if (!entry->second.grudge) hostilities_.erase(entry);}

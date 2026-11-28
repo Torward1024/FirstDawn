@@ -171,7 +171,7 @@ struct SpaceshipLanding {
 uint64_t civilizationRating(uint64_t points,int difficulty,const CivilizationScoreRules&);
 enum class Order { Move, FoundCity, RenameCity, Skip, EndTurn, Production, AutoProduction, BuyProduction, Sentry, Fortify, Activate, Road, Irrigate, Mine, WorkTile, AutoWorkers, CycleSpecialist, CleanPollution, Research, TradeRates, Government, SellBuilding, Railroad, Fortress, Pillage, Trade, HelpWonder, Embark, Unload, Embassy, Investigate, Sabotage, StealTechnology, Bribe, Incite, Peace, ShipPart, Launch, Audience, Retire, YearLimitChoice, GoTo, AirStrike, ReturnToBase, HomeCity, Disband, Wait };
 struct Command { Order order; EntityId unit = 0; int dx = 0, dy = 0; std::string name{}; EntityId city = 0; uint64_t citizen = 0; };
-struct MissionOption { Order order; uint64_t price=0; bool enabled=true; };
+struct MissionOption { Order order; uint64_t price=0; bool enabled=true; bool canQuote=false; };
 struct DiplomaticContact { uint64_t turn=0; bool received=false; uint64_t defer=0; };
 struct EmbassyReport {
     std::string civilization,leader,government,capital;
@@ -181,7 +181,7 @@ struct EmbassyReport {
     std::vector<std::pair<int,bool>> relations;
     std::vector<std::string> advances;
 };
-struct Audience { int owner=-1; bool received=false; std::string offer{};uint64_t gold=0;int target=-1;std::optional<bool> waiveTribute{};
+struct Audience { int owner=-1; bool received=false; std::string offer{};uint64_t gold=0;int target=-1;std::optional<bool> waiveTribute{};bool diplomatVisit=false,pactDemand=false;
     bool terms() const {
         return target>=0 || offer=="exchange" || offer=="demand_advance" || offer=="gift_advance" ||
             offer=="gift_cash" || offer=="surrender";
@@ -307,12 +307,14 @@ public:
     const City* cityAt(int x, int y) const;
     std::vector<MissionOption> missionsAt(const Unit& unit,int x,int y) const;
     const std::set<int>& embassies() const { return embassies_; }
+    bool grudge(int observer,int other) const;
     std::optional<EmbassyReport> embassyReport(int owner) const;
     CityOutput cityOutput(EntityId id, bool economy = true) const;
     CityOutput inspectCityOutput(EntityId id);
     const std::vector<TurnEvent>& turnEvents() const { return turnEvents_; }
     const std::vector<WorldAction>& worldActions() const { return worldActions_; }
     bool atPeace(int first,int second) const;
+    bool allied(int first,int second) const;
     const Audience& audience() const { return audience_; }
     const std::map<int,DiplomaticContact>& contacts() const { return contacts_; }
     bool contactDue(int owner) const;
@@ -435,7 +437,7 @@ private:
     std::map<int,EconomyState> foreignEconomies_;
     int conquestOwner_ = -1;
     std::set<int> embassies_;
-    std::set<std::pair<int,int>> peaceTreaties_;
+    std::map<std::pair<int,int>,bool> peaceTreaties_; // True when the native alliance bit accompanies peace.
     std::map<int,DiplomaticContact> contacts_;
     struct PairContact {bool recent=true;};
     std::map<std::pair<int,int>,PairContact> pairContacts_;
@@ -452,7 +454,6 @@ private:
     std::map<int,bool> surpriseAttacks_;
     struct Hostility {bool battle=false,grudge=false;};
     std::map<std::pair<int,int>,Hostility> hostilities_;
-    bool grudge(int observer,int other) const;
     bool seekWarSupport(int owner);
     int64_t militaryPower(int owner) const;
     void launchRivalMissile(const Unit& missile);
@@ -527,6 +528,7 @@ private:
     std::vector<CityOutput> cityOutputs(bool economy = true,const std::array<int,3>* humanRates=nullptr,EntityId only=0) const;
     uint64_t tradeCorruption(const City& city,uint64_t gross,bool local=false) const;
     std::map<EntityId,uint64_t> localCityTrade() const;
+    std::map<EntityId,uint64_t> cachedCityTrade() const;
     int mapDistance(int x1,int y1,int x2,int y2) const;
     bool sameTradeRegion(const City& home,const City& destination,bool payment) const;
     bool fieldMission(const Command& command,std::string& message);

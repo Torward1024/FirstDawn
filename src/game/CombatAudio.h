@@ -15,7 +15,8 @@ public:
         if (device_) SDL_CloseAudioDevice(device_);
         if (initialized_) SDL_QuitSubSystem(SDL_INIT_AUDIO);
     }
-    void play(const std::string& driver,int command) {
+    void stop() {if (device_) SDL_ClearQueuedAudio(device_);}
+    void play(const std::string& driver,int command,int variation=-1) {
         if (!tried_) {
             tried_=true;
             if (!scrp::Vfs::read(driver,bytes_) || SDL_InitSubSystem(SDL_INIT_AUDIO)!=0) return;
@@ -26,7 +27,7 @@ public:
         }
         if (!device_) return;
         try {
-            const auto periods=civ1::combatSpeakerPeriods(bytes_,command);
+            const auto periods=civ1::speakerPeriods(bytes_,command,variation);
             std::vector<int16_t> samples;
             uint64_t phase=0;
             for (size_t i=0;i<periods.size();++i) {
@@ -39,8 +40,8 @@ public:
             }
             SDL_ClearQueuedAudio(device_);
             if (!samples.empty() && SDL_QueueAudio(device_,samples.data(),Uint32(samples.size()*sizeof(int16_t)))!=0)
-                std::fprintf(stderr,"Cannot queue IBM combat sound: %s\n",SDL_GetError());
-        } catch (const std::exception& failure) {std::fprintf(stderr,"IBM combat sound: %s\n",failure.what());}
+                std::fprintf(stderr,"Cannot queue IBM speaker sound: %s\n",SDL_GetError());
+        } catch (const std::exception& failure) {std::fprintf(stderr,"IBM speaker sound: %s\n",failure.what());}
     }
 private:
     std::vector<uint8_t> bytes_;

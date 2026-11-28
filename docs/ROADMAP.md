@@ -7,6 +7,8 @@ not the fraction of the original game restored.
 
 ## Baseline and progress
 
+Version **0.76.0** completes the eleven remaining diplomacy, espionage and caravan contracts. The player can consult an embassy during an audience, negotiate with an animated ruler, pay for defections or revolts, and deliver a caravan. [Diplomatic campaign and comparisons](DIPLOMACY.md)
+
 Version **0.75.0** completes the nineteen unit-order and combat contracts. The comparisons cover all 28 unit types, movement and engineering, cargo and flight, battle and occupation, and the six combat sounds from the IBM speaker driver. [Unit orders and DOS comparisons](UNIT_ORDERS.md)
 
 Version **0.74.0** closes the fourteen remaining city requirements. Moscow's INFO, MAP, VIEW and completed Granary match the full DOS frames. The city round covers retained workers, trade, support, food, automatic production and saved decisions. [City management and comparisons](CITY_SCREEN.md)
@@ -19,7 +21,7 @@ The 2026-11-06 audit remains the baseline for the full scope.
 validation. [parity.json](parity.json) owns requirement statuses;
 [PARITY_STATUS.md](PARITY_STATUS.md) is the complete generated list of 121 contracts.
 
-The inventory has **70 verified, 48 partial, 3 missing and 0 unresearched** requirements. The new comparisons cover starts, research choices, the calendar, city income and purchases, diplomacy, sea travel, control, climate and retirement.
+The inventory has **81 verified, 37 partial, 3 missing and 0 unresearched** requirements. The new comparisons cover starts, research choices, the calendar, city income and purchases, diplomacy, sea travel, control, climate and retirement.
 
 | Area | Available in the current build | Still required for original parity |
 | --- | --- | --- |
@@ -29,7 +31,7 @@ The inventory has **70 verified, 48 partial, 3 missing and 0 unresearched** requ
 | Cities | All 17 city contracts have comparisons, including founding, labor, food, support, trade, mood, production and the four original city views. | Wider campaign, audio and spaceship presentation continue under their own contracts. |
 | Rivals and phases | Settlement, engineering, production/research/rates, routed assaults, city relief, occupation, replacement, elimination, escorted expeditions, frontier sampling, patrols, mixed-stack watches, coastal reports, interception, coastal fire, air sorties, replay and saved meetings. | Compare complete DOS campaigns through rival turns, diplomacy and the endings. |
 | Units and warfare | All nineteen orders and combat contracts have comparisons, including native and weighted land travel, embarkation, combat, fallout, capital loss, occupation and replacement. | Full campaigns and other sound drivers are covered by the compatibility and audio packages. |
-| Diplomacy and trade | Human land reception, including a ship in port, ordinary sightings, saved rival-turn pauses, peace/tribute/Senate responses, treaties/contact delays and static native portraits. | Mission-specific consequences, player diplomacy screens and animated leader scenes. |
+| Diplomacy and trade | All fifteen contracts have comparisons covering meetings, treaties, espionage, courts, intelligence and trade. | Whole-game replays and further sound drivers are tracked in the compatibility and presentation packages. |
 | Governments and global systems | Effect sets/prerequisites, voluntary human revolution/choice, many owner-scoped effects, pollution/cleanup and global warming. | Rival government reactions, coups/full phase timing, remaining effects and remaining disaster presentation. |
 | Interfaces and presentation | Map/minimap navigation, responsive city canvas, pickers/budget controls, native art/fonts and integer scaling. | Remaining menus, advisor and Civilopedia pages, screen transitions/options, complete animation/palette/input comparisons and audio. |
 | Endings and compatibility | Schema-3 saves and migration, defeat, conquest, retirement, fixed final-year scores, DOS standings, Hall of Fame, historical comparison, PowerGraph, score report and map replay with export. | Space victory, original ending artwork, full palace presentation, original campaign saves and full reference games. |
@@ -46,10 +48,10 @@ presentation stage closes comparisons instead of postponing all graphics.
 | Stage | Remaining exit condition | Main backlog anchors |
 | --- | --- | --- |
 | A. Government progression | Voluntary human path delivered; close rival decisions, forced coups, discovery offers and exact owner/city timing and effect comparisons. | `government-transition`, `government-effects`, `screen-government`, `save-state` |
-| B. Opponent interaction | Finish player diplomatic scenes, observer exceptions and mission consequences. Rival councils, wartime interventions and turn scheduling have comparisons. | `contact`, `treaties`, `ai-diplomacy`, `turn-dispatch`, `screen-diplomacy` |
+| B. Opponent interaction | Completed through 0.76. Player diplomacy, rival councils, wartime interventions and turn scheduling have comparisons. | `contact`, `treaties`, `ai-diplomacy`, `turn-dispatch`, `screen-diplomacy` |
 | C. Campaign warfare | Occupation, capital civil war, elimination and routing have scenario and save comparisons. Full campaigns through these transitions are part of stage J. | `ai-movement`, `capture`, `elimination`, `civil-war`, `screen-capture` |
 | D. World and unit actions | Classic GoTo, cargo, air missions, nuclear effects and their feedback have DOS comparisons. Broader world presentation is tracked in stage I. | `world-generation`, `barbarians`, `orders-goto`, `nuclear` |
-| E. Diplomats and commerce | Compare the remaining mission prices, consequences, negotiation choices and screens. | `steal-tech`, `bribe`, `incite`, `caravan-trade`, `negotiations`, `screen-intelligence` |
+| E. Diplomats and commerce | Completed in 0.76. Mission prices, consequences, trade accounts and the player screens have DOS comparisons. | `steal-tech`, `bribe`, `incite`, `caravan-trade`, `negotiations`, `screen-intelligence` |
 | F. City and global rules | Complete research progression, government and wonder effects, competition, pollution and world events. | `technology-effects`, `wonder-effects`, `world-events` |
 | G. Every information path | Complete the Game and World menus, advisors, reports, Civilopedia, help and options. | `screen-main`, `screen-discovery`, `screen-game-menu`, `screen-advisors`, `screen-world-menu`, `screen-civilopedia`, `screen-options` |
 | H. Endings | Spaceship assembly/launch/arrival and victory, original ending and score screens, history/replay and Hall of Fame. | `spaceship-assembly`, `spaceship-launch`, `victory`, `score`, `screen-ending`, `screen-score` |
@@ -98,11 +100,11 @@ Version 0.72 adds historical Earth, the full setup sequence, the science advisor
 
 Version 0.73 closes independent civilizations and rival turns. Rival spacecraft production, fit and launch now contribute to the separate endgame contracts. [Independent turns](INDEPENDENT_TURNS.md)
 
-The unit orders section closed in 0.75. The next roadmap section covers diplomacy, espionage and caravan trade. Three contracts are still missing across the roadmap: the spaceship screen, playable DOS-save import and complete DOS campaign comparisons.
+The diplomatic campaign section closed in 0.76. Next come governments, wonders and global events. Three contracts are still missing across the roadmap: the spaceship screen, playable DOS-save import and complete DOS campaign comparisons.
 
 | Order | Priority | Next playable milestone | Acceptance / unresolved work |
 | --- | --- | --- | --- |
-| 1 | P0 | Governments, diplomacy and commerce | Finish forced government changes, mission consequences and player-facing negotiations. |
+| 1 | P0 | Governments, wonders and global events | Compare forced government changes, wonder competition and effects, pollution, disasters and their screens. |
 | 2 | P1 | Player spacecraft and endings | Place completed parts on the original ship layout, launch, resolve arrival and space victory, and compare the original screens. |
 | 3 | P1 | Information, audio and presentation | Compare remaining menus, advisors, Civilopedia, Help, options, native animation and sound. |
 | 4 | P2 | Full compatibility and release gate | Import original campaigns, finish the semantic map and compare complete DOS games across difficulties, civilizations and endings. |

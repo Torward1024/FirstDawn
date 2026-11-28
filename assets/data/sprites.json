@@ -80,6 +80,8 @@
     ],
     "fallback": "#FFFFFF"
   },
+  "civ1_court_roman": {"file":"FONTS.CV","frame":[16,10],"columns":16,"pivot":[0,0],"fallback":"#FFFFFF"},
+  "civ1_court_babylonian": {"file":"FONTS.CV","frame":[16,10],"columns":16,"pivot":[0,0],"fallback":"#FFFFFF"},
   "civ1_font_setup": {"file": "FONTS.CV", "frame": [16, 10], "columns": 16, "pivot": [0, 0], "fallback": "#FFFFFF"},
   "civ1_font_discovery": {"file": "FONTS.CV", "frame": [16, 9], "columns": 16, "pivot": [0, 0], "fallback": "#FFFFFF"},
   "civ1_font_credit": {"file":"FONTS.CV","frame":[16,15],"columns":16,"pivot":[0,0],"fallback":"#FFFFFF"},
@@ -525,6 +527,8 @@
     ],
     "fallback": "#88AA44"
   },
+  "meeting_council": {"file":"GOVT0A.PIC","frame":[320,200],"columns":1,"pivot":[0,0],"fallback":"#333333"},
+  "meeting_selection": {"file":"BACK0A.PIC","frame":[320,200],"columns":1,"pivot":[0,0],"fallback":"#333333"},
   "meeting_background": {
     "file": "BACK0A.PIC",
     "frame": [

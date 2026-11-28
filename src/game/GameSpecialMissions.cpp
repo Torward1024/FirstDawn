@@ -16,14 +16,17 @@ uint64_t product(uint64_t a,uint64_t b) {
 }
 
 std::optional<EmbassyReport> Game::embassyReport(int owner) const {
-    if (!embassies_.count(owner) || eliminated(owner)) return std::nullopt;
+    if ((owner && !embassies_.count(owner)) || eliminated(owner)) return std::nullopt;
     const auto* p=participant(owner);
     if (!p) return std::nullopt;
     const auto& nation=rules_.civilizations.at(size_t(rules_.civilization(p->civilization)));
     EmbassyReport report;
-    report.civilization=nation.id;report.leader=nation.leader;report.traits=nation.traits;
+    report.civilization=nation.id;report.leader=owner ? nation.leader : leader_;report.traits=nation.traits;
     report.government=government(owner);report.treasury=money(owner);
-    for (const auto& c:cities_) if (c.owner==owner && cityEffect(c,"capital")) report.capital=c.name;
+    const City* capital=nullptr;
+    for (const auto& c:cities_) if (c.owner==owner && cityEffect(c,"capital") &&
+        (!capital || c.planningSlot>capital->planningSlot)) capital=&c;
+    if (capital) report.capital=capital->name;
     if (difficulty_<=1) report.troops=size_t(std::count_if(units_.begin(),units_.end(),[&](const Unit& u){
         const auto& type=rules_.units[size_t(u.type)];
         return u.owner==owner && !type.foundCity && type.ability!="nuclear";
@@ -98,7 +101,7 @@ std::vector<MissionOption> Game::missionsAt(const Unit& u,int x,int y) const {
             cost=product(sum(money(owner),uint64_t(p.revoltBase))/(uint64_t(distance)+3),city->population);
             if (city->disorderTurns) cost/=2;
         } catch (const std::overflow_error&) {allowed=false;}
-        options.push_back({Order::Incite,cost,allowed && cost<=money(u.owner)});
+        options.push_back({Order::Incite,cost,allowed && cost<=money(u.owner),allowed});
         options.push_back({Order::Audience,0,hasGovernment});
         return options;
     }
@@ -109,13 +112,13 @@ std::vector<MissionOption> Game::missionsAt(const Unit& u,int x,int y) const {
         price=product(sum(money(owner),uint64_t(p.bribeBase))/(uint64_t(distance)+2),type.cost/10);
         if (!type.foundCity) price/=2;
     } catch (const std::overflow_error&) {return {{Order::Bribe,0,false}};}
-    return {{Order::Bribe,price,price<=money(u.owner)}};
+    return {{Order::Bribe,price,price<=money(u.owner),true}};
 }
 
 bool Game::caravanDelivery(const Unit& u,City& dest,std::string& message) {
     const auto home=std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.id==u.home;});
     if (home==cities_.end()) return false;
-    const auto bases=localCityTrade();
+    const auto bases=cachedCityTrade();
     const auto& p=rules_.specialMissions;
     const auto distance=sum(uint64_t(p.deliveryDistanceBonus),uint64_t(mapDistance(home->x,home->y,dest.x,dest.y)));
     auto revenue=product(sum(bases.at(home->id),bases.at(dest.id)),distance)/uint64_t(p.deliveryDivisor);
@@ -127,7 +130,6 @@ bool Game::caravanDelivery(const Unit& u,City& dest,std::string& message) {
     if (!Limits::allows(limits_.research,science)) {message="notice.research_limit";return false;}
     if (u.owner) {foreignTreasuries_[u.owner]=cash;foreignResearch_[u.owner].progress=science;}
     else {money_=cash;research_=science;}
-    if (campaignTurns_) {home->lastLocalTrade=bases.at(home->id);dest.lastLocalTrade=bases.at(dest.id);}
     auto& routes=home->tradeRoutes;
     if (std::find(routes.begin(),routes.end(),dest.id)==routes.end()) {
         if (routes.size()<size_t(p.routeLimit)) routes.push_back(dest.id);
@@ -141,12 +143,13 @@ bool Game::caravanDelivery(const Unit& u,City& dest,std::string& message) {
         }
     }
     noticeArguments_={{"home",home->name},{"city",dest.name},{"gold",std::to_string(revenue)}};
+    noticeArguments_.emplace_back("goods",p.goods.empty() ? "" : p.goods.at(size_t(u.rosterSlot%p.goods.size())));
     removeUnits({u.id});updateVision();message="notice.caravan_delivered";return true;
 }
 
 bool Game::produceRivalCivilian(City& c,int type) {
     if (rules_.units[size_t(type)].ability=="caravan") {
-        const auto trade=localCityTrade();
+        const auto trade=cachedCityTrade();
         City* destination=nullptr;
         for (auto& city:cities_) if (city.owner && city.owner!=c.owner &&
             (!destination || trade.at(city.id)>trade.at(destination->id) ||
@@ -286,8 +289,11 @@ bool Game::fieldMission(const Command& command,std::string& message) {
         message="notice.city_investigated";
     } else if (command.order==Order::StealTechnology) {
         if (!u.owner) {
-            if (atPeace(u.owner,city->owner) && command.name!="war") {message="notice.peace_treaty";return false;}
-            peaceTreaties_.erase(std::minmax(u.owner,city->owner));
+            if (atPeace(u.owner,city->owner)) {
+                if (command.name!="war") {message="notice.peace_treaty";return false;}
+                if (rules_.peaceMeeting.senate.count(government())) {message="notice.senate_veto";return false;}
+            }
+            if (atPeace(u.owner,city->owner)) setRivalAccord(u.owner,city->owner,false);
         }
         const auto& advances=rules_.research.offerOrder;
         const size_t first=advances.empty() ? 0 : size_t(random(int(advances.size())));
@@ -332,7 +338,9 @@ bool Game::fieldMission(const Command& command,std::string& message) {
         const auto cost=product(option->price,subvert ? 2 : 1);
         if (cost>money_) {message="notice.mission_unavailable";return false;}
         money_-=cost;
-        if (!subvert) peaceTreaties_.erase(std::minmax(former,u.owner));
+        if (!subvert && atPeace(former,u.owner)) {
+            setRivalAccord(former,u.owner,false);hostilities_[{former,u.owner}].grudge=true;
+        }
         if (!revoltCity(*city,u.owner,u.id,message)) return false;
         message="notice.city_revolted";
     } else {message="notice.mission_unavailable";return false;}

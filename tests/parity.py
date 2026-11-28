@@ -22,6 +22,7 @@ class ParityTests(unittest.TestCase):
 
     def test_current_inventory(self):
         self.validate()
+        parity.validate_status_documents(self.registry)
         self.assertEqual(parity.render(self.registry),
                          (ROOT / "docs/PARITY_STATUS.md").read_text(encoding="utf-8"))
 

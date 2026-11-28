@@ -56,6 +56,7 @@ bool Game::revoltCity(City& city,int owner,EntityId envoy,std::string& message) 
     std::vector<Unit> rebels;
     for (const auto& u:units_) if (u.owner==city.owner && mapDistance(city.x,city.y,u.x,u.y)<=1 &&
         ((city.x==u.x && city.y==u.y) || !cityAt(u.x,u.y))) rebels.push_back(u);
+    std::sort(rebels.begin(),rebels.end(),[](const Unit& a,const Unit& b){return a.rosterSlot<b.rosterSlot;});
     for (const auto& rebel:rebels) if (unit(rebel.id)) convertUnit(rebel,owner,city.id);
     return occupyCity(envoy,city.id,0,message,owner);
 }

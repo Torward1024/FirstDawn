@@ -14,6 +14,14 @@
   },
   "newspaper":{"atlas":"civ1_people","border":[176,128,20,9]},
   "production_messages": "PRODUCE.TXT",
+  "audience_fonts": {"romans":"court_roman","babylonians":"court_babylonian","germans":"newspaper_flag","egyptians":"court_babylonian","americans":"newspaper_flag","greeks":"court_roman","indians":"court_babylonian","russians":"newspaper_flag","zulus":"court_roman","french":"newspaper_flag","aztecs":"court_babylonian","chinese":"court_roman","english":"newspaper_flag","mongols":"court_babylonian"},
+  "audience_music": {"romans":[24,10],"babylonians":[28,14],"germans":[32,18],"egyptians":[21,7],"americans":[19,5],"greeks":[26,12],"indians":[31,17],"russians":[25,11],"zulus":[22,8],"french":[23,9],"aztecs":[20,6],"chinese":[29,15],"english":[27,13],"mongols":[30,16]},
+  "audience_threat": 33,
+  "audience_sections": {
+    "peace":"PEACE","signed":"TREATY","tribute":"TRIBUTE","refused":"RID","provoked":"PROVOKE",
+    "exchange":"EXCHANGE","cancel_pact":"CANCEL","demand_advance":"TAKECIV","gift_advance":"GIVECIV",
+    "gift_cash":"GIVECASH","surrender":"GROVEL","terms":"THREAT","hire_quote":"MERCENARY","crusade":"CRUSADE","aid":"HELPME"
+  },
   "welcome_file": "KING.TXT",
   "welcome_border": {"atlas":"civ1_coast","origins":[[192,120],[224,120]]},
   "scientists": "invention",

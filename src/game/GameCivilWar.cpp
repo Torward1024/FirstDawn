@@ -107,7 +107,7 @@ void Game::clearRivalSlot(int owner) {
         if (it->first.first==owner || it->first.second==owner) it=pairContacts_.erase(it); else ++it;
     }
     for (auto it=peaceTreaties_.begin();it!=peaceTreaties_.end();) {
-        if (it->first==owner || it->second==owner) it=peaceTreaties_.erase(it); else ++it;
+        if (it->first.first==owner || it->first.second==owner) it=peaceTreaties_.erase(it); else ++it;
     }
     for (auto it=pendingTurn_.postures.begin();it!=pendingTurn_.postures.end();) {
         if (it->first.first==owner) it=pendingTurn_.postures.erase(it); else ++it;

@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [0.76.0] - 2026-11-28
+
+- Restored diplomatic reception, animated courts, local leader speeches, IBM speaker motifs and anthems, intelligence reports and field mission dialogs.
+- Corrected diplomatic visits, threats under an existing treaty, espionage vetoes, rebellion grievances, and caravan payouts and route replacement from stored city trade.
+- Compared 195 mission and trade cases, 196 rendered court frames and 29 diplomatic sound streams against the supported DOS build. All 146 local Windows tests passed.
+
+## [0.75.0] - 2026-11-28
+
+- Completed the unit-order and combat package, including all 28 unit types, battle presentation and sound, nuclear fallout, occupation, capital division and elimination.
+- Added DOS movement, combat drawing and IBM speaker comparisons. The Windows suite passed 146 tests.
+
 ## [0.74.0] - 2026-11-28
 
 - Restored the city MAP, full-window VIEW panorama, worked-square and garrison displays, founding procession and construction reports.

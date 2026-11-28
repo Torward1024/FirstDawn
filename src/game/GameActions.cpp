@@ -9,6 +9,10 @@ bool sameVisual(const Unit& a,const Unit& b) {
         std::tie(b.type,b.x,b.y,b.moves,b.activity,b.work,b.veteran,b.owner,b.transport,b.stackOrder,b.seenBy);
 }
 }
+bool Game::allied(int first,int second) const {
+    const auto it=peaceTreaties_.find(std::minmax(first,second));
+    return it!=peaceTreaties_.end() && it->second;
+}
 bool Game::atPeace(int first,int second) const {
     const auto attack=surpriseAttacks_.find(first);
     if (!second && attack!=surpriseAttacks_.end() && attack->second) return false;

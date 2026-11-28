@@ -376,6 +376,14 @@ std::map<EntityId,uint64_t> Game::localCityTrade() const {
     return result;
 }
 
+std::map<EntityId,uint64_t> Game::cachedCityTrade() const {
+    std::map<EntityId,uint64_t> bases;
+    if (std::any_of(cities_.begin(),cities_.end(),[](const City& c){return !c.lastLocalTrade;}))
+        bases=localCityTrade();
+    for (const auto& c:cities_) if (c.lastLocalTrade) bases[c.id]=*c.lastLocalTrade;
+    return bases;
+}
+
 std::vector<CityOutput> Game::cityOutputs(bool economy,const std::array<int,3>* humanRates,EntityId only) const {
     std::vector<CityOutput> result(only ? 1 : cities_.size());
     std::vector<size_t> slots;
@@ -385,8 +393,7 @@ std::vector<CityOutput> Game::cityOutputs(bool economy,const std::array<int,3>* 
     if (economy && std::any_of(cities_.begin(),cities_.end(),[&](const City& c){
         return (!only || c.id==only) && !c.tradeRoutes.empty();
     })) {
-        for (const auto& city:cities_) if (!city.lastLocalTrade) {routeBases=localCityTrade();break;}
-        for (const auto& city:cities_) if (city.lastLocalTrade) routeBases[city.id]=*city.lastLocalTrade;
+        routeBases=cachedCityTrade();
     }
     std::unordered_set<size_t> claimed;
     for (const auto& c : cities_) claimed.insert(size_t(c.y)*rules_.width+c.x);
@@ -2315,6 +2322,8 @@ scrp::JsonValue Game::snapshot() const {
     }
     if (audience_.owner>=0) {
         auto pending=object();put(pending,"owner",num(audience_.owner));put(pending,"received",boolean(audience_.received));
+        if (audience_.diplomatVisit) put(pending,"diplomat_visit",boolean(true));
+        if (audience_.offer=="cancel_pact" && audience_.pactDemand) put(pending,"pact_demand",boolean(true));
         if (audience_.waiveTribute) put(pending,"waive_tribute",boolean(*audience_.waiveTribute));
         if(!audience_.offer.empty()) put(pending,"offer",text(audience_.offer));
         if(audience_.target>=0) put(pending,"target",num(audience_.target));
@@ -2338,7 +2347,12 @@ scrp::JsonValue Game::snapshot() const {
         put(root,"pending_turn",std::move(phase));
     }
     if (!peaceTreaties_.empty()) {
-        auto treaties=array();for (const auto& pair:peaceTreaties_) {auto entry=array();entry.array={num(pair.first),num(pair.second)};treaties.array.push_back(std::move(entry));}
+        auto treaties=array();
+        for (const auto& [pair,alliance]:peaceTreaties_) {
+            auto entry=array();entry.array={num(pair.first),num(pair.second)};
+            if (alliance) entry.array.push_back(boolean(true));
+            treaties.array.push_back(std::move(entry));
+        }
         put(root,"peace_treaties",std::move(treaties));
     }
     auto knowledge=object(),known=array(),rates=array();
@@ -2506,8 +2520,10 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             if (item.first=="generator") for (auto& mode:item.second.object) if (mode.first=="civ1")
                 for (auto& section:mode.second.object) if (section.first=="finalization")
                     inheritAfter(section.second,rules_.source["generator"]["civ1"]["finalization"],"ranked_land_regions","search_attempts");
-            if (item.first=="special_missions")
+            if (item.first=="special_missions") {
                 inheritAfter(item.second,rules_.source["special_missions"],"sabotage_targets","sabotage_rolls");
+                inheritAfter(item.second,rules_.source["special_missions"],"goods","delivery_divisor");
+            }
             if (item.first=="buildings" && !root["rules"]["special_missions"].contains("sabotage_targets"))
                 for (auto& building:item.second.array) if (building["id"].str=="lighthouse")
                     for (auto& entry:building.object) if (entry.first=="effects")
@@ -3446,8 +3462,10 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             const auto& treaties=root["peace_treaties"];if (!treaties.isArray()) throw std::runtime_error("Invalid saved peace treaties");
             for (const auto& pair:treaties.array) {
                 uint64_t first=0,second=0;
-                if (!pair.isArray() || pair.size()!=2 || !scrp::Json::readUInt64(pair.at(0),first) || !scrp::Json::readUInt64(pair.at(1),second) ||
-                    first>=second || second>=rules_.civilizations.size() || !next.peaceTreaties_.emplace(int(first),int(second)).second)
+                if (!pair.isArray() || (pair.size()!=2 && (pair.size()!=3 || pair.at(2).type!=J::Type::Bool)) ||
+                    !scrp::Json::readUInt64(pair.at(0),first) || !scrp::Json::readUInt64(pair.at(1),second) ||
+                    first>=second || second>=rules_.civilizations.size() ||
+                    !next.peaceTreaties_.emplace(std::make_pair(int(first),int(second)),pair.size()==3 && pair.at(2).boolean).second)
                     throw std::runtime_error("Invalid saved peace treaty");
             }
         }
@@ -3626,7 +3644,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                    next.foreignTreasuries_.count(loss.owner) || next.foreignEconomies_.count(loss.owner) || next.foreignResearch_.count(loss.owner) ||
                    next.startingKnowledge_.count(loss.owner) || next.rivalExploration_.count(loss.owner) || next.rivalMissionRequests_.count(loss.owner) ||
                    next.embassies_.count(loss.owner) || next.contacts_.count(loss.owner) || next.conquestOwner_==loss.owner ||
-                   std::any_of(next.peaceTreaties_.begin(),next.peaceTreaties_.end(),[&](const auto& pair){return pair.first==loss.owner || pair.second==loss.owner;}))
+                   std::any_of(next.peaceTreaties_.begin(),next.peaceTreaties_.end(),[&](const auto& pair){return pair.first.first==loss.owner || pair.first.second==loss.owner;}))
                     throw std::runtime_error("Inconsistent saved eliminated civilization");
                 const auto borrowed=next.foreignKnowledge_.find(loss.owner);
                 if(borrowed!=next.foreignKnowledge_.end() && (!rules_.replacementKnowledge.enabled || borrowed->second.empty() ||
@@ -3649,10 +3667,14 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             const auto& pending=root["audience"];std::set<std::string> fields;
             if (!pending.isObject()) throw std::runtime_error("Invalid saved audience");
             for (const auto& field:pending.object)
-                if ((field.first!="owner" && field.first!="received" && field.first!="offer" && field.first!="target" && field.first!="gold" && field.first!="waive_tribute") || !fields.insert(field.first).second)
+                if ((field.first!="owner" && field.first!="received" && field.first!="offer" && field.first!="target" && field.first!="gold" && field.first!="waive_tribute" && field.first!="diplomat_visit" && field.first!="pact_demand") || !fields.insert(field.first).second)
                     throw std::runtime_error("Unknown or duplicate saved audience field");
             if (!rules_.diplomacy.enabled || pending["received"].type!=J::Type::Bool) throw std::runtime_error("Invalid saved audience");
             next.audience_={integer(pending,"owner",1,int(rules_.civilizations.size())-1),pending["received"].boolean};
+            if (pending.contains("diplomat_visit")) {
+                if (!next.audience_.received || pending["diplomat_visit"].type!=J::Type::Bool) throw std::runtime_error("Invalid saved diplomat visit");
+                next.audience_.diplomatVisit=pending["diplomat_visit"].boolean;
+            }
             if (pending.contains("waive_tribute")) {
                 if (!next.audience_.received || pending["waive_tribute"].type!=J::Type::Bool) throw std::runtime_error("Invalid treaty assessment");
                 next.audience_.waiveTribute=pending["waive_tribute"].boolean;
@@ -3667,8 +3689,13 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             } else if (pending.contains("target")) throw std::runtime_error("Unexpected diplomatic target");
             if(pending.contains("offer")) {
                 if(!rules_.peaceMeeting.enabled || (!next.audience_.received && !intervention) || pending["offer"].type!=J::Type::String ||
-                    !std::set<std::string>{"peace","tribute","refused","existing","signed","senate","exchange","advances","aid","crusade","cancel_pact","demand_advance","gift_advance","gift_cash","surrender","settled","terms","partners","hire_quote"}.count(pending["offer"].str)) throw std::runtime_error("Invalid saved peace offer");
+                    !std::set<std::string>{"peace","tribute","refused","provoked","existing","signed","senate","exchange","advances","aid","crusade","cancel_pact","demand_advance","gift_advance","gift_cash","surrender","settled","terms","partners","hire_quote"}.count(pending["offer"].str)) throw std::runtime_error("Invalid saved peace offer");
                 next.audience_.offer=pending["offer"].str;
+            }
+            if (pending.contains("pact_demand")) {
+                if (next.audience_.offer!="cancel_pact" || pending["pact_demand"].type!=J::Type::Bool)
+                    throw std::runtime_error("Invalid saved diplomatic demand");
+                next.audience_.pactDemand=pending["pact_demand"].boolean;
             }
             if(pending.contains("gold") && !scrp::Json::readUInt64(pending["gold"],next.audience_.gold)) throw std::runtime_error("Invalid saved tribute");
             const bool signedTreaty=next.audience_.offer=="signed" || next.audience_.offer=="senate";
@@ -3689,11 +3716,11 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             const auto history=next.contacts_.find(next.audience_.owner);
             if((signedTreaty && (history==next.contacts_.end() || !history->second.received || history->second.turn!=next.turn_ || history->second.defer!=rules_.peaceMeeting.treatyDelay)) ||
                 (next.audience_.offer=="senate" && !rules_.peaceMeeting.senate.count(next.government_)) ||
-                ((!next.audience_.offer.empty() && !signedTreaty && !existing && !trading && !intervention && !breakPact && offer!="demand_advance" && !settled) && next.atPeace(0,next.audience_.owner)))
+                ((!next.audience_.offer.empty() && !signedTreaty && !existing && !trading && !intervention && !breakPact && offer!="demand_advance" && offer!="tribute" && !(offer=="peace" && next.audience_.diplomatVisit) && !settled) && next.atPeace(0,next.audience_.owner)))
                 throw std::runtime_error("Inconsistent saved peace proposal");
             if((next.audience_.offer=="tribute" ? !next.audience_.gold || next.audience_.gold>=next.money_ : next.audience_.offer=="aid" ? next.audience_.gold!=std::clamp<uint64_t>(next.money(next.audience_.owner)/100,1,10)*50 : !cash && !hire && next.audience_.gold!=0) ||
                 ((signedTreaty || existing || settled) && !next.atPeace(0,next.audience_.owner)) ||
-                ((!signedTreaty && !intervention && !settled && !next.contactDue(next.audience_.owner)) || next.conquestChoice())) throw std::runtime_error("Unavailable saved audience");
+                ((!signedTreaty && !intervention && !settled && !next.audience_.diplomatVisit && !next.contactDue(next.audience_.owner)) || next.conquestChoice())) throw std::runtime_error("Unavailable saved audience");
         }
         if(root.contains("sight_probe")) {
             if(!rules_.contactScheduling || !scrp::Json::readUInt64(root["sight_probe"],next.sightProbe_) || !next.sightProbe_ || next.audience_.owner<0)

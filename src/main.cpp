@@ -186,7 +186,7 @@ int run(int argc, char** argv) {
                 if (civ::decodeFont(fontBytes,i,font,error)) ++fonts; else { ++bad; std::cerr << "FONTS.CV: " << error << '\n'; }
             }
         }
-        int sounds=0;
+        int sounds=0,meetingSounds=0;
         scrp::JsonValue gameConfig;
         if (!scrp::Json::parseAsset("data/game.json",gameConfig,&error)) {std::cerr<<error<<'\n';return 1;}
         const auto& audio=gameConfig["combat_audio"];
@@ -194,9 +194,15 @@ int run(int argc, char** argv) {
         if (scrp::Vfs::read(audio["driver"].asString(),driver)) {
             try {
                 for (const auto& cmd:audio["commands"].array)
-                    if (!civ::combatSpeakerPeriods(driver,cmd.asInt()).empty()) ++sounds;
+                    if (!civ::speakerPeriods(driver,cmd.asInt()).empty()) ++sounds;
+                scrp::JsonValue campaign;
+                if (!scrp::Json::parseAsset("data/campaign.json",campaign,&error)) throw std::runtime_error(error);
+                for (const auto& entry:campaign["audience_music"].object)
+                    for (const auto& cue:entry.second.array) if (!civ::speakerPeriods(driver,cue.asInt()).empty()) ++meetingSounds;
+                if (!civ::speakerPeriods(driver,campaign["audience_threat"].asInt()).empty()) ++meetingSounds;
             } catch (const std::exception& e) {++bad;std::cerr<<e.what()<<'\n';}
         }
+        std::cout<<"Decoded diplomatic cues: "<<meetingSounds<<".\n";
         std::cout<<"Decoded combat cues: "<<sounds<<".\n";
         std::cout << "Decoded " << good << '/' << names.size() << " images; " << palettes
                   << " palettes; " << bad << " errors.\n"

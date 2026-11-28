@@ -196,6 +196,29 @@ def export_local(registry, rules, native_dir):
     return destination
 
 
+def validate_status_documents(registry, root=ROOT):
+    statuses = ("verified", "partial", "missing", "unresearched")
+    rows = registry["requirements"]
+    totals = Counter(row["status"] for row in rows)
+    count = (f"{totals['verified']} verified, {totals['partial']} partial, "
+             f"{totals['missing']} missing and {totals['unresearched']} unresearched")
+    audit = (root / "docs/IMPLEMENTATION_STATUS.md").read_text(encoding="utf-8")
+    roadmap = (root / "docs/ROADMAP.md").read_text(encoding="utf-8")
+    for name, document in (("IMPLEMENTATION_STATUS.md", audit), ("ROADMAP.md", roadmap)):
+        if re.findall(r"\d+ verified, \d+ partial, \d+ missing and \d+ unresearched", document) != [count]:
+            raise ValueError(f"Update the current requirement counts in {name}")
+    for package in registry["packages"]:
+        counts = Counter(row["status"] for row in rows if row["package"] == package["id"])
+        expected = "| " + package["title"] + " | " + " | ".join(str(counts[s]) for s in statuses) + " |"
+        if expected not in audit.splitlines():
+            raise ValueError("Update the implementation audit row for " + package["title"])
+    version = re.search(r'FIRSTDAWN_VERSION "([0-9.]+)"', (root / "src/Version.h").read_text(encoding="utf-8"))[1]
+    cmake = (root / "CMakeLists.txt").read_text(encoding="utf-8")
+    log = (root / "CHANGELOG.md").read_text(encoding="utf-8")
+    if f"VERSION {version} " not in cmake or f"## [{version}]" not in log or f"**{version}**" not in audit:
+        raise ValueError("Align the executable, CMake, changelog and implementation audit versions")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write-report", action="store_true")
@@ -206,6 +229,7 @@ def main():
         registry = json.loads((ROOT / "docs/parity.json").read_text(encoding="utf-8"))
         rules = json.loads((ROOT / "assets/data/rules.json").read_text(encoding="utf-8"))
         validate(registry, rules, (ROOT / "src/game/Game.h").read_text(encoding="utf-8"))
+        validate_status_documents(registry)
         text = render(registry)
         report_path = ROOT / "docs/PARITY_STATUS.md"
         if args.write_report:

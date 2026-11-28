@@ -62,6 +62,22 @@ bool Visuals::parse(const J& root, const Rules& rules, std::string& error) {
             m.enabled=node["enabled"].boolean;m.backgroundAtlas=string(node["background_atlas"]);m.leaderAtlas=string(node["leader_atlas"]);
             m.modernTechnology=string(node["modern_technology"]);if(rules.technology(m.modernTechnology)<0) throw std::runtime_error("Unknown meeting technology");
             m.portrait=rect(node["portrait"]);
+            if (node.contains("selection_atlas")) m.selectionAtlas=string(node["selection_atlas"]);
+            if (node.contains("council_atlas")) {
+                m.councilAtlas=string(node["council_atlas"]);
+                auto point=[](const J& value) {
+                    if (!value.isArray() || value.size()!=2) throw std::runtime_error("Invalid leader scene coordinates");
+                    return std::array<int,2>{number(value.at(0),319,-79),number(value.at(1),199,-99)};
+                };
+                for (const auto& entry:node["faces"].object) m.faces.emplace(entry.first,point(entry.second));
+                for (const auto& entry:node["courts"].object) {
+                    const auto& offsets=entry.second["offsets"];
+                    if (!offsets.isArray() || offsets.size()!=4) throw std::runtime_error("Expected four council figures");
+                    MeetingVisual::Court court;court.file=string(entry.second["file"]);
+                    for (size_t i=0;i<4;++i) court.offsets[i]=point(offsets.at(i));
+                    m.courts.emplace(entry.first,std::move(court));
+                }
+            }
             if(!node["portraits"].isObject() || !node["backgrounds"].isObject()) throw std::runtime_error("Invalid meeting bindings");
             for(const auto& entry:node["portraits"].object)
                 if(rules.civilization(entry.first)<0 || !m.portraits.emplace(entry.first,string(entry.second)).second) throw std::runtime_error("Invalid leader portrait binding");
@@ -69,6 +85,11 @@ bool Visuals::parse(const J& root, const Rules& rules, std::string& error) {
                 if(rules.government(entry.first)<0 || !entry.second.isArray() || entry.second.size()!=2 ||
                     !m.backgrounds.emplace(entry.first,std::array<std::string,2>{string(entry.second.at(0)),string(entry.second.at(1))}).second)
                     throw std::runtime_error("Invalid meeting background binding");
+            }
+            if (!m.councilAtlas.empty()) {
+                for (const auto& p:m.portraits) if (!m.faces.count(p.second)) throw std::runtime_error("Missing leader face position");
+                for (const auto& b:m.backgrounds) for (const auto& file:b.second)
+                    if (!m.courts.count(file)) throw std::runtime_error("Missing council positions");
             }
         }
         if (!root.isObject() || number(root["schema_version"]) != 1) throw std::runtime_error("Unsupported visual schema");
