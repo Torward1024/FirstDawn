@@ -12,6 +12,15 @@
     "world.hut_gold":["",100,80],"world.hut_raiders":["",100,80],"world.hut_mercenaries":["",100,80],
     "world.hut_scrolls":["",100,80],"world.hut_town":["",100,80],"world.barbarian_ransom":["",80,80]
   },
+  "event_sounds":{"notice.city_disorder":36,"notice.city_government_falls":36,"notice.meltdown":36,"world.nuclear_test":36,
+    "notice.city_festival":34,"notice.city_festival_ended":35},
+  "construction_sound":44,
+  "cabinet":[
+    {"role":"government.defense_minister","source":[0,0,40,60],"at":[20,118],"caption":[40,180]},
+    {"role":"government.domestic_advisor","source":[40,0,40,60],"at":[100,118],"caption":[120,186]},
+    {"role":"government.foreign_minister","source":[80,0,40,60],"at":[180,118],"caption":[200,180]},
+    {"role":"government.science_advisor","source":[120,0,40,60],"at":[260,118],"caption":[280,186]}
+  ],
   "newspaper":{"atlas":"civ1_people","border":[176,128,20,9]},
   "production_messages": "PRODUCE.TXT",
   "audience_fonts": {"romans":"court_roman","babylonians":"court_babylonian","germans":"newspaper_flag","egyptians":"court_babylonian","americans":"newspaper_flag","greeks":"court_roman","indians":"court_babylonian","russians":"newspaper_flag","zulus":"court_roman","french":"newspaper_flag","aztecs":"court_babylonian","chinese":"court_roman","english":"newspaper_flag","mongols":"court_babylonian"},
@@ -27,7 +36,7 @@
   "scientists": "invention",
   "advisor_space_parts": ["ss_structural", "ss_component"],
   "turn_advisors": {
-    "domestic_region":[40,0,40,60], "military_region":[0,0,40,60],
+    "domestic_region":[40,0,40,60], "military_region":[0,0,40,60], "foreign_region":[80,0,40,60],
     "travelers":{"atlas":"civ1_coast","region":[244,142,41,58]}
   },
   "science_face": {

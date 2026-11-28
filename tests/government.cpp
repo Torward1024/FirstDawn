@@ -28,6 +28,57 @@ int main(){try{
         // Ordinary checks occur at the new owner phase; Pyramids bypass waiting.
         CHECK(g.governmentChoice()==row["ready"].boolean);
     }
+    const auto reference=read("tests/fixtures/global_events.json");
+    for (const auto& row:reference["governments"].array) {
+        auto state=initial;field(state,"turn")=scrp::Json::uint64Value(row.at(0).asInt()-1);
+        field(state,"government")=parse("\"anarchy\"");
+        field(state,"government_transition")=parse(row.at(2).asInt() ? "{\"ready\":false,\"overthrow\":true}" : "{\"ready\":false}");
+        if (row.at(1).asInt()) field(field(state,"cities").array[0],"buildings").array.push_back(parse("\"pyramids\""));
+        CHECK(g.restore(state,error));apply(g,Order::EndTurn);
+        CHECK(g.governmentChoice()==bool(row.at(3).asInt()));
+        CHECK(g.snapshot()["government_transition"]["overthrow"].boolean==bool(row.at(4).asInt()));
+    }
+    for (bool fusion:{false,true}) {
+        auto crisis=script;auto& setup=field(crisis,"setup");auto& city=field(setup,"cities").array.front();
+        field(setup,"government")=parse("\"democracy\"");field(setup,"campaign_turns")=parse("true");
+        field(setup,"turn")=parse("1");field(setup,"random_state")=parse("1");
+        field(city,"population")=parse("12");field(city,"disorder_turns")=parse("1");field(city,"food")=parse("15");
+        field(city,"buildings").array.push_back(parse("\"nuclear_plant\""));
+        if (fusion) field(setup,"known_technologies").array.push_back(parse("\"fusion_power\""));
+        field(crisis,"commands")=parse(R"([{"order":"trade_rates","luxury":0,"tax":10},{"order":"end_turn"}])");
+        Game cityGame(rules,limits);cityGame.newGame(1);CHECK(cityGame.scenario(crisis,error));
+        CHECK(cityGame.revolutionActive() && cityGame.government()=="anarchy");
+        const auto after=cityGame.snapshot();
+        CHECK(after["government_transition"]["overthrow"].boolean);
+        CHECK(cityGame.cities().front().buildings.count("nuclear_plant")==size_t(fusion));
+        CHECK(std::any_of(cityGame.turnEvents().begin(),cityGame.turnEvents().end(),[](const auto& e){return e.key=="notice.meltdown";})!=fusion);
+        CHECK(std::any_of(cityGame.worldActions().begin(),cityGame.worldActions().end(),[](const auto& e){return e.kind==WorldActionKind::Nuclear;})!=fusion);
+        Game resumed(rules,limits);CHECK(resumed.restore(after,error));
+        CHECK(resumed.anarchyTurns()==cityGame.anarchyTurns());
+    }
+    for (const auto& row:reference["rates"].array) {
+        const int lux=row.at(0).asInt(),tax=row.at(1).asInt(),axis=row.at(2).asInt();
+        CHECK(g.restore(initial,error));
+        for (size_t index=0;index<row.at(3).size();++index) {
+            CHECK(g.apply({Order::TradeRates,0,lux,tax},error));
+            if (index) {
+                const int choice=int(index)-1;
+                CHECK(g.apply({Order::TradeRates,0,axis ? lux : choice,axis ? choice : tax},error));
+            }
+            const auto split=g.tradeRates();
+            CHECK(121*split[0]+11*split[1]+split[2]==row.at(3).at(index).asInt());
+        }
+    }
+    for (const auto& row:reference["pollution"].array) {
+        const auto n=[&](int i){return row.at(size_t(i)).asInt();};
+        CHECK(cityPollutionChance(n(0),n(1),n(2),n(3),20)==std::max(0,n(6)));
+        CHECK(pollutionRollRange(n(5),n(4))==n(7));
+    }
+    CHECK(rules.economy.workerScan.size()==reference["offsets"].size());
+    for (size_t i=0;i<rules.economy.workerScan.size();++i) {
+        const auto& offset=reference["offsets"].at(i);
+        CHECK(rules.economy.workerScan[i]==std::make_pair(offset.at(0).asInt(),offset.at(1).asInt()));
+    }
     for(uint64_t turn=0;turn<8;++turn){
         auto state=initial;field(state,"turn")=scrp::Json::uint64Value(turn);CHECK(g.restore(state,error));
         apply(g,Order::Government,"revolution");CHECK(g.government()=="anarchy");

@@ -140,6 +140,8 @@ struct WorldAction {
     bool attackerWon=false;
     int battleCue=-1;
 };
+int cityPollutionChance(uint64_t shields,int divisor,uint64_t population,int smogAdvances,int threshold);
+int pollutionRollRange(uint64_t advances,int difficulty);
 struct PopulationSummary {
     uint64_t citizens = 0, workers = 0;
     std::array<uint64_t,3> specialists{};
@@ -266,6 +268,7 @@ public:
     uint64_t industrialShields(const City& city,uint64_t raw) const;
     bool buildingContentAvailable(const City& city,const BuildingRule& building) const;
     bool hasWonder(const std::string& id,int owner = 0) const;
+    bool markedWonder(const std::string& id) const;
     int unitMovement(const Unit& unit) const;
     bool fliesSorties(const Unit& unit) const;
     bool campaignTurns() const {return campaignTurns_;}
@@ -380,7 +383,7 @@ private:
     std::set<std::string> known_;
     std::array<int,3> tradeRates_{0,4,6};
     std::string government_;
-    bool revolutionActive_=false, governmentChoice_=false;
+    bool revolutionActive_=false, governmentChoice_=false, overthrowDelay_=false;
     uint64_t futureTechnologies_ = 0, freeAdvances_ = 0;
     EntityId capital_ = 0;
     std::optional<int> mapMeridian_;
@@ -632,8 +635,9 @@ private:
     bool replacementKnowledgeEligible(const std::string& id) const;
     void borrowReplacementKnowledge(int owner);
     void refreshProduction();
-    void completeBuilding(City& city,const BuildingRule& building);
-    void advanceEnvironment();
+    void completeBuilding(City& city,const BuildingRule& building,bool raffle=false);
+    void advanceCityEnvironment(City& city,const CityOutput& output);
+    void clearGovernmentGrudges(int owner);
     bool specialOrder(const Command& command,std::string& message);
     bool moveUnit(const Command& command,std::string& message,bool automated=false,bool* attackerWon=nullptr);
     bool attackUnit(EntityId attacker,int x,int y,std::string& message,bool* attackerWon=nullptr);

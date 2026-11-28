@@ -93,10 +93,16 @@ int main() {
         CHECK(game.units().size()==2 && !game.hasReadyUnit());CHECK(encoded(game.snapshot())==encoded(loaded.snapshot()));
         CHECK(game.units()[0].id!=game.units()[1].id);
 
-        // Unresearched/obsolete/inland and special queues are not silently replaced.
-        for (const auto* id:{"settlers","diplomat","caravan","pyramids"}) {
+        // These special unit queues retain their shields when the owner cannot finish them.
+        for (const auto* id:{"settlers","diplomat","caravan"}) {
             fixture(game,rules,1,id,1000);const auto income=game.cityOutput(10).shields;turn(game);
             CHECK(game.units().empty() && game.cities()[0].shields==1000+income && game.cities()[0].production==id);
+        }
+        for (const auto* id:{"pyramids","darwins_voyage"}) {
+            fixture(game,rules,1,id,1000);turn(game);
+            CHECK(game.hasWonder(id,1) && !game.canProduce(10,id) && game.cities()[0].shields==0);
+            CHECK(game.exploredBy(0,10,10) && game.cities().front().lastSeenPopulation>0);
+            CHECK(std::count_if(game.turnEvents().begin(),game.turnEvents().end(),[](const auto& e){return e.key=="notice.building_built";})==1);
         }
         fixture(game,rules,1,"phalanx",1000);save=game.snapshot();field(save,"foreign_knowledge")=parsed("[]");restore(game,save);
         turn(game);CHECK(game.units().empty() && game.cities()[0].production=="phalanx");

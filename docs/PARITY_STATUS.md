@@ -6,7 +6,7 @@ All entries are required for 1.0.0. See [the implementation audit](IMPLEMENTATIO
 Statuses describe complete behavior/presentation, not catalog presence. Broad partial
 items can contain tested subrules. No completion percentage is inferred from this inventory.
 
-Requirements: missing: 3, partial: 37, unresearched: 0, verified: 81.
+Requirements: missing: 3, partial: 26, unresearched: 0, verified: 92.
 See [the extraction strategy](PARITY.md) for evidence and release gates.
 
 ## 1. Startup through the first research decision
@@ -141,18 +141,18 @@ Dependencies: cities, diplomacy.
 
 | ID | Kind | Status | Acceptance / remaining comparison |
 | --- | --- | --- | --- |
-| `government-transition` | rule | partial | Restore revolution entry, anarchy length, available government choice and immediate/turn effects. |
-| `government-effects` | rule | partial | Audit all six government effect sets, transitions and interaction with support, economy, happiness and diplomacy. |
-| `wonder-effects` | rule | partial | Audit all 21 wonder effects by owner/scope, expiry, capture/destruction and global interactions. |
-| `wonder-competition` | rule | partial | Restore uniqueness, competing production, cancellation and completion/expiry notifications. |
-| `pollution` | rule | partial | Compare industrial/population pollution, cleanup, meltdown and event random draws/order. |
+| `government-transition` | rule | verified | Restore revolution entry, anarchy length, available government choice and immediate/turn effects. |
+| `government-effects` | rule | verified | Audit all six government effect sets, transitions and interaction with support, economy, happiness and diplomacy. |
+| `wonder-effects` | rule | verified | Audit all 21 wonder effects by owner/scope, expiry, capture/destruction and global interactions. |
+| `wonder-competition` | rule | verified | Restore uniqueness, competing production, cancellation and completion/expiry notifications. |
+| `pollution` | rule | verified | Compare industrial/population pollution, cleanup, meltdown and event random draws/order. |
 | `global-warming` | rule | verified | Restore global pollution threshold, warming probability, map conversion and feedback. |
-| `world-events` | rule | partial | Enumerate all remaining reachable global/city event branches and implement their actual conditions and effects. |
-| `technology-effects` | rule | partial | Audit all advance effects beyond prerequisites, including bridges, railroad, governments and global obsolescence. |
-| `screen-government` | screen | partial | Restore revolution confirmation and government selection with original timing and feedback. |
-| `screen-rates` | screen | partial | Restore original tax/luxury/science controls, constraints, figures and keyboard behavior. |
-| `screen-wonder` | screen | partial | Restore wonder construction/completion, native presentation and expiry notices. |
-| `screen-global-events` | screen | partial | Restore pollution, meltdown, warming and other verified global-event presentations. |
+| `world-events` | rule | verified | Enumerate all remaining reachable global/city event branches and implement their actual conditions and effects. |
+| `technology-effects` | rule | verified | Audit all advance effects beyond prerequisites, including bridges, railroad, governments and global obsolescence. |
+| `screen-government` | screen | verified | Restore revolution confirmation and government selection with original timing and feedback. |
+| `screen-rates` | screen | verified | Restore original tax/luxury/science controls, constraints, figures and keyboard behavior. |
+| `screen-wonder` | screen | verified | Restore wonder construction/completion, native presentation and expiry notices. |
+| `screen-global-events` | screen | verified | Restore pollution, meltdown, warming and other verified global-event presentations. |
 
 ## 7. Spaceships and every ending
 
@@ -250,7 +250,7 @@ Dependencies: endgame, presentation.
 | CleanPollution | verified | `settler-work` |
 | Research | verified | `research-offers` |
 | TradeRates | verified | `city-trade` |
-| Government | partial | `government-transition` |
+| Government | verified | `government-transition` |
 | BuyProduction | verified | `city-buy` |
 | SellBuilding | verified | `city-sell` |
 | Railroad | verified | `settler-work` |
@@ -279,34 +279,30 @@ the native table reader separately checks the documented data fields.
 
 | Catalog | Entries | Behavior status |
 | --- | --- | --- |
-| technologies | 68 | partial: 68 |
+| technologies | 68 | verified: 68 |
 | units | 28 | verified: 28 |
-| buildings | 45 | partial: 24, verified: 21 |
+| buildings | 45 | partial: 3, verified: 42 |
 | civilizations | 14 | partial: 14 |
 | terrains | 12 | partial: 12 |
-| governments | 6 | partial: 6 |
+| governments | 6 | verified: 6 |
 
 All 52 distinct catalog effect keys are also inventoried.
 An effect key is not proof that a handler consumes it.
 
 | Effect with a confirmed missing consumer | Requirement |
 | --- | --- |
-| `buildings.no_anarchy` | `government-transition` |
 | `buildings.nuclear_defense` | `nuclear` |
-| `buildings.nuclear_weapons` | `nuclear` |
-| `buildings.peace_offer` | `treaties` |
-| `buildings.reveal_cities` | `exploration` |
 
 ## Native coverage gaps
 
 | Module | Status | Inspected anchors |
 | --- | --- | --- |
-| root | partial | 0x558A..0x5B40 (exclusive); 0xC8BA..0xC987 (exclusive); 0xC2B9..0xC3DA (exclusive); 0xD045..0xD077 (exclusive); 0xCA63..0xCADD (exclusive); 0xE55E..0xEBB2 (exclusive); 0x131A4..0x13384 (exclusive); 0xCE0E..0xCFDD (exclusive); 0x125DF..0x12772 (exclusive); 0x1F0B3..0x1F5B2 (exclusive); 0x15FEC..0x16240 (exclusive); 0x167A5..0x16A10 (exclusive); 0x19268..0x1943E (exclusive); 0x1E932..0x1EA07 (exclusive); 0x9821..0x9901 (exclusive); 0xCA63..0xCADD (exclusive); 0xCEA2..0xCEC3 (exclusive); 0x13B3B..0x13B97 (exclusive); 0x310D..0x32C8 (exclusive); 0xD453..0xD494 (exclusive); 0x143D2..0x14459 (exclusive); 0x25BA..0x25D9 (exclusive); 0x26DF..0x275B (exclusive); 0x2A8A..0x2AE0 (exclusive); 0x2BC9..0x2C0C (exclusive); 0x1CAE2..0x1CAF5 (exclusive); 0x1CB81..0x1CB8F (exclusive); 0x25BA..0x25D9 (exclusive); 0x2A1A..0x2A8A (exclusive); 0x2A8A..0x2AAD (exclusive); 0x2B39..0x2C0C (exclusive); 0x2C12..0x2C7C (exclusive); 0x258C..0x2597 (exclusive); 0x1A8D1..0x1A8E3 (exclusive); 0xAACF..0xAB77 (exclusive); 0x1CAAE..0x1CAC6 (exclusive); 0x1D159..0x1D16B (exclusive); 0x24B9..0x2612 (exclusive); 0x40A0..0x4144 (exclusive); 0x415D..0x4252 (exclusive); 0x7C15..0x7C49 (exclusive); 0x92C7..0x92F9 (exclusive); 0xAD58..0xAE04 (exclusive); 0x1735F..0x17547 (exclusive); 0x1E58F..0x1E69E (exclusive); 0x1EA7C..0x1F0B3 (exclusive); 0x1F5B2..0x1F631 (exclusive); 0x4665..0x469A (exclusive); 0x7E23..0x7E76 (exclusive); 0x26DF..0x26E3 (exclusive); 0x17FB2..0x184D5 (exclusive); 0x7F38..0x8031 (exclusive); 0x13960..0x13B3B (exclusive); 0x1758A..0x178D2 (exclusive); 0x178DE..0x17B2A (exclusive); 0x6DF3..0x6FC3 (exclusive); 0x7C73..0x7CB7 (exclusive); 0x7D46..0x7E01 (exclusive); 0x17ADE..0x17B2A (exclusive); 0x17B55..0x17BD1 (exclusive); 0x18C88..0x18E3F (exclusive); 0x720D..0x72A7 (exclusive); 0x7CB7..0x7D46 (exclusive); 0xA836..0xA9E4 (exclusive); 0x16A54..0x16CEC (exclusive); 0x9CF5..0x9E91 (exclusive); 0x17E52..0x17F32 (exclusive); 0x18720..0x18835 (exclusive); 0x189A6..0x18BE3 (exclusive); 0x18FA9..0x191F1 (exclusive); 0x6CF8..0x6D0B (exclusive); 0x88A6..0x901E (exclusive); 0x1C878..0x1C8D6 (exclusive); 0x13889..0x1391B (exclusive); 0x13960..0x13B3B (exclusive); 0x1B96D..0x1B9E5 (exclusive); 0x1BB4E..0x1BB77 (exclusive); 0x12F24..0x131A4 (exclusive) |
+| root | partial | 0x558A..0x5B40 (exclusive); 0xC8BA..0xC987 (exclusive); 0xC2B9..0xC3DA (exclusive); 0xD045..0xD077 (exclusive); 0xCA63..0xCADD (exclusive); 0xE55E..0xEBB2 (exclusive); 0x131A4..0x13384 (exclusive); 0xCE0E..0xCFDD (exclusive); 0x125DF..0x12772 (exclusive); 0x1F0B3..0x1F5B2 (exclusive); 0x15FEC..0x16240 (exclusive); 0x167A5..0x16A10 (exclusive); 0x19268..0x1943E (exclusive); 0x1E932..0x1EA07 (exclusive); 0x9821..0x9901 (exclusive); 0xCA63..0xCADD (exclusive); 0xCEA2..0xCEC3 (exclusive); 0x13B3B..0x13B97 (exclusive); 0x310D..0x32C8 (exclusive); 0xD453..0xD494 (exclusive); 0x143D2..0x14459 (exclusive); 0x25BA..0x25D9 (exclusive); 0x26DF..0x275B (exclusive); 0x2A8A..0x2AE0 (exclusive); 0x2BC9..0x2C0C (exclusive); 0x1CAE2..0x1CAF5 (exclusive); 0x1CB81..0x1CB8F (exclusive); 0x25BA..0x25D9 (exclusive); 0x2A1A..0x2A8A (exclusive); 0x2A8A..0x2AAD (exclusive); 0x2B39..0x2C0C (exclusive); 0x2C12..0x2C7C (exclusive); 0x258C..0x2597 (exclusive); 0x1A8D1..0x1A8E3 (exclusive); 0xAACF..0xAB77 (exclusive); 0x1CAAE..0x1CAC6 (exclusive); 0x1D159..0x1D16B (exclusive); 0x24B9..0x2612 (exclusive); 0x40A0..0x4144 (exclusive); 0x415D..0x4252 (exclusive); 0x7C15..0x7C49 (exclusive); 0x92C7..0x92F9 (exclusive); 0xAD58..0xAE04 (exclusive); 0x1735F..0x17547 (exclusive); 0x1E58F..0x1E69E (exclusive); 0x1EA7C..0x1F0B3 (exclusive); 0x1F5B2..0x1F631 (exclusive); 0x4665..0x469A (exclusive); 0x7E23..0x7E76 (exclusive); 0x26DF..0x26E3 (exclusive); 0x17FB2..0x184D5 (exclusive); 0x7F38..0x8031 (exclusive); 0x13960..0x13B3B (exclusive); 0x1758A..0x178D2 (exclusive); 0x178DE..0x17B2A (exclusive); 0x6DF3..0x6FC3 (exclusive); 0x7C73..0x7CB7 (exclusive); 0x7D46..0x7E01 (exclusive); 0x17ADE..0x17B2A (exclusive); 0x17B55..0x17BD1 (exclusive); 0x18C88..0x18E3F (exclusive); 0x720D..0x72A7 (exclusive); 0x7CB7..0x7D46 (exclusive); 0xA836..0xA9E4 (exclusive); 0x16A54..0x16CEC (exclusive); 0x9CF5..0x9E91 (exclusive); 0x17E52..0x17F32 (exclusive); 0x18720..0x18835 (exclusive); 0x189A6..0x18BE3 (exclusive); 0x18FA9..0x191F1 (exclusive); 0x6CF8..0x6D0B (exclusive); 0x88A6..0x901E (exclusive); 0x1C878..0x1C8D6 (exclusive); 0x13889..0x1391B (exclusive); 0x13960..0x13B3B (exclusive); 0x1B96D..0x1B9E5 (exclusive); 0x1BB4E..0x1BB77 (exclusive); 0x12F24..0x131A4 (exclusive); 0x75AA..0x7692 (exclusive); 0x7695..0x7784 (exclusive); 0x13B3B..0x13BD7 (exclusive); 0x133AF..0x135F9 (exclusive); 0x14F74..0x14FF0 (exclusive) |
 | overlay-01 | unresearched | No reviewed spans indexed |
 | overlay-02 | unresearched | No reviewed spans indexed |
 | overlay-03 | partial | 0x0000..0x00D7 (exclusive); 0x00D7..0x0513 (exclusive); 0x0513..0x065D (exclusive); 0x065D..0x09AC (exclusive) |
 | overlay-04 | unresearched | No reviewed spans indexed |
-| overlay-05 | partial | 0x0000..0x012C (exclusive); 0x0A54..0x0C16 (exclusive); 0x012E..0x01C0 (exclusive); 0x0323..0x0397 (exclusive); 0x09E7..0x0A48 (exclusive); 0x0CB5..0x0D0C (exclusive); 0x0FCF..0x143E (exclusive); 0x0E67..0x0FCF (exclusive); 0x0CB5..0x0D0D (exclusive); 0x094F..0x09BE (exclusive); 0x0190..0x01C0 (exclusive); 0x0CCE..0x0D0D (exclusive); 0x18F9..0x192E (exclusive); 0x1963..0x197F (exclusive) |
+| overlay-05 | partial | 0x0000..0x012C (exclusive); 0x0A54..0x0C16 (exclusive); 0x012E..0x01C0 (exclusive); 0x0323..0x0397 (exclusive); 0x09E7..0x0A48 (exclusive); 0x0CB5..0x0D0C (exclusive); 0x0FCF..0x143E (exclusive); 0x0E67..0x0FCF (exclusive); 0x0CB5..0x0D0D (exclusive); 0x094F..0x09BE (exclusive); 0x0190..0x01C0 (exclusive); 0x0CCE..0x0D0D (exclusive); 0x18F9..0x192E (exclusive); 0x1963..0x197F (exclusive); 0x1C2D..0x1CEF (exclusive) |
 | overlay-06 | unresearched | No reviewed spans indexed |
 | overlay-07 | partial | 0x0A33..0x0DCE (exclusive); 0x0DF0..0x0EC4 (exclusive); 0x0EC4..0x1142 (exclusive); 0x1142..0x13DF (exclusive) |
 | overlay-08 | unresearched | No reviewed spans indexed |

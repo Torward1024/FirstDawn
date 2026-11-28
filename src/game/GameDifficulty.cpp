@@ -66,7 +66,7 @@ void Game::cityDisaster(City& city,int kind) {
             (id!="cathedral" || vulnerable(id))) {demand=id;break;}
         report.arguments.emplace_back("demand",demand);
         city.food=city.foodDeficit=city.shields=0;
-        if (visible) turnEvents_.push_back(report);
+        if (!city.owner) turnEvents_.push_back(report);
         if (cityEffect(city,"capital") || std::count_if(cities_.begin(),cities_.end(),[&](const City& c){return c.owner==city.owner;})<=3) return;
         int64_t best=4;const City* next=nullptr;
         for (uint64_t slot=0;;++slot) {
@@ -78,6 +78,7 @@ void Game::cityDisaster(City& city,int kind) {
             if (weight>best) {best=weight;next=&*other;}
         }
         if (next && next->owner!=city.owner) {
+            if (visible) turnEvents_.push_back({"world.disaster_defection",{{"city",city.name},{"neighbor",next->name}},std::make_pair(city.x,city.y)});
             std::string message;
             if (!revoltCity(city,next->owner,0,message)) throw TreasuryLimitError{};
         }
@@ -125,7 +126,7 @@ void Game::publishHistorian() {
 void Game::reviewRivalGovernment(int owner,const GovernmentSurvey& survey) {
     const auto& p=rules_.campaignDifficulty;
     if (p.wonderDraws.empty() || !rules_.generation.native || !participant(owner) || owner==barbarianOwner() ||
-        (turn_%uint64_t(p.governmentPeriod)+uint64_t(owner))%uint64_t(p.governmentPeriod)) return;
+        (turn_%uint64_t(p.governmentPeriod)+uint64_t(participant(owner)->slot))%uint64_t(p.governmentPeriod)) return;
     const auto knowsForm=[&](size_t index) {
         const auto& techs=rules_.governments.at(size_t(rules_.government(p.governments[index]))).required;
         return std::all_of(techs.begin(),techs.end(),[&](const auto& tech){return knows(tech,owner);});
@@ -144,7 +145,7 @@ void Game::setRivalGovernment(int owner,const std::string& form) {
     const bool changed=government(owner)!=next;
     auto rates=tradeRates(owner);
     const auto& forms=rules_.campaignDifficulty.governments;
-    const int tier=next==forms[0] ? 4 : next==forms[1] ? 3 : next==forms[2] ? 2 : next==forms[3] ? 1 : 0;
+    const int tier=next=="democracy" ? 5 : next==forms[0] ? 4 : next==forms[1] ? 3 : next==forms[2] ? 2 : next==forms[3] ? 1 : 0;
     rates[1]=4-tier/2;
     rates[2]=std::min(rates[2],10-rates[1]);
     rates[0]=10-rates[2]-rates[1];
@@ -155,7 +156,10 @@ void Game::setRivalGovernment(int owner,const std::string& form) {
         state.unrest=!state.unrest;
     }
     state.government=next;state.rates=rates;
-    if (changed) history_.events.push_back(historicalEvent(HistoryKind::Government,owner,next));
+    if (changed) {
+        clearGovernmentGrudges(owner);
+        history_.events.push_back(historicalEvent(HistoryKind::Government,owner,next));
+    }
 }
 
 void Game::clearPeaceFrontier(int owner) {
@@ -249,18 +253,7 @@ void Game::advanceRivalWonders() {
         if (builtWonders_.count(b.id) || site->population<=b.cost/uint64_t(p.populationDivisor) || !eligible(b,owner)) continue;
         const uint64_t treasury=money(owner);
         foreignTreasuries_[owner]=treasury-std::min(treasury/uint64_t(p.treasuryDivisor),b.cost);
-        site->shields=0;completeBuilding(*site,b);
-        turnEvents_.push_back({"world.rival_wonder",{{"city",site->name},{"item",b.id}}});
-        for (int grant=0;grant<effect(b.effects,"free_advances") && rules_.rivalResearch.enabled;++grant) {
-            uint32_t state=uint32_t(randomCounter_);
-            const auto* player=participant(owner);
-            const int personality=player ? rules_.rivalResearch.personalities.at(player->civilization) : 0;
-            const int index=selectRivalAdvance(rules_,foreignKnowledge_[owner],known_,personality,difficulty_,turn_,state);
-            randomCounter_=state;
-            if (index<0) continue;
-            discover(rules_.technologies[size_t(index)].id,owner);
-            if (rules_.rivalSelection.enabled) for (auto& c:cities_) if (c.owner==owner) chooseCityProduction(c);
-        }
+        site->shields=0;completeBuilding(*site,b,true);
         break;
     }
 }

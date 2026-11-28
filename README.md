@@ -20,6 +20,8 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
+In **0.77.0**, I can call a revolution, appoint a cabinet, change the tax and luxury rates and switch a city's production after a rival wins a wonder race. The cabinet portraits, wonder panoramas and newspaper artwork come from my own DOS installation. [Governments, wonders and global events](docs/GOVERNMENTS.md)
+
 In **0.76.0**, I can receive an emissary, check an embassy dossier, negotiate in the animated throne room, bribe a unit, incite a revolt or send a caravan. The game reads the portraits, speeches and IBM speaker music from my local DOS installation. [Diplomacy, espionage and trade](docs/DIPLOMACY.md)
 
 In **0.75.0**, I can direct the original unit orders, fight and hear the DOS battles, and occupy cities. The comparisons cover all 28 unit types, transport and air missions, nuclear fallout and what happens when a capital or the last city falls. [Orders and combat](docs/UNIT_ORDERS.md)

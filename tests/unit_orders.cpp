@@ -144,6 +144,15 @@ void syntheticSpeaker(bool compact) {
     std::vector<uint16_t> expected={400,401,400,401,401,400,400,400,400,401};
     expected.resize(21,0);
     check(civ1::speakerPeriods(file,38)==expected,"Synthetic IBM tone and rest");
+    if (compact) {
+        word(code+0x20+2*36,0xb0);
+        std::vector<uint8_t> selector={0x8b,0x1e,0x55,0x00,0x83,0xe3,0x06,0x2e,0x8b,0x9f,0xd0,0x00,0xe9};
+        std::copy(selector.begin(),selector.end(),file.begin()+code+0xb0);
+        word(code+0xbd,0x4bb-0xbf);
+        word(code+0xd2,12);
+        check(civ1::speakerPeriods(file,36,0)==expected && civ1::speakerPeriods(file,36,1).empty(),
+              "Disaster cue selects the requested timer variant");
+    }
 }
 void sound(const J& facts,const char* driver) {
     syntheticSpeaker(false);syntheticSpeaker(true);
@@ -154,7 +163,7 @@ void sound(const J& facts,const char* driver) {
     std::ifstream f(driver,std::ios::binary);check(f.good(),driver);
     const std::vector<uint8_t> bytes{std::istreambuf_iterator<char>(f),{}};
     auto checkStream=[&](const auto& row) {
-        const auto periods=civ1::speakerPeriods(bytes,row.at(0).asInt());
+        const auto periods=civ1::speakerPeriods(bytes,row.at(0).asInt(),row.size()>3 ? row.at(3).asInt() : -1);
         uint64_t hash=14695981039346656037ull;
         for (auto value:periods) for (unsigned shift:{0u,8u}) hash=(hash^((value>>shift)&255))*1099511628211ull;
         std::ostringstream hex;hex<<std::hex<<std::setw(16)<<std::setfill('0')<<hash;
@@ -163,6 +172,8 @@ void sound(const J& facts,const char* driver) {
     for (const auto& row:facts["ibm_speaker"].array) checkStream(row);
     const auto diplomacy=read("tests/fixtures/diplomatic_campaign.json");
     for (const auto& row:diplomacy["music"].array) checkStream(row);
+    const auto world=read("tests/fixtures/global_events.json");
+    for (const auto& row:world["audio"].array) checkStream(row);
 }
 }
 int main(int argc,char** argv) {try {

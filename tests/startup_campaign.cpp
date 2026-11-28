@@ -219,11 +219,23 @@ void difficultyEvents(const Rules& rules,const Limits& limits,const J& fixture) 
         if (value(7)) {
             const auto& project=rules.buildings[size_t(policy.wonderDraws.at(size_t(value(7)-1)).second)];
             field(towns[0],"production")=string(project.id);
+            towns[0].object.emplace_back("shields",scrp::Json::uint64Value(17));
             for (const auto& t:project.required) human.push_back(string(t));
         }
         if (!g.scenario(script,error)) throw std::runtime_error("Wonder fixture level "+std::to_string(value(0))+", project "+std::to_string(value(7))+": "+error);
         CHECK(g.apply({Order::EndTurn},error));
         const int winner=value(9);
+        if (winner && winner==value(7)) {
+            auto news=std::find_if(g.turnEvents().begin(),g.turnEvents().end(),[](const auto& e){return e.key=="world.rival_wonder";});
+            CHECK(news!=g.turnEvents().end());
+            const auto review=std::find_if(news+1,g.turnEvents().end(),[](const auto& e){return e.key=="world.wonder_lost";});
+            CHECK(review!=g.turnEvents().end() && review->focus==std::make_optional(std::make_pair(12,25)));
+            Game reloaded(rules,limits);CHECK(reloaded.restore(g.snapshot(),error));
+            CHECK(reloaded.needsProductionChoice(2));
+            const auto stored=reloaded.cities().front().shields;CHECK(stored>=17);
+            CHECK(reloaded.apply({Order::Production,0,0,0,"settlers",2},error));
+            CHECK(reloaded.cities().front().shields==stored && !reloaded.needsProductionChoice(2));
+        }
         for (size_t i=0;i<policy.wonderDraws.size();++i) {
             const auto& id=rules.buildings[size_t(policy.wonderDraws[i].second)].id;
             if (g.hasWonder(id,2)!=(int(i+1)==winner))

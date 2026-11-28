@@ -384,6 +384,11 @@ std::map<EntityId,uint64_t> Game::cachedCityTrade() const {
     return bases;
 }
 
+int cityPollutionChance(uint64_t shields,int divisor,uint64_t population,int smogAdvances,int threshold) {
+    const auto total=add(shields/uint64_t(divisor),fraction(population,uint64_t(smogAdvances),4));
+    return total>uint64_t(threshold) ? int(std::min<uint64_t>(INT32_MAX/2,total-uint64_t(threshold))) : 0;
+}
+
 std::vector<CityOutput> Game::cityOutputs(bool economy,const std::array<int,3>* humanRates,EntityId only) const {
     std::vector<CityOutput> result(only ? 1 : cities_.size());
     std::vector<size_t> slots;
@@ -466,9 +471,8 @@ std::vector<CityOutput> Game::cityOutputs(bool economy,const std::array<int,3>* 
         out.science=multiply(out.science,uint64_t(std::max(1,cityEffect(c,"science_multiplier"))));
         out.shields=industrialShields(c,out.shields);
         const int pollutionDivisor=std::max(1,cityEffect(c,"pollution_divisor"));
-        const uint64_t pollution=add(out.shields/uint64_t(pollutionDivisor),cityEffect(c,"no_population_pollution") ? 0 : fraction(c.population,uint64_t(technologyEffect("population_pollution",c.owner)),4));
-        const uint64_t threshold=uint64_t(effect(rules_.policies,"pollution_shield_threshold"));
-        out.pollutionChance=pollution>threshold ? int(std::min<uint64_t>(INT32_MAX/2,pollution-threshold)) : 0;
+        const int smog=cityEffect(c,"no_population_pollution") ? 0 : technologyEffect("population_pollution",c.owner);
+        out.pollutionChance=cityPollutionChance(out.shields,pollutionDivisor,c.population,smog,effect(rules_.policies,"pollution_shield_threshold"));
         out.consumption=multiply(c.population,rules_.economy.foodPerCitizen);
         uint64_t supported=0,abroad=0;
         for (const auto& u : units_) if (u.home==c.id) {
@@ -845,7 +849,7 @@ bool Game::canProduce(EntityId city,const std::string& id) const {
     if (u>=0) {
         const auto& spec=rules_.units[size_t(u)];
         if (spec.domain==Domain::Sea && !coast()) return false;
-        for (const auto& wonder:spec.requiredWonders) if (!hasWonder(wonder,-1)) return false;
+        for (const auto& wonder:spec.requiredWonders) if (!builtWonders_.count(wonder)) return false;
     }
     if (b>=0) {
         const auto& spec=rules_.buildings[size_t(b)];
@@ -861,7 +865,7 @@ bool Game::canProduce(EntityId city,const std::string& id) const {
             if (!spec.prereqsRequireKnowledge ||
                 std::all_of(base.required.begin(),base.required.end(),[&](const auto& t){return knows(t,c->owner);})) return false;
         }
-        for (const auto& required:spec.requiredWonders) if (!hasWonder(required,-1)) return false;
+        for (const auto& required:spec.requiredWonders) if (!builtWonders_.count(required)) return false;
         if (spec.location=="coast" && !coast()) return false;
         if (spec.location=="river_or_mountain") {
             bool water=false;for (int dy=-1;dy<=1;++dy) for (int dx=-1;dx<=1;++dx) {const auto* t=tile(c->x+dx,c->y+dy);if ((dx || dy) && t) {const auto& name=rules_.terrains[size_t(t->terrain)].id;if (name=="river" || name=="mountains") water=true;}}
@@ -1006,9 +1010,9 @@ bool Game::advanceRivalProduction(City& c) {
         if (c.shields>=cost) buildRivalShip(c,cost,c.production=="ss_structural" ? 0 : c.production=="ss_component" ? 1 : 2);
         return false;
     }
-    if (building>=0 && rules_.buildings[size_t(building)].category=="building" && (palaceOrder || canProduce(c.id,c.production))) {
+    if (building>=0 && (rules_.buildings[size_t(building)].category=="building" || rules_.buildings[size_t(building)].category=="wonder") &&
+        (palaceOrder || canProduce(c.id,c.production))) {
         const auto& spec=rules_.buildings[size_t(building)];
-        if (effect(spec.effects,"free_advances")) return false;
         const auto cost=rivalCityCost(spec.cost,rules_.rivalProduction.costPercent[size_t(difficulty_)]);
         if (c.shields>=cost) {completeBuilding(c,spec);c.shields=0;c.inheritedProduction=false;chooseCityProduction(c);}
         return false;
@@ -1149,8 +1153,10 @@ void Game::advanceCities(int owner) {
             if (!c.disorderTurns) event("notice.city_disorder",c);
             else if (campaignTurns_) {
                 if (government_=="democracy" && rules_.governmentTransition.enabled) {
-                    std::string message;
-                    changeGovernment({Order::Government,0,0,0,"revolution"},message);
+                    government_=rules_.governmentTransition.anarchy;
+                    revolutionActive_=overthrowDelay_=true;governmentChoice_=false;
+                    clearGovernmentGrudges(0);
+                    history_.events.push_back(historicalEvent(HistoryKind::Government,0,government_));
                     event("notice.city_government_falls",c);
                 } else event("notice.city_disorder_continues",c);
             }
@@ -1208,6 +1214,7 @@ void Game::advanceCities(int owner) {
                 discover(researchTarget_,0,Independent,true);
             }
         }
+        if (campaignTurns_) advanceCityEnvironment(c,finalOutput);
         payCityFinances(c,finalOutput);updateCelebration(c,finalOutput);
         if (c.manualWorkers && c.population>oldPopulation) grown.push_back(c.id);
         if (campaignTurns_ && researchTarget_.empty() && (researchDecision_ || research_>=researchCost())) {
@@ -1275,7 +1282,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
     civilization_=civ;difficulty_=level;leader_=name;tribeName_=tribeName;
     competition_=count;participants_=generated && !rules_.competition.slots.empty() ?
         generated->civilizations : std::vector<StartingCivilization>{};
-    government_=rules_.defaultGovernment;revolutionActive_=governmentChoice_=false;futureTechnologies_=freeAdvances_=0;
+    government_=rules_.defaultGovernment;revolutionActive_=governmentChoice_=overthrowDelay_=false;futureTechnologies_=freeAdvances_=0;
     capital_=0;mapMeridian_.reset();spaceship_={};unfittedParts_={};rivalShips_.clear();launched_=false;spaceshipLanding_.reset();
     climatePressure_=0;warmingEvents_=0;
     huts_.clear();reducedHutSites_.clear();pendingTribe_=0;
@@ -1631,7 +1638,10 @@ void Game::finishHumanTurn(RoundPart part) {
     advanceGovernment();
     advanceUnits();
     advanceWork(part==RoundPart::Legacy);
-    advanceEnvironment();
+    if (!campaignTurns_) {
+        for (auto& city:cities_) if (!city.owner) advanceCityEnvironment(city,cityOutput(city.id));
+        normalizeWorkers();
+    }
     if (part==RoundPart::Legacy) advanceCalendar();
     if (!Limits::allows(limits_.money,money_)) throw TreasuryLimitError{};
     for (const auto& treasury:foreignTreasuries_)
@@ -2166,6 +2176,7 @@ scrp::JsonValue Game::snapshot() const {
     put(root,"government",text(government_));put(root,"year",year_<0 ? num(double(year_)) : scrp::Json::uint64Value(uint64_t(year_)));
     if (revolutionActive_) {
         auto transition=object();put(transition,"ready",boolean(governmentChoice_));
+        if (overthrowDelay_) put(transition,"overthrow",boolean(true));
         put(root,"government_transition",std::move(transition));
     }
     if (mapMeridian_) put(root,"capital_meridian",num(*mapMeridian_));
@@ -2871,10 +2882,13 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         }
         if (root.contains("government_transition")) {
             const auto& transition=root["government_transition"];
-            if (!transition.isObject() || transition.object.size()!=1 || transition.object.front().first!="ready" ||
+            const auto extra=transition.contains("overthrow");
+            if (!transition.isObject() || transition.object.size()!=size_t(1+extra) ||
+                (extra && (transition["overthrow"].type!=J::Type::Bool || transition["ready"].boolean)) ||
                 transition["ready"].type!=J::Type::Bool || !rules_.governmentTransition.enabled || next.government_!=rules_.governmentTransition.anarchy)
                 throw std::runtime_error("Invalid saved government transition");
             next.revolutionActive_=true;next.governmentChoice_=transition["ready"].boolean;
+            next.overthrowDelay_=extra && transition["overthrow"].boolean;
         }
         if (root.contains("year")) {
             const auto& year=root["year"];

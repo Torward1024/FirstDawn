@@ -1,4 +1,5 @@
 #include "Game.h"
+#include "Research.h"
 #include "scrp/Rng.h"
 #include <algorithm>
 #include <stdexcept>
@@ -27,7 +28,7 @@ int Game::technologyEffect(const std::string& key,int owner) const {
 }
 bool Game::worldKnows(const std::string& id) const {
     if (knows(id)) return true;
-    for (const auto& p:foreignKnowledge_) if (p.second.count(id)) return true;
+    for (const auto& p:foreignKnowledge_) if (p.first!=barbarianOwner() && p.second.count(id)) return true;
     return false;
 }
 bool Game::sameContinent(const City& a,const City& b) const {
@@ -43,17 +44,23 @@ int Game::cityEffect(const City& c,const std::string& key) const {
         const auto& b=rules_.buildings[size_t(rules_.building(id))];
         if (!b.obsolete.empty() && worldKnows(b.obsolete)) continue;
         if (b.scope=="city" && origin.id!=c.id) continue;
-        if (b.scope!="world" && origin.owner!=c.owner) continue;
+        if ((b.scope!="world" || key=="reveal_cities") && origin.owner!=c.owner) continue;
         if (b.scope=="continent" && !sameContinent(origin,c)) continue;
         if (key=="content" && !buildingContentAvailable(c,b)) continue;
         const int value=effect(b.effects,key);
-        if (key=="power_bonus_percent" || key=="shield_bonus_percent" || key=="pollution_divisor") result=std::max(result,value);
+        if (key=="power_bonus_percent" || key=="shield_bonus_percent" || key=="pollution_divisor" || key=="sea_movement") result=std::max(result,value);
         else result+=value;
     }
     return result;
 }
 bool Game::hasWonder(const std::string& id,int owner) const {
     return std::any_of(cities_.begin(),cities_.end(),[&](const City& c){return (owner<0 || c.owner==owner) && c.buildings.count(id);});
+}
+bool Game::markedWonder(const std::string& id) const {
+    const int index=rules_.building(id);
+    if (index<0) return false;
+    const auto& project=rules_.buildings[size_t(index)];
+    return project.category=="wonder" && !project.obsolete.empty() && discoveryOrigins_.count(project.obsolete);
 }
 bool Game::canGovern(const std::string& id,int owner) const {
     const int g=rules_.government(id);if (g<0) return false;
@@ -149,16 +156,15 @@ void Game::discover(const std::string& id,int owner,int source,bool announcement
     clampMovement();
     if (!owner) turnEvents_.push_back({"notice.technology_discovered",{{"technology",discovered},
         {"modern",modern ? "1" : "0"},{"scientists",scientists ? "1" : "0"},{"announcement",announcement ? "1" : "0"}}});
-    if (first) for (const auto& city:cities_) if (!city.owner) for (const auto& id:city.buildings) {
-        const auto& b=rules_.buildings.at(size_t(rules_.building(id)));
-        if (b.category=="wonder" && b.obsolete==discovered)
-            turnEvents_.push_back({"notice.wonder_expired",{{"item",id},{"technology",discovered}}});
+    if (first && owner!=barbarianOwner()) for (const auto& b:rules_.buildings) {
+        if (b.category=="wonder" && b.obsolete==discovered && hasWonder(b.id))
+            turnEvents_.push_back({"notice.wonder_expired",{{"item",b.id},{"technology",discovered}}});
     }
     // The Great Library receives a shared discovery immediately, regardless of prerequisites.
     if (!rule.repeatable) for (const auto& city:cities_) if (!knows(discovered,city.owner)) {
         const int needed=cityEffect(city,"shared_advances");if (!needed) continue;
         int count=knows(discovered) ? 1 : 0;
-        for (const auto& nation:foreignKnowledge_) count+=nation.second.count(discovered)!=0;
+        for (const auto& nation:foreignKnowledge_) if (nation.first!=barbarianOwner()) count+=nation.second.count(discovered)!=0;
         if (count>=needed) discover(discovered,city.owner,GreatLibrary);
     }
 }
@@ -169,7 +175,7 @@ void Game::refreshProduction() {
         c.production=canProduce(c.id,rules_.economy.defaultProduction) ? rules_.economy.defaultProduction : choices.front();
     }
 }
-void Game::completeBuilding(City& c,const BuildingRule& b) {
+void Game::completeBuilding(City& c,const BuildingRule& b,bool raffle) {
     if (b.category=="spaceship") {
         const int kind=b.id=="ss_structural" ? 0 : b.id=="ss_component" ? 1 : 2;
         unfittedParts_[kind]=plus(unfittedParts_[kind],1);
@@ -189,6 +195,32 @@ void Game::completeBuilding(City& c,const BuildingRule& b) {
         other.lastSeenPopulation=other.population;
         tiles_[size_t(other.y)*rules_.width+other.x].explored=true;
     }
+    if (!raffle && b.id=="manhattan_project" && campaignTurns_)
+        turnEvents_.push_back({"world.nuclear_test",{{"city",c.name}},std::make_pair(c.x,c.y)});
+    if (c.owner && b.category=="wonder") {
+        const int owner=c.owner;
+        const auto* builder=participant(owner);
+        if (!raffle) {
+            revealCell(0,c.x,c.y);c.lastSeenPopulation=c.population;
+            for (const auto& nation:participants_) if (nation.owner) revealCell(nation.owner,c.x,c.y);
+        }
+        turnEvents_.push_back({raffle ? "world.rival_wonder" : "notice.building_built",
+            {{"city",c.name},{"item",b.id},{"nation",builder ? builder->civilization : ""}},std::make_pair(c.x,c.y)});
+        for (int grant=0;grant<effect(b.effects,"free_advances") && rules_.rivalResearch.enabled;++grant) {
+            uint32_t state=uint32_t(randomCounter_);
+            const int personality=builder ? rules_.rivalResearch.personalities.at(builder->civilization) : 0;
+            const int index=selectRivalAdvance(rules_,foreignKnowledge_[owner],known_,personality,difficulty_,turn_,state);
+            randomCounter_=state;
+            if (index<0) continue;
+            discover(rules_.technologies[size_t(index)].id,owner);
+            if (rules_.rivalSelection.enabled) for (auto& c:cities_) if (c.owner==owner) chooseCityProduction(c);
+        }
+        std::vector<const City*> competing;
+        for (const auto& town:cities_) if (!town.owner && town.production==b.id) competing.push_back(&town);
+        std::sort(competing.begin(),competing.end(),[](const City* a,const City* b){return a->planningSlot<b->planningSlot;});
+        for (const auto* town:competing)
+            turnEvents_.push_back({"world.wonder_lost",{{"city",town->name},{"item",b.id}},std::make_pair(town->x,town->y)});
+    }
     if (!c.owner) freeAdvances_=plus(freeAdvances_,uint64_t(effect(b.effects,"free_advances")));
     if (!c.owner) turnEvents_.push_back({"notice.building_built",{{"city",c.name},{"item",b.id}},std::make_pair(c.x,c.y)});
 }
@@ -207,31 +239,32 @@ void Game::advanceUnits() {
         else u.moves=unitMovement(u);
     }
 }
-void Game::advanceEnvironment() {
-    // Pollution is generated separately from worker cleanup and saved terrain yields.
-    const auto outputs=cityOutputs();
-    for (size_t i=0;i<cities_.size();++i) {
-        auto& c=cities_[i];if (c.owner!=0) continue;
-        const auto& out=outputs[i];
-        const uint64_t count=researchAdvanceCount();
-        const auto reduction=std::min<uint64_t>(255,std::min<uint64_t>(count,510)*uint64_t(difficulty_)/2);
-        const int pollutionRoll=random(256-int(reduction));
-        if (pollutionRoll<out.pollutionChance*2 && !rules_.economy.radius.empty()) {
-            const auto offset=rules_.economy.radius[size_t(random(int(rules_.economy.radius.size())))];
-            const int x=wrap(int64_t(c.x)+offset.first);const int64_t y=int64_t(c.y)+offset.second;
-            const auto* t=y<0 || y>=rules_.height ? nullptr : tile(x,int(y));
-            if (t && rules_.terrains[size_t(t->terrain)].land && !t->pollution && !cityAt(x,int(y))) {
-                tiles_[size_t(y)*rules_.width+x].pollution=true;
-                turnEvents_.push_back({"notice.pollution",{{"city",c.name}},std::make_pair(x,int(y))});
-            }
-        }
-        if (out.disorder && cityEffect(c,"nuclear_plant") && !random(std::max(1,effect(rules_.policies,"meltdown_random_range"))) && !technologyEffect("fusion_safety")) {
-            applyFallout(c.x,c.y);
-            c.buildings.erase("nuclear_plant");
-            turnEvents_.push_back({"notice.meltdown",{{"city",c.name}},std::make_pair(c.x,c.y)});
+int pollutionRollRange(uint64_t advances,int difficulty) {
+    const auto reduction=std::min<uint64_t>(255,std::min<uint64_t>(advances,510)*uint64_t(difficulty)/2);
+    return 256-int(reduction);
+}
+void Game::advanceCityEnvironment(City& c,const CityOutput& out) {
+    const int pollutionRoll=random(pollutionRollRange(researchAdvanceCount(),difficulty_));
+    const auto& offsets=rules_.economy.workerScan.empty() ? rules_.economy.radius : rules_.economy.workerScan;
+    if (pollutionRoll<out.pollutionChance*2 && !offsets.empty()) {
+        const auto offset=offsets[size_t(random(int(offsets.size())))];
+        const int x=wrap(int64_t(c.x)+offset.first);const int64_t y=int64_t(c.y)+offset.second;
+        const auto* t=y<0 || y>=rules_.height ? nullptr : tile(x,int(y));
+        if (t && rules_.terrains[size_t(t->terrain)].land && !t->pollution && !cityAt(x,int(y))) {
+            tiles_[size_t(y)*rules_.width+x].pollution=true;
+            turnEvents_.push_back({"notice.pollution",{{"city",c.name}},std::make_pair(x,int(y))});
         }
     }
-    normalizeWorkers();
+    if ((campaignTurns_ ? c.disorderTurns!=0 : out.disorder) && cityEffect(c,"nuclear_plant") && !random(std::max(1,effect(rules_.policies,"meltdown_random_range"))) && !technologyEffect("fusion_safety")) {
+        WorldAction blast;blast.kind=WorldActionKind::Nuclear;blast.x=c.x;blast.y=c.y;blast.visible=true;
+        for (const auto& town:cities_) if (mapDistance(c.x,c.y,town.x,town.y)<=1) blast.citiesBefore.push_back(town);
+        applyFallout(c.x,c.y);
+        normalizeWorkers();
+        c.buildings.erase("nuclear_plant");
+        for (const auto& town:cities_) if (mapDistance(c.x,c.y,town.x,town.y)<=1) blast.citiesAfter.push_back(town);
+        blast.event={"notice.meltdown",{{"city",c.name}},std::make_pair(c.x,c.y)};
+        turnEvents_.push_back(blast.event);worldActions_.push_back(std::move(blast));
+    }
 }
 void Game::applyFallout(int x,int y) {
     // DOS visits the target first, then goes clockwise starting at north.

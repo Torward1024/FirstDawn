@@ -11,15 +11,21 @@ std::vector<uint16_t> speakerPeriods(const std::vector<uint8_t>& file,int comman
     if (word(header+46)!=100 || word(header+48)<5 || byte(dispatch+21)!=0x2e ||
         byte(dispatch+22)!=0xff || byte(dispatch+23)!=0x97) throw std::runtime_error("Unknown IBM sound dispatcher");
     const size_t entry=code+word(code+word(dispatch+24)+2u*unsigned(command));
-    const bool threat=command==33 && byte(entry)==0xe8 && word(entry+3)==0x1e8b && word(entry+10)==0x8b2e;
-    if (!threat && (word(entry)!=0x1e8d || byte(entry+4)!=0xe9)) throw std::runtime_error("Unsupported IBM sound command");
-    const int decoder=threat ? int(entry+18-code)+int16_t(word(entry+16)) : int(entry+7-code)+int16_t(word(entry+5));
+    // The threat entry calls the driver first. Both four-variant cues then
+    // index a code-segment table using the low bits of the driver clock.
+    const size_t select=command==33 && byte(entry)==0xe8 ? entry+3 : entry;
+    const bool variants=(command==33 || command==36) && word(select)==0x1e8b &&
+        word(select+4)==0xe383 && byte(select+6)==6 && word(select+7)==0x8b2e &&
+        byte(select+9)==0x9f && byte(select+12)==0xe9;
+    if (!variants && (word(entry)!=0x1e8d || byte(entry+4)!=0xe9)) throw std::runtime_error("Unsupported IBM sound command");
+    const auto jump=variants ? select+12 : entry+4;
+    const int decoder=int(jump+3-code)+int16_t(word(jump+1));
     const bool compact=decoder==0x4bb;
     if (!compact && decoder!=0x423) throw std::runtime_error("Unsupported IBM sound sequence");
     size_t cursor=data+word(entry+2);
-    if (threat) {
-        const unsigned selector=variation<0 ? word(data+0x55)&6 : 2*(unsigned(variation)%4);
-        cursor=data+word(code+word(entry+13)+selector);
+    if (variants) {
+        const unsigned offset=variation<0 ? word(data+word(select+2))&6 : 2*(unsigned(variation)%4);
+        cursor=data+word(code+word(select+10)+offset);
     }
     uint16_t base=0,mask=0,slope=0,noise=0;
     int remaining=0,modulation=1;

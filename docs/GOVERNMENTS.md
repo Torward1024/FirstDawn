@@ -1,80 +1,65 @@
-# Revolutions and government choice
+# Governments, wonders and global events
 
-Version 0.36.0 delivers voluntary human revolutions and a playable government
-chooser. Full government-transition and government-screen parity remain partial.
-SCRP and its pinned revision are unchanged.
+FirstDawn 0.77.0 covers all twelve contracts in this roadmap section. The comparisons use the supported DOS executable, its VGA resources and synthetic campaign states that can run in CI. [Requirement inventory](PARITY_STATUS.md)
 
-## Playable behavior
+## Revolution and government
 
-Open GAME by clicking its map header or pressing the JSON-bound F10 key. Select
-REVOLUTION! and confirm Yes; No is the default and Escape cancels without changing
-the game. The menu also exposes the existing tax/luxury controls, save and quit.
-Retire closes the current campaign. Find City and Options remain in the roadmap.
-[Retirement and continued play](RETIREMENT.md)
+Open GAME, choose Revolution and confirm. The default answer keeps the current government. The newspaper announces a successful revolution. Anarchy starts immediately. On the next eligible turn the player must choose a government. The list contains Despotism and any forms unlocked through research. The Pyramids unlock all five forms and bypass ordinary waiting until Communism expires their effect. The Chieftain Monarchy discovery offers advice during the original tutorial period.
 
-A confirmed revolution sets the human government to Anarchy. Normal unit/city
-interaction remains available while waiting. At the next eligible owner boundary,
-the government chooser becomes mandatory: world orders and extra turns wait for
-a valid choice. Only available governments appear, in the rules catalog order;
-Anarchy is excluded. Existing prerequisite checks and Pyramids' all-government
-effect determine availability. Pyramids' no-anarchy effect bypasses waiting.
+Two consecutive turns of disorder in the same democratic city can overthrow the government. A forced overthrow consumes the next four-turn boundary before elections can resume. An active Pyramids check on a different turn can still release the choice. The save records the outstanding delay, the waiting state and a pending election. Adopting a government clears the government's outgoing diplomatic grudges. The newspaper shows the new cabinet with four portraits from the appropriate government and Invention era.
 
-Up/Down and Enter select; clicking a row also selects. The mandatory chooser
-cannot be dismissed with Escape or Space. F5/F9 save and restore either the
-waiting or mandatory stage. Resize/close remain available. Queued confirmation
-keys are discarded on return, preventing an accidental extra turn.
+Rivals review military support, trade, technologies and empire size on the eight-turn schedule for their original civilization slot. Embassy reports distinguish an overthrow from the subsequent government announcement. Government effects feed the normal tile yields, support costs, settler food, corruption, martial law, military unhappiness, upkeep, research and Senate decisions. [City economy](CITY_SCREEN.md) and [diplomacy](DIPLOMACY.md)
 
-Adoption immediately changes the government used by yields, support, happiness,
-corruption and city finances. Human trade rates are retained. Anarchy suppresses
-collected taxes and accumulated science through the existing finance/research
-paths; food and production continue under its existing government effects.
+## Tax and luxury rates
 
-## Original evidence and scope
+GAME opens separate lists for taxes and luxuries. The default keyboard bindings are the equals and minus keys, including their shifted forms on a US keyboard. Each available row shows the new rate and the science remainder. The other spending rate stays fixed. Click a row or use the arrow keys and Enter. Escape keeps the old allocation. F2 also provides the FirstDawn budget with projected income and expenses.
 
-The supported owned executable is identified in [parity.json](parity.json).
-Its root `0x14F74..0x14FF0` checks Anarchy and the low two bits of the turn counter.
-The ordinary voluntary human branch offers a government on the four-turn cycle;
-the owned Pyramids query at `0x14FC2` also permits selection outside that boundary.
-The corresponding human chooser starts at owned root `0x15409`. The original
-menu's revolution confirmation requires its Yes entry, and the new government
-list excludes Anarchy.
+## Wonder effects and competition
 
-`tests/fixtures/government_phase.json` contains 64 independent phase decisions
-from the owned code: 32 starting turns, with and without Pyramids. Tests also
-cover prerequisites, all five selectable governments, existing economy effects,
-continued unit movement, unchanged rates, save/reload, invalid-state rollback,
-old rules, custom periods, disabled policy and maximum turn counters. Seven SDL
-input replays exercise cancel/default-No, waiting/mandatory saves, selection,
-Pyramids and the mouse path without original assets.
+| Wonder | Effect in the supported DOS edition |
+| --- | --- |
+| Pyramids | Government access and accelerated revolution until Communism. |
+| Hanging Gardens | One additional happy citizen in each city until Invention. |
+| Colossus | Additional trade on worked tiles already producing trade in its city until Electricity. |
+| Lighthouse | One extra sea movement point until Magnetism. |
+| Great Library | An advance once two civilizations know it, subject to University expiry. |
+| Oracle | Doubles temple contentment until Religion. |
+| Great Wall | Influences peace talks until Gunpowder. |
+| Magellan's Expedition | One extra sea movement point. The combined bonus with the Lighthouse is one. |
+| Michelangelo's Chapel | Two extra citizens made content by each cathedral until Communism. |
+| Copernicus' Observatory | Doubles science in its city. |
+| Shakespeare's Theatre | Converts unhappy citizens in its city until Electronics. |
+| Isaac Newton's College | Adds a third of base science for each library and university until Nuclear Fission. |
+| J.S. Bach's Cathedral | Two citizens made content after military unhappiness on its continent. |
+| Darwin's Voyage | Grants two advances to the builder. |
+| Hoover Dam | Supplies factory power and halves industrial pollution on its continent. |
+| Women's Suffrage | Reduces military unhappiness. |
+| Manhattan Project | Opens nuclear unit production to civilizations that meet the technology requirements. |
+| United Nations | Affects treaty offers. |
+| Apollo Program | Reveals rival cities to its owner and opens spacecraft production to eligible civilizations. |
+| SETI Program | Adds half of city science to the owner's research. |
+| Cure for Cancer | One additional happy citizen in each city. |
 
-This restores the voluntary human branch inside the current atomic turn model.
-Full native owner/city phase order and its exact economic timing are still open;
-the numeric comparisons establish the selection gate, not complete turn parity.
-Forced coups/overthrow flags, rival government decisions, discovery-time offers,
-all diplomatic reactions, original revolution scenes/audio and pixel comparisons
-for the complete menu/chooser remain separate backlog branches.
+Capture transfers a surviving wonder with its city. Destruction leaves the project in world history and prevents reconstruction. The original production checks for Manhattan and Apollo continue to recognize a completed project after its city is razed. Expiry uses the advances of the seven civilized slots. The production list marks an unbuilt wonder with an asterisk once its cancelling advance has been discovered. The player receives the expiry newspaper when the first discovery affects a wonder they own.
 
-## JSON and saves
+A rival's special wonder attempt checks difficulty, the sampled city, its treasury, size and prerequisites, and the Manhattan exceptions. A successful rival announcement leads to the Civilopedia entry and a review of competing player cities in original slot order. Shields already accumulated in those cities can be reassigned. Player construction uses the original panorama and either wonder atlas. Turning animations off shows the completion newspaper. Manhattan also produces the test announcement.
 
-Optional rules policy:
+## Pollution, disasters and climate
 
-```json
-"government_transition": {
-  "enabled": true,
-  "period_turns": 4,
-  "anarchy": "anarchy"
-}
-```
+Each human city rolls industrial and population pollution after research and before upkeep. Hydro, nuclear and Hoover power reduce industrial waste. Recycling takes precedence. Four advances contribute population pollution until Mass Transit. A successful roll samples one of the twenty outer city cells in DOS order. Ocean, existing pollution and cities consume the draw. Settlers clear pollution through their work order. Disorder can trigger a nuclear plant meltdown before Fusion Power. Nearby cities lose half their population rounded down. Other affected land can receive fallout.
 
-Absent/disabled policy disables the new command. The old reserved
-`policies.revolution_turns` field does not control this native cycle. A basic
-government with no prerequisites must remain available. Menu binding and normal
-text are in game.json and localization catalogues.
+The world turn checks rising temperatures, warming, rival wonder attempts and city disasters. Earthquakes, fire, plague, floods, volcanoes, famine and piracy have distinct terrain, improvement and technology checks. The three unrest outcomes can lead to defection to a prosperous neighbor. Reports follow the player's ownership and map knowledge. The nuclear animation, adviser notices and newspapers use the same event queue as the playable turn. The player can save pending reports.
 
-`Order::Government` / scenario `government` takes `name: "revolution"` to begin,
-then an available government ID to adopt after the choice opens. Saves retain
-the existing `government` field and add optional `government_transition:
-{"ready": false}` while waiting, or `{"ready": true}` while choosing. Completed
-transitions omit this object. Invalid types, owners of the effect, unavailable
-pending choices and incompatible state combinations are rejected atomically.
-Compatible old saves adopt the optional policy without starting a revolution.
+## DOS comparison record
+
+| Original operation | Comparison |
+| --- | --- |
+| Root 14F74 to 14FF0 | 64 ordinary revolution samples and 32 forced or ordinary owner phases. The latter record both chooser entry and the surviving overthrow flag. |
+| Root 75AA to 7784 | Both menus for all 66 budget splits. The executable generated the option text, selection, anchor and resulting treasury rates for 1,144 choices and cancellations. |
+| Root 13B3B to 13B96 | 168 calls across all 21 wonders covering the builder, another owner, missing and destroyed sites, barbarian knowledge and research by different civilized owners. |
+| Root 133AF to 13445 | 225 pollution calculations covering production, divisors, population, polluting advances, difficulty and bounded random ranges. The data segment supplies all twenty placement offsets. |
+| Root data and overlay 5 | The 21 wonder atlas rectangles and the four cabinet portrait blits and caption positions are checked against the drawing data and execution of the cabinet loop. Ten rendered government and era combinations matched all 96,000 portrait pixels from the licensed files. |
+| IBM speaker | Seven native timer streams cover celebration, its end, four disaster variations and the construction reveal. |
+| World and city turns | Existing executable comparisons cover 25 rival wonder attempts, all ten city disaster outcomes, climate conversion, budgets, citizen happiness, tile yields, capture and advances from the Great Library. |
+
+The compact numeric observations are in [global_events.json](../tests/fixtures/global_events.json). The [government tests](../tests/government.cpp), [research tests](../tests/research.cpp) and [SDL input replays](../tests/government_ui.cpp) exercise the game. [Independent turns](../tests/independent_turns.cpp) and [startup campaigns](../tests/startup_campaign.cpp) cover the surrounding owner and world phases.

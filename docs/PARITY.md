@@ -1,6 +1,6 @@
 # Restoring the complete original game
 
-The current release is 0.76.0. The [implementation audit](IMPLEMENTATION_STATUS.md) lists each package and the [generated inventory](PARITY_STATUS.md) lists every acceptance contract.
+The current release is 0.77.0. The [implementation audit](IMPLEMENTATION_STATUS.md) lists each package and the [generated inventory](PARITY_STATUS.md) lists every acceptance contract.
 
 My target for 1.0.0 is the full original Civilization: rules, opponents, every
 screen, graphics, input, sound and complete games. Feature priorities determine

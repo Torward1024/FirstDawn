@@ -23,12 +23,65 @@ J fixture(Game& game) {
 }
 void known(J& save,const std::string& ids) {field(field(save,"knowledge"),"known")=parsed(ids);}
 }
+void globalWonders(const Rules& rules,const Limits& limits,const J& baseline) {
+    std::ifstream file("tests/fixtures/global_events.json");J reference;
+    CHECK(scrp::Json::parse(std::string(std::istreambuf_iterator<char>(file),{}),reference));
+    std::string error;Game model(rules,limits);
+    size_t index=0;
+    for (const auto& b:rules.buildings) if (b.category=="wonder") {
+        const auto& row=reference["wonders"].at(index++);
+        CHECK(row.at(0).str==b.obsolete);
+        const auto active=std::find_if(b.effects.begin(),b.effects.end(),[](const auto& p){return p.second>0;});
+        CHECK(active!=b.effects.end());
+        for (int sample=0;sample<8;++sample) {
+            auto state=baseline;auto& town=field(state,"cities").array.front();
+            field(town,"production").str="settlers";
+            auto& buildings=field(town,"buildings").array;
+            const auto text=[](const std::string& id){J v;v.type=J::Type::String;v.str=id;return v;};
+            if (sample!=2 && sample!=3) buildings.push_back(text(b.id));
+            if (sample==3) field(state,"built_wonders").array.push_back(text(b.id));
+            if (sample>=5 && !b.obsolete.empty()) {
+                if (sample==5) field(field(state,"knowledge"),"known").array.push_back(text(b.obsolete));
+                else field(state,"foreign_knowledge")=parsed("[{\"owner\":"+std::to_string(sample==6 ? 2 : 7)+",\"known\":[\""+b.obsolete+"\"]}]");
+            }
+            // Slot zero in DOS has no advances. The save format admits only civilized owners in foreign knowledge.
+            if (!model.restore(state,error)) throw std::runtime_error(b.id+" case "+std::to_string(sample)+": "+error);
+            City site=model.cities().front();if (sample==1) site.owner=2;
+            const bool applies=model.cityEffect(site,active->first)>0;
+            const bool world=b.scope=="world" && active->first!="reveal_cities";
+            if (sample==1 && world) CHECK(applies && !model.hasWonder(b.id,site.owner));
+            else CHECK(applies==bool(row.at(size_t(sample+1)).asInt()));
+            if (sample==3) CHECK(!model.canProduce(site.id,b.id));
+        }
+    }
+    CHECK(index==reference["wonders"].size());
+    auto remembered=baseline;
+    field(remembered,"discovery_origins")=parsed(R"([{"technology":"communism","owner":1}])");
+    if (!model.restore(remembered,error)) throw std::runtime_error("Historical wonder marker: "+error);
+    CHECK(model.markedWonder("pyramids") && !model.markedWonder("magellans_expedition") && !model.markedWonder("settlers"));
+    auto naval=baseline;
+    auto& sites=field(field(naval,"cities").array.front(),"buildings").array;
+    sites.push_back(parsed("\"lighthouse\""));
+    Unit ship;ship.type=rules.unit("trireme");
+    CHECK(model.restore(naval,error));const auto single=model.unitMovement(ship);
+    sites.push_back(parsed("\"magellans_expedition\""));CHECK(model.restore(naval,error));
+    CHECK(single==rules.units[size_t(ship.type)].movement+3 && model.unitMovement(ship)==single);
+
+    auto destroyed=baseline;auto& city=field(destroyed,"cities").array.front();
+    field(city,"production").str="settlers";
+    field(field(destroyed,"knowledge"),"known")=parsed("[\"rocketry\",\"nuclear_fission\",\"space_flight\"]");
+    field(destroyed,"built_wonders")=parsed("[\"manhattan_project\",\"apollo_program\"]");
+    CHECK(model.restore(destroyed,error));
+    CHECK(!model.hasWonder("manhattan_project") && !model.hasWonder("apollo_program"));
+    CHECK(model.canProduce(model.cities().front().id,"nuclear") && model.canProduce(model.cities().front().id,"ss_structural"));
+}
 int main() {
     try {
         CHECK(scrp::Vfs::mountDir("assets"));Rules rules;Limits limits;Visuals visuals;std::string error;
         CHECK(rules.load(error));useDevelopmentWorld(rules);CHECK(limits.load(error));CHECK(visuals.load(rules,error));
         CHECK(rules.technologies.size()==68 && rules.civilizations.size()==14);
         Game game(rules,limits),restored(rules,limits);auto save=fixture(game);
+        globalWonders(rules,limits,save);
         CHECK(game.researchCost()==11 && game.canResearch("pottery") && !game.canResearch("writing"));
         auto offered=[&](const Game& state,const std::string& id) {
             const auto choices=state.researchChoices();

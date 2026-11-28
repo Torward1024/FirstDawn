@@ -1,10 +1,12 @@
 # Implementation audit, updated 2026-11-28
 
-FirstDawn **0.76.0** has **81 verified, 37 partial, 3 missing and 0 unresearched** requirements. The count covers 121 original-game contracts, 47 commands, 173 catalog entries, 52 effect keys and 24 native modules. Version 1.0 requires the entire inventory.
+FirstDawn **0.77.0** has **92 verified, 26 partial, 3 missing and 0 unresearched** requirements. The count covers 121 original-game contracts, 47 commands, 173 catalog entries, 52 effect keys and 24 native modules. Version 1.0 requires the entire inventory.
 
-All five opening roadmap sections through diplomacy have comparison records. With 0.76, a diplomat can visit a ruler, consult intelligence, steal an advance or finance a revolt. Caravans deliver named goods and credit their home civilization. Negotiations use the original court art and IBM speaker cues. [Diplomacy and DOS comparisons](DIPLOMACY.md)
+All six opening roadmap sections through governments, wonders and global events have comparison records. The government section covers all twelve contracts, including forced elections, the two rate menus, wonder competition, city pollution and the campaign reports. [DOS comparison record](GOVERNMENTS.md)
 
-The next package covers governments, wonders and global events. Eleven of its twelve contracts are partial. The remaining missing contracts across the whole project are the spacecraft screen, playable DOS-save import and full-campaign comparisons.
+All 146 Windows tests passed for 0.77. The SDL tests exercise both native budget menus, revolution confirmation and government selection with keyboard and mouse input. The original-data check matched 96,000 cabinet portrait pixels across both artwork eras.
+
+The next package covers spacecraft and endings. Three contracts remain missing across the project, covering the spacecraft screen, playable DOS-save import and full-campaign comparisons.
 
 The [roadmap](ROADMAP.md) owns delivery priorities. The [requirement inventory](parity.json) supplies the counts and the [generated comparison index](PARITY_STATUS.md).
 
@@ -15,6 +17,7 @@ remains partial. Each row records the evidence and remaining scope at the time o
 
 | Delivered slice | Evidence | Broader work still open |
 | --- | --- | --- |
+| Governments, wonders and global events (0.77) | The DOS comparisons cover 1,144 budget choices and cancellations, 168 wonder lookups, 225 pollution calculations, ten cabinets and seven speaker streams. [Governments and global events](GOVERNMENTS.md) | All 12 requirements have comparisons. |
 | Diplomacy, espionage and caravan trade (0.76) | 195 DOS mission, theft, delivery and route cases, 98 court configurations, 29 speaker traces and playable mission and meeting scenarios. [Diplomatic campaign](DIPLOMACY.md) | All 15 requirements have comparisons. |
 | All unit orders and combat outcomes (0.75) | Sixty DOS movement cases, both combat animation outcomes, six fallout boards, six speaker fingerprints, classic and improved routes, and occupation and saved military decisions. [Unit orders](UNIT_ORDERS.md) | All 19 requirements have comparisons. |
 | Complete cities and the original city screen (0.74) | Four full 320×200 DOS frames, three transaction dialogs, 35 worker rosters, 72 celebration branches, 2,268 building choices, 936 industrial outputs and 299 panorama layers. [All seventeen city contracts](CITY_SCREEN.md) | Original ship placement, full campaigns and audio remain separate contracts. |
@@ -69,7 +72,7 @@ remains partial. Each row records the evidence and remaining scope at the time o
 | Complete cities and the original city screen | 17 | 0 | 0 | 0 |
 | All unit orders and combat outcomes | 19 | 0 | 0 | 0 |
 | Diplomacy, espionage and caravan trade | 15 | 0 | 0 | 0 |
-| Governments, wonders and global events | 1 | 11 | 0 | 0 |
+| Governments, wonders and global events | 12 | 0 | 0 | 0 |
 | Spaceships and every ending | 1 | 6 | 1 | 0 |
 | Advisors, reports and Civilopedia | 0 | 5 | 0 | 0 |
 | Close graphics, input and audio comparisons | 0 | 11 | 0 | 0 |
@@ -86,15 +89,14 @@ The inventory tracks 47 commands. Home, disband, retirement, year-limit decision
 - Version 0.46 added civil war during capital capture. Version 0.75 compares the successor, city and unit partition, both palaces, stack order and continuation after saving.
 - Overlay07's module status now reflects its existing inspected/compared spans.
 - Version 0.42 added knowledge reinitialization and 0.43 added early military respawn. Version 0.75 covers elimination across military and starvation losses, founder survival, replacement and conquest.
-- The supported DOS executable and the Tenochtitlan save and screen now have repeatable checks. The driver headers and climate logic are identified. Music playback and additional city and world events remain open.
+- The supported DOS executable and the Tenochtitlan save and screen now have repeatable checks. The driver headers and climate logic are identified. The remaining sound drivers and complete campaign comparisons are tracked in the compatibility package.
 
 ## Current campaign blockers
 
 | Priority | Finding | Implementation evidence / remaining outcome |
 | --- | --- | --- |
-| P0 | Complete governments and global events. | Forced government changes, wonder effects and global events have outstanding comparisons. |
-| P1 | Complete screens and audio. | Finish menus, advisors, Civilopedia, Help, options, wonder and ending presentations, music and sound effects. |
-| P1 | Deliver the player's spaceship path. | Rivals fit parts, can launch and have a projected arrival. Human cities deliver parts. Original placement and launch controls, arrival, space victory and its screens remain open. |
+| P1 | Complete screens and audio. | Finish menus, advisors, Civilopedia, Help, options, ending presentations, music and sound effects. |
+| P0 | Deliver the player's spaceship path. | Rivals fit parts, can launch and have a projected arrival. Human cities deliver parts. Original placement and launch controls, arrival, space victory and its screens remain open. |
 | P2 | Close reference comparisons and compatibility. | Compare whole campaigns, complete original-save import, and finish screen, input, audio and native-module coverage for 1.0. |
 
 

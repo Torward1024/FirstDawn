@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [0.77.0] - 2026-11-28
+
+- Restore the forced-overthrow delay, government selection, cabinet portraits and separate DOS tax and luxury menus.
+- Follow wonder ownership, expiry, ship movement bonuses, permanent project unlocks and competing city production through the campaign.
+- Run pollution and meltdown during the city's economy phase and restore the event reports, artwork and adviser routes.
+- Compare government phases, all 21 wonder lookups and illustrations, 1,144 rate decisions and 225 pollution calculations with the supported executable.
+
 ## [0.76.0] - 2026-11-28
 
 - Restored diplomatic reception, animated courts, local leader speeches, IBM speaker motifs and anthems, intelligence reports and field mission dialogs.

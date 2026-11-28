@@ -13,6 +13,7 @@
 #include <ctime>
 #include <filesystem>
 #include <iostream>
+#include <set>
 
 namespace fs = std::filesystem;
 namespace civ = firstdawn::civ1;
@@ -186,7 +187,7 @@ int run(int argc, char** argv) {
                 if (civ::decodeFont(fontBytes,i,font,error)) ++fonts; else { ++bad; std::cerr << "FONTS.CV: " << error << '\n'; }
             }
         }
-        int sounds=0,meetingSounds=0;
+        int sounds=0,meetingSounds=0,eventSounds=0;
         scrp::JsonValue gameConfig;
         if (!scrp::Json::parseAsset("data/game.json",gameConfig,&error)) {std::cerr<<error<<'\n';return 1;}
         const auto& audio=gameConfig["combat_audio"];
@@ -200,8 +201,12 @@ int run(int argc, char** argv) {
                 for (const auto& entry:campaign["audience_music"].object)
                     for (const auto& cue:entry.second.array) if (!civ::speakerPeriods(driver,cue.asInt()).empty()) ++meetingSounds;
                 if (!civ::speakerPeriods(driver,campaign["audience_threat"].asInt()).empty()) ++meetingSounds;
+                std::set<int> eventCommands{campaign["construction_sound"].asInt()};
+                for (const auto& entry:campaign["event_sounds"].object) eventCommands.insert(entry.second.asInt());
+                for (int cue:eventCommands) if (!civ::speakerPeriods(driver,cue).empty()) ++eventSounds;
             } catch (const std::exception& e) {++bad;std::cerr<<e.what()<<'\n';}
         }
+        std::cout<<"Decoded city and global event cues: "<<eventSounds<<".\n";
         std::cout<<"Decoded diplomatic cues: "<<meetingSounds<<".\n";
         std::cout<<"Decoded combat cues: "<<sounds<<".\n";
         std::cout << "Decoded " << good << '/' << names.size() << " images; " << palettes
