@@ -41,4 +41,4 @@ The reference fixtures contain inputs and expected outputs. The owner-turn test 
 python tools/check_dos_reference.py Source_Resources --map-frame build/rival-campaign-map.bmp --map-scale 2
 ```
 
-The [parity inventory](PARITY_STATUS.md) tracks player-directed spacecraft assembly, arrival and victory under endings. It tracks full matched DOS campaigns and whole-screen presentation separately. Improved GoTo can choose a different legal course around an obstruction.
+Player-directed spacecraft assembly, arrival and victory are covered by the ending comparisons. [Spaceflight](SPACEFLIGHT.md) It tracks full matched DOS campaigns and whole-screen presentation separately. Improved GoTo can choose a different legal course around an obstruction.

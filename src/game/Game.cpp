@@ -652,9 +652,9 @@ CivilizationScore Game::calculateScore(ScoreDetails* details) const {
     result.pollution=uint64_t(std::count_if(tiles_.begin(),tiles_.end(),[](const Tile& t){return t.pollution;}));
     result.future=futureTechnologies_;
     if (year_>0) result.peaceTurns=peaceTurns_;
-    if (spaceshipLanding_ && spaceshipLanding_->year==year_) {
-        result.shipPopulation=spaceshipLanding_->population;
-        result.shipSuccess=spaceshipLanding_->success;
+    if (const auto flight=projectedLanding();flight && flight->year==year_) {
+        result.shipPopulation=flight->population;
+        result.shipSuccess=flight->success;
     }
     (void)civilizationRating(result.total(p),difficulty_,p);
     return result;
@@ -873,10 +873,10 @@ bool Game::canProduce(EntityId city,const std::string& id) const {
         }
         if (spec.category=="spaceship") {
             if (rivalSpace) {
-                const auto ship=rivalShips_.find(c->owner);
-                return ship==rivalShips_.end() || !ship->second.launched;
+                const auto ship=spacecraft_.find(c->owner);
+                return ship==spacecraft_.end() || !ship->second.launched;
             }
-            if (c->owner || launched_) return false;
+            if (c->owner || launched()) return false;
             const uint64_t count=id=="ss_structural" ? spaceship_[0] : id=="ss_component" ? add(spaceship_[1],spaceship_[2]) : add(add(spaceship_[3],spaceship_[4]),spaceship_[5]);
             const auto limit=effect(rules_.policies,id=="ss_structural" ? "ship_structural_limit" : id=="ss_component" ? "ship_component_limit" : "ship_module_limit");
             const int kind=id=="ss_structural" ? 0 : id=="ss_component" ? 1 : 2;
@@ -1283,7 +1283,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
     competition_=count;participants_=generated && !rules_.competition.slots.empty() ?
         generated->civilizations : std::vector<StartingCivilization>{};
     government_=rules_.defaultGovernment;revolutionActive_=governmentChoice_=overthrowDelay_=false;futureTechnologies_=freeAdvances_=0;
-    capital_=0;mapMeridian_.reset();spaceship_={};unfittedParts_={};rivalShips_.clear();launched_=false;spaceshipLanding_.reset();
+    capital_=0;mapMeridian_.reset();spaceship_={};unfittedParts_={};spacecraft_.clear();spaceshipLanding_.reset();spaceArrival_.reset();
     climatePressure_=0;warmingEvents_=0;
     huts_.clear();reducedHutSites_.clear();pendingTribe_=0;
     rivalMissionRequests_.clear();
@@ -1295,7 +1295,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
         foreignEconomies_[player.owner]={rules_.defaultGovernment,finance.rates};
     }
     builtWonders_.clear();foreignKnowledge_.clear();rivalExploration_.clear();startingKnowledge_.clear();embassies_.clear();peaceTreaties_.clear();pairContacts_.clear();hostilities_.clear();nuclearWarnings_.clear();surpriseAttacks_.clear();worldActions_.clear();contacts_.clear();audience_={};sightProbe_=0;pendingTurn_={};
-    outcome_=GameOutcome::Ongoing;yearLimitTurn_.reset();continuedAfterLimit_=false;
+    outcome_=GameOutcome::Ongoing;yearLimitTurn_.reset();continuedAfterLimit_=deadlinePending_=false;
     peaceTurns_=0;recordedScore_.reset();
     populationCensus_.clear();
     fameId_=newFameId();roundTreasury_=money_;palaceAwards_=0;palaceHeights_=initialPalace_;palaceStyles_={};history_={};producedTypes_.clear();
@@ -1431,7 +1431,7 @@ void Game::finishRivalUnit() {
 }
 void Game::advanceCalendar() {
     int step=1;for (const auto& period:rules_.calendar) if (year_<period.first) {step=period.second;break;}
-    if ((launched_ || std::any_of(rivalShips_.begin(),rivalShips_.end(),[](const auto& entry){return entry.second.launched;})) && year_>=1750 && year_<1850) step=1;
+    if (std::any_of(spacecraft_.begin(),spacecraft_.end(),[](const auto& entry){return entry.second.launched;}) && year_>=1750 && year_<1850) step=1;
     if (year_>INT64_MAX-step) {
         if (outcome_==GameOutcome::Conquest) {year_=INT64_MAX;return;}
         throw std::runtime_error("Calendar overflow");
@@ -1609,6 +1609,9 @@ void Game::continueTurn(RoundPart part) {
             if (nextHistorianTurn_ && turn_>=nextHistorianTurn_) publishHistorian();
             evaluatePalaceAward();
         }
+        if (part!=RoundPart::Legacy && !gameOver() && checkSpaceArrival(true)) {
+            pendingTurn_={};checkRetirementDate();return;
+        }
         first=0;
     }
     if (part!=RoundPart::Legacy) {
@@ -1658,6 +1661,7 @@ void Game::finishHumanTurn(RoundPart part) {
         refreshPowerStandings();
         if (!(turn_%50)) {updateResearchCatchup();recordCensus();}
     }
+    if (!gameOver() && part==RoundPart::Legacy) checkSpaceArrival(false);
     if (!gameOver()) checkRetirementDate();
     if (!gameOver() && !awaitingYearLimitChoice()) advanceGoTo();
 }
@@ -1666,13 +1670,17 @@ bool Game::apply(const Command& command, std::string& message) {
     auto fail = [&](const char* reason) { message = reason; return false; };
     if(gameOver()) return fail(endingNotice());
     if (tiles_.empty()) return fail("notice.no_game");
-    if (researchPhasePaused() && command.order!=Order::Research && command.order!=Order::ShipPart) return fail("science.choose");
+    if (researchPhasePaused() && command.order!=Order::Research && command.order!=Order::ShipPart && command.order!=Order::Launch) return fail("science.choose");
     if (command.order==Order::ShipPart) {
         const int slot=command.dx;
-        if (slot<0 || slot>=int(spaceship_.size()) || launched_) return fail("notice.no_ship_part");
-        const int kind=slot==0 ? 0 : slot<3 ? 1 : 2;
-        if (!unfittedParts_[kind] || spaceship_[slot]==UINT64_MAX) return fail("notice.no_ship_part");
-        --unfittedParts_[kind];++spaceship_[slot];message="notice.ship_part_fitted";return true;
+        if (awaitingYearLimitChoice() || !canFitShipPart(slot)) return fail("notice.no_ship_part");
+        auto& ship=spacecraft_[0];
+        const auto& part=*nextShipFitting(ship,slot);
+        ship.parts.emplace(std::make_pair(part[0],part[1]),part[2]);
+        --unfittedParts_[slot==0 ? 0 : slot<3 ? 1 : 2];++spaceship_[slot];
+        const int years=shipStatistics().flightTenths/10;
+        ship.arrival=year_>INT64_MAX-years ? INT64_MAX : year_+years;
+        message="notice.ship_part_fitted";return true;
     }
     if (pendingTribe_) {
         if (command.unit!=pendingTribe_ || (command.order!=Order::FoundCity && command.order!=Order::Skip))
@@ -1686,12 +1694,33 @@ bool Game::apply(const Command& command, std::string& message) {
     }
     if (awaitingYearLimitChoice()) {
         if (command.order!=Order::YearLimitChoice) return fail("retirement.question");
-        if (command.name=="continue") {continuedAfterLimit_=true;message="retirement.continued";}
-        else if (command.name=="finish") {outcome_=GameOutcome::YearLimit;message=endingNotice();}
+        const bool arrival=spaceArrival_ && spaceArrival_->pending;
+        if (command.name=="continue") {
+            Game next=*this;next.continuedAfterLimit_=true;next.deadlinePending_=false;
+            if (arrival) {
+                const bool resume=next.spaceArrival_->resumeOwners;
+                next.spaceArrival_->pending=next.spaceArrival_->resumeOwners=false;
+                if (resume) try {next.continueTurn(RoundPart::BeforeInput);}
+                catch (const std::exception&) {return fail("notice.economy_overflow");}
+            }
+            *this=std::move(next);message="retirement.continued";
+        } else if (command.name=="finish") {
+            deadlinePending_=false;
+            outcome_=arrival ? (spaceArrival_->owner ? GameOutcome::SpaceLoss : GameOutcome::SpaceVictory) : GameOutcome::YearLimit;
+            if (arrival) spaceArrival_->pending=spaceArrival_->resumeOwners=false;
+            message=endingNotice();
+        }
         else return fail("retirement.invalid_choice");
         return true;
     }
     if (command.order==Order::YearLimitChoice) return fail("retirement.invalid_choice");
+    if (command.order==Order::Launch) {
+        if (!canLaunch() || governmentChoice_ || turnPending() || audience_.owner>=0) return fail("ship.unavailable");
+        auto& ship=spacecraft_.at(0);
+        const int years=shipStatistics().flightTenths/10;
+        ship.departure=year_;ship.arrival=year_>INT64_MAX-years ? INT64_MAX : year_+years;ship.launched=true;
+        message="ship.launched";return true;
+    }
     if (governmentChoice_ && command.order!=Order::Government) return fail("notice.choose_government");
     if(command.order==Order::Audience || command.order==Order::Peace) {
         Game next=*this;
@@ -2291,17 +2320,26 @@ scrp::JsonValue Game::snapshot() const {
         }
         put(root,"hostilities",std::move(rows));
     }
-    if (!rivalShips_.empty()) {
+    if (!spacecraft_.empty()) {
         auto ships=array();
-        for (const auto& [owner,ship]:rivalShips_) {
+        for (const auto& [owner,ship]:spacecraft_) {
             auto s=object();put(s,"owner",num(owner));put(s,"launched",boolean(ship.launched));
             if (ship.arrival) put(s,"arrival",*ship.arrival<0 ? num(double(*ship.arrival)) : scrp::Json::uint64Value(uint64_t(*ship.arrival)));
             auto parts=array();for (const auto& [xy,type]:ship.parts) {
                 auto row=array();row.array={num(xy.first),num(xy.second),num(type)};parts.array.push_back(std::move(row));
             }
-            put(s,"parts",std::move(parts));ships.array.push_back(std::move(s));
+            if (ship.departure) put(s,"departure",*ship.departure<0 ? num(double(*ship.departure)) : scrp::Json::uint64Value(uint64_t(*ship.departure)));
+            put(s,"parts",std::move(parts));
+            if (owner) ships.array.push_back(std::move(s));
+            else put(root,"player_spacecraft",std::move(s));
         }
-        put(root,"rival_spacecraft",std::move(ships));
+        if (ships.size()) put(root,"rival_spacecraft",std::move(ships));
+    }
+    if (spaceArrival_) {
+        auto s=object();put(s,"owner",num(spaceArrival_->owner));
+        put(s,"year",spaceArrival_->year<0 ? num(double(spaceArrival_->year)) : scrp::Json::uint64Value(uint64_t(spaceArrival_->year)));
+        put(s,"pending",boolean(spaceArrival_->pending));put(s,"resume_owners",boolean(spaceArrival_->resumeOwners));
+        put(s,"continued",boolean(continuedAfterLimit_));put(root,"space_arrival",std::move(s));
     }
     if (!surpriseAttacks_.empty()) {
         auto plans=array();
@@ -2474,6 +2512,7 @@ scrp::JsonValue Game::snapshot() const {
     put(root, "cities", std::move(cities));writeReplacementState(root);
     if (yearLimitTurn_) {
         auto boundary=object();put(boundary,"turn",scrp::Json::uint64Value(*yearLimitTurn_));
+        if (deadlinePending_) put(boundary,"pending",boolean(true));
         put(boundary,"continued",boolean(continuedAfterLimit_));put(root,"year_limit",std::move(boundary));
     }
     if (rules_.civilizationScore.enabled) {
@@ -2920,7 +2959,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 !scrp::Json::readUInt64(value["population"],landing.population) || landing.population>next.spaceship_[3])
                 throw std::runtime_error("Invalid saved spaceship landing");
             landing.year=int64_t(landingYear);landing.success=unsigned(integer(value,"success",0,100));
-            next.spaceshipLanding_=landing;next.launched_=true;
+            next.spaceshipLanding_=landing;
         }
         if (root.contains("built_wonders")) {
             if (!root["built_wonders"].isArray()) throw std::runtime_error("Invalid saved wonder history");
@@ -3496,33 +3535,73 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                     throw std::runtime_error("Invalid saved hostility");
             }
         }
+        auto shipYear=[&](const J& item,const char* key) -> int64_t {
+            const auto& v=item[key];uint64_t n=0;
+            if (v.type==J::Type::Number && v.number<0) return integer(item,key,INT32_MIN,-1);
+            if (scrp::Json::readUInt64(v,n) && n<=INT64_MAX) return int64_t(n);
+            throw std::runtime_error("Invalid spacecraft year");
+        };
+        auto loadShip=[&](const J& item,int owner) {
+            if ((owner && !next.participant(owner)) || next.spacecraft_.count(owner) || !item["parts"].isArray() ||
+                item["launched"].type!=J::Type::Bool) throw std::runtime_error("Invalid saved spacecraft owner");
+            auto& ship=next.spacecraft_[owner];ship.launched=item["launched"].boolean;
+            for (const auto& p:item["parts"].array) {
+                if (!p.isArray() || p.size()!=3) throw std::runtime_error("Invalid saved spacecraft part");
+                std::array<int,3> part{};
+                for (size_t i=0;i<part.size();++i) {
+                    uint64_t n=0;if (!scrp::Json::readUInt64(p.at(i),n) || n>31) throw std::runtime_error("Invalid spacecraft part coordinates");
+                    part[i]=int(n);
+                }
+                if (std::find(rules_.rivalShipLayout.begin(),rules_.rivalShipLayout.end(),part)==rules_.rivalShipLayout.end() ||
+                    !ship.parts.emplace(std::make_pair(part[0],part[1]),part[2]).second)
+                    throw std::runtime_error("Unknown or duplicate spacecraft mounting point");
+            }
+            if (item.contains("arrival")) ship.arrival=shipYear(item,"arrival");
+            if (item.contains("departure")) ship.departure=shipYear(item,"departure");
+            if (((ship.launched || !ship.parts.empty()) && !ship.arrival) ||
+                (ship.departure && (!ship.launched || *ship.departure>*ship.arrival || *ship.departure>next.year_)))
+                throw std::runtime_error("Invalid spacecraft flight");
+        };
         if (root.contains("rival_spacecraft")) {
             const auto& fleet=root["rival_spacecraft"];
             if (!fleet.isArray()) throw std::runtime_error("Invalid saved rival spacecraft list");
-            for (const auto& item:fleet.array) {
-                const int owner=integer(item,"owner",1,int(rules_.civilizations.size())-1);
-                if (!next.participant(owner) || next.rivalShips_.count(owner) || !item["parts"].isArray() ||
-                    item["launched"].type!=J::Type::Bool) throw std::runtime_error("Invalid saved spacecraft owner");
-                auto& ship=next.rivalShips_[owner];ship.launched=item["launched"].boolean;
-                for (const auto& p:item["parts"].array) {
-                    if (!p.isArray() || p.size()!=3) throw std::runtime_error("Invalid saved spacecraft part");
-                    std::array<int,3> part{};
-                    for (size_t i=0;i<part.size();++i) {
-                        uint64_t n=0;if (!scrp::Json::readUInt64(p.at(i),n) || n>31) throw std::runtime_error("Invalid spacecraft part coordinates");
-                        part[i]=int(n);
-                    }
-                    if (std::find(rules_.rivalShipLayout.begin(),rules_.rivalShipLayout.end(),part)==rules_.rivalShipLayout.end() ||
-                        !ship.parts.emplace(std::make_pair(part[0],part[1]),part[2]).second)
-                        throw std::runtime_error("Unknown or duplicate spacecraft mounting point");
-                }
-                if (item.contains("arrival")) {
-                    const auto& v=item["arrival"];uint64_t n=0;
-                    if (v.type==J::Type::Number && v.number<0) ship.arrival=integer(item,"arrival",INT32_MIN,-1);
-                    else if (scrp::Json::readUInt64(v,n) && n<=INT64_MAX) ship.arrival=int64_t(n);
-                    else throw std::runtime_error("Invalid spacecraft arrival year");
-                }
-                if ((ship.launched || !ship.parts.empty()) && !ship.arrival) throw std::runtime_error("Missing spacecraft arrival year");
+            for (const auto& item:fleet.array) loadShip(item,integer(item,"owner",1,int(rules_.civilizations.size())-1));
+        }
+        if (root.contains("player_spacecraft")) {
+            const auto& item=root["player_spacecraft"];integer(item,"owner",0,0);loadShip(item,0);
+            std::array<uint64_t,6> counts{};
+            for (const auto& entry:next.spacecraft_.at(0).parts) {
+                const int t=entry.second;++counts[t<3 ? 0 : t<5 ? t-2 : t-3];
             }
+            for (int i=0;i<6;++i) if (counts[i]!=next.spaceship_[i] &&
+                (counts[i]>next.spaceship_[i] || next.nextShipFitting(next.spacecraft_.at(0),i)))
+                throw std::runtime_error("Inconsistent spacecraft inventory");
+        } else if (std::any_of(next.spaceship_.begin(),next.spaceship_.end(),[](auto n){return n!=0;}) || next.spaceshipLanding_) {
+            // Version 0.77 stored fitted counts but did not record physical mounts.
+            auto& ship=next.spacecraft_[0];
+            for (int i=0;i<6;++i) for (uint64_t n=0;n<next.spaceship_[i];++n) {
+                const auto* p=next.nextShipFitting(ship,i);if (!p) break;
+                ship.parts.emplace(std::make_pair((*p)[0],(*p)[1]),(*p)[2]);
+            }
+            ship.launched=next.spaceshipLanding_.has_value();
+            const int years=next.shipStatistics().flightTenths/10;
+            ship.arrival=ship.launched ? next.spaceshipLanding_->year : next.year_>INT64_MAX-years ? INT64_MAX : next.year_+years;
+        }
+        if (root.contains("space_arrival")) {
+            const auto& item=root["space_arrival"];SpaceArrival arrival;
+            arrival.owner=integer(item,"owner",0,int(rules_.civilizations.size())-1);arrival.year=shipYear(item,"year");
+            if ((arrival.owner && !next.participant(arrival.owner)) || arrival.year>next.year_ ||
+                item["pending"].type!=J::Type::Bool || item["resume_owners"].type!=J::Type::Bool || item["continued"].type!=J::Type::Bool)
+                throw std::runtime_error("Invalid saved space arrival");
+            arrival.pending=item["pending"].boolean;arrival.resumeOwners=item["resume_owners"].boolean;
+            if ((arrival.pending && arrival.year!=next.year_) || (arrival.resumeOwners && !arrival.pending))
+                throw std::runtime_error("Invalid saved arrival decision");
+            if (arrival.pending) {
+                const auto* ship=next.spacecraft(arrival.owner);
+                if (!ship || !ship->launched || ship->arrival!=arrival.year)
+                    throw std::runtime_error("Missing spacecraft for pending arrival");
+            }
+            next.spaceArrival_=arrival;next.continuedAfterLimit_=item["continued"].boolean;
         }
         if (root.contains("surprise_attacks")) {
             const auto& plans=root["surprise_attacks"];
@@ -3832,16 +3911,18 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         if (root.contains("year_limit")) {
             const auto& boundary=root["year_limit"];uint64_t decision=0;
             const int last=rules_.retirement.finalYear(next.difficulty_);
-            if (!rules_.retirement.yearLimit || !boundary.isObject() || boundary.size()!=2 ||
+            const bool pending=boundary.contains("pending");
+            if (!rules_.retirement.yearLimit || !boundary.isObject() || boundary.size()!=(pending ? 3u : 2u) ||
+                (pending && (boundary["pending"].type!=J::Type::Bool || !boundary["pending"].boolean || !boundary["continued"].boolean || !next.spaceArrival_)) ||
                 !scrp::Json::readUInt64(boundary["turn"],decision) || !decision || decision>next.turn_ ||
                 boundary["continued"].type!=J::Type::Bool || next.year_<last ||
                 (decision==next.turn_ && next.year_!=last) ||
-                (!boundary["continued"].boolean && (decision!=next.turn_ || next.turnPending() ||
+                ((pending || !boundary["continued"].boolean) && (decision!=next.turn_ || next.turnPending() ||
                  next.audience_.owner>=0 || next.conquestChoice())))
                 throw std::runtime_error("Invalid saved year-limit decision");
             if (!boundary["continued"].boolean && rules_.generation.native && rules_.civilizationLifecycle.humanDefeat && next.humanDefeatReady())
                 throw std::runtime_error("Unavailable saved year-limit decision");
-            next.yearLimitTurn_=decision;next.continuedAfterLimit_=boundary["continued"].boolean;
+            next.yearLimitTurn_=decision;next.continuedAfterLimit_=boundary["continued"].boolean;next.deadlinePending_=pending;
         }
         if(root.contains("outcome")) {
             const auto& result=root["outcome"];uint64_t ended=0;
@@ -3849,13 +3930,18 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                ended!=next.turn_ || next.turnPending() || next.audience_.owner>=0 || next.conquestChoice())
                 throw std::runtime_error("Invalid saved game outcome");
             const auto kind=result["kind"].asString();
-            if (next.awaitingYearLimitChoice() && kind!="year_limit") throw std::runtime_error("Unresolved year-limit decision");
+            if (next.awaitingYearLimitChoice() && kind!="year_limit" && kind!="space_victory" && kind!="space_loss") throw std::runtime_error("Unresolved year-limit decision");
             if (kind=="defeat" && ended && rules_.civilizationLifecycle.humanDefeat && rules_.generation.native && next.humanDefeatReady())
                 next.outcome_=GameOutcome::Defeat;
             else if (kind=="conquest" && ended && conquered && (ended>next.eliminations_.back().turn ||
                      ended==UINT64_MAX || !Limits::allows(limits_.turns,ended+1))) next.outcome_=GameOutcome::Conquest;
             else if (kind=="retired" && !conquered && next.canRetire()) next.outcome_=GameOutcome::Retired;
-            else if (kind=="year_limit" && !conquered && next.awaitingYearLimitChoice()) next.outcome_=GameOutcome::YearLimit;
+            else if ((kind=="space_victory" || kind=="space_loss") && !conquered && next.spaceArrival_ &&
+                    !next.spaceArrival_->pending && next.spaceArrival_->year==next.year_ && (kind=="space_loss")==bool(next.spaceArrival_->owner))
+                next.outcome_=next.spaceArrival_->owner ? GameOutcome::SpaceLoss : GameOutcome::SpaceVictory;
+            else if (kind=="year_limit" && !conquered && next.yearLimitTurn_==ended &&
+                    next.year_==rules_.retirement.finalYear(next.difficulty_) && !(next.spaceArrival_ && next.spaceArrival_->pending))
+                next.outcome_=GameOutcome::YearLimit;
             else throw std::runtime_error("Unavailable saved game outcome");
         } else if (conquered) {
             if (root["rules"].contains("conquest_victory") || next.turnPending() || next.audience_.owner>=0 || next.conquestChoice())
@@ -3924,7 +4010,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 (next.peaceTurns_>next.turn_ && (!next.turnPending() || next.peaceTurns_-next.turn_!=1)))
                 throw std::runtime_error("Invalid saved peace duration");
         } else if (scoreRules.enabled && hadScoringRules) throw std::runtime_error("Missing saved peace duration");
-        const bool ordinaryResult=next.yearLimitTurn_.has_value() || next.outcome_==GameOutcome::Retired;
+        const bool ordinaryResult=next.yearLimitTurn_.has_value() || next.spaceArrival_.has_value() || next.outcome_==GameOutcome::Retired;
         if (root.contains("civilization_score")) {
             const auto& value=root["civilization_score"];
             if (!scoreRules.enabled || !ordinaryResult) throw std::runtime_error("Unexpected saved civilization score");

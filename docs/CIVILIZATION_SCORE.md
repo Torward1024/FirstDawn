@@ -25,7 +25,7 @@ if a later conquest ends the campaign.
 | Peace | In AD, 3 per peaceful turn, capped at 100. An ordinary battle between civilizations resets the world counter, including a battle between two rivals. A diplomatic encounter or an undefended occupation alone does not reset it. |
 | Pollution | Deduct 10 per currently polluted square on the whole map. |
 | Future technology | 5 per completed human Future Tech advance. |
-| Spaceship | In the landing year only, multiply the connected habitation count (10,000 colonists each) by the success percentage and divide by two, rounding down. Scenarios and saves can supply a landing record. Building, launching and landing a ship in ordinary play remain on the roadmap. |
+| Spaceship | In the landing year only, multiply the connected habitation count (10,000 colonists each) by the success percentage and divide by two, rounding down. The dock and year-end phase supply the landing record in a played campaign. [Spaceflight](SPACEFLIGHT.md) |
 
 Clamp the total at zero. Conquest before the scoring deadline supplies its own
 total. In both cases the displayed percentage is the total times the one-based

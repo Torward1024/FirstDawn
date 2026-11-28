@@ -1,12 +1,14 @@
 # Implementation audit, updated 2026-11-28
 
-FirstDawn **0.77.0** has **92 verified, 26 partial, 3 missing and 0 unresearched** requirements. The count covers 121 original-game contracts, 47 commands, 173 catalog entries, 52 effect keys and 24 native modules. Version 1.0 requires the entire inventory.
+FirstDawn **0.78.0** has **99 verified, 20 partial, 2 missing and 0 unresearched** requirements. The inventory covers 121 original-game contracts, 47 commands, 173 catalog entries, 52 effect keys and 24 native modules.
 
-All six opening roadmap sections through governments, wonders and global events have comparison records. The government section covers all twelve contracts, including forced elections, the two rate menus, wonder competition, city pollution and the campaign reports. [DOS comparison record](GOVERNMENTS.md)
+The first seven roadmap sections have comparison records. All eight ending contracts cover construction, launch, victory, defeat and retirement, scoring and the three dedicated screen contracts. The DOS comparison covers 148 fittings, 121 annual race decisions, 17,920 dock pixels and all 64,000 pixels in each of the Rome score and archaeology frames. [Spaceships and campaign endings](SPACEFLIGHT.md)
 
-All 146 Windows tests passed for 0.77. The SDL tests exercise both native budget menus, revolution confirmation and government selection with keyboard and mouse input. The original-data check matched 96,000 cabinet portrait pixels across both artwork eras.
+All 149 Windows tests passed in 398 seconds. The SDL tests launch a spacecraft through the World menu, save in flight and restore it. The ending replays exercise the conquest newspaper, historical replay, score, standings and final-year choices.
 
-The next package covers spacecraft and endings. Three contracts remain missing across the project, covering the spacecraft screen, playable DOS-save import and full-campaign comparisons.
+The Release executable completed the AD 2000 colony scenario with 76 points. Resource verification decoded 116 images, 38 palettes and nine font sets with zero errors. Ten inherited palette associations remain under the presentation audit.
+
+The next section covers five information screens. The two missing contracts are playable DOS-save import and full-campaign comparisons.
 
 The [roadmap](ROADMAP.md) owns delivery priorities. The [requirement inventory](parity.json) supplies the counts and the [generated comparison index](PARITY_STATUS.md).
 
@@ -17,6 +19,7 @@ remains partial. Each row records the evidence and remaining scope at the time o
 
 | Delivered slice | Evidence | Broader work still open |
 | --- | --- | --- |
+| Spaceships and every ending (0.78) | City delivery through a saved space victory, competing arrivals, loss of a palace, retirement, original scene and score comparisons. [Spaceflight](SPACEFLIGHT.md) | All eight requirements have comparisons. Full campaigns and remaining audio drivers are tracked separately. |
 | Governments, wonders and global events (0.77) | The DOS comparisons cover 1,144 budget choices and cancellations, 168 wonder lookups, 225 pollution calculations, ten cabinets and seven speaker streams. [Governments and global events](GOVERNMENTS.md) | All 12 requirements have comparisons. |
 | Diplomacy, espionage and caravan trade (0.76) | 195 DOS mission, theft, delivery and route cases, 98 court configurations, 29 speaker traces and playable mission and meeting scenarios. [Diplomatic campaign](DIPLOMACY.md) | All 15 requirements have comparisons. |
 | All unit orders and combat outcomes (0.75) | Sixty DOS movement cases, both combat animation outcomes, six fallout boards, six speaker fingerprints, classic and improved routes, and occupation and saved military decisions. [Unit orders](UNIT_ORDERS.md) | All 19 requirements have comparisons. |
@@ -73,19 +76,19 @@ remains partial. Each row records the evidence and remaining scope at the time o
 | All unit orders and combat outcomes | 19 | 0 | 0 | 0 |
 | Diplomacy, espionage and caravan trade | 15 | 0 | 0 | 0 |
 | Governments, wonders and global events | 12 | 0 | 0 | 0 |
-| Spaceships and every ending | 1 | 6 | 1 | 0 |
+| Spaceships and every ending | 8 | 0 | 0 | 0 |
 | Advisors, reports and Civilopedia | 0 | 5 | 0 | 0 |
 | Close graphics, input and audio comparisons | 0 | 11 | 0 | 0 |
 | Persistence and full-game release validation | 0 | 4 | 2 | 0 |
 
-The inventory tracks 47 commands. Home, disband, retirement, year-limit decisions, research choices, purchases, wonder assistance, embassy, investigation and sabotage have comparisons. Embarkation and unloading have cargo, landing and SDL comparisons. Player spacecraft placement and launch remain open. A human city can deliver and fit all three spacecraft products.
+The inventory tracks 47 commands. Home, disband, retirement, year-limit decisions, research choices, purchases, wonder assistance, embassy, investigation and sabotage have comparisons. Embarkation and unloading have cargo, landing and SDL comparisons. All six fitting choices and launch have DOS comparisons, including a World-menu flight and a saved arrival.
 
 ## Corrections to the November 6 baseline
 
 - City-event comparisons now cover production completion, growth, disorder, celebration and starvation. Version 0.74 completed the city package.
 - `native-semantic-map`: unresearched to partial. The manual span index and local
-  export exist. The index includes the root and overlays 03, 05, 07, 09, 12, 14, 15 and
-  20, with 15 other modules unclassified. `semantic_extraction_complete` remains false.
+  export exist. The index includes the root and overlays 03, 05, 07, 09, 12, 14, 15,
+  18 and 20. The generated module table lists the remaining unclassified spans. `semantic_extraction_complete` remains false.
 - Version 0.46 added civil war during capital capture. Version 0.75 compares the successor, city and unit partition, both palaces, stack order and continuation after saving.
 - Overlay07's module status now reflects its existing inspected/compared spans.
 - Version 0.42 added knowledge reinitialization and 0.43 added early military respawn. Version 0.75 covers elimination across military and starvation losses, founder survival, replacement and conquest.
@@ -95,8 +98,7 @@ The inventory tracks 47 commands. Home, disband, retirement, year-limit decision
 
 | Priority | Finding | Implementation evidence / remaining outcome |
 | --- | --- | --- |
-| P1 | Complete screens and audio. | Finish menus, advisors, Civilopedia, Help, options, ending presentations, music and sound effects. |
-| P0 | Deliver the player's spaceship path. | Rivals fit parts, can launch and have a projected arrival. Human cities deliver parts. Original placement and launch controls, arrival, space victory and its screens remain open. |
+| P1 | Complete screens and audio. | Finish menus, advisors, Civilopedia, Help, options, animation timing, music and sound effects. |
 | P2 | Close reference comparisons and compatibility. | Compare whole campaigns, complete original-save import, and finish screen, input, audio and native-module coverage for 1.0. |
 
 

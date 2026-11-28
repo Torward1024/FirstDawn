@@ -1,0 +1,58 @@
+{
+  "setup": {
+    "default_terrain": "grassland",
+    "explored": true,
+    "turn": 380,
+    "year": 1980,
+    "known_technologies": [
+      "space_flight",
+      "plastics",
+      "robotics"
+    ],
+    "units": [
+      {
+        "id": 1,
+        "type": "settlers",
+        "x": 10,
+        "y": 10
+      }
+    ],
+    "capital": 10,
+    "cities": [
+      {
+        "id": 10,
+        "name": "Rome",
+        "x": 10,
+        "y": 10,
+        "population": 3,
+        "food": 18,
+        "shields": 320,
+        "production": "ss_structural",
+        "buildings": [
+          "palace",
+          "apollo_program"
+        ]
+      }
+    ],
+    "spaceship": [
+      11,
+      3,
+      3,
+      1,
+      1,
+      1
+    ]
+  },
+  "commands": [
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "ship_part",
+      "index": 0
+    },
+    {
+      "order": "launch"
+    }
+  ]
+}

@@ -184,7 +184,8 @@ int main(){try{
                     keys({SDLK_F9});keys({SDLK_RIGHT,SDLK_F5});saved(pendingDecision);
                     keys({SDLK_RETURN}); // PowerGraph.
                     keys({SDLK_RETURN}); // Skip the historical replay.
-                    keys({SDLK_RETURN}); // Score, then the saved final-year choice.
+                    keys({SDLK_RETURN}); // Leave the score sheet.
+                    keys({SDLK_RETURN}); // Leave the Hall of Fame before answering the final-year question.
                     if (mode=="deadline_continue_mouse") {
                         const int w=config["window"]["width"].asInt(),h=config["window"]["height"].asInt();
                         keys({},true,w/2,(h+132)/2-14);
@@ -205,6 +206,12 @@ int main(){try{
                 else if(mode=="visible" || mode=="instant_confirmations") keys({SDLK_RETURN,SDLK_RETURN,SDLK_SPACE,SDLK_F5});
                 else keys({SDLK_RETURN,SDLK_F5});
                 saved(wanted);
+                if (mode=="conquest_direct" || mode=="conquest_reward") {
+                    keys({SDLK_F9}); // Restore the completed campaign at its first newspaper.
+                    keys({SDLK_RETURN}); // Dismiss the conquest newspaper.
+                    keys({SDLK_RETURN}); // Advance the defeated-ruler gallery to the final banner.
+                    keys({SDLK_RETURN}); // Dismiss the banner.
+                }
                 if (mode=="conquest_reward") {
                     // Export the final replay from the ending prompt before the score sequence.
                     keys({SDLK_RETURN});
@@ -217,7 +224,8 @@ int main(){try{
                         "hall-of-fame/00000000000000000002/result.json");},"Hall of Fame clear and reinsert");
                     keys({},true);
                 }
-                if(expected.gameOver()) {keys({SDLK_RETURN,SDLK_SPACE,SDLK_UP,SDLK_LEFT,SDLK_F5});saved(wanted);keys({SDLK_F3});keys({SDLK_ESCAPE});keys({SDLK_F5});saved(wanted);}
+                if (mode=="conquest_direct") {keys({SDLK_F5});saved(wanted);}
+                else if(expected.gameOver()) {keys({SDLK_RETURN,SDLK_SPACE,SDLK_UP,SDLK_LEFT,SDLK_F5});saved(wanted);keys({SDLK_F3});keys({SDLK_ESCAPE});keys({SDLK_F5});saved(wanted);}
                 keys({SDLK_F9});keys({SDLK_F5});saved(wanted);
             } catch(const std::exception& e) {inputError=std::string(e.what())+"; last saved turn="+observedTurn;}
             SDL_Event quit{};quit.type=SDL_QUIT;SDL_PushEvent(&quit);

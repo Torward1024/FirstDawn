@@ -30,8 +30,7 @@ For a positive score, historical figure number `i` (1 through 20) qualifies
 when the rating exceeds `floor(i*i/3)`. The game shows the highest qualifying
 figure and those below it. A positive score with a rating of 0% skips the comparison. At exactly
 zero points the caller uses half the palace award count, rounded down, to
-select a figure. Saves and scenarios accept `palace_awards`. The palace
-improvement event and its artwork remain on the roadmap. Difficulty weights
+select a figure. Saves and scenarios accept `palace_awards`. Palace awards from the campaign supply this count. Difficulty weights
 and the twenty rating thresholds are in `assets/data/game.json`.
 
 ## Records and comparisons
@@ -59,5 +58,5 @@ numeric fixture contains 16 insertion/clear cases, seven visible-row cases
 and 48 historical comparisons from the owned executable. File, copy and
 display services use synthetic data. The [historical replay](HISTORICAL_REPLAY.md)
 precedes eligible rankings at conquest and the final year. The dedicated score
-report follows replay. Original historical artwork remains on the roadmap.
+report follows replay. The historical comparison draws the domestic and foreign advisers from the current government. [Ending displays](SPACEFLIGHT.md)
 [Campaign reports](CAMPAIGN_REPORTS.md)

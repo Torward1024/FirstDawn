@@ -56,6 +56,4 @@ save migration, both playback speeds, export and ending navigation.
 [Fixture](../tests/fixtures/historical_replay.json)
 
 The [PowerGraph and score](CAMPAIGN_REPORTS.md) surround replay at scored endings.
-Exact DOS playback timing, artwork and a whole-campaign screen comparison
-remain open. Events from unfinished gameplay systems
-include formal declarations of war and spaceflight. [Roadmap](ROADMAP.md)
+The presentation and compatibility packages track playback timing and complete matched campaigns. [Spaceflight and ending sequence](SPACEFLIGHT.md) · [Roadmap](ROADMAP.md)

@@ -72,9 +72,11 @@ bool Game::occupyCity(EntityId unitId,EntityId cityId,int cost,std::string& mess
     const auto census=populationCensus_.find(formerOwner);
     if (census!=populationCensus_.end()) total=census->second;
     else for (const auto& c:cities_) if (c.owner==formerOwner) total=add(total,c.population);
-    if (cityEffect(*city,"capital") || city->production=="palace") {
-        if (formerOwner) rivalShips_.erase(formerOwner);
-        else {spaceship_.fill(0);unfittedParts_.fill(0);launched_=false;}
+    if (cityEffect(*city,"capital")) {
+        if (const auto* ship=spacecraft(formerOwner);ship && !ship->parts.empty())
+            turnEvents_.push_back({ship->launched ? "world.ship_returned" : "world.ship_cancelled",{{"civilization",participant(formerOwner) ? participant(formerOwner)->civilization : civilization_}}});
+        spacecraft_.erase(formerOwner);
+        if (!formerOwner) {spaceship_.fill(0);unfittedParts_.fill(0);spaceshipLanding_.reset();}
     }
     const auto moved=splitCapital(*city,captor);
     if (moved) {

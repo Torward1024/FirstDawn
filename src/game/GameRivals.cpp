@@ -13,7 +13,7 @@ ProductionContext Game::productionContext(const City& c) const {
     };
     ProductionContext context;const auto out=cityOutput(c.id);
     context.humanShipBuilt=std::any_of(spaceship_.begin(),spaceship_.end(),[](uint64_t n){return n!=0;});
-    context.humanShipLaunched=launched_;
+    context.humanShipLaunched=launched();
     context.population=numeric(c.population);context.food=numeric(out.food)-numeric(out.consumption);
     context.shields=numeric(out.grossShields);context.trade=numeric(out.trade);context.corruption=numeric(out.corruption);
     context.barracks=c.buildings.count("barracks");context.granary=c.buildings.count("granary");

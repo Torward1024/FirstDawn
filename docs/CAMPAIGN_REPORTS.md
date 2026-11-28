@@ -70,10 +70,7 @@ pixel per four points. The numeric fixture covers 12 writes, 11 complete
 curve/axis comparisons and five score layouts, including 510 citizens and
 all 21 wonders. The DOS runs use synthetic state with supplied city moods.
 The playable Rome scenario exercises the city's own calculation and matches
-the DOS total of 147. Its headings, labels, modifiers, background and score
-bar match the VGA reference at every pixel outside the citizen and wonder
-artwork rectangles. The remaining score artwork, ending illustrations, palace
-awards and playable spaceflight are still open. A separate 120-turn,
+the DOS total of 147. Its complete score frame, including citizen and wonder artwork, matches all 64,000 VGA pixels. [Spaceflight and full-frame comparison](SPACEFLIGHT.md) A separate 120-turn,
 three-civilization graph comparison used the
 same observations and labels in both renderers. The FirstDawn frame matched
 all 64,000 pixels drawn with the original VGA font and line routines.

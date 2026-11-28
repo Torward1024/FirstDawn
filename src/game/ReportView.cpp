@@ -201,14 +201,15 @@ void drawScore(const Game& game,const scrp::Localization& locale,const ReportInk
         score=game.calculateScore(&details);
         if (game.recordedScore()) score=*game.recordedScore();
         total=game.finalScore().value_or(score.total(p));
-        if (const auto& landing=game.spaceshipLanding();landing && landing->success && landing->population) {
+        if (const auto landing=game.projectedLanding();landing && landing->success && landing->population) {
             auto flight=score;
             flight.shipPopulation=landing->population;flight.shipSuccess=landing->success;
             ship=flight.shipBonus(p);possibleShip=landing->year!=year;
         }
     } catch (const std::runtime_error&) {ink.text(160,100,locale.text("notice.economy_overflow"),15,true,true);return;}
     const auto adjective=localized(locale,"civilization_adjective."+id,nation);
-    const bool hasShip=game.spaceshipLanding() && game.spaceshipLanding()->population && game.spaceshipLanding()->success;
+    const auto flight=game.projectedLanding();
+    const bool hasShip=flight && flight->population && flight->success;
     const auto layout=scoreLayout(details,hasShip,score.pollution || score.peaceTurns || score.future);
     auto section=[&](int y,const char* key,uint64_t points) {
         ink.text(16,y,locale.text(key,{{"nation",adjective},{"points",std::to_string(points)}}),15,true);

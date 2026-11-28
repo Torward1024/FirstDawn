@@ -36,7 +36,7 @@ struct Tile {
     }
 };
 using EntityId = uint64_t;
-enum class GameOutcome { Ongoing, Defeat, Conquest, Retired, YearLimit };
+enum class GameOutcome { Ongoing, Defeat, Conquest, Retired, YearLimit, SpaceVictory, SpaceLoss };
 enum class Activity { Active, Sentry, Fortified, Working, Fortifying };
 enum class VoyageStage { Pickup, Crossing, Landing };
 struct Voyage {
@@ -170,6 +170,20 @@ struct SpaceshipLanding {
     uint64_t population=0; // Connected habitation modules, each carrying 10,000.
     unsigned success=0;
 };
+struct Spacecraft {
+    std::map<std::pair<int,int>,int> parts;
+    std::optional<int64_t> arrival, departure;
+    bool launched=false;
+};
+struct ShipStatistics {
+    std::array<int,9> connected{};
+    int support=0,energy=0,fuel=0,mass=0,flightTenths=0,success=0;
+};
+struct SpaceArrival {
+    int owner=0;
+    int64_t year=0;
+    bool pending=false,resumeOwners=false;
+};
 uint64_t civilizationRating(uint64_t points,int difficulty,const CivilizationScoreRules&);
 enum class Order { Move, FoundCity, RenameCity, Skip, EndTurn, Production, AutoProduction, BuyProduction, Sentry, Fortify, Activate, Road, Irrigate, Mine, WorkTile, AutoWorkers, CycleSpecialist, CleanPollution, Research, TradeRates, Government, SellBuilding, Railroad, Fortress, Pillage, Trade, HelpWonder, Embark, Unload, Embassy, Investigate, Sabotage, StealTechnology, Bribe, Incite, Peace, ShipPart, Launch, Audience, Retire, YearLimitChoice, GoTo, AirStrike, ReturnToBase, HomeCity, Disband, Wait };
 struct Command { Order order; EntityId unit = 0; int dx = 0, dy = 0; std::string name{}; EntityId city = 0; uint64_t citizen = 0; };
@@ -200,6 +214,8 @@ public:
     const CampaignHistory& history() const {return history_;}
     ReplayMap makeReplayMap(const ReplayStyle& style) const {return ReplayMap(*this,style,replacementSites_.region);}
     int climatePressure() const {return climatePressure_;}
+    const std::array<int,12>& palaceHeights() const {return palaceHeights_;}
+    const std::array<int,12>& palaceStyles() const {return palaceStyles_;}
     uint64_t palaceAwards() const { return palaceAwards_; }
     bool canExtendPalace(int section) const;
     bool extendPalace(int section,int style);
@@ -233,7 +249,7 @@ public:
     bool defeated() const {return outcome_==GameOutcome::Defeat;}
     const char* outcomeName() const;
     const char* endingNotice() const;
-    bool awaitingYearLimitChoice() const {return yearLimitTurn_ && !continuedAfterLimit_ && !gameOver();}
+    bool awaitingYearLimitChoice() const {return !gameOver() && ((spaceArrival_ && spaceArrival_->pending) || (yearLimitTurn_ && (!continuedAfterLimit_ || deadlinePending_)));}
     bool continuedAfterYearLimit() const {return continuedAfterLimit_;}
     bool canRetire() const;
     uint64_t conquestScore() const;
@@ -261,7 +277,14 @@ public:
     const std::array<uint64_t,3>& unfittedParts() const { return unfittedParts_; }
     const std::array<uint64_t,6>& spaceship() const { return spaceship_; }
     const std::optional<SpaceshipLanding>& spaceshipLanding() const {return spaceshipLanding_;}
-    bool launched() const { return launched_; }
+    const Spacecraft* spacecraft(int owner=0) const;
+    ShipStatistics shipStatistics(int owner=0) const;
+    bool connectedPart(const Spacecraft& ship,int x,int y,int type) const;
+    bool canFitShipPart(int slot) const;
+    bool canLaunch() const;
+    bool launched() const {const auto* ship=spacecraft();return ship && ship->launched;}
+    const std::optional<SpaceArrival>& spaceArrival() const {return spaceArrival_;}
+    std::optional<SpaceshipLanding> projectedLanding() const;
     bool canGovern(const std::string& id,int owner=0) const;
     int technologyEffect(const std::string& key,int owner=0) const;
     int cityEffect(const City& city,const std::string& key) const;
@@ -354,7 +377,7 @@ private:
     uint64_t turn_ = 0, money_ = 0, research_ = 0;
     GameOutcome outcome_=GameOutcome::Ongoing;
     std::optional<uint64_t> yearLimitTurn_;
-    bool continuedAfterLimit_=false;
+    bool continuedAfterLimit_=false,deadlinePending_=false;
     uint64_t peaceTurns_=0;
     std::optional<CivilizationScore> recordedScore_;
     void recordCivilizationScore();
@@ -389,7 +412,10 @@ private:
     std::optional<int> mapMeridian_;
     std::array<uint64_t,3> unfittedParts_{};
     std::array<uint64_t,6> spaceship_{}; // Structural, propulsion, fuel, habitation, life support, solar.
-    bool launched_ = false;
+    std::map<int,Spacecraft> spacecraft_;
+    std::optional<SpaceArrival> spaceArrival_;
+    const std::array<int,3>* nextShipFitting(const Spacecraft& ship,int slot) const;
+    bool checkSpaceArrival(bool resumeOwners);
     int climatePressure_=0;
     uint64_t warmingEvents_=0;
     void advanceClimate();
@@ -444,12 +470,6 @@ private:
     std::map<int,DiplomaticContact> contacts_;
     struct PairContact {bool recent=true;};
     std::map<std::pair<int,int>,PairContact> pairContacts_;
-    struct RivalShip {
-        std::map<std::pair<int,int>,int> parts;
-        std::optional<int64_t> arrival;
-        bool launched=false;
-    };
-    std::map<int,RivalShip> rivalShips_;
     int fitRivalShip(int owner,int kind,int& success);
     void buildRivalShip(City& city,uint64_t cost,int kind);
     std::set<int> nuclearWarnings_;

@@ -48,12 +48,13 @@ void defaultField(J& node,const char* key,J value) {
     if (!node.contains(key)) field(node,key)=std::move(value);
 }
 void applySetup(Game& game,const J& setup,std::string& error) {
-    fields(setup,{"default_terrain","terrain_rectangles","explored","tiles","huts","units","cities","random_state","money","capital","capital_meridian","government","government_transition","foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","peace_treaties","nuclear_warnings","surprise_attacks","rival_spacecraft","rival_contacts","hostilities","diplomatic_contacts","audience","known_technologies","campaign_turns","turn","year","discovery_origins","power_rankings","peace_turns","future_technologies","spaceship","spaceship_landing","palace_awards","palace_sections","round_treasury"});
+    fields(setup,{"default_terrain","terrain_rectangles","explored","tiles","huts","units","cities","random_state","money","capital","capital_meridian","government","government_transition","foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","peace_treaties","nuclear_warnings","surprise_attacks","rival_spacecraft","rival_contacts","hostilities","diplomatic_contacts","audience","known_technologies","campaign_turns","turn","year","discovery_origins","power_rankings","peace_turns","future_technologies","spaceship","player_spacecraft","unfitted_ship_parts","space_arrival","spaceship_landing","palace_awards","palace_sections","round_treasury"});
     auto saved=game.snapshot(); const auto& rules=game.rules();
     // A supplied position starts its own history, including any pre-existing cities.
     const bool newTerrain=setup.contains("default_terrain") || setup.contains("terrain_rectangles");
     saved.object.erase(std::remove_if(saved.object.begin(),saved.object.end(),[&](const auto& p) {
-        return (setup.contains("cities") && p.first=="population_census") || p.first=="campaign_history" || p.first=="power_history" || (setup.contains("cities") && p.first=="allocated_city_name_slots") ||
+        return (setup.contains("spaceship") && !setup.contains("player_spacecraft") && p.first=="player_spacecraft") ||
+               (setup.contains("cities") && p.first=="population_census") || p.first=="campaign_history" || p.first=="power_history" || (setup.contains("cities") && p.first=="allocated_city_name_slots") ||
                ((newTerrain || setup.contains("cities") || setup.contains("huts")) && p.first=="reduced_hut_sites") ||
                ((newTerrain || setup.contains("units") || setup.contains("cities") || setup.contains("huts")) && p.first=="pending_tribe") ||
                (newTerrain && (p.first=="land_route_field" || p.first=="tribal_huts")) ||
@@ -153,7 +154,7 @@ void applySetup(Game& game,const J& setup,std::string& error) {
         counter(setup,key); field(saved,key)=setup[key];
     }
     if(setup.contains("year")) field(saved,"year")=setup["year"];
-    for (const auto* key:{"spaceship","spaceship_landing","palace_awards","palace_sections","round_treasury"}) if (setup.contains(key)) field(saved,key)=setup[key];
+    for (const auto* key:{"spaceship","player_spacecraft","unfitted_ship_parts","space_arrival","spaceship_landing","palace_awards","palace_sections","round_treasury"}) if (setup.contains(key)) field(saved,key)=setup[key];
     if(setup.contains("power_rankings"))field(saved,"power_rankings")=setup["power_rankings"];
     for (const auto* key:{"government","government_transition","foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","peace_treaties","nuclear_warnings","surprise_attacks","rival_spacecraft","rival_contacts","hostilities","diplomatic_contacts","audience","discovery_origins"}) if (setup.contains(key)) field(saved,key)=setup[key];
     if (setup.contains("known_technologies")) field(field(saved,"knowledge"),"known")=setup["known_technologies"];
@@ -208,6 +209,7 @@ bool Game::scenario(const scrp::JsonValue& script,std::string& error,bool setupO
                 if (node.contains("name")) command.name=string(node,"name");
             }
             else if (kind=="found_city") {command.order=Order::FoundCity;command.name=node.contains("name") ? string(node,"name") : std::string{};}
+            else if (kind=="launch") command.order=Order::Launch;
             else if (kind=="ship_part") {command.order=Order::ShipPart;command.dx=integer(node,"index",0,5);}
             else if (kind=="auto_production") command.order=Order::AutoProduction;
             else if (kind=="rename_city") {command.order=Order::RenameCity;command.name=string(node,"name");}

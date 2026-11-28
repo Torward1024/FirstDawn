@@ -1,0 +1,110 @@
+{
+  "setup": {
+    "default_terrain": "grassland",
+    "explored": true,
+    "turn": 399,
+    "year": 1999,
+    "known_technologies": [
+      "space_flight",
+      "plastics",
+      "robotics"
+    ],
+    "units": [
+      {
+        "id": 1,
+        "type": "settlers",
+        "x": 10,
+        "y": 10
+      }
+    ],
+    "capital": 10,
+    "cities": [
+      {
+        "id": 10,
+        "name": "Rome",
+        "x": 10,
+        "y": 10,
+        "population": 3,
+        "food": 18,
+        "shields": 0,
+        "production": "barracks",
+        "buildings": [
+          "palace",
+          "apollo_program"
+        ]
+      }
+    ],
+    "spaceship": [
+      25,
+      5,
+      5,
+      2,
+      2,
+      1
+    ],
+    "player_spacecraft": {
+      "owner": 0,
+      "parts": [
+        [11, 5, 1],
+        [11, 4, 2],
+        [11, 6, 1],
+        [11, 7, 2],
+        [12, 4, 0],
+        [13, 4, 0],
+        [12, 7, 0],
+        [13, 7, 0],
+        [11, 9, 1],
+        [11, 10, 2],
+        [12, 10, 0],
+        [13, 10, 0],
+        [11, 3, 2],
+        [11, 2, 1],
+        [11, 1, 2],
+        [12, 1, 0],
+        [13, 1, 0],
+        [10, 3, 0],
+        [9, 3, 0],
+        [11, 8, 2],
+        [10, 8, 0],
+        [9, 8, 0],
+        [8, 8, 0],
+        [7, 8, 0],
+        [8, 3, 0],
+        [13, 5, 3],
+        [13, 6, 3],
+        [13, 8, 3],
+        [13, 3, 3],
+        [13, 9, 3],
+        [12, 5, 4],
+        [12, 6, 4],
+        [12, 8, 4],
+        [12, 3, 4],
+        [12, 9, 4],
+        [9, 6, 6],
+        [7, 4, 6],
+        [9, 4, 7],
+        [7, 6, 7],
+        [8, 1, 8]
+      ],
+      "launched": true,
+      "departure": 1987,
+      "arrival": 2000
+    }
+  },
+  "commands": [
+    {
+      "order": "end_turn"
+    },
+    {
+      "order": "year_limit_choice",
+      "name": "finish"
+    }
+  ],
+  "expect": {
+    "turn": 400,
+    "outcome": "space_victory",
+    "year_limit_choice": false,
+    "score": 76,
+    "rating": 1
+  }
+}

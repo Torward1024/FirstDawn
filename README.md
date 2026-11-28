@@ -20,6 +20,8 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
+In **0.78.0**, I can build a ship in my cities, launch it from the World menu and race rivals to Alpha Centauri. I can finish at the landing or keep playing with the recorded score. [Play the two space scenarios](docs/SPACEFLIGHT.md)
+
 In **0.77.0**, I can call a revolution, appoint a cabinet, change the tax and luxury rates and switch a city's production after a rival wins a wonder race. The cabinet portraits, wonder panoramas and newspaper artwork come from my own DOS installation. [Governments, wonders and global events](docs/GOVERNMENTS.md)
 
 In **0.76.0**, I can receive an emissary, check an embassy dossier, negotiate in the animated throne room, bribe a unit, incite a revolt or send a caravan. The game reads the portraits, speeches and IBM speaker music from my local DOS installation. [Diplomacy, espionage and trade](docs/DIPLOMACY.md)
@@ -305,12 +307,10 @@ turn-by-turn DOS parity.
 Terrain stages, polar belts, site scores and isolated first-civilization placement
 match local original-code traces. Starts use existing land without a forced clearing.
 Rival allocation and geographic compensation also match isolated native traces.
-Open areas include multi-continent civil war, lifecycle exceptions, player mission
-and combat presentation, government transitions, player spacecraft assembly,
-arrival and space victory, original-save import and audio. Starting advances
+Open areas include the five information screens, presentation and audio, playable DOS-save import and complete campaign comparisons. Starting advances
 depend on geography and rival positions. They unlock prerequisites without raising
 the discovery counter; schema-3 saves retain this distinction and load older games.
-Top menus are an interface scaffold; the city uses a native-size canvas with incomplete tabs.
+The city uses a native-size canvas for its four views. The Game and World menus are included in the information-screen audit.
 The map interface uses original FONTS.CV fonts; diagnostic mode retains a separate
 fallback font. City walls can be researched, built, saved and rendered, and protect city defenders.
 See the [ranked parity backlog](docs/PARITY_STATUS.md), [extraction strategy](docs/PARITY.md),

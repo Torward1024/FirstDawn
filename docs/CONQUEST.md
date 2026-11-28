@@ -54,8 +54,7 @@ slot, lost slot, masks before and after, game-over flag and conquest flag. Score
 rows record order turn and year, selected opponent count, closing turn and year,
 and total. The model tests exercise occupation, battle razing, starvation and a
 civil-war successor that outlives its parent. Save/reload and post-victory input
-run through SDL. The summary uses the existing dialog renderer. The original ending art,
-history replay and spaceship victory still need implementation.
+run through SDL. The conquest newspaper leads to the ruler gallery, the score and the replay. [Campaign endings](SPACEFLIGHT.md)
 Since 0.49 the conquest total also has a difficulty rating. A victory in
 extended play displays the previously recorded final-year result.
 [Civilization score](CIVILIZATION_SCORE.md) · [Hall of Fame](HALL_OF_FAME.md)

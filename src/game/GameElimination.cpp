@@ -39,6 +39,8 @@ const char* Game::outcomeName() const {
         case GameOutcome::Conquest: return "conquest";
         case GameOutcome::Retired: return "retired";
         case GameOutcome::YearLimit: return "year_limit";
+        case GameOutcome::SpaceVictory: return "space_victory";
+        case GameOutcome::SpaceLoss: return "space_loss";
         case GameOutcome::Ongoing: return "ongoing";
     }
     return "ongoing";
@@ -49,7 +51,10 @@ const char* Game::endingNotice() const {
         case GameOutcome::Conquest: return "notice.world_conquered";
         case GameOutcome::Retired: return "retirement.voluntary";
         case GameOutcome::YearLimit: return "retirement.finished";
-        case GameOutcome::Ongoing: return awaitingYearLimitChoice() ? "retirement.question" : "notice.await_orders";
+        case GameOutcome::SpaceVictory: return "ship.victory";
+        case GameOutcome::SpaceLoss: return "ship.loss";
+        case GameOutcome::Ongoing: if (spaceArrival_ && spaceArrival_->pending) return spaceArrival_->owner ? "ship.loss" : "ship.victory";
+            return awaitingYearLimitChoice() ? "retirement.question" : "notice.await_orders";
     }
     return "notice.await_orders";
 }
@@ -63,7 +68,7 @@ void Game::checkRetirementDate() {
     const int last=p.finalYear(difficulty_);
     if (!gameOver() && year_==last) {
         recordCivilizationScore();
-        yearLimitTurn_=turn_;
+        yearLimitTurn_=turn_;deadlinePending_=continuedAfterLimit_;
         turnEvents_.push_back({"retirement.question",{}});
     } else if (p.noticeYears && year_==int64_t(last)-p.noticeYears) {
         turnEvents_.push_back({"retirement.warning",{{"years",std::to_string(p.noticeYears)}}});

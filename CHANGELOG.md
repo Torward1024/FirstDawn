@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [0.78.0] - 2026-11-28
+
+- Build, fit, inspect and launch the human spacecraft, with connected equipment, flight statistics and capital-loss rules.
+- Resolve human and rival landings in calendar order, including simultaneous arrivals, retirement and continued play.
+- Show the DOS dock, colony, conquest, archaeology, historical ranking and final standings with the installed game artwork.
+- Compare 148 original fittings, 121 arrival gates, the Roman dock header and statistics, and the complete 147-point VGA score frame.
+
 ## [0.77.0] - 2026-11-28
 
 - Restore the forced-overthrow delay, government selection, cabinet portraits and separate DOS tax and luxury menus.
