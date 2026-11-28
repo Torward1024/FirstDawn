@@ -42,7 +42,7 @@ int Game::fitRivalShip(int owner,int kind,int& success) {
 void Game::buildRivalShip(City& city,uint64_t cost,int kind) {
     const int owner=city.owner;
     city.shields=0;city.inheritedProduction=false;
-    chooseRivalProduction(city);
+    chooseCityProduction(city);
     int success=0,result=fitRivalShip(owner,kind,success);
     if (result && kind<2) {
         city.shields=cost;

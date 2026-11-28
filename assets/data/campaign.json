@@ -12,12 +12,14 @@
     "world.hut_gold":["",100,80],"world.hut_raiders":["",100,80],"world.hut_mercenaries":["",100,80],
     "world.hut_scrolls":["",100,80],"world.hut_town":["",100,80],"world.barbarian_ransom":["",80,80]
   },
+  "newspaper":{"atlas":"civ1_people","border":[176,128,20,9]},
+  "production_messages": "PRODUCE.TXT",
   "welcome_file": "KING.TXT",
   "welcome_border": {"atlas":"civ1_coast","origins":[[192,120],[224,120]]},
   "scientists": "invention",
   "advisor_space_parts": ["ss_structural", "ss_component"],
   "turn_advisors": {
-    "domestic_region":[40,0,40,60],
+    "domestic_region":[40,0,40,60], "military_region":[0,0,40,60],
     "travelers":{"atlas":"civ1_coast","region":[244,142,41,58]}
   },
   "science_face": {

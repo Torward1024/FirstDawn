@@ -46,7 +46,7 @@ int main() {
                 else {
                     click(20,140);key(SDLK_PAGEUP); // Modal input must not reach the city queue.
                     if (mode=="cancel") key(SDLK_RETURN); // Enter alone cancels.
-                    else if (mode=="mouse") click(340,217);
+                    else if (mode=="mouse") click(308,190);
                     else if (mode=="keyboard") {key(SDLK_RIGHT);key(SDLK_RETURN);}
                     else key(SDLK_y);
                     if (mode=="repeat") {key(SDLK_END);key(SDLK_RETURN);key(SDLK_y);key(SDLK_ESCAPE);}

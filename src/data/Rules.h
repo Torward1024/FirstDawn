@@ -99,13 +99,13 @@ struct CivilizationRule {
 };
 struct BuildingRule : ProductionRule {
     bool enabled = true;
-    bool contentRequiresKnowledge = false;
+    bool contentRequiresKnowledge = false, prereqsRequireKnowledge = false;
     uint64_t upkeep = 0;
     int foodRetention = 0, scienceBonus = 0;
     bool walls = false;
     Effects effects;
     std::string category = "building", scope = "city", location = "any", exclusiveGroup;
-    std::vector<std::string> requiredBuildings, requiredWonders;
+    std::vector<std::string> requiredBuildings, requiredWonders, blockingBuildings;
 };
 struct GovernmentRule {
     std::string id,name;
@@ -160,6 +160,10 @@ struct CityEconomy {
     std::vector<std::pair<int,int>> radius;
     std::string defaultProduction;
     std::vector<std::string> foundingDefenders;
+    std::vector<std::pair<int,int>> workerScan;
+    std::array<int,3> scarcityWeights{};
+    std::set<std::string> celebrationGrowth;
+    std::vector<std::string> nationNameOrder,overflowNames;
 };
 struct WorldSettings {
     int landMass=1, temperature=1, climate=1, age=1;

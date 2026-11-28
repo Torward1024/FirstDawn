@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [0.74.0] - 2026-11-28
+
+- Restored the city MAP, full-window VIEW panorama, worked-square and garrison displays, founding procession and construction reports.
+- Restored national and shared city names, retained worker assignments, celebration growth, support losses, trade-route accounting, industrial power and regional Hoover effects.
+- Added the original city keyboard selectors, automatic production, advisor recommendations and purchase and sale defaults. Cities can build and fit all three spacecraft products after Apollo.
+- Compared four complete Moscow screens and three transaction dialogs with DOSBox. Added worker, population, industry, support and panorama fixtures and a two-city save and reload campaign. [City controls and comparison results](docs/CITY_SCREEN.md)
+
 ## [0.73.0] - 2026-11-28
 
 - Added rival councils, regional war decisions, technology exchange, diplomatic concessions and third-party intervention.

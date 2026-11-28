@@ -259,7 +259,7 @@ void Game::advanceRivalWonders() {
             randomCounter_=state;
             if (index<0) continue;
             discover(rules_.technologies[size_t(index)].id,owner);
-            if (rules_.rivalSelection.enabled) for (auto& c:cities_) if (c.owner==owner) chooseRivalProduction(c);
+            if (rules_.rivalSelection.enabled) for (auto& c:cities_) if (c.owner==owner) chooseCityProduction(c);
         }
         break;
     }

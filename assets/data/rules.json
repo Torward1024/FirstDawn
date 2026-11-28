@@ -2841,7 +2841,8 @@
       "location": "any",
       "exclusive_group": "",
       "requires_buildings": [],
-      "requires_wonders": []
+      "requires_wonders": [],
+      "blocked_by_buildings": ["palace"]
     },
     {
       "id": "city_walls",
@@ -2909,7 +2910,8 @@
       "requires_buildings": [
         "marketplace"
       ],
-      "requires_wonders": []
+      "requires_wonders": [],
+      "prerequisites_require_knowledge": true
     },
     {
       "id": "cathedral",
@@ -2955,7 +2957,8 @@
       "requires_buildings": [
         "library"
       ],
-      "requires_wonders": []
+      "requires_wonders": [],
+      "prerequisites_require_knowledge": true
     },
     {
       "id": "mass_transit",
@@ -3021,7 +3024,8 @@
       "location": "any",
       "exclusive_group": "",
       "requires_buildings": [],
-      "requires_wonders": []
+      "requires_wonders": [],
+      "blocked_by_buildings": ["manufacturing_plant"]
     },
     {
       "id": "manufacturing_plant",
@@ -3108,7 +3112,7 @@
       "scope": "city",
       "location": "any",
       "exclusive_group": "power",
-      "requires_buildings": [],
+      "requires_buildings": ["factory"],
       "requires_wonders": []
     },
     {
@@ -3180,7 +3184,7 @@
       "requires_wonders": [
         "apollo_program"
       ],
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "ss_component",
@@ -3204,7 +3208,7 @@
       "requires_wonders": [
         "apollo_program"
       ],
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "ss_module",
@@ -3228,7 +3232,7 @@
       "requires_wonders": [
         "apollo_program"
       ],
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "pyramids",
@@ -5897,5 +5901,81 @@
     "pollution_weight": 2, "previous_warming_weight": 4, "warning": 12,
     "minimum_pollution": 7, "threshold": 16, "coastal_neighbors": 7, "fallout_range": 3,
     "terrain_changes": {"desert":["swamp","desert"],"plains":["swamp","desert"],"grassland":["swamp","plains"],"forest":["jungle","plains"]}
+  },
+  "city_management": {
+    "worker_scan": [
+      [0, -1],
+      [1, 0],
+      [0, 1],
+      [-1, 0],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+      [-1, -1],
+      [0, -2],
+      [2, 0],
+      [0, 2],
+      [-2, 0],
+      [-1, -2],
+      [1, -2],
+      [2, -1],
+      [2, 1],
+      [1, 2],
+      [-1, 2],
+      [-2, 1],
+      [-2, -1]
+    ],
+    "scarcity_weights": [16, 3, 2],
+    "celebration_growth": ["republic", "democracy"],
+    "nation_name_order": [
+      "romans",
+      "babylonians",
+      "germans",
+      "egyptians",
+      "americans",
+      "greeks",
+      "indians",
+      "russians",
+      "zulus",
+      "french",
+      "aztecs",
+      "chinese",
+      "english",
+      "mongols"
+    ],
+    "overflow_names": [
+      "Mecca",
+      "Naples",
+      "Sidon",
+      "Tyre",
+      "Tarsus",
+      "Issus",
+      "Cunaxa",
+      "Cremona",
+      "Cannae",
+      "Capua",
+      "Turin",
+      "Genoa",
+      "Utica",
+      "Crete",
+      "Damascus",
+      "Verona",
+      "Salamis",
+      "Lisbon",
+      "Hamburg",
+      "Prague",
+      "Salzburg",
+      "Bergen",
+      "Venice",
+      "Milan",
+      "Ghent",
+      "Pisa",
+      "Cordoba",
+      "Seville",
+      "Dublin",
+      "Toronto",
+      "Melbourne",
+      "Sydney"
+    ]
   }
 }

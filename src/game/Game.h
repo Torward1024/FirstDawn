@@ -80,12 +80,13 @@ struct City {
     uint64_t foodDeficit = 0; // Magnitude of a negative store, resolved next city phase.
     std::string production;
     bool inheritedProduction = false; // Captured human queue or an ordered rival replacement palace.
-    bool manualWorkers = false, celebrating = false;
+    bool manualWorkers = false, celebrating = false, autoProduction = false;
     std::vector<std::pair<int,int>> workers;
     std::map<uint64_t,Specialist> specialistRoles; // Non-entertainer exceptions in the specialist roster.
     std::set<std::string> buildings;
     int owner = 0;
     std::vector<EntityId> tradeRoutes;
+    std::optional<uint64_t> lastLocalTrade;
     uint64_t soldTurn = UINT64_MAX, disorderTurns = 0;
     bool hasSoldBuilding=false;
     bool technologyStolen=false;
@@ -96,7 +97,7 @@ struct GovernmentSurvey {
 struct CityOutput {
     GovernmentSurvey governmentSurvey;
     uint64_t food = 0, shields = 0, trade = 0, consumption = 0, foodBox = 0;
-    uint64_t grossShields = 0;
+    uint64_t grossShields = 0, localTrade = 0;
     std::array<uint64_t,3> specialists{};
     uint64_t luxuries = 0, taxes = 0, science = 0;
     uint64_t corruption = 0, unhappy = 0, happy = 0, support = 0;
@@ -107,7 +108,7 @@ struct CityOutput {
     int pollutionChance = 0;
     bool disorder = false;
     std::vector<std::pair<int,int>> worked, available;
-    std::vector<uint64_t> routeIncome;
+    std::vector<uint64_t> routeIncome,displayRouteIncome;
 };
 struct TurnEvent {
     std::string key;
@@ -166,7 +167,7 @@ struct SpaceshipLanding {
     unsigned success=0;
 };
 uint64_t civilizationRating(uint64_t points,int difficulty,const CivilizationScoreRules&);
-enum class Order { Move, FoundCity, RenameCity, Skip, EndTurn, Production, BuyProduction, Sentry, Fortify, Activate, Road, Irrigate, Mine, WorkTile, AutoWorkers, CycleSpecialist, CleanPollution, Research, TradeRates, Government, SellBuilding, Railroad, Fortress, Pillage, Trade, HelpWonder, Embark, Unload, Embassy, Investigate, Sabotage, StealTechnology, Bribe, Incite, Peace, ShipPart, Launch, Audience, Retire, YearLimitChoice, GoTo, AirStrike, ReturnToBase, HomeCity, Disband };
+enum class Order { Move, FoundCity, RenameCity, Skip, EndTurn, Production, AutoProduction, BuyProduction, Sentry, Fortify, Activate, Road, Irrigate, Mine, WorkTile, AutoWorkers, CycleSpecialist, CleanPollution, Research, TradeRates, Government, SellBuilding, Railroad, Fortress, Pillage, Trade, HelpWonder, Embark, Unload, Embassy, Investigate, Sabotage, StealTechnology, Bribe, Incite, Peace, ShipPart, Launch, Audience, Retire, YearLimitChoice, GoTo, AirStrike, ReturnToBase, HomeCity, Disband };
 struct Command { Order order; EntityId unit = 0; int dx = 0, dy = 0; std::string name{}; EntityId city = 0; uint64_t citizen = 0; };
 struct MissionOption { Order order; uint64_t price=0; bool enabled=true; };
 struct DiplomaticContact { uint64_t turn=0; bool received=false; uint64_t defer=0; };
@@ -186,6 +187,7 @@ struct Audience { int owner=-1; bool received=false; std::string offer{};uint64_
 };
 bool sightContactEligible(Domain moving,Domain other,bool land,bool otherLand);
 
+struct ProductionContext;
 class Game {
 public:
     explicit Game(Rules rules, Limits limits = {}) : rules_(std::move(rules)), limits_(std::move(limits)) {}
@@ -251,12 +253,15 @@ public:
     bool governmentChoice() const { return governmentChoice_; }
     std::vector<std::string> governmentChoices() const;
     EntityId capital() const { return capital_; }
+    int mapMeridian() const {return mapMeridian_.value_or(participant(0) ? participant(0)->x : 0);}
+    const std::array<uint64_t,3>& unfittedParts() const { return unfittedParts_; }
     const std::array<uint64_t,6>& spaceship() const { return spaceship_; }
     const std::optional<SpaceshipLanding>& spaceshipLanding() const {return spaceshipLanding_;}
     bool launched() const { return launched_; }
     bool canGovern(const std::string& id,int owner=0) const;
     int technologyEffect(const std::string& key,int owner=0) const;
     int cityEffect(const City& city,const std::string& key) const;
+    uint64_t industrialShields(const City& city,uint64_t raw) const;
     bool buildingContentAvailable(const City& city,const BuildingRule& building) const;
     bool hasWonder(const std::string& id,int owner = 0) const;
     int unitMovement(const Unit& unit) const;
@@ -277,6 +282,7 @@ public:
     std::vector<size_t> researchChoices() const;
     bool conquestChoice() const { return conquestOwner_ >= 0; }
     bool canTakeTechnology(const std::string& id) const;
+    std::array<std::string,2> cityProductionAdvice(const City& city) const;
     bool canProduce(EntityId city, const std::string& id) const;
     bool needsProductionChoice(EntityId city) const;
     std::vector<std::string> productionChoices(EntityId city) const;
@@ -299,6 +305,7 @@ public:
     const std::set<int>& embassies() const { return embassies_; }
     std::optional<EmbassyReport> embassyReport(int owner) const;
     CityOutput cityOutput(EntityId id, bool economy = true) const;
+    CityOutput inspectCityOutput(EntityId id);
     const std::vector<TurnEvent>& turnEvents() const { return turnEvents_; }
     const std::vector<WorldAction>& worldActions() const { return worldActions_; }
     bool atPeace(int first,int second) const;
@@ -325,6 +332,8 @@ public:
     bool apply(const Command& command, std::string& message);
     const std::vector<std::pair<std::string, std::string>>& noticeArguments() const { return noticeArguments_; }
     std::string suggestedCityName(int owner=0) const;
+    void cancelCityNaming(int owner=0);
+    bool festivalGrowth(const City& city,uint64_t food,uint64_t consumption) const;
     scrp::JsonValue snapshot() const;
     bool restore(const scrp::JsonValue& value, std::string& error);
     bool save(const scrp::SaveStore& store, const std::string& name, std::string& error,const std::vector<TurnEvent>& news={}) const;
@@ -368,6 +377,8 @@ private:
     bool revolutionActive_=false, governmentChoice_=false;
     uint64_t futureTechnologies_ = 0, freeAdvances_ = 0;
     EntityId capital_ = 0;
+    std::optional<int> mapMeridian_;
+    std::array<uint64_t,3> unfittedParts_{};
     std::array<uint64_t,6> spaceship_{}; // Structural, propulsion, fuel, habitation, life support, solar.
     bool launched_ = false;
     int climatePressure_=0;
@@ -408,8 +419,8 @@ private:
     std::map<int,std::set<size_t>> rivalExploration_;
     std::map<int,std::vector<LandMission>> rivalMissionRequests_;
     std::shared_ptr<const LandSectors> landSectors_;
-    std::shared_ptr<const std::vector<size_t>> councilRegions_;
-    const std::vector<size_t>& councilRegions();
+    mutable std::shared_ptr<const std::vector<size_t>> councilRegions_;
+    const std::vector<size_t>& councilRegions() const;
     LandRouteField landRouteField_;
     std::map<int,std::set<std::string>> startingKnowledge_;
     std::map<int,uint64_t> foreignTreasuries_;
@@ -483,6 +494,9 @@ private:
     uint64_t randomCounter_ = 0;
     int researchCatchup_ = 0;
     int64_t year_ = -4000;
+    std::set<std::string> allocatedNameSlots_;
+    std::pair<std::string,std::string> nextCityName(const std::string& nation) const;
+    std::string namingNation(int owner) const;
     EntityId nextId_ = 1;
     uint32_t seed_ = 1;
     std::string fameId_;
@@ -506,7 +520,7 @@ private:
     std::vector<TurnEvent> turnEvents_;
     std::vector<WorldAction> worldActions_; // Transient presentation of the last committed turn segment.
     std::vector<CityOutput> cityOutputs(bool economy = true,const std::array<int,3>* humanRates=nullptr,EntityId only=0) const;
-    uint64_t tradeCorruption(const City& city,uint64_t gross) const;
+    uint64_t tradeCorruption(const City& city,uint64_t gross,bool local=false) const;
     std::map<EntityId,uint64_t> localCityTrade() const;
     int mapDistance(int x1,int y1,int x2,int y2) const;
     bool sameTradeRegion(const City& home,const City& destination,bool payment) const;
@@ -517,7 +531,8 @@ private:
     void payCityFinances(City& city,const CityOutput& output);
     void collectRivalResearch(const City& city,uint64_t science);
     bool advanceRivalProduction(City& city); // True when a completed founder abandons the city.
-    void chooseRivalProduction(City& city);
+    ProductionContext productionContext(const City& city) const;
+    void chooseCityProduction(City& city);
     void createProducedUnit(const City& city,int type);
     uint64_t freeUnitSlot(int owner,const Unit* releasing=nullptr) const;
     void addUnit(Unit unit);

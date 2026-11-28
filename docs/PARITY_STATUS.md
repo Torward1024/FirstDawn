@@ -6,7 +6,7 @@ All entries are required for 1.0.0. See [the implementation audit](IMPLEMENTATIO
 Statuses describe complete behavior/presentation, not catalog presence. Broad partial
 items can contain tested subrules. No completion percentage is inferred from this inventory.
 
-Requirements: missing: 4, partial: 77, unresearched: 0, verified: 40.
+Requirements: missing: 4, partial: 63, unresearched: 0, verified: 54.
 See [the extraction strategy](PARITY.md) for evidence and release gates.
 
 ## 1. Startup through the first research decision
@@ -63,23 +63,23 @@ Dependencies: turns.
 
 | ID | Kind | Status | Acceptance / remaining comparison |
 | --- | --- | --- | --- |
-| `city-founding` | rule | partial | Compare legal sites, naming, capital allocation, initial tiles and settler consumption. |
-| `city-labor` | rule | partial | Compare city radius, shared tiles, automatic assignment, manual workers and specialist restrictions/cycling. |
+| `city-founding` | rule | verified | Compare legal sites, naming, capital allocation, initial tiles and settler consumption. |
+| `city-labor` | rule | verified | Compare city radius, shared tiles, automatic assignment, manual workers and specialist restrictions/cycling. |
 | `city-yields` | rule | verified | Verify every terrain/special/improvement yield, center minimum, government adjustment and rounding. |
-| `city-growth` | rule | partial | Verify food boxes, retention, growth caps, starvation, settler population cost and celebration growth. |
-| `city-support` | rule | partial | Verify food/shield support, home-city reassignment, away units and insufficient support consequences. |
-| `city-trade` | rule | partial | Verify corruption, waste, tax/science/luxury rounding, specialists and treasury across all governments. |
-| `city-happiness` | rule | partial | Verify content/happy/unhappy stages, martial law, away troops, disorder, celebrations and riots. |
-| `city-production` | rule | partial | Verify availability, obsolescence, switching penalties, shield overflow, completion and defaults. |
-| `city-building-effects` | rule | partial | Audit every ordinary building effect, location/exclusion rule, upkeep and obsolete-building behavior. |
+| `city-growth` | rule | verified | Verify food boxes, retention, growth caps, starvation, settler population cost and celebration growth. |
+| `city-support` | rule | verified | Verify food/shield support, home-city reassignment, away units and insufficient support consequences. |
+| `city-trade` | rule | verified | Verify corruption, waste, tax/science/luxury rounding, specialists and treasury across all governments. |
+| `city-happiness` | rule | verified | Verify content/happy/unhappy stages, martial law, away troops, disorder, celebrations and riots. |
+| `city-production` | rule | verified | Verify availability, obsolescence, switching penalties, shield overflow, completion and defaults. |
+| `city-building-effects` | rule | verified | Audit every ordinary building effect, location/exclusion rule, upkeep and obsolete-building behavior. |
 | `city-buy` | rule | verified | Restore rush purchase prices, restrictions, treasury changes and completion timing. |
-| `city-sell` | rule | partial | Native refunds, per-city limits, owner validation, immediate effects and saved history implemented. Compare full native city/dialog layout and navigation. |
+| `city-sell` | rule | verified | Verify sale eligibility, refunds, per-city limits, immediate effects, saved history and navigation through the original city dialog. |
 | `city-maintenance` | rule | verified | Verify insolvency, maintenance order, exemptions and forced sales/losses. |
-| `screen-city` | screen | partial | Restore complete original city layout, background, citizens, workers, yields, stores, supported/present units and buildings. |
-| `screen-production` | screen | partial | Restore unit/building/wonder chooser with native icons, costs, prerequisites and help. |
-| `screen-buy-sell` | screen | partial | Restore original purchase/sale confirmations, prices and unavailable-action feedback. |
-| `screen-city-name` | screen | partial | Restore city naming/renaming dialogs, default name sequence and input behavior. |
-| `screen-city-events` | screen | partial | Restore growth, disorder, celebration, starvation and production-completion presentations. |
+| `screen-city` | screen | verified | Restore complete original city layout, background, citizens, workers, yields, stores, supported/present units and buildings. |
+| `screen-production` | screen | verified | Restore unit/building/wonder chooser with native icons, costs, prerequisites and help. |
+| `screen-buy-sell` | screen | verified | Restore original purchase/sale confirmations, prices and unavailable-action feedback. |
+| `screen-city-name` | screen | verified | Restore city naming/renaming dialogs, default name sequence and input behavior. |
+| `screen-city-events` | screen | verified | Restore growth, disorder, celebration, starvation and production-completion presentations. |
 
 ## 4. All unit orders and combat outcomes
 
@@ -230,28 +230,28 @@ Dependencies: endgame, presentation.
 | GoTo | partial | `orders-goto` |
 | AirStrike | partial | `air-units` |
 | ReturnToBase | partial | `air-units` |
-| FoundCity | partial | `city-founding` |
+| FoundCity | verified | `city-founding` |
 | Skip | partial | `orders-activity` |
 | EndTurn | partial | `turn-dispatch` |
 | Retire | verified | `defeat-retirement` |
 | YearLimitChoice | verified | `defeat-retirement` |
-| Production | partial | `city-production` |
-| RenameCity | partial | `screen-city-name` |
+| Production | verified | `city-production` |
+| RenameCity | verified | `screen-city-name` |
 | Sentry | partial | `orders-activity` |
 | Fortify | partial | `orders-activity` |
 | Activate | partial | `orders-activity` |
 | Road | partial | `settler-work` |
 | Irrigate | partial | `settler-work` |
 | Mine | partial | `settler-work` |
-| WorkTile | partial | `city-labor` |
-| AutoWorkers | partial | `city-labor` |
-| CycleSpecialist | partial | `city-labor` |
+| WorkTile | verified | `city-labor` |
+| AutoWorkers | verified | `city-labor` |
+| CycleSpecialist | verified | `city-labor` |
 | CleanPollution | partial | `settler-work` |
 | Research | verified | `research-offers` |
-| TradeRates | partial | `city-trade` |
+| TradeRates | verified | `city-trade` |
 | Government | partial | `government-transition` |
 | BuyProduction | verified | `city-buy` |
-| SellBuilding | partial | `city-sell` |
+| SellBuilding | verified | `city-sell` |
 | Railroad | partial | `settler-work` |
 | Fortress | partial | `settler-work` |
 | Pillage | partial | `pillage` |
@@ -267,8 +267,9 @@ Dependencies: endgame, presentation.
 | Incite | partial | `incite` |
 | Audience | partial | `contact` |
 | Peace | partial | `treaties` |
-| ShipPart | missing | `spaceship-assembly` |
+| ShipPart | partial | `spaceship-assembly` |
 | Launch | missing | `spaceship-launch` |
+| AutoProduction | verified | `city-production` |
 
 ## Catalog coverage
 
@@ -279,7 +280,7 @@ the native table reader separately checks the documented data fields.
 | --- | --- | --- |
 | technologies | 68 | partial: 68 |
 | units | 28 | partial: 28 |
-| buildings | 45 | missing: 3, partial: 42 |
+| buildings | 45 | partial: 24, verified: 21 |
 | civilizations | 14 | partial: 14 |
 | terrains | 12 | partial: 12 |
 | governments | 6 | partial: 6 |
@@ -294,7 +295,6 @@ An effect key is not proof that a handler consumes it.
 | `buildings.nuclear_weapons` | `nuclear` |
 | `buildings.peace_offer` | `treaties` |
 | `buildings.reveal_cities` | `exploration` |
-| `buildings.spaceships` | `spaceship-assembly` |
 
 ## Native coverage gaps
 

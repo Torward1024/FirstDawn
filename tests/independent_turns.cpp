@@ -231,11 +231,11 @@ void exploration(const Rules& rules,const Limits& limits,J script) {
     auto& setup=field(script,"setup");
     field(setup,"default_terrain")=parse(R"("ocean")");
     field(setup,"cities")=parse(R"([{"id":10,"name":"Rome","x":10,"y":12,"production":"militia"}])");
-    field(setup,"tiles")=parse(R"([{"x":10,"y":12,"terrain":"grassland"},{"x":2,"y":5,"terrain":"hills"},{"x":3,"y":5,"terrain":"grassland"}])");
+    field(setup,"tiles")=parse(R"([{"x":10,"y":12,"terrain":"grassland"},{"x":8,"y":11,"explored":true},{"x":2,"y":5,"terrain":"hills"},{"x":3,"y":5,"terrain":"grassland"}])");
     field(setup,"units")=parse(R"([{"id":1,"type":"cruiser","x":0,"y":5},{"id":2,"type":"cruiser","owner":2,"x":40,"y":30}])");
     Game g(rules,limits);position(g,script);
     CHECK(g.exploredBy(0,rules.width-2,3) && !g.exploredBy(0,2,5) && !g.exploredBy(0,3,5));
-    CHECK(!g.exploredBy(0,8,10) && g.exploredBy(0,8,11)); // City radius omits the four corners.
+    CHECK(!g.exploredBy(0,8,10) && g.observes(0,8,11) && !g.exploredBy(0,8,12)); // The city watches previously explored radius squares.
     CHECK(g.observes(2,42,32) && !g.exploredBy(0,42,32) && !g.observes(2,0,5));
     auto land=script;auto& p=field(land,"setup");
     field(p,"default_terrain")=parse(R"("grassland")");
@@ -453,6 +453,8 @@ void missileOrders(const Rules& rules,const Limits& limits,const J& fixture) {
 }
 void disasters(const Rules& original,const Limits& limits,J fixture) {
     auto& scene=field(fixture,"setup");field(scene,"turn")=parse("52");
+    // Both native disaster targets have twelve field workers and no entertainers.
+    field(scene,"explored")=parse("true");
     field(scene,"known_technologies")=parse(R"(["construction","masonry","ceremonial_burial","pottery"])");
     field(scene,"cities")=parse(R"([{"id":10,"name":"East","x":5,"y":5,"population":12,"production":"settlers","buildings":["library"]},{"id":20,"name":"West","x":14,"y":10,"population":12,"production":"settlers","buildings":["library"]}])");
     field(scene,"units")=parse(R"([{"id":1,"type":"militia","x":5,"y":5}])");

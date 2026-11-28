@@ -4,7 +4,7 @@
 #include <algorithm>
 
 namespace firstdawn {
-const std::vector<size_t>& Game::councilRegions() {
+const std::vector<size_t>& Game::councilRegions() const {
     if (!councilRegions_) {
         std::vector<int> terrain;terrain.reserve(tiles_.size());
         for (const auto& cell:tiles_) terrain.push_back(cell.terrain);

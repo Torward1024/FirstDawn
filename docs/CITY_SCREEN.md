@@ -25,8 +25,7 @@ Owned wonders precede ordinary improvements in the staggered list. Clicking a
 thumbnail or name opens the existing sale confirmation. The list and units can
 be paged; the INFO page shows present units, home abbreviations and pollution
 indicators. Change and Buy use the existing production and purchase dialogs.
-Click a worker tile or specialist to change assignments; A restores automatic
-workers. These actions do not advance the turn.
+Click a worker tile or specialist to change assignments. Ctrl+A restores automatic workers. These actions consume no turns.
 
 From 0.31.0, HAPPY renders successive citizen moods, using the city's actual
 intermediate calculations. Base and military rows are always shown. Luxury
@@ -61,8 +60,7 @@ Compatible native saves predating the flag migrate to these defaults; explicit
 custom values and definitions omitting the flag retain their configured behaviour.
 
 From 0.30.0, Rename or R opens the current city's name with the default selected.
-Typing replaces it; Backspace removes one UTF-8 character, Enter commits and
-Escape cancels. Empty names are rejected and trailing ASCII spaces are trimmed.
+Typing replaces the selection. Left, Right, Home and End move the cursor. Backspace and Delete remove a UTF-8 character, Enter commits and Escape cancels. Empty names are rejected and trailing ASCII spaces are trimmed.
 The dialog blocks city/map orders. Renaming changes only the owned city's name,
 which already persists in saves; it consumes no turn, movement or resources.
 The JSON `city_name_bytes` limit still applies, with no default length cap. Long
@@ -91,12 +89,12 @@ Pixel comparisons cover unchanged blue INFO/building areas, the resource and
 food headings, the four tabs, Exit and an unobstructed population background
 (10,455 pixels). A separate fixture with the reference city's name, population
 and 14 buildings also matches its entire building pane and title (11,935 pixels).
-These checks concern the specified regions, not the entire screen. The classic
+These earlier checks cover the specified regions. The matching Moscow position below also covers three whole city screens and a construction report. The classic
 canvas was also compared with its centered copy in the larger window before
 responsive panels were introduced in 0.29.2. Those pixel counts concern the
 320x200 layout; larger windows intentionally allocate more space to panels.
 
-Fifty-one asset-independent SDL input replays cover classic/large-window hit
+Sixty-six asset-independent SDL input replays cover classic/large-window hit
 coordinates, production changes, cancelled purchases, building sales and paging,
 workers, specialists, tabs and garrison activation. Storage geometry and extreme
 counter cases are checked without loading original resources.
@@ -122,8 +120,7 @@ optional/disabled JSON gates and malformed flag values.
 Moscow and Tenochtitlan DOSBox captures remain ignored local references.
 A synthetic city configured with Tenochtitlan's intermediate moods and visible
 causes matches the entire lower HAPPY pane, (95,115)..(227,195): 10,773 pixels,
-zero differences. This compares presentation for those states, not the full city
-screen or a complete import of the DOS save. The reference includes a Cathedral
+zero differences. This comparison covers the HAPPY detail pane in that position. The reference includes a Cathedral
 bonus from Michelangelo's Chapel in another city of the same civilization.
 
 The owned executable's overlay 23 at 0x0010..0x0055 draws the rename dialog at
@@ -139,15 +136,38 @@ continuation, discovery refresh, competing cities and repeated unit production.
 Four additional SDL replays exercise automatic city opening, cancellation and
 sequential city decisions.
 
-## Remaining original behaviour
+## City management in 0.74
 
-Full city-screen parity is still open. HAPPY presentation now has the native
-stages; complete happiness rules still need comparisons for native cached garrisons, away-unit
-classification and all government/wonder interactions. MAP is a development overview, and
-VIEW is not yet implemented. Full native name editing (cursor movement, Delete
-and overwrite), founding-dialog presentation/default-name sequencing, advisor
-popups, precise trade-route yield
-presentation and further support/corruption/disorder rendering need restoration.
-The original economic phase order is a separate incomplete requirement. Full
-pixel comparison requires matching city, terrain, workers, units and economics
-in both games; a comparison of different cities cannot establish that result.
+| Action | Behaviour |
+| --- | --- |
+| INFO | Shows present and supported units, their homes, pollution, routes and the city's worked area. The center tile carries its city symbol and resource icons. Clicking a sentry or fortified unit in the garrison wakes it with its base movement. |
+| HAPPY | Shows the successive changes from population, luxury, city improvements, the military and wonders. A celebration in a representative government can add a citizen when the city has a food surplus and room to grow. |
+| MAP | M opens the explored world in the lower pane. Gray marks units supported by this city, green marks its trade partners and white marks the selected city. The capital meridian centers the projection. |
+| VIEW | V opens the original hillside at the window's fitted 320×200 aspect ratio. The city name, date, buildings, wonders and foreground citizens belong to the selected city. A key or click returns to INFO. |
+| Workers and units | P opens the tile cursor. Arrow keys move it and Enter or Space changes an assignment. The number keys 1–9 cycle specialists. Lowercase A selects a unit in the city. Escape closes the cursor. |
+| City production | C opens the product list, B opens the purchase quote, and S selects an improvement to sell. Shift+A or a right-click on CHANGE toggles automatic production. Shift+M or MORE pages the buildings. A purchase opens on Yes and a sale on No. |
+| City reports | Founders cross the hillside, a finished building appears in its skyline, and disorder and celebrations use era-specific processions. Advisors and newspapers announce food shortages, lost support and changes in government. Ordinary growth and military production continue on the map. |
+
+Each civilization starts with sixteen city names. After its national list comes a shared pool of 32 names, then a scan of the other lists. Reserving a name survives cancelling a founding offer and reloading. Automatic labor preserves existing legal fields and reserves shared squares across cities. New workers cover food and support before comparing competing yields. A rival periodically reviews its allocation.
+
+The city settles its previous food stock before crediting new production. A supported settler can be lost before a citizen starves. A shield shortage costs the most distant eligible home unit first, using roster order for ties. INFO combines the city's local trade with the partner's last recorded local trade. Visiting or processing a city updates its record. Consecutive routes contribute to income in turn order, and saving retains the partner's recorded value. Industry, regional Hoover power, pollution, upkeep and mood apply to the city that owns the building.
+
+After Apollo, a city with the required technology can produce a structural section, component or module. Its owner can fit the delivery to one of the corresponding six ship systems. Saving preserves unfitted parts. Physical placement on the original ship screen, flight and arrival are tracked in the spaceship section.
+
+## DOS comparisons
+
+The Moscow reference uses the supported VGA edition, a one-citizen Russian capital in 3980 BC and the city's first Granary. Both renderers use the same world cells, exploration, worked tile, citizens and improvements. The INFO and MAP reference composites remove the mouse pointer using a second capture of the same state. The pictures and saved position stay local.
+
+| Matching region | RGB pixels compared |
+| --- | ---: |
+| Moscow INFO, MAP, VIEW and the completed Granary, each full screen | 64,000 each |
+| Entire production chooser, including its border | 15,023 |
+| Purchase quote | 5,040 |
+| Palace sale quote | 5,453 |
+| Tenochtitlan HAPPY detail pane | 10,773 |
+
+The four full frames, three transaction rectangles and the Tenochtitlan HAPPY pane have zero differing pixels. [Reference hashes](../tests/fixtures/city_frames.json)
+
+The game can open a particular tab with `--city-tab info|happy|map|view`. For a construction report, run a scenario that completes the improvement and pass `--city-event notice.building_built`. The reference checker reads locally generated captures with `python tools/check_dos_reference.py Source_Resources --city-frames <capture-directory>`.
+
+The model fixtures include 35 native worker rosters, 72 celebration branches, 2,268 eligibility decisions for all 21 ordinary buildings, 936 industrial shield results across 72 configurations, three support-loss sequences and 299 ordered panorama layers in four cities. In the two-city campaign, Rome completes a Granary and switches production while Veii loses a citizen to famine. Run both turns with `firstdawn --simulate tests/scenarios/city_round.json`. The model test also reloads between turns and checks the workers, paired trade routes and production choice. Tests also visit each of the 64,000 pixels of the construction dissolve exactly once. The pixel comparisons concern the listed states. Audio and full-game comparisons have their own roadmap entries. [City tests](../tests/city_management.cpp) [Two-city campaign](../tests/scenarios/city_round.json)

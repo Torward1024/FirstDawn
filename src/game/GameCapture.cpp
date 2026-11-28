@@ -135,7 +135,7 @@ bool Game::occupyCity(EntityId unitId,EntityId cityId,int cost,std::string& mess
         if(!razed) {
             city=std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.id==cityId;});
             city->production=rules_.economy.defaultProduction;
-            chooseRivalProduction(*city);
+            chooseCityProduction(*city);
         }
     }
     checkRivalLoss(formerOwner,captor);

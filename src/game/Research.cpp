@@ -101,7 +101,7 @@ void Game::collectRivalResearch(const City& city,uint64_t science) {
     if (index>=0) {
         discover(rules_.technologies[size_t(index)].id,city.owner);
         if (campaignTurns_ && rules_.rivalSelection.enabled)
-            for (auto& own:cities_) if (own.owner==city.owner) chooseRivalProduction(own);
+            for (auto& own:cities_) if (own.owner==city.owner) chooseCityProduction(own);
     }
 }
 }

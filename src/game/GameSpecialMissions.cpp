@@ -46,14 +46,7 @@ std::optional<EmbassyReport> Game::embassyReport(int owner) const {
 }
 
 bool Game::sameTradeRegion(const City& home,const City& destination,bool payment) const {
-    std::vector<size_t> fallback;
-    if (replacementSites_.region.size()!=tiles_.size()) {
-        std::vector<int> terrain;
-        terrain.reserve(tiles_.size());
-        for (const auto& t:tiles_) terrain.push_back(t.terrain);
-        fallback=worldRegions(rules_,terrain);
-    }
-    const auto& regions=fallback.empty() ? replacementSites_.region : fallback;
+    const auto& regions=replacementSites_.region.size()==tiles_.size() ? replacementSites_.region : councilRegions();
     const auto destinationRegion=regions[size_t(destination.y)*rules_.width+destination.x];
     // The DOS payment routine reads (home.x, home.x) in the packed region plane.
     const int y=payment ? home.x : home.y;
@@ -134,6 +127,7 @@ bool Game::caravanDelivery(const Unit& u,City& dest,std::string& message) {
     if (!Limits::allows(limits_.research,science)) {message="notice.research_limit";return false;}
     if (u.owner) {foreignTreasuries_[u.owner]=cash;foreignResearch_[u.owner].progress=science;}
     else {money_=cash;research_=science;}
+    if (campaignTurns_) {home->lastLocalTrade=bases.at(home->id);dest.lastLocalTrade=bases.at(dest.id);}
     auto& routes=home->tradeRoutes;
     if (std::find(routes.begin(),routes.end(),dest.id)==routes.end()) {
         if (routes.size()<size_t(p.routeLimit)) routes.push_back(dest.id);
@@ -288,6 +282,7 @@ bool Game::fieldMission(const Command& command,std::string& message) {
     } else if (command.order==Order::Embassy) {
         embassies_.insert(city->owner);message="notice.embassy_established";
     } else if (command.order==Order::Investigate) {
+        if (campaignTurns_) inspectCityOutput(city->id);
         message="notice.city_investigated";
     } else if (command.order==Order::StealTechnology) {
         if (!u.owner) {

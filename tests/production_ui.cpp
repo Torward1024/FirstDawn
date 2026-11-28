@@ -2,6 +2,8 @@
 #include "game/Play.h"
 #include "game/Game.h"
 #include "game/ProductionView.h"
+#include "game/ChoiceMenu.h"
+#include "scrp/MicroFont.h"
 #include "scrp/Json.h"
 #include "scrp/Vfs.h"
 #include <SDL.h>
@@ -106,7 +108,18 @@ int main() {
             if (!expected.scenario(scenario,error)) throw std::runtime_error(error);
             const auto choices=expected.productionChoices(10);
             if (choices.size()<2 || choices[0]!="settlers" || ((mode=="page" || mode=="last_row") && choices.size()<=17)) throw std::runtime_error("Invalid production UI fixture");
-            const auto selected=(mode=="cancel" || mode=="help_cancel" || mode=="help_mouse") ? "settlers" : mode=="page" ? choices[17] : mode=="last_row" ? choices[16] : choices[1];
+            scrp::Localization selectionLanguage;
+            if (!selectionLanguage.load("data/localization.json",&error)) throw std::runtime_error(error);
+            firstdawn::ChoiceMenu menu;
+            const auto& town=expected.cities().front();const auto amount=expected.cityOutput(town.id).shields;
+            const bool split=choices.size()>29;std::vector<std::string> page;
+            menu.heading={selectionLanguage.text("production.question",{{"city",town.name}})};
+            for (const auto& id:choices) if (!split || rules.unit(id)>=0) {
+                page.push_back(id);menu.items.push_back(firstdawn::productionChoiceText(rules,id,town.shields,amount,selectionLanguage));
+            }
+            if (split) menu.items.push_back("More...");
+            menu.layout(80,8,split || menu.items.size()>=20 ? 6 : 8,0,true,[](const auto& line){return scrp::MicroFont::textWidth(line.c_str());});
+            const auto selected=(mode=="cancel" || mode=="help_cancel" || mode=="help_mouse") ? "settlers" : mode=="page" && split ? *std::find_if(choices.begin(),choices.end(),[&](const auto& id){return rules.unit(id)<0;}) : mode=="page" ? page[std::min(size_t(menu.visible),page.size()-1)] : mode=="last_row" ? page.back() : choices[1];
             if (mode!="page" && mode!="last_row" && choices[1]!="militia") throw std::runtime_error("Early city unexpectedly offers an advanced unit");
             std::string inputError;
             std::thread input([&]() {
@@ -140,14 +153,14 @@ int main() {
                 }
                 if (mode=="city") {key(SDLK_ESCAPE);key(SDLK_c);}
                 click(4,140);key(SDLK_b); // Outside clicks and purchase keys stay inside the modal.
-                if (mode=="help_mouse") {click(415,286);click(340,260);key(SDLK_b);click(200,280);key(SDLK_ESCAPE);}
+                if (mode=="help_mouse") {click(160+menu.x+menu.w-6,80+menu.y+menu.h-3);click(340,260);key(SDLK_b);click(200,280);key(SDLK_ESCAPE);}
                 else if (mode=="help_cancel" || mode=="help_confirm") {
                     key(SDLK_HOME);key(SDLK_DOWN);key(SDLK_h);key(SDLK_PAGEDOWN);key(SDLK_END);click(340,260);key(SDLK_b);
                     key(SDLK_RETURN);key(mode=="help_cancel" ? SDLK_ESCAPE : SDLK_RETURN);
                 }
-                else if (mode=="mouse") click(200,100);
-                else if (mode=="page") {key(SDLK_PAGEDOWN);key(SDLK_RETURN);}
-                else if (mode=="last_row") click(250,173); // Last row must not overlap the help hit area.
+                else if (mode=="mouse") click(160+menu.x+8,80+menu.rowY(1));
+                else if (mode=="page") {key(SDLK_PAGEDOWN);key(SDLK_RETURN);if (split) key(SDLK_RETURN);}
+                else if (mode=="last_row") click(menu.x+8,menu.rowY(int(page.size())-1)); // Last row must not overlap the help hit area.
                 else {key(SDLK_HOME);key(SDLK_DOWN);key(mode=="cancel" ? SDLK_ESCAPE : SDLK_RETURN);}
                 key(SDLK_ESCAPE);key(SDLK_F5);SDL_Event quit{};quit.type=SDL_QUIT;SDL_PushEvent(&quit);
                 } catch(const std::exception& e) {inputError=e.what();SDL_Event quit{};quit.type=SDL_QUIT;SDL_PushEvent(&quit);}

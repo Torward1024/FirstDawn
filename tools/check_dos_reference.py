@@ -42,7 +42,22 @@ def driver_header(data):
                 data_bytes=resident, first_export=first, exports=list(entries))
 
 
-def check(folder, capture=None, slot_files=None, science_report=None, map_frame=None, map_scale=1):
+def check_city_frames(folder):
+    from PIL import Image
+    cases = json.loads((Path(__file__).resolve().parents[1] / "tests/fixtures/city_frames.json").read_text())
+    compared = {}
+    for name, case in cases.items():
+        with Image.open(folder / (name + ".bmp")) as source:
+            if source.width % 320 or source.height % 200 or source.width // 320 != source.height // 200:
+                raise ValueError(f"{name} is not an integer-scaled DOS city frame")
+            image = source.convert("RGB").resize((320, 200), Image.Resampling.NEAREST).crop(case["rectangle"])
+        if digest(image.tobytes()) != case["rgb_sha256"]:
+            raise ValueError(f"Original city frame mismatch in {name}")
+        compared[name] = image.width * image.height
+    return compared
+
+
+def check(folder, capture=None, slot_files=None, science_report=None, map_frame=None, map_scale=1, city_frames=None):
     reference = json.loads((Path(__file__).resolve().parents[1] / "tests/fixtures/dos_reference.json").read_text())
     checksums = {**reference["companion_sha256"], "CIV.EXE": SUPPORTED_SHA256}
     for name, expected in checksums.items():
@@ -96,6 +111,8 @@ def check(folder, capture=None, slot_files=None, science_report=None, map_frame=
             if digest(frame.crop(box).tobytes()) != expected:
                 raise ValueError(f"World map differs from DOS at {box}")
         result["map_frame"]="Menu and minimap border match the DOS RGB samples"
+    if city_frames:
+        result["city_pixels"] = check_city_frames(city_frames)
     return result
 
 
@@ -106,9 +123,10 @@ if __name__ == "__main__":
     parser.add_argument("--capture", type=Path, help="Unscaled reference HAPPY capture (requires Pillow)")
     parser.add_argument("--science-report", type=Path, help="DOS or FirstDawn capture of the opening_science_report scenario (requires Pillow)")
     parser.add_argument("--map-frame", type=Path, help="DOS or FirstDawn world map capture (requires Pillow)")
+    parser.add_argument("--city-frames", type=Path, help="Directory of Moscow and Tenochtitlan city BMP captures (requires Pillow)")
     parser.add_argument("--map-scale", type=int, default=1, help="Integer display scale of the map capture")
     args = parser.parse_args()
     try:
-        print(json.dumps(check(args.folder, args.capture, args.slot_files, args.science_report, args.map_frame, args.map_scale), indent=2))
+        print(json.dumps(check(args.folder, args.capture, args.slot_files, args.science_report, args.map_frame, args.map_scale, args.city_frames), indent=2))
     except (OSError, ValueError, ImportError) as exc:
         parser.exit(1, f"{exc}\n")

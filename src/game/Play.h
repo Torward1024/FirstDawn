@@ -5,7 +5,8 @@
 namespace firstdawn {
 struct PlayOptions {
     std::string base, resources, saveDirectory, script, capture, language, civilization;
-    std::string leader, setupScreen, mapSize, saleBuilding, productionHelp, report;
+    std::string leader, setupScreen, mapSize, saleBuilding, productionHelp, report, cityEvent;
+    int cityTab = 0;
     int difficulty = -1;
     int competition = -1;
     uint32_t seed = 1;

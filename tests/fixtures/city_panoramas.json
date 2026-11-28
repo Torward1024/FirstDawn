@@ -1,0 +1,52 @@
+[
+  {
+    "slot": 0,
+    "name": "Rome",
+    "population": 1,
+    "discoveries": 0,
+    "buildings": 2,
+    "wonders": [],
+    "layers": 12,
+    "checksum": 1105659645
+  },
+  {
+    "slot": 1,
+    "name": "Ostia",
+    "population": 7,
+    "discoveries": 18,
+    "buildings": 36,
+    "wonders": [],
+    "layers": 70,
+    "checksum": 2878775639
+  },
+  {
+    "slot": 5,
+    "name": "Frankfurt",
+    "population": 18,
+    "discoveries": 60,
+    "buildings": 1437694,
+    "wonders": [
+      1,
+      2,
+      7,
+      12,
+      15
+    ],
+    "layers": 120,
+    "checksum": 512169665
+  },
+  {
+    "slot": 13,
+    "name": "Tenochtitlan",
+    "population": 13,
+    "discoveries": 41,
+    "buildings": 10010,
+    "wonders": [
+      3,
+      5,
+      11
+    ],
+    "layers": 97,
+    "checksum": 1831499685
+  }
+]

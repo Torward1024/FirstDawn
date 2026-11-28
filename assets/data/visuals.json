@@ -65,72 +65,27 @@
     255
   ],
   "atlases": [
-    {
-      "id": "civ1_map",
-      "palette": "SP257.PAL",
-      "transparent_index": 0,
-      "remap": []
-    },
-    {
-      "id": "civ1_terrain",
-      "palette": "SP257.PAL",
-      "transparent_index": 0,
-      "remap": []
-    },
-    {
-      "id": "civ1_coast",
-      "palette": "SP257.PAL",
-      "transparent_index": 0,
-      "remap": []
-    },
-    {"id":"civ1_menu_selection","palette":"SP257.PAL","transparent_index":0,"remap":[[7,11],[22,3]]},
-    {
-      "id": "civ1_units",
-      "palette": "SP257.PAL",
-      "transparent_index": 0,
-      "remap": [
-        [
-          15,
-          11
-        ],
-        [
-          10,
-          15
-        ],
-        [
-          2,
-          7
-        ]
-      ]
-    },
-    {
-      "id": "civ1_city",
-      "palette": "SP257.PAL",
-      "transparent_index": 0,
-      "remap": [
-        [
-          5,
-          7
-        ]
-      ]
-    },
-    {
-      "id": "civ1_people",
-      "palette": "SP257.PAL",
-      "transparent_index": 0,
-      "remap": []
-    },
-    {
-      "id": "civ1_upkeep",
-      "palette": "SP257.PAL",
-      "transparent_index": 0,
-      "remap": [
-        [
-          14,
-          12
-        ]
-      ]
-    }
+    {"id": "city_view_hill", "palette": "HILL.PAL", "transparent_index": 0, "remap": []},
+    {"id": "city_view_houses", "palette": "HILL.PAL", "transparent_index": 0, "remap": []},
+    {"id": "city_view_ancient", "palette": "HILL.PAL", "transparent_index": 0, "remap": []},
+    {"id": "city_view_modern", "palette": "HILL.PAL", "transparent_index": 0, "remap": []},
+    {"id": "city_view_wonders", "palette": "HILL.PAL", "transparent_index": 0, "remap": []},
+    {"id": "city_view_horizon", "palette": "HILL.PAL", "transparent_index": 0, "remap": []},
+    {"id": "city_view_citizens", "palette": "HILL.PAL", "transparent_index": 0, "remap": []},
+    {"id": "city_view_riot", "palette": "HILL.PAL", "transparent_index": 0, "remap": []},
+    {"id": "city_view_early_riot", "palette": "HILL.PAL", "transparent_index": 0, "remap": []},
+    {"id": "city_view_love", "palette": "HILL.PAL", "transparent_index": 0, "remap": []},
+    {"id": "city_view_modern_love", "palette": "HILL.PAL", "transparent_index": 0, "remap": []},
+    {"id": "civ1_map", "palette": "SP257.PAL", "transparent_index": 0, "remap": []},
+    {"id": "civ1_terrain", "palette": "SP257.PAL", "transparent_index": 0, "remap": []},
+    {"id": "civ1_coast", "palette": "SP257.PAL", "transparent_index": 0, "remap": []},
+    {"id": "civ1_menu_selection", "palette": "SP257.PAL", "transparent_index": 0, "remap": [[7, 11], [22, 3]]},
+    {"id": "civ1_units", "palette": "SP257.PAL", "transparent_index": 0, "remap": [[15, 11], [10, 15], [2, 7]]},
+    {"id": "civ1_city", "palette": "SP257.PAL", "transparent_index": 0, "remap": [[5, 7]]},
+    {"id": "civ1_people", "palette": "SP257.PAL", "transparent_index": 0, "remap": []},
+    {"id": "civ1_upkeep", "palette": "SP257.PAL", "transparent_index": 0, "remap": [[14, 12]]},
+    {"id": "city_view_settlers", "palette": "HILL.PAL", "transparent_index": 0, "remap": []},
+    {"id": "city_view_dialog", "palette": "HILL.PAL", "transparent_index": -1, "remap": []}
   ],
   "terrains": {
     "desert": {
@@ -1918,7 +1873,7 @@
       ]
     },
     "population": {
-      "x": 8,
+      "x": 6,
       "y": 5,
       "palette_index": 5
     },
@@ -2282,7 +2237,9 @@
     "small": {
       "atlas": "civ1_font_small",
       "index": 1
-    }
+    },
+    "newspaper_flag": {"atlas": "civ1_newspaper_flag", "index": 2},
+    "newspaper_body": {"atlas": "civ1_newspaper_body", "index": 3}
   },
   "improvements": {
     "road": [
@@ -3229,7 +3186,14 @@
       "edit_background": 15,
       "edit_border": 11,
       "edit_text": 0
-    }
+    },
+    "fog_edges": [
+      {"atlas": "civ1_map", "region": [80, 128, 16, 16]},
+      {"atlas": "civ1_map", "region": [96, 128, 16, 16]},
+      {"atlas": "civ1_map", "region": [112, 128, 16, 16]},
+      {"atlas": "civ1_map", "region": [128, 128, 16, 16]}
+    ],
+    "rename_button": false
   },
   "meeting": {
     "enabled": true,
@@ -3284,5 +3248,72 @@
         "BACK2M.PIC"
       ]
     }
+  },
+  "city_panorama": {
+    "atlases": {
+      "hill": "city_view_hill",
+      "houses": "city_view_houses",
+      "ancient": "city_view_ancient",
+      "modern": "city_view_modern",
+      "wonders": "city_view_wonders",
+      "horizon": "city_view_horizon",
+      "citizens": "city_view_citizens",
+      "riot": "city_view_riot",
+      "early_riot": "city_view_early_riot",
+      "love": "city_view_love",
+      "modern_love": "city_view_modern_love",
+      "dialog": "city_view_dialog",
+      "settlers": "city_view_settlers"
+    },
+    "buildings": [
+      "palace",
+      "barracks",
+      "granary",
+      "temple",
+      "marketplace",
+      "library",
+      "courthouse",
+      "city_walls",
+      "aqueduct",
+      "bank",
+      "cathedral",
+      "university",
+      "mass_transit",
+      "colosseum",
+      "factory",
+      "manufacturing_plant",
+      "sdi_defense",
+      "recycling_center",
+      "power_plant",
+      "hydro_plant",
+      "nuclear_plant"
+    ],
+    "wonders": [
+      {"id": "pyramids", "source": [131, 54, 188, 29]},
+      {"id": "hanging_gardens", "source": [159, 149, 69, 50]},
+      {"id": "colossus", "source": [88, 97, 124, 39]},
+      {"id": "lighthouse", "source": [229, 116, 40, 83]},
+      {"id": "great_library", "source": [61, 117, 41, 56]},
+      {"id": "oracle", "source": [164, 97, 64, 51]},
+      {"id": "great_wall", "source": [1, 38, 66, 81]},
+      {"id": "magellans_expedition", "source": [268, 53, 51, 62]},
+      {"id": "michelangelos_chapel", "source": [9, 117, 51, 56]},
+      {"id": "copernicus_observatory", "source": [126, 1, 57, 53]},
+      {"id": "shakespeares_theatre", "source": [276, 1, 43, 51]},
+      {"id": "isaac_newtons_college", "source": [103, 139, 55, 60]},
+      {"id": "js_bachs_cathedral", "source": [184, 1, 41, 69]},
+      {"id": "darwins_voyage", "source": [40, 69, 62, 47]},
+      {"id": "hoover_dam", "source": [1, 14, 147, 20]},
+      {"id": "womens_suffrage", "source": [253, 1, 22, 47]},
+      {"id": "manhattan_project", "source": [226, 1, 26, 47]},
+      {"id": "united_nations", "source": [103, 79, 60, 59]},
+      {"id": "apollo_program", "source": [270, 116, 49, 83]},
+      {"id": "seti_program", "source": [63, 1, 62, 54]},
+      {"id": "cure_for_cancer", "source": [240, 60, 27, 55]}
+    ],
+    "road_technology": "automobile",
+    "building_technology": "combustion",
+    "people_technology": "industrialization",
+    "riot_technology": "university"
   }
 }

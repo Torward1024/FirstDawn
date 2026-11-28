@@ -33,5 +33,5 @@ struct ProductionContext {
 };
 std::optional<std::string> selectEconomicProduction(const Rules& rules,const ProductionContext& context,
                                                   const std::vector<std::string>& available,
-                                                  const std::function<int(int)>& random={});
+                                                  const std::function<int(int)>& random={},std::array<std::string,2>* advice=nullptr);
 }

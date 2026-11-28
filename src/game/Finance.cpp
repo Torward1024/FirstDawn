@@ -168,13 +168,13 @@ void Game::payCityFinances(City& city,const CityOutput& output) {
     collectRivalResearch(city,output.science);
     if (city.owner && !rules_.rivalFinances) return;
     const bool anarchy=effect(rules_.governments[size_t(rules_.government(government(city.owner)))].effects,"no_economy")!=0;
-    const auto result=settleCityFinances(rules_,money(city.owner),anarchy ? 0 : output.taxes,
+    const auto result=settleCityFinances(rules_,money(city.owner),anarchy || output.disorder ? 0 : output.taxes,
         city.buildings,anarchy,technologyEffect("barracks_maintenance",city.owner));
     if (city.owner) foreignTreasuries_[city.owner]=result.treasury;
     else money_=result.treasury;
     for (const auto& id:result.sold) {
         city.buildings.erase(id);
-        if (!city.owner) turnEvents_.push_back({"notice.building_sold",{{"city",city.name},{"item",id},{"population",std::to_string(city.population)}}});
+        if (!city.owner) turnEvents_.push_back({"notice.building_sold",{{"city",city.name},{"item",id},{"population",std::to_string(city.population)}},std::make_pair(city.x,city.y)});
     }
     if (std::any_of(result.sold.begin(),result.sold.end(),[&](const std::string& id){return rules_.buildings[size_t(rules_.building(id))].walls;}))
         city.walls=std::any_of(city.buildings.begin(),city.buildings.end(),[&](const std::string& id){return rules_.buildings[size_t(rules_.building(id))].walls;});

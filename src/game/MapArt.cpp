@@ -20,7 +20,9 @@ bool MapArt::load(scrp::Gfx& gfx, const Visuals& visuals, std::string& error) {
         if (!civ1::decodePalette(bytes, image.image.palette, error)) return false;
         const auto originalPalette = image.image.palette;
         originals[a.id]=image.image;
-        palette_ = originalPalette;
+        if (a.id==visuals.atlases.front().id || a.id==visuals.city.icon.atlas) palette_=originalPalette;
+        const auto hill=visuals.panorama.atlases.find("hill");
+        if (hill!=visuals.panorama.atlases.end() && a.id==hill->second) panoramaPalette_=originalPalette;
         for (const auto& remap : a.remap) image.image.palette[remap.first] = originalPalette[remap.second];
         for (const auto& layer : visuals.allLayers()) if (layer.atlas == a.id) {
             const auto& r = layer.source;
@@ -136,7 +138,7 @@ bool MapArt::drawImprovements(scrp::Gfx& gfx,const ImprovementVisual& visual,boo
     if (fortress && !draw(gfx,visual.fortress,x,y,size,tint)) return false;
     return true;
 }
-bool MapArt::drawCity(scrp::Gfx& gfx, const CityVisual& visual, uint64_t population, bool walls, bool garrison, int x, int y, int size,const std::string& civilization) const {
+bool MapArt::drawCity(scrp::Gfx& gfx, const CityVisual& visual, uint64_t population, bool walls, bool garrison, int x, int y, int size,const std::string& civilization,bool cityPanel) const {
     const auto selected=civilizationCities_.find(civilization);
     const auto& v=selected==civilizationCities_.end() ? visual : selected->second;
     auto fill = [&](const FlatLayer& l) {
@@ -151,9 +153,11 @@ bool MapArt::drawCity(scrp::Gfx& gfx, const CityVisual& visual, uint64_t populat
     auto width = [&]() { int w = 0; for (unsigned char c : text) w += font_.glyphs[c].advance; return w ? w - 1 : 0; };
     // The badge is sixteen pixels wide; the city panel retains the full count.
     if (width() > 14) text = "+";
-    int cursor = v.populationX - width() / 2;
+    int cursor=text.size()==1 ? v.populationX : text.size()==2 ? v.populationX-3 : 8-width()/2;
     const auto& color = palette_[v.populationColor];
-    for (unsigned char c : text) {
+    if (cityPanel && size==16) {
+        if (!drawText(gfx,x+cursor,y+v.populationY,text,{color.r,color.g,color.b,color.a},14,"small")) return false;
+    } else for (unsigned char c : text) {
         const auto& glyph = font_.glyphs[c];
         const int glyphWidth = glyph.width * size / 16, glyphHeight = font_.height * size / 16;
         if (glyphWidth && glyphHeight && !gfx.drawRegionScreen(fontAtlas_, {glyph.x, glyph.y, glyph.width, font_.height},

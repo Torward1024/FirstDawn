@@ -6,6 +6,12 @@
 
 namespace firstdawn {
 struct Rect { int x = 0, y = 0, w = 16, h = 16; };
+struct PanoramaVisual {
+    std::map<std::string,std::string> atlases;
+    std::vector<std::string> buildings,wonders;
+    std::vector<Rect> wonderSources;
+    std::string roadTechnology,buildingTechnology,peopleTechnology,riotTechnology;
+};
 struct SpriteLayer { std::string atlas; Rect source, destination; };
 struct AtlasRule {
     std::string id, palette;
@@ -56,6 +62,9 @@ struct Visuals {
     MeetingVisual meeting;
     SpriteLayer dialogPattern;
     SpriteLayer cityPattern;
+    PanoramaVisual panorama;
+    std::vector<SpriteLayer> fogEdges;
+    bool cityRenameButton=false;
     std::map<std::string,SpriteLayer> cityResources, buildingIcons;
     std::map<std::string,int> cityColors{{"background",9},{"border",1},{"text",15},{"edge",7},{"exit",12},{"exit_text",4},{"attention",14},{"edit_background",15},{"edit_border",11},{"edit_text",0}};
     std::array<SpriteLayer,2> citizens;

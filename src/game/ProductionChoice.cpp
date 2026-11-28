@@ -41,14 +41,14 @@ int continentStrategy(const RivalStrategyRules& p,const ContinentContext& c) {
 }
 std::optional<std::string> selectEconomicProduction(const Rules& rules,const ProductionContext& c,
                                                   const std::vector<std::string>& available,
-                                                  const std::function<int(int)>& random) {
+                                                  const std::function<int(int)>& random,std::array<std::string,2>* advice) {
     const auto& p=rules.rivalSelection;
     const auto& extended=rules.extendedSelection;
     auto civilian=[&](const std::string& id){return extended.enabled && (id==extended.diplomat || id==extended.caravan);};
     auto aircraft=[&](const std::string& id){return extended.enabled && (id==extended.fighter || id==extended.bomber);};
     if (!p.enabled || available.empty()) return {};
     // This native early return precedes ordinary availability/score comparisons.
-    if (!c.army && !c.advancedGovernment) return p.emergencyUnit;
+    if (!advice && !c.army && !c.advancedGovernment) return p.emergencyUnit;
     // Fail closed when a choice needs an unimplemented branch. Do not silently
     // remove a candidate that could beat the implemented land/economic choices.
     for (const auto& id:available) {
@@ -66,6 +66,7 @@ std::optional<std::string> selectEconomicProduction(const Rules& rules,const Pro
     const auto& naval=rules.rivalStrategy;
     const bool strategic=strategy==1 || strategy==2;
     const int urgency=!c.occupied ? 2 : c.population/p.defenderPopulation+int(strategic)>c.defenders ? 1 : 0;
+    std::array<int64_t,2> bestAdvice={p.ceiling,p.ceiling};
     int64_t best=p.ceiling;std::optional<std::string> result;
     for (const auto& id:available) {
         int64_t score=0;const int type=rules.unit(id);
@@ -135,6 +136,8 @@ std::optional<std::string> selectEconomicProduction(const Rules& rules,const Pro
             score=times(score,p.personalityBase)/(p.personalityBase+c.personality);
             if (c.barracks) score=plus(score,score/p.barracksDivisor);
         }
+        const size_t group=type<0 || civilian(id) ? 1 : 0;
+        if (advice && score<bestAdvice[group]) {bestAdvice[group]=score;(*advice)[group]=id;}
         if (score<best) {best=score;result=id;}
     }
     return result;

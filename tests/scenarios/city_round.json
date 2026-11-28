@@ -1,0 +1,21 @@
+{
+  "setup": {
+    "campaign_turns": true, "default_terrain": "river", "explored": true,
+    "government": "monarchy", "random_state": 6179, "known_technologies": ["pottery", "bronze_working"],
+    "capital": 10, "money": 200, "units": [],
+    "cities": [
+      {"id": 10, "x": 10, "y": 10, "name": "Rome", "population": 3,
+       "production": "granary", "shields": 60, "buildings": ["palace"], "trade_routes": [20]},
+      {"id": 20, "x": 18, "y": 12, "name": "Veii", "population": 2,
+       "food_deficit": 1, "local_trade": 64, "production": "militia", "buildings": [], "trade_routes": [10]}
+    ]
+  },
+  "commands": [
+    {"order": "research", "technology": "alphabet"},
+    {"order": "end_turn"},
+    {"order": "production", "city": 10, "item": "militia"},
+    {"order": "auto_production", "city": 10},
+    {"order": "end_turn"}
+  ],
+  "expect": {"turn": 2, "cities": 2, "units": 0}
+}

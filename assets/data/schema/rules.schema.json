@@ -3182,7 +3182,9 @@
           },
           "content_requires_knowledge": {
             "type": "boolean"
-          }
+          },
+          "blocked_by_buildings": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+          "prerequisites_require_knowledge": {"type": "boolean"}
         },
         "required": [
           "id",
@@ -6829,6 +6831,22 @@
         "winning_value",
         "initial_advance_count"
       ],
+      "additionalProperties": false
+    },
+    "city_management": {
+      "type": "object",
+      "properties": {
+        "worker_scan": {
+          "type": "array",
+          "items": {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2},
+          "uniqueItems": true
+        },
+        "scarcity_weights": {"type": "array", "items": {"type": "integer", "minimum": 1, "maximum": 1000}, "minItems": 3, "maxItems": 3},
+        "celebration_growth": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+        "nation_name_order": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+        "overflow_names": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true}
+      },
+      "required": ["worker_scan", "scarcity_weights", "celebration_growth", "nation_name_order", "overflow_names"],
       "additionalProperties": false
     }
   },

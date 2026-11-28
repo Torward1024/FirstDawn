@@ -7,6 +7,8 @@ not the fraction of the original game restored.
 
 ## Baseline and progress
 
+Version **0.74.0** closes the fourteen remaining city requirements. Moscow's INFO, MAP, VIEW and completed Granary match the full DOS frames. The city round covers retained workers, trade, support, food, automatic production and saved decisions. [City management and comparisons](CITY_SCREEN.md)
+
 Version **0.73.0** closes all eleven independent-civilization and rival-turn contracts. Comparisons cover political decisions, strategic orders, spacecraft production, world phases, exploration, barbarian campaigns and the map and event interfaces. [Independent turns](INDEPENDENT_TURNS.md)
 
 Version **0.72.0** closes all seventeen contracts from the title screen through the first research decision. [Opening paths and comparisons](STARTUP_CAMPAIGN.md)
@@ -15,14 +17,14 @@ The 2026-11-06 audit remains the baseline for the full scope.
 validation. [parity.json](parity.json) owns requirement statuses;
 [PARITY_STATUS.md](PARITY_STATUS.md) is the complete generated list of 121 contracts.
 
-The inventory has **40 verified, 77 partial, 4 missing and 0 unresearched** requirements. The new comparisons cover starts, research choices, the calendar, city income and purchases, diplomacy, sea travel, control, climate and retirement.
+The inventory has **54 verified, 63 partial, 4 missing and 0 unresearched** requirements. The new comparisons cover starts, research choices, the calendar, city income and purchases, diplomacy, sea travel, control, climate and retirement.
 
 | Area | Available in the current build | Still required for original parity |
 | --- | --- | --- |
 | Engine and data | Separate pinned SCRP; JSON rules/limits/localization; image/font decoders; audited catalog fields. | Remaining resource associations, original audio and full original-save import. |
 | New game and world | Expanded maps, setup choices, starting sites and bonuses, research offers, terrain specials, villages, periodic uprisings and pirate landings. | Full original campaign import and broader terrain presentation comparisons. |
 | Research and economy | Advance catalog/prerequisites, owner science/treasuries, tax/luxury/science, maintenance, purchases/sales and production availability. | Remaining catalog effects, budget and advisor report presentation. |
-| Cities | Founding, population/workers/specialists, yields/growth/support/production, completion decisions, native city regions, Rename and HAPPY stages. | Remaining happiness/economy exceptions, native MAP/VIEW, city events and matching whole-city comparisons. |
+| Cities | All 17 city contracts have comparisons, including founding, labor, food, support, trade, mood, production and the four original city views. | Wider campaign, audio and spaceship presentation continue under their own contracts. |
 | Rivals and phases | Settlement, engineering, production/research/rates, routed assaults, city relief, occupation, replacement, elimination, escorted expeditions, frontier sampling, patrols, mixed-stack watches, coastal reports, interception, coastal fire, air sorties, replay and saved meetings. | Lifecycle exceptions, original combat presentation and matched complete DOS campaigns. |
 | Units and warfare | Catalog stats, movement and zones of control, saved GoTo, engineering, trireme losses, sea transport, air combat and recovery, ordinary occupation and capital civil war. | Native route comparisons, nuclear combat order, remaining initializer/phase branches, DOS stack order and native combat effects/sound. |
 | Diplomacy and trade | Human land reception, including a ship in port, ordinary sightings, saved rival-turn pauses, peace/tribute/Senate responses, treaties/contact delays and static native portraits. | Mission-specific consequences, player diplomacy screens and animated leader scenes. |
@@ -46,8 +48,8 @@ presentation stage closes comparisons instead of postponing all graphics.
 | C. Campaign warfare | Ordinary occupation, local city missions, early replacement, late loss and live capital civil war work. Close remaining occupation, lifecycle and routing exceptions. | `ai-movement`, `capture`, `elimination`, `civil-war`, `screen-capture` |
 | D. World and unit actions | Complete player GoTo, domain and nuclear exceptions with native feedback. | `world-generation`, `barbarians`, `orders-goto`, `nuclear` |
 | E. Diplomats and commerce | Compare the remaining mission prices, consequences, negotiation choices and screens. | `steal-tech`, `bribe`, `incite`, `caravan-trade`, `negotiations`, `screen-intelligence` |
-| F. City and global rules | Complete research progression, happiness, support, growth, trade, government and catalog effects, competition, pollution and events. | `city-happiness`, `city-support`, `city-building-effects`, `technology-effects`, `wonder-effects`, `world-events` |
-| G. Every information path | City MAP/VIEW/events, Game/Orders/World menus, advisors, reports, Civilopedia, help and options; split by screen. | `screen-city`, `screen-city-events`, `screen-main`, `screen-discovery`, `screen-game-menu`, `screen-advisors`, `screen-world-menu`, `screen-civilopedia`, `screen-options` |
+| F. City and global rules | Complete research progression, government and wonder effects, competition, pollution and world events. | `technology-effects`, `wonder-effects`, `world-events` |
+| G. Every information path | Complete the Game, Orders and World menus, advisors, reports, Civilopedia, help and options. | `screen-main`, `screen-discovery`, `screen-game-menu`, `screen-advisors`, `screen-world-menu`, `screen-civilopedia`, `screen-options` |
 | H. Endings | Spaceship assembly/launch/arrival and victory, original ending and score screens, history/replay and Hall of Fame. | `spaceship-assembly`, `spaceship-launch`, `victory`, `score`, `screen-ending`, `screen-score` |
 | I. Presentation and audio closure | All remaining sprites/layers/palettes/fonts/cursors, animation/modal timing and original sound/music/options. Investigate audio formats early, before dependent blocks. | `graphics-terrain`, `graphics-screens`, `graphics-animation`, `audio-formats`, `audio-playback`, `input-parity`, `viewport-scaling`, `localization` |
 | J. Compatibility and 1.0 gate | Import complete original saves, classify reachable native branches and compare full games across civilizations/difficulties/governments and all endings. | `original-saves`, `native-semantic-map`, `resource-coverage`, `full-games` |
@@ -94,22 +96,19 @@ Version 0.72 adds historical Earth, the full setup sequence, the science advisor
 
 Version 0.73 closes independent civilizations and rival turns. Rival spacecraft production, fit and launch now contribute to the separate endgame contracts. [Independent turns](INDEPENDENT_TURNS.md)
 
-The next roadmap section is **Complete cities and the original city screen**. Three of its seventeen requirements are verified. The four missing contracts across the full roadmap are the spaceship screen, sound playback, playable DOS-save import and complete DOS campaign comparisons.
+The city section closed in 0.74. The next roadmap section is **All unit orders and combat outcomes**. The four missing contracts across the full roadmap are the spaceship screen, sound playback, playable DOS-save import and complete DOS campaign comparisons.
 
 | Order | Priority | Next playable milestone | Acceptance / unresolved work |
 | --- | --- | --- | --- |
-| 1 | P0 | Complete cities and the original city screen | Compare a working city through worker changes, food, support, production and city events, including the original MAP and VIEW paths. |
-| 2 | P1 | Unit orders and combat | Complete GoTo, domain and nuclear exceptions, control, capture and original combat feedback. |
-| 3 | P1 | Governments, diplomacy and commerce | Finish forced government changes, mission consequences and player-facing negotiations. |
-| 4 | P1 | Player spacecraft and endings | Build and fit parts, launch, resolve arrival and space victory, and compare the original screens. |
-| 5 | P1 | Information, audio and presentation | Compare remaining menus, advisors, Civilopedia, Help, options, native animation and sound. |
-| 6 | P2 | Full compatibility and release gate | Import original campaigns, finish the semantic map and compare complete DOS games across difficulties, civilizations and endings. |
+| 1 | P0 | All unit orders and combat outcomes | Complete GoTo, domain and nuclear exceptions, control, capture and original combat feedback. |
+| 2 | P1 | Governments, diplomacy and commerce | Finish forced government changes, mission consequences and player-facing negotiations. |
+| 3 | P1 | Player spacecraft and endings | Place completed parts on the original ship layout, launch, resolve arrival and space victory, and compare the original screens. |
+| 4 | P1 | Information, audio and presentation | Compare remaining menus, advisors, Civilopedia, Help, options, native animation and sound. |
+| 5 | P2 | Full compatibility and release gate | Import original campaigns, finish the semantic map and compare complete DOS games across difficulties, civilizations and endings. |
 
 P0 identifies absent/blocked campaign capabilities; P1 completes original features;
 P2 closes exhaustive comparisons on usable paths. All are required for 1.0.0.
-Observed defects blocking play take precedence. Stages D--J remain scheduled even
-when outside this short queue. Happiness detail stays in the backlog unless it
-blocks a current path.
+Observed defects blocking play take precedence. Stages D–J remain scheduled beyond this short queue.
 
 ## Transfer and validation process
 

@@ -75,7 +75,7 @@ void playMission(const Rules& rules,const Limits& limits,const std::string& reso
                 key(SDLK_F9);std::this_thread::sleep_for(300ms);
                 SDL_Event text{};text.type=SDL_TEXTINPUT;SDL_strlcpy(text.text.text,"Veii",sizeof(text.text.text));
                 CHECK(SDL_PushEvent(&text)==1);key(SDLK_RETURN);order({Order::FoundCity,1,0,0,"Veii"});
-                dismiss();checkSaved(expected,options.saveDirectory,"restored tribe accepts its city name");
+                dismiss();dismiss();checkSaved(expected,options.saveDirectory,"restored tribe accepts its city name");
                 for (EntityId id=2;id<=5;++id) {
                     key(SDLK_RIGHT);order({Order::Move,id,1,0});dismiss();
                     if (id==4) dismiss(); // The scroll precedes its discovery announcement.
@@ -152,7 +152,7 @@ void playMission(const Rules& rules,const Limits& limits,const std::string& reso
                     checkSaved(expected,options.saveDirectory,"settler ready to found");
                     key(SDLK_TAB);key(SDLK_b);key(SDLK_RETURN);
                     order({Order::FoundCity,2,0,0,expected.suggestedCityName()});
-                    key(SDLK_ESCAPE);
+                    key(SDLK_ESCAPE);key(SDLK_ESCAPE);
                     checkSaved(expected,options.saveDirectory,"coastal city founded");
                 }
             } else if (mission==Mission::Strike) {

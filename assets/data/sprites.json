@@ -550,5 +550,20 @@
       0
     ],
     "fallback": "#333333"
-  }
+  },
+  "city_view_hill": {"file": "HILL.PIC", "frame": [320, 200], "columns": 1, "pivot": [0, 0], "fallback": "#555555"},
+  "city_view_houses": {"file": "CITYPIX1.PIC", "frame": [320, 200], "columns": 1, "pivot": [0, 0], "fallback": "#555555"},
+  "city_view_ancient": {"file": "CITYPIX2.PIC", "frame": [320, 200], "columns": 1, "pivot": [0, 0], "fallback": "#555555"},
+  "city_view_modern": {"file": "CITYPIX3.PIC", "frame": [320, 200], "columns": 1, "pivot": [0, 0], "fallback": "#555555"},
+  "city_view_wonders": {"file": "WONDERS.PIC", "frame": [320, 200], "columns": 1, "pivot": [0, 0], "fallback": "#555555"},
+  "city_view_horizon": {"file": "WONDERS2.PIC", "frame": [320, 200], "columns": 1, "pivot": [0, 0], "fallback": "#555555"},
+  "city_view_citizens": {"file": "POP.PIC", "frame": [320, 200], "columns": 1, "pivot": [0, 0], "fallback": "#555555"},
+  "city_view_riot": {"file": "RIOT.PIC", "frame": [320, 200], "columns": 1, "pivot": [0, 0], "fallback": "#555555"},
+  "city_view_early_riot": {"file": "RIOT2.PIC", "frame": [320, 200], "columns": 1, "pivot": [0, 0], "fallback": "#555555"},
+  "city_view_love": {"file": "LOVE1.PIC", "frame": [320, 200], "columns": 1, "pivot": [0, 0], "fallback": "#555555"},
+  "city_view_modern_love": {"file": "LOVE2.PIC", "frame": [320, 200], "columns": 1, "pivot": [0, 0], "fallback": "#555555"},
+  "civ1_newspaper_flag": {"file": "FONTS.CV", "frame": [16, 15], "columns": 16, "pivot": [0, 0], "fallback": "#FFFFFF"},
+  "civ1_newspaper_body": {"file": "FONTS.CV", "frame": [16, 15], "columns": 16, "pivot": [0, 0], "fallback": "#FFFFFF"},
+  "city_view_settlers": {"file": "SETTLERS.PIC", "frame": [47, 15], "columns": 1, "pivot": [0, 0], "fallback": "#776644"},
+  "city_view_dialog": {"file": "SP299.PIC", "frame": [16, 16], "columns": 20, "pivot": [0, 0], "fallback": "#88AA44"}
 }

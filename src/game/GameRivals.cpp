@@ -5,9 +5,8 @@
 #include <stdexcept>
 
 namespace firstdawn {
-void Game::chooseRivalProduction(City& c) {
+ProductionContext Game::productionContext(const City& c) const {
     const auto& p=rules_.rivalSelection;
-    if (!c.owner || !p.enabled) return;
     auto numeric=[](uint64_t value) {
         if (value>uint64_t(INT64_MAX)) throw std::runtime_error("Production context exceeds score range");
         return int64_t(value);
@@ -86,7 +85,20 @@ void Game::chooseRivalProduction(City& c) {
         for (const auto& group:extended.knowledgeGroups) context.missingKnowledgeGroups.push_back(
             std::any_of(group.begin(),group.end(),[&](const std::string& id){return knows(id) && !knows(id,c.owner);}));
     }
-    const auto choice=selectEconomicProduction(rules_,context,productionChoices(c.id),[&](int max){return random(max);});
+    return context;
+}
+std::array<std::string,2> Game::cityProductionAdvice(const City& c) const {
+    std::array<std::string,2> advice{};
+    if (!rules_.rivalSelection.enabled) return advice;
+    const auto context=productionContext(c);
+    // Viewing a recommendation does not advance the campaign's random stream.
+    selectEconomicProduction(rules_,context,productionChoices(c.id),[](int){return 0;},&advice);
+    return advice;
+}
+void Game::chooseCityProduction(City& c) {
+    if ((!c.owner && !c.autoProduction) || !rules_.rivalSelection.enabled) return;
+    const auto& extended=rules_.extendedSelection;
+    const auto choice=selectEconomicProduction(rules_,productionContext(c),productionChoices(c.id),[&](int max){return random(max);});
     // Older scenario profiles preserve their deferred civilian queues.
     if (!campaignCouncil() && choice && extended.enabled && (*choice==extended.diplomat || *choice==extended.caravan)) return;
     if (choice) {c.production=*choice;c.inheritedProduction=false;}

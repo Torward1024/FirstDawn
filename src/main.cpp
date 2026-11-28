@@ -57,6 +57,8 @@ int run(int argc, char** argv) {
                       << "  --buildings       Browse buildings in the first player city\n"
                       << "  --production      Preview the city production chooser\n"
                       << "  --city            Preview the first player city\n"
+                      << "  --city-event KEY  Show a city report produced by the scenario\n"
+                      << "  --city-tab TAB    Preview info, happy, map or view in the first city\n"
                       << "  --production-help ID Preview catalog facts for a product\n"
                       << "  --sale ID         Preview selling a building in the first player city\n"
                       << "  --capture FILE.bmp Capture a local rendered frame\n"
@@ -89,7 +91,7 @@ int run(int argc, char** argv) {
         else if (arg == "--city") play.city = true;
         else if (arg == "--smoke-test") smoke = true;
         else if (arg == "--resources" || arg == "--assets" || arg == "--mod" || arg == "--image" || arg == "--export" ||
-                 arg == "--production-help" || arg == "--sale" || arg == "--script" || arg == "--simulate" || arg == "--scenario-start" || arg == "--capture" || arg == "--seed" || arg == "--save-dir" || arg == "--language" || arg=="--civilization" ||
+                 arg == "--city-event" || arg == "--city-tab" || arg == "--production-help" || arg == "--sale" || arg == "--script" || arg == "--simulate" || arg == "--scenario-start" || arg == "--capture" || arg == "--seed" || arg == "--save-dir" || arg == "--language" || arg=="--civilization" ||
                   arg=="--difficulty" || arg=="--civilizations" || arg=="--leader" || arg=="--setup-screen" || arg=="--map-size" || arg=="--report") {
             if (++i == argc) { std::cerr << "Missing value for " << arg << '\n'; return 2; }
             if (arg == "--resources") resourceDir = argv[i];
@@ -100,6 +102,12 @@ int run(int argc, char** argv) {
             if (arg=="--script" || arg=="--simulate" || arg=="--scenario-start") {
                 if (!play.script.empty()) {std::cerr<<"Select one scenario mode\n";return 2;}
                 play.script=argv[i];play.simulate=arg=="--simulate";play.scenarioStart=arg=="--scenario-start";
+            }
+            if (arg == "--city-event") play.cityEvent=argv[i];
+            if (arg == "--city-tab") {
+                const std::string tab=argv[i];
+                if (tab!="info" && tab!="happy" && tab!="map" && tab!="view") {std::cerr<<"Unknown city tab\n";return 2;}
+                play.city=true;play.cityTab=tab=="happy" ? 1 : tab=="map" ? 2 : tab=="view" ? 3 : 0;
             }
             if (arg == "--capture") play.capture = argv[i];
             if (arg == "--save-dir") play.saveDirectory = argv[i];

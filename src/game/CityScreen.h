@@ -27,10 +27,19 @@ struct CityScreen {
     unsigned citizenSlots() const {return unsigned(population.w-15);}
     int citizenStep(uint64_t count) const {return int(std::clamp<uint64_t>(citizenSlots()/std::max<uint64_t>(1,count),1,7));}
     Rect citizen(unsigned slot,uint64_t count=1) const {return {population.x+6+int(slot)*citizenStep(count),8,8,13};}
-    size_t buildingSlots() const {return size_t(std::max(1,(buildings.h-7)/6));}
+    Rect citizen(unsigned slot,uint64_t count,uint64_t index,uint64_t happy,uint64_t content,uint64_t workers) const {
+        auto cell=citizen(slot,count);
+        if (index>=happy) cell.x+=2;
+        if (content && index>=happy+content) cell.x+=2;
+        if (index>=workers) cell.x+=4;
+        return cell;
+    }
+    int unitColumns() const {return std::max(1,(info.w-16)/18);}
+    int unitRows() const {return std::max(1,(info.h-42)/16);}
+    size_t buildingSlots() const {return size_t(std::max(1,(buildings.h-1)/6));}
     Rect buildingIcon(size_t row) const {return {buildings.x+2+(row%2 ? 0 : 20),buildings.y-1+int(row)*6,18,10};}
-    Rect buildingLabel(size_t row) const {return {buildings.x+42,buildings.y+3+int(row)*6,buildings.w-49,6};}
-    int buildingPageY() const {return buildings.y+buildings.h-6;}
+    Rect buildingLabel(size_t row) const {return {buildings.x+42,buildings.y+3+int(row)*6,buildings.w-43,6};}
+    Rect buildingMore() const {return {buildings.x+buildings.w-31,buildings.y+buildings.h-10,29,9};}
     static size_t pageFirst(size_t first,size_t count,size_t slots) {return std::min(first,count>slots ? count-slots : 0);}
 };
 // Original storage geometry, with bounded drawing for extended counters.

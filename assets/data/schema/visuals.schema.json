@@ -35,7 +35,7 @@
           },
           "transparent_index": {
             "type": "integer",
-            "minimum": 0,
+            "minimum": -1,
             "maximum": 255
           },
           "remap": {
@@ -2016,7 +2016,14 @@
             "minimum": 0,
             "maximum": 255
           }
-        }
+        },
+        "fog_edges": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {"$ref": "#/properties/city_screen/properties/pattern"}
+        },
+        "rename_button": {"type": "boolean"}
       }
     },
     "meeting": {
@@ -2076,6 +2083,47 @@
           }
         }
       }
+    },
+    "city_panorama": {
+      "type": "object",
+      "properties": {
+        "atlases": {"type": "object", "additionalProperties": {"type": "string", "minLength": 1}},
+        "buildings": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "uniqueItems": true,
+          "minItems": 21,
+          "maxItems": 21
+        },
+        "wonders": {
+          "type": "array",
+          "minItems": 21,
+          "maxItems": 21,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {"type": "string"},
+              "source": {"type": "array", "items": {"type": "integer", "minimum": 0}, "minItems": 4, "maxItems": 4}
+            },
+            "required": ["id", "source"],
+            "additionalProperties": false
+          }
+        },
+        "road_technology": {"type": "string"},
+        "building_technology": {"type": "string"},
+        "people_technology": {"type": "string"},
+        "riot_technology": {"type": "string"}
+      },
+      "required": [
+        "atlases",
+        "buildings",
+        "wonders",
+        "road_technology",
+        "building_technology",
+        "people_technology",
+        "riot_technology"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [

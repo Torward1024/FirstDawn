@@ -1,7 +1,6 @@
 #include "Game.h"
 #include "scrp/Rng.h"
 #include <algorithm>
-#include <deque>
 #include <stdexcept>
 
 namespace firstdawn {
@@ -33,17 +32,7 @@ bool Game::worldKnows(const std::string& id) const {
 }
 bool Game::sameContinent(const City& a,const City& b) const {
     if (a.x==b.x && a.y==b.y) return true;
-    std::set<size_t> seen;std::deque<std::pair<int,int>> queue{{a.x,a.y}};
-    while (!queue.empty()) {
-        const auto p=queue.front();queue.pop_front();
-        for (const auto& d:std::array<std::pair<int,int>,4>{{{0,-1},{1,0},{0,1},{-1,0}}}) {
-            const int x=wrap(int64_t(p.first)+d.first),y=p.second+d.second;const auto* t=tile(x,y);
-            if (!t || !rules_.terrains[size_t(t->terrain)].land || !seen.insert(size_t(y)*rules_.width+x).second) continue;
-            if (x==b.x && y==b.y) return true;
-            queue.emplace_back(x,y);
-        }
-    }
-    return false;
+    return sameTradeRegion(a,b,false);
 }
 bool Game::buildingContentAvailable(const City& c,const BuildingRule& b) const {
     return !b.contentRequiresKnowledge || std::all_of(b.required.begin(),b.required.end(),[&](const std::string& id){return knows(id,c.owner);});
@@ -181,24 +170,27 @@ void Game::refreshProduction() {
     }
 }
 void Game::completeBuilding(City& c,const BuildingRule& b) {
-    if (b.category=="spaceship") throw std::runtime_error("Spacecraft assembly is not implemented");
-    {
-        if (effect(b.effects,"capital")) {
-            for (auto& other:cities_) if (other.owner==c.owner) other.buildings.erase(b.id);
-            if (!c.owner) capital_=c.id;
-        }
-        if (!b.exclusiveGroup.empty()) for (const auto& other:rules_.buildings)
-            if (other.id!=b.id && other.exclusiveGroup==b.exclusiveGroup) c.buildings.erase(other.id);
-        c.buildings.insert(b.id);c.walls=c.walls || b.walls;
-        if (b.category=="wonder" && builtWonders_.insert(b.id).second)
-            history_.events.push_back(historicalEvent(HistoryKind::Wonder,c.owner,b.id));
-        if (!c.owner && effect(b.effects,"reveal_cities")) for (auto& other:cities_) if (other.owner) {
-            other.lastSeenPopulation=other.population;
-            tiles_[size_t(other.y)*rules_.width+other.x].explored=true;
-        }
-        if (!c.owner) freeAdvances_=plus(freeAdvances_,uint64_t(effect(b.effects,"free_advances")));
+    if (b.category=="spaceship") {
+        const int kind=b.id=="ss_structural" ? 0 : b.id=="ss_component" ? 1 : 2;
+        unfittedParts_[kind]=plus(unfittedParts_[kind],1);
+        turnEvents_.push_back({"notice.ship_part_ready",{{"city",c.name},{"item",b.id}},std::make_pair(c.x,c.y)});
+        return;
     }
-    if (!c.owner) turnEvents_.push_back({"notice.building_built",{{"city",c.name},{"item",b.id}}});
+    if (effect(b.effects,"capital")) {
+        for (auto& other:cities_) if (other.owner==c.owner) other.buildings.erase(b.id);
+        if (!c.owner) {capital_=c.id;mapMeridian_=c.x;}
+    }
+    if (!b.exclusiveGroup.empty()) for (const auto& other:rules_.buildings)
+        if (other.id!=b.id && other.exclusiveGroup==b.exclusiveGroup) c.buildings.erase(other.id);
+    c.buildings.insert(b.id);c.walls=c.walls || b.walls;
+    if (b.category=="wonder" && builtWonders_.insert(b.id).second)
+        history_.events.push_back(historicalEvent(HistoryKind::Wonder,c.owner,b.id));
+    if (!c.owner && effect(b.effects,"reveal_cities")) for (auto& other:cities_) if (other.owner) {
+        other.lastSeenPopulation=other.population;
+        tiles_[size_t(other.y)*rules_.width+other.x].explored=true;
+    }
+    if (!c.owner) freeAdvances_=plus(freeAdvances_,uint64_t(effect(b.effects,"free_advances")));
+    if (!c.owner) turnEvents_.push_back({"notice.building_built",{{"city",c.name},{"item",b.id}},std::make_pair(c.x,c.y)});
 }
 void Game::advanceUnits() {
     // Old saves and scenario starts can resume with an exhausted ship whose
@@ -229,13 +221,13 @@ void Game::advanceEnvironment() {
             const auto* t=y<0 || y>=rules_.height ? nullptr : tile(x,int(y));
             if (t && rules_.terrains[size_t(t->terrain)].land && !t->pollution && !cityAt(x,int(y))) {
                 tiles_[size_t(y)*rules_.width+x].pollution=true;
-                turnEvents_.push_back({"notice.pollution",{{"city",c.name}}});
+                turnEvents_.push_back({"notice.pollution",{{"city",c.name}},std::make_pair(x,int(y))});
             }
         }
-        if (out.disorder && cityEffect(c,"nuclear_plant") && !technologyEffect("fusion_safety") && !random(std::max(1,effect(rules_.policies,"meltdown_random_range")))) {
+        if (out.disorder && cityEffect(c,"nuclear_plant") && !random(std::max(1,effect(rules_.policies,"meltdown_random_range"))) && !technologyEffect("fusion_safety")) {
             applyFallout(c.x,c.y);
             c.buildings.erase("nuclear_plant");
-            turnEvents_.push_back({"notice.meltdown",{{"city",c.name}}});
+            turnEvents_.push_back({"notice.meltdown",{{"city",c.name}},std::make_pair(c.x,c.y)});
         }
     }
     normalizeWorkers();

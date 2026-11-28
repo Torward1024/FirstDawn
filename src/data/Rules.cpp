@@ -906,6 +906,8 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             if (b.location!="any" && b.location!="coast" && b.location!="river_or_mountain") throw std::runtime_error("Unknown building location");
             if (node["exclusive_group"].type!=J::Type::String) throw std::runtime_error("Invalid building exclusion group");
             b.exclusiveGroup=node["exclusive_group"].str;
+            if (node.contains("blocked_by_buildings")) b.blockingBuildings=techList(node["blocked_by_buildings"]);
+            if (node.contains("prerequisites_require_knowledge")) b.prereqsRequireKnowledge=boolean(node,"prerequisites_require_knowledge");
             b.requiredBuildings=techList(node["requires_buildings"]);b.requiredWonders=techList(node["requires_wonders"]);
             next.buildings.push_back(std::move(b));
         }
@@ -953,6 +955,7 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             if (buildingVisited[i]==1) throw std::runtime_error("Cyclic building prerequisites");
             if (buildingVisited[i]==2) return;
             buildingVisited[i]=1;checkWonders(next.buildings[i].requiredWonders);
+            for (const auto& id:next.buildings[i].blockingBuildings) if (next.building(id)<0) throw std::runtime_error("Unknown blocking building: "+id);
             for (const auto& id:next.buildings[i].requiredBuildings) {
                 const int b=next.building(id);if (b<0) throw std::runtime_error("Unknown required building");
                 visitBuilding(size_t(b));
@@ -1024,6 +1027,31 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             if ((xy[0]==0 && xy[1]==0) || !positions.insert(std::to_string(xy[0])+","+std::to_string(xy[1])).second)
                 throw std::runtime_error("Duplicate or central city radius offset");
             next.economy.radius.emplace_back(xy[0],xy[1]);
+        }
+        if (root.contains("city_management")) {
+            const auto& policy=root["city_management"];
+            arrayInts(policy,"scarcity_weights",next.economy.scarcityWeights.data(),3,1000);
+            if (!policy["worker_scan"].isArray()) throw std::runtime_error("Missing worker scan");
+            for (const auto& item:policy["worker_scan"].array) {
+                if (!item.isArray() || item.size()!=2) throw std::runtime_error("Invalid worker scan offset");
+                std::pair<int,int> pos{item.at(0).asInt(),item.at(1).asInt()};
+                if (std::find(next.economy.radius.begin(),next.economy.radius.end(),pos)!=next.economy.radius.end() &&
+                    std::find(next.economy.workerScan.begin(),next.economy.workerScan.end(),pos)==next.economy.workerScan.end())
+                    next.economy.workerScan.push_back(pos);
+            }
+            for (auto pos:next.economy.radius) if (std::find(next.economy.workerScan.begin(),next.economy.workerScan.end(),pos)==next.economy.workerScan.end())
+                next.economy.workerScan.push_back(pos);
+            auto list=[&](const char* key) {
+                if (!policy[key].isArray()) throw std::runtime_error("Invalid city management list");
+                std::vector<std::string> names;
+                for (const auto& value:policy[key].array) {
+                    if (value.type!=J::Type::String || value.str.empty()) throw std::runtime_error("Invalid city management identifier");
+                    names.push_back(value.str);
+                }
+                return names;
+            };
+            for (const auto& id:list("celebration_growth")) next.economy.celebrationGrowth.insert(id);
+            next.economy.nationNameOrder=list("nation_name_order");next.economy.overflowNames=list("overflow_names");
         }
         const auto& generator = root["generator"];
         if (root.contains("competition")) {

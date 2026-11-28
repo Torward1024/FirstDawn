@@ -11,8 +11,8 @@
 namespace firstdawn {
 namespace {
 using J = scrp::JsonValue;
-int number(const J& n, int max = std::numeric_limits<int>::max()) {
-    if (n.type != J::Type::Number || !std::isfinite(n.number) || std::floor(n.number) != n.number || n.number < 0 || n.number > max)
+int number(const J& n, int max = std::numeric_limits<int>::max(), int min = 0) {
+    if (n.type != J::Type::Number || !std::isfinite(n.number) || std::floor(n.number) != n.number || n.number < min || n.number > max)
         throw std::runtime_error("Invalid visual integer");
     return n.asInt();
 }
@@ -38,6 +38,20 @@ std::vector<std::string> ids(const J& node, const Rules& rules) {
 bool Visuals::parse(const J& root, const Rules& rules, std::string& error) {
     try {
         Visuals next;
+        if (root.contains("city_panorama")) {
+            const auto& node=root["city_panorama"];auto& view=next.panorama;
+            for (const char* key:{"hill","dialog","settlers","houses","ancient","modern","wonders","horizon","citizens","riot","early_riot","love","modern_love"})
+                view.atlases.emplace(key,string(node["atlases"][key]));
+            auto advance=[&](const char* key) {
+                auto id=string(node[key]);if (rules.technology(id)<0) throw std::runtime_error("Unknown city panorama technology");return id;
+            };
+            view.roadTechnology=advance("road_technology");view.buildingTechnology=advance("building_technology");
+            view.peopleTechnology=advance("people_technology");view.riotTechnology=advance("riot_technology");
+            if (!node["buildings"].isArray() || node["buildings"].size()!=21 || !node["wonders"].isArray() || node["wonders"].size()!=21)
+                throw std::runtime_error("Invalid city panorama catalog");
+            for (const auto& b:node["buildings"].array) view.buildings.push_back(string(b));
+            for (const auto& w:node["wonders"].array) {view.wonders.push_back(string(w["id"]));view.wonderSources.push_back(rect(w["source"]));}
+        }
         if(root.contains("meeting")) {
             const auto& node=root["meeting"];auto& m=next.meeting;
             if(!node.isObject() || node["enabled"].type!=J::Type::Bool) throw std::runtime_error("Invalid meeting visuals");
@@ -67,7 +81,7 @@ bool Visuals::parse(const J& root, const Rules& rules, std::string& error) {
         std::unordered_set<std::string> atlasIds;
         if (!root["atlases"].isArray() || root["atlases"].array.empty()) throw std::runtime_error("Missing visual atlases");
         for (const auto& node : root["atlases"].array) {
-            AtlasRule a; a.id = string(node["id"]); a.palette = string(node["palette"]); a.transparent = number(node["transparent_index"], 255);
+            AtlasRule a; a.id = string(node["id"]); a.palette = string(node["palette"]); a.transparent = number(node["transparent_index"], 255, -1);
             if (!atlasIds.insert(a.id).second) throw std::runtime_error("Duplicate visual atlas");
             if (!node["remap"].isArray()) throw std::runtime_error("Invalid palette remap");
             std::unordered_set<int> sources;
@@ -79,6 +93,8 @@ bool Visuals::parse(const J& root, const Rules& rules, std::string& error) {
             }
             next.atlases.push_back(a);
         }
+        for (const auto& binding:next.panorama.atlases) if (!atlasIds.count(binding.second))
+            throw std::runtime_error("Unknown city panorama atlas: "+binding.second);
         auto atlas = [&](const J& n) { const auto id = string(n); if (!atlasIds.count(id)) throw std::runtime_error("Unknown visual atlas: " + id); return id; };
         auto layer = [&](const J& n) {
             SpriteLayer l; l.atlas = atlas(n["atlas"]); l.source = rect(n["region"]);
@@ -91,6 +107,12 @@ bool Visuals::parse(const J& root, const Rules& rules, std::string& error) {
         if (root.contains("city_screen")) {
             const auto& screen=root["city_screen"];
             next.cityPattern=layer(screen["pattern"]);
+            if (screen.contains("rename_button")) next.cityRenameButton=screen["rename_button"].asBool();
+            if (screen.contains("fog_edges")) {
+                const auto& edges=screen["fog_edges"];
+                if (!edges.isArray() || edges.size()!=4) throw std::runtime_error("Expected four city map fog edges");
+                for (const auto& item:edges.array) next.fogEdges.push_back(layer(item));
+            }
             if (screen.contains("colors")) {
                 if (!screen["colors"].isObject()) throw std::runtime_error("Invalid city palette bindings");
                 for (const auto& entry:screen["colors"].object) {
@@ -267,6 +289,7 @@ std::vector<SpriteLayer> Visuals::allLayers() const {
     std::vector<SpriteLayer> layers{city.icon, city.walls};
     if (!dialogPattern.atlas.empty()) layers.push_back(dialogPattern);
     if (!cityPattern.atlas.empty()) layers.push_back(cityPattern);
+    layers.insert(layers.end(),fogEdges.begin(),fogEdges.end());
     for (const auto& entry:cityResources) layers.push_back(entry.second);
     for (const auto& entry:buildingIcons) layers.push_back(entry.second);
     layers.insert(layers.end(),citizens.begin(),citizens.end());layers.insert(layers.end(),specialists.begin(),specialists.end());

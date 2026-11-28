@@ -1,0 +1,10 @@
+{
+  "moscow-info": {"rectangle": [0, 0, 320, 200], "rgb_sha256": "12a21f8a8a17ba5ab37192bcaaf1498864d7fc719c4bedd3bed24f2bec51afb1"},
+  "moscow-map": {"rectangle": [0, 0, 320, 200], "rgb_sha256": "f09dadd53db733c7940b844be6b0c6bbb96c5e6a64baa201c9f1eae8fda8acc4"},
+  "moscow-view": {"rectangle": [0, 0, 320, 200], "rgb_sha256": "7d42208f5393b3b0f71eaf202c51f3e4ab826fddc2dc5b4987552ede94ea353a"},
+  "moscow-product": {"rectangle": [80, 8, 261, 91], "rgb_sha256": "12d006cd858906496c1da39a58711554a1256ea0244d0b902d29d48d0db9ce2b"},
+  "moscow-buy": {"rectangle": [100, 80, 205, 128], "rgb_sha256": "aa706cfc9de041f44bdecbd4b8cb1257ed446756e80412ec32888f48cc1ef07a"},
+  "moscow-sale": {"rectangle": [128, 80, 261, 121], "rgb_sha256": "3ca51168be443400ec9f0e73ac2a91e28bec4c287b256bff6f2df2494b4d8ede"},
+  "moscow-event": {"rectangle": [0, 0, 320, 200], "rgb_sha256": "94c51b6051e55974f825e4b5b09d4c627311c796aca0b4ad07abc378227dc5c3"},
+  "tenochtitlan-happy": {"rectangle": [95, 115, 228, 196], "rgb_sha256": "d799270d652e75be19023c4adfe0c91f65d21956d6b28e4dca60cadb43e9206b"}
+}
