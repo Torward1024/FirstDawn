@@ -12,7 +12,8 @@
   },
   "movement": {
     "allow_first_step": true,
-    "improved_rival_routes": true
+    "improved_rival_routes": true,
+    "improved_human_routes": true
   },
   "cities": {
     "sight": 2,
@@ -36,6 +37,7 @@
         1
       ],
       "default_production": "militia",
+      "settler_join_limit": 10,
       "founding_defenders": ["musketeers", "riflemen"],
       "radius": [
         [

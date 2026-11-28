@@ -10,7 +10,7 @@ struct PanoramaVisual {
     std::map<std::string,std::string> atlases;
     std::vector<std::string> buildings,wonders;
     std::vector<Rect> wonderSources;
-    std::string roadTechnology,buildingTechnology,peopleTechnology,riotTechnology;
+    std::string roadTechnology,buildingTechnology,peopleTechnology,riotTechnology,gunpowderTechnology,motorTechnology;
 };
 struct SpriteLayer { std::string atlas; Rect source, destination; };
 struct AtlasRule {
@@ -63,6 +63,8 @@ struct Visuals {
     SpriteLayer dialogPattern;
     SpriteLayer cityPattern;
     PanoramaVisual panorama;
+    std::vector<SpriteLayer> combatFrames,nuclearFrames;
+    SpriteLayer targetCursor;
     std::vector<SpriteLayer> fogEdges;
     bool cityRenameButton=false;
     std::map<std::string,SpriteLayer> cityResources, buildingIcons;

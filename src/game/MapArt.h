@@ -9,6 +9,7 @@ namespace firstdawn {
 class MapArt {
 public:
     bool load(scrp::Gfx& gfx, const Visuals& visuals, std::string& error);
+    SDL_Cursor* targetCursor(int scale) const;
     bool drawNative(scrp::Gfx& gfx,const SpriteLayer& layer,int x,int y,SDL_Color tint={255,255,255,255}) const;
     SDL_Color paletteColor(int index,bool inPanorama=false) const {const auto& c=(inPanorama ? panoramaPalette_ : palette_)[size_t(index)];return {c.r,c.g,c.b,c.a};}
     bool draw(scrp::Gfx& gfx, const SpriteLayer& layer, int x, int y, int size,
@@ -28,6 +29,8 @@ private:
     std::map<std::string,std::map<std::string,scrp::SpriteId>> civilizationAtlases_;
     std::map<std::string,CityVisual> civilizationCities_;
     scrp::Palette palette_{},panoramaPalette_{};
+    std::vector<SDL_Color> cursorPixels_;
+    int cursorWidth_=0,cursorHeight_=0;
     civ1::FontImage font_;
     scrp::SpriteId fontAtlas_;
     std::map<std::string, scrp::BitmapFont> fonts_;

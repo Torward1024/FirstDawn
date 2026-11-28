@@ -39,7 +39,17 @@ public:
             return u.id==id && (u.id==a->actor || (a->kind==WorldActionKind::Battle && u.x==a->x && u.y==a->y));
         });
     }
-    bool flash(uint64_t now,unsigned halfPeriod=75) const {return halfPeriod && active() && current()->kind==WorldActionKind::Battle && ((now-started_)/halfPeriod)%2==0;}
+    static int battleOffset(int tick,bool attackerWon) {return tick<22 ? tick/2 : (attackerWon ? 16 : 0);}
+    static int explosionFrame(int tick) {return tick<22 ? -1 : (tick-22)/4;}
+    int blastFrame(uint64_t now) const {
+        if (!active() || current()->kind!=WorldActionKind::Nuclear || !battleMs_) return -1;
+        const auto frame=std::min<uint64_t>(34,(now-started_)*54/(5*battleMs_));
+        return int(frame<28 ? frame : frame-7);
+    }
+    int battleTick(uint64_t now) const {
+        return active() && current()->kind==WorldActionKind::Battle && battleMs_
+            ? int(std::min<uint64_t>(53,(now-started_)*54/battleMs_)) : -1;
+    }
 private:
     std::vector<WorldAction> actions_;
     std::map<EntityId,Unit> units_;
@@ -50,7 +60,7 @@ private:
     uint64_t started_=0;
     unsigned moveMs_=0,battleMs_=0;
     bool reveal_=false;
-    unsigned duration() const {return current()->kind==WorldActionKind::Battle ? battleMs_ : moveMs_;}
+    unsigned duration() const {return current()->kind==WorldActionKind::Nuclear ? (175*battleMs_+53)/54 : current()->kind==WorldActionKind::Battle ? battleMs_ : moveMs_;}
     void reverse(const WorldAction& a) {
         for (const auto& u:a.after) units_.erase(u.id);
         for (const auto& u:a.before) units_[u.id]=u;

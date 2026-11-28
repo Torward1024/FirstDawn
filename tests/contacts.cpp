@@ -363,21 +363,20 @@ int main(){try{
     }
     for(const auto* missing:{"audience","sight_probe","pending_turn"}) {auto state=paused;erase(state,missing);CHECK(!game.restore(state,error));}
     // Resume after actual movement/RNG, comparing with a turn whose contact was already declined.
-    bool found=false;
-    for(unsigned seed=1;seed<=64 && !found;++seed) {
+    {
+        constexpr unsigned seed=81;
         Game moving(rules,limits);moving.newGame(seed);
         CHECK(moving.scenario(parse(R"({"setup":{"default_terrain":"grassland","units":[{"id":1,"type":"militia","x":10,"y":10},{"id":2,"type":"armor","owner":3,"home":20,"x":7,"y":10}],"cities":[{"id":20,"owner":3,"name":"Base","x":50,"y":20,"production":"barracks","buildings":["palace"]}]},"commands":[]})"),error));
         const auto start=moving.snapshot();CHECK(moving.apply({Order::EndTurn},error));
-        const auto checkpoint=moving.snapshot();if(!moving.turnPending() || checkpoint["pending_turn"]["visited"].size()<2) continue;
+        const auto checkpoint=moving.snapshot();CHECK(moving.turnPending() && checkpoint["pending_turn"]["visited"].size()>=2);
         CHECK(encoded(checkpoint["random_state"])!=encoded(start["random_state"]));
         CHECK(loaded.restore(checkpoint,error));answer(moving,"decline");answer(loaded,"decline");CHECK(!moving.turnPending());
         CHECK(encoded(moving.snapshot())==encoded(loaded.snapshot()));
         auto quietRules=rules;quietRules.contactScheduling=false;Game quiet(quietRules,limits);auto quietStart=start;
         field(quietStart,"diplomatic_contacts")=parse("[{\"owner\":3,\"turn\":0,\"received\":false}]");
         CHECK(quiet.restore(quietStart,error));CHECK(quiet.apply({Order::EndTurn},error));
-        CHECK(encoded(moving.snapshot())==encoded(quiet.snapshot()));found=true;std::cout<<"Mid-movement contact seed: "<<seed<<'\n';
+        CHECK(encoded(moving.snapshot())==encoded(quiet.snapshot()));std::cout<<"Mid-movement contact seed: "<<seed<<'\n';
     }
-    CHECK(found);
     // Old rules without the optional scheduling policy still migrate without starting a turn.
     auto old=initial;erase(field(old,"rules"),"contact_scheduling");CHECK(game.restore(old,error));CHECK(!game.turnPending());
     std::cout<<"Contacts: "<<checks<<" checks, 36 native gates and resumed RNG continuation passed\n";return 0;

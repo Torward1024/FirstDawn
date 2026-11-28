@@ -20,6 +20,16 @@ bool MapArt::load(scrp::Gfx& gfx, const Visuals& visuals, std::string& error) {
         if (!civ1::decodePalette(bytes, image.image.palette, error)) return false;
         const auto originalPalette = image.image.palette;
         originals[a.id]=image.image;
+        if (a.id==visuals.targetCursor.atlas) {
+            const auto r=visuals.targetCursor.source;
+            if (r.x+r.w>image.image.width || r.y+r.h>image.image.height) {error="Target cursor exceeds its atlas";return false;}
+            cursorWidth_=r.w;cursorHeight_=r.h;cursorPixels_.clear();
+            for (int y=0;y<r.h;++y) for (int x=0;x<r.w;++x) {
+                const auto index=image.image.pixels[size_t(y+r.y)*image.image.width+x+r.x];
+                const auto c=originalPalette[index];
+                cursorPixels_.push_back({c.r,c.g,c.b,Uint8(index==a.transparent ? 0 : 255)});
+            }
+        }
         if (a.id==visuals.atlases.front().id || a.id==visuals.city.icon.atlas) palette_=originalPalette;
         const auto hill=visuals.panorama.atlases.find("hill");
         if (hill!=visuals.panorama.atlases.end() && a.id==hill->second) panoramaPalette_=originalPalette;
@@ -87,6 +97,19 @@ int MapArt::textWidth(const std::string& text, const std::string& role) const {
 bool MapArt::drawText(scrp::Gfx& gfx, int x, int y, const std::string& text, SDL_Color color,
                       int maxWidth, const std::string& role) const {
     return fonts_.at(role).draw(gfx, x, y, text, color, maxWidth);
+}
+SDL_Cursor* MapArt::targetCursor(int scale) const {
+    if (cursorPixels_.empty() || scale<1) return nullptr;
+    auto* surface=SDL_CreateRGBSurfaceWithFormat(0,cursorWidth_*scale,cursorHeight_*scale,32,SDL_PIXELFORMAT_RGBA32);
+    if (!surface) return nullptr;
+    for (int y=0;y<surface->h;++y) {
+        auto* row=reinterpret_cast<Uint32*>(static_cast<Uint8*>(surface->pixels)+y*surface->pitch);
+        for (int x=0;x<surface->w;++x) {
+            const auto& c=cursorPixels_[size_t(y/scale)*cursorWidth_+x/scale];
+            row[x]=SDL_MapRGBA(surface->format,c.r,c.g,c.b,c.a);
+        }
+    }
+    auto* cursor=SDL_CreateColorCursor(surface,0,0);SDL_FreeSurface(surface);return cursor;
 }
 bool MapArt::drawNative(scrp::Gfx& gfx,const SpriteLayer& layer,int x,int y,SDL_Color tint) const {
     const auto& r=layer.source;

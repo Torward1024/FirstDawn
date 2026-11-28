@@ -18,21 +18,30 @@ void click(int x,int y) {
     SDL_Event e{};e.type=SDL_MOUSEBUTTONDOWN;e.button.button=SDL_BUTTON_LEFT;e.button.x=x;e.button.y=y;
     CHECK(SDL_PushEvent(&e)==1);
 }
-void checkSaved(const Game& expected,const std::string& directory,const char* step) {
+void checkSaved(const Game& expected,const std::string& directory,const char* step,const char* unread=nullptr) {
     const auto wanted=encode(expected.snapshot());
+    const auto expectedReport=unread ? encode(json(unread)) : std::string{};
     const auto path=std::filesystem::path(directory)/"first-city.json";
+    std::error_code fileError;
+    auto lastRead=std::filesystem::last_write_time(path,fileError);
     key(SDLK_F5);
     for (int attempt=0;attempt<60;++attempt) {
         std::this_thread::sleep_for(100ms);
+        if (attempt==5 || attempt==15 || attempt==30) key(SDLK_F5);
+        // Wait for atomic publication before opening the file. A Windows reader can block replacement.
+        const auto written=std::filesystem::last_write_time(path,fileError);
+        if (fileError || written==lastRead) continue;
+        lastRead=written;
         std::string bytes;
         {std::ifstream file(path);if (file) bytes.assign(std::istreambuf_iterator<char>(file),{});}
         J saved;
         if (scrp::Json::parse(bytes,saved)) {
             auto& payload=saved.contains("payload") ? field(saved,"payload") : saved;
             erase(payload,"fame_id"); // Save metadata is outside the model snapshot.
-            if (encode(payload)==wanted) return;
+            const bool reportMatches=!unread || (payload.contains("unread_reports") && encode(payload["unread_reports"])==expectedReport);
+            if (unread) erase(payload,"unread_reports");
+            if (reportMatches && encode(payload)==wanted) return;
         }
-        if (attempt==30) key(SDLK_F5);
     }
     throw std::runtime_error(std::string("Map orders UI checkpoint failed at ")+step);
 }
@@ -63,10 +72,11 @@ void playMission(const Rules& rules,const Limits& limits,const std::string& reso
                 CHECK(std::any_of(expected.turnEvents().begin(),expected.turnEvents().end(),[](const TurnEvent& e){
                     return e.key=="world.uprising" && e.focus==std::make_pair(40,25);
                 }));
-                std::this_thread::sleep_for(1100ms);key(SDLK_ESCAPE);
-                checkSaved(expected,options.saveDirectory,"uprising near Rome");
+                std::this_thread::sleep_for(1100ms);
+                constexpr auto report=R"([{"key":"world.uprising","focus":{"x":40,"y":25},"arguments":[["city","Rome"]]}])";
+                checkSaved(expected,options.saveDirectory,"uprising near Rome",report);
                 key(SDLK_F9);std::this_thread::sleep_for(250ms);
-                checkSaved(expected,options.saveDirectory,"saved raiders and leader");
+                checkSaved(expected,options.saveDirectory,"saved raiders and leader",report);
             } else if (mission==Mission::Villages) {
                 auto dismiss=[](){std::this_thread::sleep_for(250ms);key(SDLK_ESCAPE);};
                 key(SDLK_RIGHT);order({Order::Move,1,1,0});dismiss();
@@ -124,7 +134,13 @@ void playMission(const Rules& rules,const Limits& limits,const std::string& reso
                 if (mission==Mission::Escape) for (int step=0;step<3;++step) {
                     key(SDLK_RIGHT);order({Order::Move,1,1,0});checkSaved(expected,options.saveDirectory,"eastern passage");
                 }
-                key(SDLK_RETURN);advance(expected);checkSaved(expected,options.saveDirectory,"fleet response");
+                key(SDLK_RETURN);advance(expected);
+                constexpr auto loss=R"([{"key":"world.stack_destroyed","focus":{"x":32,"y":22},"arguments":[["item","transport"],["count","2"]]}])";
+                checkSaved(expected,options.saveDirectory,"fleet response",mission==Mission::Hold ? loss : nullptr);
+                if (mission==Mission::Hold) {
+                    key(SDLK_F9);std::this_thread::sleep_for(250ms);
+                    checkSaved(expected,options.saveDirectory,"restored transport and passenger loss",loss);
+                }
                 CHECK(mission==Mission::Escape ? expected.unit(2) && expected.unit(5)->followingReport : !expected.unit(1) && !expected.unit(2));
                 if (mission==Mission::Escape) {
                     key(SDLK_F9);std::this_thread::sleep_for(250ms);
@@ -143,7 +159,7 @@ void playMission(const Rules& rules,const Limits& limits,const std::string& reso
                 checkSaved(expected,options.saveDirectory,"patrol crossing");
                 key(SDLK_F9);std::this_thread::sleep_for(250ms);
                 if (mission==Mission::UnloadKey) key(SDLK_u);
-                else {click(68,4);key(SDLK_DOWN);key(SDLK_RETURN);}
+                else {click(68,4);for (int row=0;row<4;++row) key(SDLK_DOWN);key(SDLK_RETURN);}
                 order({Order::Unload,1});checkSaved(expected,options.saveDirectory,"passenger ready");
                 key(SDLK_RIGHT);order({Order::Move,2,1,0});
                 checkSaved(expected,options.saveDirectory,"settler ashore");
@@ -156,7 +172,11 @@ void playMission(const Rules& rules,const Limits& limits,const std::string& reso
                     checkSaved(expected,options.saveDirectory,"coastal city founded");
                 }
             } else if (mission==Mission::Strike) {
-                click(68,4);key(SDLK_DOWN);key(SDLK_RETURN); // Orders menu, Air strike.
+                // The carrier and bomber share the focus tile. Both can be selected in a single visit.
+                click(360,192);key(SDLK_DOWN);key(SDLK_SPACE);order({Order::Activate,2});
+                key(SDLK_UP);key(SDLK_RETURN);order({Order::Activate,1});
+                click(40,100);
+                click(68,4);for (int row=0;row<3;++row) key(SDLK_DOWN);key(SDLK_RETURN); // GoTo on a hostile square orders a sortie.
                 for (int i=0;i<5;++i) key(SDLK_RIGHT);
                 key(SDLK_RETURN);order({Order::AirStrike,1,25,20});
                 checkSaved(expected,options.saveDirectory,"bomber waiting after attack");

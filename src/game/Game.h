@@ -37,7 +37,7 @@ struct Tile {
 };
 using EntityId = uint64_t;
 enum class GameOutcome { Ongoing, Defeat, Conquest, Retired, YearLimit };
-enum class Activity { Active, Sentry, Fortified, Working };
+enum class Activity { Active, Sentry, Fortified, Working, Fortifying };
 enum class VoyageStage { Pickup, Crossing, Landing };
 struct Voyage {
     VoyageStage stage;
@@ -128,7 +128,7 @@ struct CivilWarSuccession {
     std::string previous,civilization;
 };
 bool permanentRivalLoss(const RivalEliminationRules&,uint64_t turn,int difficulty,bool human,bool barbarian,bool hasCity);
-enum class WorldActionKind { Move, Battle, FoundCity, Capture, FuelLoss, Raid, Unload, Disperse };
+enum class WorldActionKind { Move, Battle, FoundCity, Capture, FuelLoss, Raid, Unload, Disperse, Nuclear };
 struct WorldAction {
     WorldActionKind kind=WorldActionKind::Move;
     EntityId actor=0;
@@ -137,6 +137,8 @@ struct WorldAction {
     std::vector<Unit> before,after;
     std::vector<City> citiesBefore,citiesAfter;
     TurnEvent event;
+    bool attackerWon=false;
+    int battleCue=-1;
 };
 struct PopulationSummary {
     uint64_t citizens = 0, workers = 0;
@@ -167,7 +169,7 @@ struct SpaceshipLanding {
     unsigned success=0;
 };
 uint64_t civilizationRating(uint64_t points,int difficulty,const CivilizationScoreRules&);
-enum class Order { Move, FoundCity, RenameCity, Skip, EndTurn, Production, AutoProduction, BuyProduction, Sentry, Fortify, Activate, Road, Irrigate, Mine, WorkTile, AutoWorkers, CycleSpecialist, CleanPollution, Research, TradeRates, Government, SellBuilding, Railroad, Fortress, Pillage, Trade, HelpWonder, Embark, Unload, Embassy, Investigate, Sabotage, StealTechnology, Bribe, Incite, Peace, ShipPart, Launch, Audience, Retire, YearLimitChoice, GoTo, AirStrike, ReturnToBase, HomeCity, Disband };
+enum class Order { Move, FoundCity, RenameCity, Skip, EndTurn, Production, AutoProduction, BuyProduction, Sentry, Fortify, Activate, Road, Irrigate, Mine, WorkTile, AutoWorkers, CycleSpecialist, CleanPollution, Research, TradeRates, Government, SellBuilding, Railroad, Fortress, Pillage, Trade, HelpWonder, Embark, Unload, Embassy, Investigate, Sabotage, StealTechnology, Bribe, Incite, Peace, ShipPart, Launch, Audience, Retire, YearLimitChoice, GoTo, AirStrike, ReturnToBase, HomeCity, Disband, Wait };
 struct Command { Order order; EntityId unit = 0; int dx = 0, dy = 0; std::string name{}; EntityId city = 0; uint64_t citizen = 0; };
 struct MissionOption { Order order; uint64_t price=0; bool enabled=true; };
 struct DiplomaticContact { uint64_t turn=0; bool received=false; uint64_t defer=0; };
@@ -298,6 +300,8 @@ public:
     const Unit* unit(EntityId id) const;
     bool hasReadyUnit() const;
     bool irrigationWater(int x,int y) const;
+    int pillageOwner(const Unit& unit) const;
+    int orderTreatyOpponent(const Unit& unit,const Command& order) const;
     std::array<uint64_t,3> tileYield(int x,int y,bool center = false,EntityId workedCity = 0, GovernmentSurvey* survey = nullptr) const;
     const TerrainResource* tileResource(int x,int y) const;
     const City* cityAt(int x, int y) const;
@@ -509,6 +513,7 @@ private:
     scrp::JsonValue writeHistory() const;
     void readHistory(const scrp::JsonValue& root);
     uint64_t palaceAwards_=0,roundTreasury_=0;
+    std::map<int,uint64_t> populationCensus_;
     static constexpr std::array<int,12> initialPalace_{{-1,-1,-1,0,0,0,-1,-1,-1,0,0,0}};
     std::array<int,12> palaceHeights_=initialPalace_,palaceStyles_{};
     int openingBorder_=0;
@@ -580,6 +585,7 @@ private:
     void requestDefense(int owner,int x,int y,int priority,EntityId city=0);
     void forgetGarrisonRequest(const City& city);
     bool validLandDestination(const Unit& unit) const;
+    int classicRouteDirection(Unit& unit,int gx,int gy,int posture);
     int rivalRouteDirection(Unit& unit,int posture,bool freeRail,std::vector<size_t>& path);
     int pathDirection(const Unit& unit,size_t next) const;
     std::vector<size_t> travelPath(const Unit& unit,int x,int y,int posture,bool freeRail=false) const;
@@ -603,7 +609,7 @@ private:
     uint64_t defenderScore(const Unit& unit,const Tile& tile) const;
     const Unit* stackDefender(const std::vector<const Unit*>& stack,const Tile& ground) const;
     const Unit* strongestDefender(const Unit& attacker,int x,int y) const;
-    bool moveWithReplay(EntityId unit,int dx,int dy,std::string& message);
+    bool moveWithReplay(EntityId unit,int dx,int dy,std::string& message,const std::string& confirmation={});
     std::vector<Unit> moveObservers(const Unit& mover,int x,int y) const;
     void recordMove(WorldAction& action,const std::vector<Unit>& before) const;
     bool ridesWith(const Unit& passenger,const Unit& ship) const;
@@ -627,8 +633,8 @@ private:
     void completeBuilding(City& city,const BuildingRule& building);
     void advanceEnvironment();
     bool specialOrder(const Command& command,std::string& message);
-    bool moveUnit(const Command& command,std::string& message,bool automated=false);
-    bool attackUnit(EntityId attacker,int x,int y,std::string& message);
+    bool moveUnit(const Command& command,std::string& message,bool automated=false,bool* attackerWon=nullptr);
+    bool attackUnit(EntityId attacker,int x,int y,std::string& message,bool* attackerWon=nullptr);
     void convertUnit(const Unit& old,int owner,EntityId home);
     bool revoltCity(City& city,int owner,EntityId envoy,std::string& message);
     bool occupyCity(EntityId unit,EntityId city,int cost,std::string& message,std::optional<int> rebelOwner=std::nullopt);

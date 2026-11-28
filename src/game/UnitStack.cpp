@@ -16,12 +16,25 @@ void Game::enterStack(Unit& unit,int x,int y) {
 }
 
 std::vector<Unit*> Game::ridersInOrder(Unit& ship) {
-    std::vector<Unit*> riders{&ship};
-    for (auto& u:units_) if (ridesWith(u,ship)) riders.push_back(&u);
-    orderUnitStack(riders);
-    const auto start=std::find(riders.begin(),riders.end(),&ship);
-    std::rotate(riders.begin(),start+1,riders.end());
-    riders.pop_back();
+    auto& spec=rules_.units[size_t(ship.type)];
+    std::vector<Unit*> members;
+    size_t loaded=0;
+    for (auto& u:units_) if (u.owner==ship.owner && u.x==ship.x && u.y==ship.y) {
+        members.push_back(&u);
+        if (u.transport==ship.id) ++loaded;
+    }
+    orderUnitStack(members);
+    const auto current=std::find(members.begin(),members.end(),&ship);
+    std::rotate(members.begin(),current+1,members.end());
+    members.pop_back();
+    std::vector<Unit*> riders;
+    for (auto* u:members) {
+        if (ridesWith(*u,ship)) riders.push_back(u);
+        else if (!ship.owner && !u->transport && u->activity==Activity::Sentry &&
+                 rules_.units[size_t(u->type)].domain==Domain::Land && loaded<size_t(spec.capacity)) {
+            u->transport=ship.id;++loaded;riders.push_back(u);
+        }
+    }
     return riders;
 }
 

@@ -17,11 +17,11 @@ struct CampaignDialog {
     int selected=0,first=0;
     bool note=false,newspaper=false;
     std::string messageAdvisor;
-    std::array<int,2> messageAt{{-1,-1}};
+    std::array<int,2> messageAt{{-1,-1}},choiceAt{{-1,-1}};
     bool open() const {return !title.empty();}
     void show(std::string heading,std::vector<Row> content,std::function<void()> onBack={}) {
         title=std::move(heading);rows=std::move(content);back=std::move(onBack);selected=first=0;
-        note=newspaper=false;messageAdvisor.clear();messageAt={-1,-1};image.clear();palette.clear();crop={};
+        note=newspaper=false;messageAdvisor.clear();messageAt=choiceAt={-1,-1};image.clear();palette.clear();crop={};
     }
     void move(int delta,int visible) {
         selected=std::clamp(selected+delta,0,std::max(0,int(rows.size())-1));

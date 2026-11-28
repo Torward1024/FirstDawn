@@ -125,7 +125,9 @@ void Game::setRivalAccord(int first,int second,bool peace) {
             if (entry!=hostilities_.end()) {entry->second.battle=false;if (!entry->second.grudge) hostilities_.erase(entry);}
         }
     } else peaceTreaties_.erase(pair);
-    const auto& a=participant(first)->civilization;const auto& b=participant(second)->civilization;
+    const auto* firstPlayer=participant(first);const auto* secondPlayer=participant(second);
+    if (!firstPlayer || !secondPlayer) return;
+    const auto& a=firstPlayer->civilization;const auto& b=secondPlayer->civilization;
     if (peace!=wasPeace) history_.events.push_back(historicalEvent(peace ? HistoryKind::Peace : HistoryKind::War,first,b));
     if (first && second && (embassies_.count(first) || embassies_.count(second)))
         turnEvents_.push_back({peace ? "world.rival_peace" : wasPeace ? "world.rival_cancel" : "world.rival_war",
@@ -186,7 +188,7 @@ void Game::launchRivalMissile(const Unit& missile) {
         if (!tile(x,y) || cityAt(x,y) || stackHeadAt(x,y)) continue;
         const auto id=missile.id;
         enterStack(*editableUnit(id),x,y);
-        std::string message;detonate(id,target->x,target->y,message);
+        std::string message;moveWithReplay(id,-dx,-dy,message);
         return;
     }
 }

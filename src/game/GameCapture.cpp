@@ -68,12 +68,18 @@ bool Game::occupyCity(EntityId unitId,EntityId cityId,int cost,std::string& mess
     if(formerOwner==captor) throw std::runtime_error("Friendly city occupation");
     const auto name=city->name;const auto location=std::make_pair(city->x,city->y);
     uint64_t total=0;
-    for (const auto& c:cities_) if (c.owner==formerOwner) total=add(total,c.population);
-    if (cityEffect(*city,"capital")) rivalShips_.erase(formerOwner);
+    const auto census=populationCensus_.find(formerOwner);
+    if (census!=populationCensus_.end()) total=census->second;
+    else for (const auto& c:cities_) if (c.owner==formerOwner) total=add(total,c.population);
+    if (cityEffect(*city,"capital") || city->production=="palace") {
+        if (formerOwner) rivalShips_.erase(formerOwner);
+        else {spaceship_.fill(0);unfittedParts_.fill(0);launched_=false;}
+    }
     const auto moved=splitCapital(*city,captor);
     if (moved) {
         // The DOS census counts repeated farthest-city visits, even if that city already moved.
         total-=std::min(total,*moved);
+        if (campaignTurns_) {populationCensus_[formerOwner]=total;populationCensus_[civilWars_.back().owner]=*moved;}
         mover=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==unitId;});
     }
     const auto parentIdentity=moved ? participant(formerOwner)->civilization : std::string{};
@@ -116,7 +122,8 @@ bool Game::occupyCity(EntityId unitId,EntityId cityId,int cost,std::string& mess
         if (campaignTurns_ && (!formerOwner || !captor)) city->lastSeenPopulation=captor ? city->population : 0;
         recordCity(HistoryKind::Capture,*city);
         city->inheritedProduction=!captor && !canProduce(cityId,city->production);
-        city->manualWorkers=false;city->workers.clear();city->specialistRoles.clear();city->disorderTurns=0;
+        city->manualWorkers=false;city->workers.clear();city->specialistRoles.clear();
+        city->disorderTurns=!captor && government()!="republic" && government()!="democracy" ? 1 : 0;
         std::set<EntityId> lost;
         for (const auto& u:units_) if (u.owner==formerOwner && u.home==cityId && (u.x!=city->x || u.y!=city->y)) lost.insert(u.id);
         removeUnits(std::move(lost));
@@ -143,8 +150,8 @@ bool Game::occupyCity(EntityId unitId,EntityId cityId,int cost,std::string& mess
     const auto* player=participant(captor);
     noticeArguments_={{"city",name},{"gold",std::to_string(plunder)},{"civilization",captor==barbarianOwner() ? "barbarians" : player ? player->civilization : civilization_}};
     if(!formerOwner && !acquired.empty()) noticeArguments_.emplace_back("technology",acquired);
-    if (campaignTurns_ && (!formerOwner || embassies_.count(formerOwner) || embassies_.count(captor)))
-        turnEvents_.push_back({razed ? "world.city_sacked" : "world.city_taken",noticeArguments_,location});
+    if (campaignTurns_ && (!captor || !formerOwner || embassies_.count(formerOwner) || embassies_.count(captor)))
+        turnEvents_.push_back({!captor || !formerOwner ? "world.occupation" : razed ? "world.city_sacked" : "world.city_taken",noticeArguments_,location});
     message=razed ? "notice.city_razed" : "notice.city_captured";
     if (moved) {
         const auto& war=civilWars_.back();

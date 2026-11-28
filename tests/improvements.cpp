@@ -102,7 +102,7 @@ int main() {
         CHECK(game.unit(1)->x==rules.startX+3 && game.unit(1)->moves==0);
         save=flat(game,rules);cell(save,rules).array[2].number=cell(save,rules,1,1).array[2].number=1;
         CHECK(game.restore(save,error));CHECK(game.apply({Order::Move,1,1,1},error));CHECK(game.unit(1)->moves==2);
-        CHECK(game.apply({Order::Move,1,1,0},error));CHECK(game.unit(1)->moves==0 && game.unit(1)->x==rules.startX+1);
+        CHECK(game.apply({Order::Move,1,1,0},error));CHECK(game.unit(1)->moves==0 && game.unit(1)->x==rules.startX+2);
         save=flat(game,rules);field(field(save,"units").array[0],"x").number=rules.width-1;
         field(save,"tiles").array[size_t(rules.startY)*rules.width].array[2].number=1;
         field(save,"tiles").array[size_t(rules.startY)*rules.width+rules.width-1].array[2].number=1;
@@ -159,7 +159,7 @@ int main() {
         field(field(save,"units").array[0],"type").str="militia";CHECK(game.restore(save,error));
         CHECK(!game.apply({Order::Mine,1},error));CHECK(error=="notice.not_worker");
         save=flat(game,rules,"hills");CHECK(game.restore(save,error));CHECK(game.apply({Order::Mine,1},error));
-        CHECK(game.apply({Order::Activate,1},error));CHECK(game.unit(1)->work==Work::None && game.unit(1)->moves==0);
+        CHECK(game.apply({Order::Activate,1},error));CHECK(game.unit(1)->work==Work::None && game.unit(1)->moves==3);
         CHECK(game.apply({Order::EndTurn},error));CHECK(game.apply({Order::Mine,1},error));CHECK(game.unit(1)->workRemaining==9);
 
         // Multiple independent workers cannot apply a completed bonus twice.
@@ -280,11 +280,11 @@ int main() {
         auto inProgress=game.snapshot();broken=inProgress;cell(broken,rules).array[2].number=0;
         CHECK(!restored.restore(broken,error));broken=inProgress;cell(broken,rules).array[6].number=1;
         CHECK(!restored.restore(broken,error));CHECK(game.apply({Order::Activate,1},error));
-        CHECK(game.unit(1)->work==Work::None && !game.unit(1)->moves && !game.tile(rules.startX,rules.startY)->railroad);
-        // Road-to-rail entry is free in the original; the reverse costs a road step.
+        CHECK(game.unit(1)->work==Work::None && game.unit(1)->moves==3 && !game.tile(rules.startX,rules.startY)->railroad);
+        // Manual orders pay one third entering rail from road and leave rail for free.
         save=flat(game,rules);cell(save,rules).array[2].number=1;
         cell(save,rules,1).array[2].number=cell(save,rules,1).array[6].number=1;
-        CHECK(game.restore(save,error));CHECK(game.apply({Order::Move,1,1,0},error));CHECK(game.unit(1)->moves==3);
+        CHECK(game.restore(save,error));CHECK(game.apply({Order::Move,1,1,0},error));CHECK(game.unit(1)->moves==2);
         CHECK(game.apply({Order::Move,1,-1,0},error));CHECK(game.unit(1)->moves==2);
         // A completed project cancels another worker on that same site.
         for (const auto order:{Order::Railroad,Order::Fortress}) {
@@ -331,9 +331,9 @@ int main() {
             CHECK(!game.tile(rules.startX,rules.startY)->railroad && game.tile(rules.startX,rules.startY)->road);
             CHECK(game.apply({Order::EndTurn},error));CHECK(game.apply({Order::Pillage,1},error));
             CHECK(!game.tile(rules.startX,rules.startY)->road && game.tile(rules.startX,rules.startY)->fortress && game.tile(rules.startX,rules.startY)->pollution);
-            CHECK(game.apply({Order::EndTurn},error));const auto unchanged=encoded(game.snapshot());
-            flow.reset();CHECK(!dispatch({Order::Pillage,1}) && error=="notice.nothing_to_pillage");
-            CHECK(!flow.shouldAdvance(game,false));CHECK(unchanged==encoded(game.snapshot()));
+            CHECK(game.apply({Order::EndTurn},error));
+            flow.reset();CHECK(dispatch({Order::Pillage,1}) && error=="notice.nothing_to_pillage");
+            CHECK(flow.shouldAdvance(game,false) && !game.unit(1)->moves);
         }
         // Native unit exclusions are Fighter, Diplomat and Caravan, not all civilians/aircraft.
         for (const auto* type:{"settlers","militia","fighter","bomber","nuclear","diplomat","caravan"}) {

@@ -1,4 +1,5 @@
 #include "Game.h"
+#include "UnitStack.h"
 #include <algorithm>
 #include <stdexcept>
 
@@ -85,7 +86,7 @@ bool Game::controlBlocks(const Unit& unit,int x,int y,std::array<EntityId,2>* en
 int Game::travelCost(const Unit& unit,const Tile& from,const Tile& to,bool goTo) const {
     const auto& ground=rules_.terrains[size_t(to.terrain)];
     if (rules_.units[size_t(unit.type)].domain!=Domain::Land || !ground.land) return 3;
-    if (from.road && to.road) return to.railroad && !goTo ? 0 : rules_.improvements.roadMovement;
+    if (from.road && to.road) return from.railroad && !unit.owner && !goTo ? 0 : rules_.improvements.roadMovement;
     return ground.movement*3;
 }
 bool Game::probeLandControl(const Unit& u,int x,int y) {
@@ -101,7 +102,7 @@ bool Game::probeLandControl(const Unit& u,int x,int y) {
     }
     return blocked;
 }
-bool Game::moveUnit(const Command& command,std::string& message,bool automated) {
+bool Game::moveUnit(const Command& command,std::string& message,bool automated,bool* attackerWon) {
     auto it=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==command.unit;});
     auto fail=[&](const char* key){message=key;return false;};
     if (it==units_.end() || (it->owner!=0 && !automated)) return fail("notice.no_unit");
@@ -113,8 +114,9 @@ bool Game::moveUnit(const Command& command,std::string& message,bool automated) 
     const auto* destCity=cityAt(x,y);
     if (spec.ability=="nuclear" && ((destCity && destCity->owner!=it->owner) ||
         std::any_of(units_.begin(),units_.end(),[&](const Unit& v){return v.x==x && v.y==y && v.owner!=it->owner;}))) {
-        const auto* defender=stackHeadAt(x,y);
+        const auto* defender=strongestDefender(*it,x,y);
         if (atPeace(it->owner,destCity ? destCity->owner : defender->owner)) return fail("notice.peace_treaty");
+        if (defender) return attackUnit(it->id,x,y,message,attackerWon);
         return detonate(it->id,x,y,message);
     }
     if (destCity && destCity->owner!=it->owner && spec.ability=="caravan") {
@@ -128,7 +130,7 @@ bool Game::moveUnit(const Command& command,std::string& message,bool automated) 
         const auto* defender=strongestDefender(*it,x,y);
         // Interrupt this human land encounter before combat. The player retries
         // the movement explicitly after the audience; no attack is hidden in a reply.
-        if (!automated && defender && !atPeace(it->owner,defender->owner) && spec.domain==Domain::Land && terrain.land &&
+        if (!automated && command.name!="war" && defender && !atPeace(it->owner,defender->owner) && spec.domain==Domain::Land && terrain.land &&
             rules_.units[size_t(defender->type)].domain==Domain::Land && contactDue(defender->owner) && canMeet(defender->owner))
             return diplomaticAudience({Order::Audience,0,defender->owner,0,"request"},message);
         if (defender && atPeace(it->owner,defender->owner)) return fail("notice.peace_treaty");
@@ -149,21 +151,29 @@ bool Game::moveUnit(const Command& command,std::string& message,bool automated) 
     }
     EntityId transport=0;
     if (spec.domain==Domain::Land && !terrain.land) {
-        for (const auto& ship:units_) if (ship.owner==it->owner && ship.x==x && ship.y==y && rules_.units[size_t(ship.type)].capacity) {
-            const auto aboard=std::count_if(units_.begin(),units_.end(),[&](const Unit& u){return u.transport==ship.id;});
-            if (aboard<rules_.units[size_t(ship.type)].capacity) {transport=ship.id;break;}
+        std::vector<const Unit*> ships;
+        for (const auto& ship:units_) if (ship.owner==it->owner && ship.x==x && ship.y==y && rules_.units[size_t(ship.type)].capacity)
+            ships.push_back(&ship);
+        orderUnitStack(ships);
+        for (const auto* ship:ships) {
+            const auto aboard=std::count_if(units_.begin(),units_.end(),[&](const Unit& u){return u.transport==ship->id;});
+            if (aboard<rules_.units[size_t(ship->type)].capacity) {transport=ship->id;break;}
         }
         if (!transport) return fail("notice.needs_ship");
     }
     if (spec.domain==Domain::Sea && terrain.land && !cityAt(x,y)) return fail("notice.needs_coast");
     const int cost=travelCost(*it,*tile(it->x,it->y),*target,command.order==Order::GoTo);
-    if (cost>it->moves && !(rules_.allowFirstStep && it->moves==unitMovement(*it))) {
-        it->moves=0;message="notice.insufficient_movement";return true;
+    const auto& origin=*tile(it->x,it->y);
+    const auto entryRandom=randomCounter_;
+    if (spec.domain==Domain::Land && !(origin.road && target->road)) {
+        const bool refused=rules_.allowFirstStep ? (it->moves!=3 && random(cost)>it->moves) : cost>it->moves;
+        if (refused) {it->moves=0;message="notice.insufficient_movement";return true;}
     }
+    const bool landfall=!rules_.terrains[size_t(origin.terrain)].land && terrain.land && spec.domain!=Domain::Air;
     if (capture) {
         Game next=*this;
-        try { if (!next.occupyCity(it->id,city->id,cost,message)) return false; }
-        catch (const std::exception&) { return fail("notice.capture_overflow"); }
+        try { if (!next.occupyCity(it->id,city->id,landfall ? it->moves : cost,message)) {randomCounter_=entryRandom;return false;} }
+        catch (const std::exception&) {randomCounter_=entryRandom;return fail("notice.capture_overflow");}
         *this=std::move(next);return true;
     }
     const auto riders=spec.capacity || spec.carrier ? ridersInOrder(*it) : std::vector<Unit*>{};
@@ -174,7 +184,7 @@ bool Game::moveUnit(const Command& command,std::string& message,bool automated) 
         if (carried.domain==Domain::Air) {cargo.fuel=carried.fuel;cargo.fuelCharged=false;cargo.returningToBase=false;}
         if (it->owner) revealUnitVision(cargo);
     }
-    it->transport=transport;it->moves=std::max(0,it->moves-cost);it->seenBy.clear();
+    it->transport=transport;it->moves=landfall ? 0 : std::max(0,it->moves-cost);it->seenBy.clear();
     const bool landed=spec.domain==Domain::Air && spec.fuel && airbaseAt(it->owner,x,y);
     if (landed) {
         it->fuel=spec.fuel;it->moves=0;it->goTo.reset();it->returningToBase=false;it->fuelCharged=false;
@@ -196,10 +206,35 @@ bool Game::moveUnit(const Command& command,std::string& message,bool automated) 
     if (!it->owner && requestSightContact(*it)) {message="notice.audience_requested";return true;}
     message=landed ? "notice.air_landed" : "terrain."+terrain.id;return true;
 }
+int Game::pillageOwner(const Unit& unit) const {
+    const auto* city=nearestCityBySlot(unit.x,unit.y);
+    return city ? city->owner : unit.owner;
+}
+int Game::orderTreatyOpponent(const Unit& u,const Command& order) const {
+    if (order.order==Order::Pillage) return pillageOwner(u);
+    if (order.order!=Order::Move || std::abs(int64_t(order.dx))>1 || std::abs(int64_t(order.dy))>1) return 0;
+    const auto& ability=rules_.units[u.type].ability;
+    if (ability=="diplomat" || ability=="caravan") return 0;
+    const int x=wrap(int64_t(u.x)+order.dx),y=u.y+order.dy;
+    if (const auto* stack=stackHeadAt(x,y)) return stack->owner;
+    const auto* town=cityAt(x,y);
+    return town ? town->owner : 0;
+}
 bool Game::specialOrder(const Command& command,std::string& message) {
     if (command.order==Order::Unload) {
-        const auto* ship=unit(command.unit);if (!ship || ship->owner!=0 || !rules_.units[size_t(ship->type)].capacity) {message="notice.no_transport";return false;}
-        for (auto& u:units_) if (u.transport==ship->id) {u.activity=Activity::Active;if (rules_.terrains[size_t(tile(u.x,u.y)->terrain)].land) u.transport=0;}
+        const auto* ship=unit(command.unit);
+        if (!ship || ship->owner || (!rules_.units[ship->type].capacity && !rules_.units[ship->type].carrier)) {
+            message="notice.no_transport";return false;
+        }
+        const bool port=rules_.terrains[size_t(tile(ship->x,ship->y)->terrain)].land;
+        for (auto& u:units_) if (u.owner==ship->owner && u.x==ship->x && u.y==ship->y) {
+            u.goTo.reset();u.landHeading=-1;
+            if (u.activity==Activity::Sentry) {
+                u.activity=Activity::Active;u.moves=rules_.units[u.type].movement;
+                if (rules_.units[u.type].fuel) {u.fuel=rules_.units[u.type].fuel;u.fuelCharged=false;}
+            }
+            if (port && u.transport==ship->id) u.transport=0;
+        }
         message="notice.transport_unloaded";return true;
     }
     message="notice.unsupported_order";return false;

@@ -7,6 +7,6 @@
   },
   "commands":[{"order":"end_turn"}],
   "expect":{"turn":151,"cities":1,"units":4,"unit_positions":[
-    {"id":11,"x":38,"y":27},{"id":12,"x":36,"y":27},{"id":13,"x":36,"y":27}
+    {"id":11,"x":38,"y":27},{"id":12,"x":37,"y":27},{"id":13,"x":38,"y":27}
   ]}
 }

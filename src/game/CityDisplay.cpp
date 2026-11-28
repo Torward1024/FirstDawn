@@ -119,6 +119,19 @@ void drawCityFounders(scrp::Gfx& gfx,const PanoramaVisual& style,const MapArt* a
         sprite("settlers",{1,1+16*cell,47,15},80+frame+13*j,120+(10*j)%16);
     }
 }
+void drawInvasion(scrp::Gfx& gfx,const PanoramaVisual& style,const MapArt* art,bool gunpowder,bool motor,int frame) {
+    const auto sheet=style.atlases.find(gunpowder ? (motor ? "motor_invaders" : "gunpowder_invaders") : "early_invaders");
+    const int cell=frame%10,height=gunpowder ? 60 : 65;
+    const Rect source{(cell%4)*79+(gunpowder ? 0 : 1),(cell/4)*(height+1)+(gunpowder ? 2 : 1),78,height};
+    for (int i=7;i>=0;--i) {
+        const int x=frame*3-48*i;
+        if (x<=-48 || x>=320) continue;
+        if (art && sheet!=style.atlases.end()) {
+            if (!art->drawNative(gfx,{sheet->second,source,{}},x,132)) throw std::runtime_error(SDL_GetError());
+        } else gfx.fillRectScreen(x,132,24,height,{115,90,64,255});
+    }
+}
+
 void drawCityProcession(scrp::Gfx& gfx,const PanoramaVisual& style,const MapArt* art,bool celebration,bool modern,int frame) {
     const char* sheet=celebration ? (modern ? "modern_love" : "love") : (modern ? "riot" : "early_riot");
     const int sw=modern || celebration ? 78 : 74,sh=modern && !celebration ? 63 : 65;

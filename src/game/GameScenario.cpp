@@ -53,7 +53,7 @@ void applySetup(Game& game,const J& setup,std::string& error) {
     // A supplied position starts its own history, including any pre-existing cities.
     const bool newTerrain=setup.contains("default_terrain") || setup.contains("terrain_rectangles");
     saved.object.erase(std::remove_if(saved.object.begin(),saved.object.end(),[&](const auto& p) {
-        return p.first=="campaign_history" || p.first=="power_history" || (setup.contains("cities") && p.first=="allocated_city_name_slots") ||
+        return (setup.contains("cities") && p.first=="population_census") || p.first=="campaign_history" || p.first=="power_history" || (setup.contains("cities") && p.first=="allocated_city_name_slots") ||
                ((newTerrain || setup.contains("cities") || setup.contains("huts")) && p.first=="reduced_hut_sites") ||
                ((newTerrain || setup.contains("units") || setup.contains("cities") || setup.contains("huts")) && p.first=="pending_tribe") ||
                (newTerrain && (p.first=="land_route_field" || p.first=="tribal_huts")) ||
@@ -187,9 +187,10 @@ bool Game::scenario(const scrp::JsonValue& script,std::string& error,bool setupO
         for (const auto& node:script["commands"].array) {
             fields(node,{"order","unit","city","dx","dy","x","y","name","item","technology","luxury","tax","index","accepted"});
             Command command{Order::EndTurn}; const auto kind=string(node,"order");
-            if (kind=="move" || kind=="work_tile") {
-                command.order=kind=="move" ? Order::Move : Order::WorkTile;
+            if (kind=="move" || kind=="embark" || kind=="work_tile") {
+                command.order=kind=="move" ? Order::Move : kind=="embark" ? Order::Embark : Order::WorkTile;
                 command.dx=integer(node,"dx",INT32_MIN,INT32_MAX);command.dy=integer(node,"dy",INT32_MIN,INT32_MAX);
+                if (node.contains("name")) command.name=string(node,"name");
             }
             else if (kind=="goto" || kind=="air_strike") {
                 command.order=kind=="goto" ? Order::GoTo : Order::AirStrike;
@@ -220,6 +221,7 @@ bool Game::scenario(const scrp::JsonValue& script,std::string& error,bool setupO
             else if (kind=="sell_building") {command.order=Order::SellBuilding;command.name=string(node,"item");}
             else if (kind=="research") {command.order=Order::Research;command.name=string(node,"technology");}
             else if (kind=="trade_rates") {command.order=Order::TradeRates;command.dx=integer(node,"luxury",0,10);command.dy=integer(node,"tax",0,10);}
+            else if (kind=="wait") command.order=Order::Wait;
             else if (kind=="skip") command.order=Order::Skip;
             else if (kind=="sentry") command.order=Order::Sentry;
             else if (kind=="fortify") command.order=Order::Fortify;
@@ -230,7 +232,7 @@ bool Game::scenario(const scrp::JsonValue& script,std::string& error,bool setupO
             else if (kind=="irrigate") command.order=Order::Irrigate;
             else if (kind=="mine") command.order=Order::Mine;
             else if (kind=="clean_pollution") command.order=Order::CleanPollution;
-            else if (kind=="pillage") command.order=Order::Pillage;
+            else if (kind=="pillage") {command.order=Order::Pillage;if (node.contains("name")) command.name=string(node,"name");}
             else if (kind=="auto_workers") command.order=Order::AutoWorkers;
             else if (kind=="unload") command.order=Order::Unload;
             else if (kind=="cycle_specialist") {command.order=Order::CycleSpecialist;command.citizen=counter(node,"index");}
@@ -276,7 +278,7 @@ bool Game::scenario(const scrp::JsonValue& script,std::string& error,bool setupO
                     if (!u || u->x!=x || u->y!=y) throw std::runtime_error("Scenario position mismatch for unit "+std::to_string(id));
                     if (position.contains("activity")) {
                         const char* activity=u->activity==Activity::Active ? "active" : u->activity==Activity::Sentry ? "sentry" :
-                            u->activity==Activity::Fortified ? "fortified" : "working";
+                            u->activity==Activity::Fortified ? "fortified" : u->activity==Activity::Fortifying ? "fortifying" : "working";
                         if (string(position,"activity")!=activity) throw std::runtime_error("Scenario activity mismatch for unit "+std::to_string(id));
                     }
                     if ((position.contains("fuel") && u->fuel!=integer(position,"fuel",0,INT32_MAX)) ||

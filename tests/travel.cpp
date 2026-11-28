@@ -134,8 +134,23 @@ int main() {try {
             }
             CHECK(classic.unit(1)->x==x && classic.unit(1)->y==y);
         }
-        CHECK(classic.turn()==3 && !classic.unit(1)->goTo);
+        CHECK(classic.turn()==2 && !classic.unit(1)->goTo);
     }
+    auto classicRules=rules.source;field(field(classicRules,"movement"),"improved_human_routes").boolean=false;
+    Rules original;CHECK(original.parse(classicRules,error));Game native(original,limits);native.newGame(1);CHECK(native.scenario(scene,error));
+    CHECK(native.apply({Order::GoTo,1,30,24},error));
+    Game resumedNative(original,limits);CHECK(resumedNative.restore(native.snapshot(),error));
+    CHECK(resumedNative.unit(1)->goTo==native.unit(1)->goTo);
+    size_t compared=0;
+    while (true) {
+        for (const auto& action:native.worldActions()) if (action.actor==1 && action.kind==WorldActionKind::Move) {
+            const auto& step=sample["dos_player"].at(compared++);
+            CHECK(action.x==step.at(0).asInt() && action.y==step.at(1).asInt());
+        }
+        if (!native.unit(1)->goTo) break;
+        CHECK(native.turn()<10);turn(native);
+    }
+    CHECK(compared==sample["dos_player"].size());
     auto bad=make(scene).snapshot();
     field(field(bad,"units").array.front(),"goto_destination")=parse(R"({"x":80,"y":0})");
     CHECK(!direct.restore(bad,error));CHECK(direct.unit(1)->x==30);

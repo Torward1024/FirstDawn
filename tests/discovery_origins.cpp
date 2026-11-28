@@ -43,7 +43,7 @@ int main(){try{
     const auto scenario=parse(R"({"commands":[],"setup":{"default_terrain":"grassland","turn":401,"year":1800,"government":"anarchy","known_technologies":[],
       "foreign_knowledge":[{"owner":2,"known":[]},{"owner":3,"known":[]}],"discovery_origins":[],
       "diplomatic_contacts":[{"owner":3,"turn":0,"received":true,"defer_turns":16}],
-      "units":[{"id":1,"type":"armor","x":9,"y":10},{"id":30,"type":"militia","owner":3,"x":45,"y":30}],
+      "units":[{"id":1,"type":"armor","x":9,"y":10,"moves":3},{"id":30,"type":"militia","owner":3,"x":45,"y":30}],
       "cities":[{"id":20,"name":"Target","owner":3,"x":10,"y":10,"population":3,"production":"barracks"},
                 {"id":40,"name":"Home","x":5,"y":5,"population":2,"production":"barracks"}]}})");
     for(const auto& row:fixture["borrows"].array) {

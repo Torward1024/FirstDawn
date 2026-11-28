@@ -8,6 +8,7 @@ namespace firstdawn {
 struct ChoiceMenu {
     int x=0,y=0,w=0,h=0,line=8,visible=0,first=0;
     std::vector<std::string> heading,items;
+    std::vector<bool> disabled;
     bool help=false;
     template<class Measure>
     void layout(int left,int top,int lineHeight,int selected,bool withHelp,Measure measure) {

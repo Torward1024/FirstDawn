@@ -279,11 +279,11 @@ int main() {
         CHECK(economy.units().size()==1 && rules.units[economy.units()[0].type].id=="militia");
         CHECK(economy.units()[0].home==2 && economy.units()[0].moves==3);
         CHECK(economy.apply({Order::Fortify,economy.units()[0].id},error));
-        CHECK(economy.hasGarrison(economy.cities()[0]));
+        CHECK(economy.units()[0].activity==Activity::Fortifying && !economy.hasGarrison(economy.cities()[0]));
         CHECK(economy.apply({Order::EndTurn},error));
-        CHECK(economy.units()[0].activity==Activity::Fortified);
+        CHECK(economy.units()[0].activity==Activity::Fortified && economy.hasGarrison(economy.cities()[0]));
         CHECK(!economy.apply({Order::Move,economy.units()[0].id,1,0},error));
-        CHECK(economy.apply({Order::Activate,economy.units()[0].id},error));
+        CHECK(economy.apply({Order::Activate,economy.units()[0].id,0,0,{},2},error));
         CHECK(!economy.hasGarrison(economy.cities()[0]));
         CHECK(economy.apply({Order::Sentry,economy.units()[0].id},error));
         CHECK(economy.hasGarrison(economy.cities()[0]));
@@ -372,8 +372,14 @@ int main() {
         CHECK(!dispatch(turns,{Order::Move,1,2,0}));CHECK(turns.hasReadyUnit());CHECK(!flow.shouldAdvance(turns,false));
         for (const auto activity:{Order::Sentry,Order::Fortify}) {
             turns.newGame(1);flow.reset();
+            auto army=turns.snapshot();field(field(army,"units").array.front(),"type").str="militia";
+            CHECK(turns.restore(army,error));
             CHECK(dispatch(turns,{activity,1}));CHECK(!turns.hasReadyUnit());CHECK(flow.shouldAdvance(turns,false));
             CHECK(dispatch(turns,{Order::EndTurn}));CHECK(turns.turn()==1 && !turns.hasReadyUnit());
+            if (activity==Order::Fortify) {
+                CHECK(turns.unit(1)->activity==Activity::Fortified && turns.unit(1)->moves==0);
+                CHECK(dispatch(turns,{Order::EndTurn}));
+            }
             CHECK(turns.unit(1)->moves>0);CHECK(!flow.shouldAdvance(turns,false));
             CHECK(dispatch(turns,{Order::Activate,1}));CHECK(turns.hasReadyUnit());
             CHECK(dispatch(turns,{Order::Skip,1}));CHECK(flow.shouldAdvance(turns,false));

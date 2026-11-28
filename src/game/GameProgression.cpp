@@ -203,7 +203,8 @@ void Game::advanceUnits() {
     for (auto& u:units_) {
         if (u.owner!=0) continue;
         u.triremeChecked=false;
-        u.moves=unitMovement(u);
+        if (u.activity==Activity::Fortifying) {u.activity=Activity::Fortified;u.moves=0;}
+        else u.moves=unitMovement(u);
     }
 }
 void Game::advanceEnvironment() {
@@ -251,11 +252,26 @@ void Game::applyFallout(int x,int y) {
 bool Game::detonate(EntityId missile,int x,int y,std::string& message) {
     const auto* actor=unit(missile);
     if (!actor || actor->moves<=0) {message="notice.insufficient_movement";return false;}
+    const int launcher=actor->owner;
     std::set<EntityId> lost{missile};
+    std::set<int> victims;
+    std::set<EntityId> protectedCities;
+    for (const auto& city:cities_) if (mapDistance(city.x,city.y,x,y)<=1 && cityEffect(city,"nuclear_defense")) {
+        protectedCities.insert(city.id);
+        if (!launcher || !city.owner || observes(0,city.x,city.y))
+            turnEvents_.push_back({"world.sdi_protects",{{"city",city.name}},std::make_pair(city.x,city.y)});
+    }
     for (const auto& u:units_) {
         if (mapDistance(u.x,u.y,x,y)>1) continue;
-        const auto* c=cityAt(u.x,u.y);
-        if (!c || !cityEffect(*c,"nuclear_defense")) lost.insert(u.id);
+        const auto* city=cityAt(u.x,u.y);
+        if (city && protectedCities.count(city->id)) continue;
+        lost.insert(u.id);
+        if (u.owner!=launcher && participant(u.owner) && participant(launcher)) victims.insert(u.owner);
+    }
+    for (int victim:victims) {
+        // Collateral losses mark the victim's opinion without cancelling its treaty.
+        hostilities_[{victim,launcher}].grudge=true;
+        if (!launcher && victim) nuclearWarnings_.insert(victim);
     }
     removeUnits(std::move(lost));
     applyFallout(x,y);

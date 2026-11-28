@@ -21,7 +21,7 @@ int main(){try{
     const auto run=std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
     for(const std::string mode:{"checkpoint","chained","signed","moving","round"}) {
         firstdawn::PlayOptions options;options.base=std::filesystem::current_path().u8string();options.resources="unavailable-originals";options.diagnostic=true;
-        options.seed=mode=="moving" ? 28 : 1;options.saveDirectory="build/contact-ui-"+run+"-"+mode;options.script=options.saveDirectory+"/scenario.json";
+        options.seed=mode=="moving" ? 81 : 1;options.saveDirectory="build/contact-ui-"+run+"-"+mode;options.script=options.saveDirectory+"/scenario.json";
         auto script=read(mode=="moving" ? "tests/scenarios/contact_movement.json" : "tests/scenarios/contact_phases.json");
         if(mode=="round") {
             options.civilization="babylonians";options.competition=3;

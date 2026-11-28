@@ -18,10 +18,10 @@ A fighter or bomber sent to a visible enemy launches a strike and reserves
 fuel for recovery. Ordinary flight to empty terrain can exhaust fuel. Choose
 **Return to base** to route to a reachable city or carrier. [Air campaign](AIR_CAMPAIGN.md)
 
-Ground costs use terrain and connected roads. A unit entitled to a full first
-step can use an entire allowance to enter expensive terrain. Ordered human
-travel on connected railroads uses the road rate in both the DOS manual and
-FirstDawn. Manual rail movement keeps its ordinary cost.
+Ground costs use terrain and connected roads. A unit with exactly one movement
+point can always enter expensive ordinary terrain. Other positive allowances
+use the DOS terrain roll. GoTo charges the road rate on connected rails. A manual
+step from rail onto a connected road or rail costs zero. [Movement comparisons](UNIT_ORDERS.md)
 [Original manual, GoTo Order](https://www.retrogames.cz/manualy/DOS/Civilization_-_Manual_-_PC.pdf#page=52)
 
 ## Rival assaults
@@ -50,7 +50,7 @@ map and occupancy data, preserving the local field between steps.
 
 | Route | Result with the chariot's ordinary allowance |
 | --- | --- |
-| Six steps selected by DOS, replayed through the movement model | Arrival on the fourth turn |
+| Six steps selected by DOS, replayed through the movement model | Arrival on the third turn with this seed |
 | FirstDawn GoTo along the plain | Arrival on the third turn |
 | FirstDawn rival with the city as its destination | Capture on the third turn |
 
@@ -77,6 +77,6 @@ Both routes head for (30,15) on step nine. Flooding it sends both through
 (29,15). The tests follow each campaign from a mid-march save through capture,
 and also resume a DOS-compatible army at a diplomatic meeting. A player using
 GoTo reaches the friendly destination on the flooded map in 22 steps over
-11 movement allowances. Naval and air routing, control-zone exceptions and
-the original order-menu artwork still need comparisons.
+11 movement allowances. The unit-orders comparison also covers coastal
+landings, flights, zones of control and the contextual Orders menu.
 [DOS observations](../tests/fixtures/far_land_routes.json) · [Playable scenario](../tests/scenarios/far_assault.json) · [Land search](LAND_NAVIGATION.md)

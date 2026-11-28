@@ -124,7 +124,7 @@ void huts(const Rules& rules,const Limits& limits) {
     auto board=json(R"({"setup":{"default_terrain":"grassland","explored":true,"turn":10,"year":-3800,"money":2,
         "known_technologies":[],"huts":[{"x":16,"y":16}],
         "cities":[{"id":20,"name":"Home","x":7,"y":8,"production":"militia"}],
-        "units":[{"id":1,"type":"cavalry","x":15,"y":16}]},"commands":[]})");
+        "units":[{"id":1,"type":"cavalry","x":15,"y":16,"moves":3}]},"commands":[]})");
     auto& setup=field(board,"setup");
     field(setup,"random_state")=number(5006);
     auto game=start(rules,limits,board,true);

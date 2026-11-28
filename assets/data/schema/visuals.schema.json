@@ -10,6 +10,9 @@
       "type": "string",
       "minLength": 1
     },
+    "nuclear_frames": {"type": "array", "minItems": 28, "maxItems": 28, "items": {"$ref": "#/properties/dialog_pattern"}},
+    "goto_cursor": {"$ref": "#/properties/dialog_pattern"},
+    "combat_frames": {"type": "array", "minItems": 8, "maxItems": 8, "items": {"$ref": "#/properties/dialog_pattern"}},
     "remembered_tint": {
       "type": "array",
       "items": {
@@ -2112,6 +2115,8 @@
         "road_technology": {"type": "string"},
         "building_technology": {"type": "string"},
         "people_technology": {"type": "string"},
+        "gunpowder_technology": {"type":"string","minLength":1},
+        "motor_technology": {"type":"string","minLength":1},
         "riot_technology": {"type": "string"}
       },
       "required": [

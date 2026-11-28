@@ -1,6 +1,6 @@
 # Implementation audit, updated 2026-11-28
 
-FirstDawn **0.74.0** updates the full 0.42 scope audit, which reviewed
+FirstDawn **0.75.0** updates the full 0.42 scope audit, which reviewed
 all 121 acceptance descriptions, source/test anchors, the 38 commands then declared,
 173 catalog entries, 52 effect keys and 24 native-module records. Subsequent
 deliveries cover military replacement, starvation, human defeat, power standings
@@ -24,6 +24,7 @@ remains partial. Each row records the evidence and remaining scope at the time o
 
 | Delivered slice | Evidence | Broader work still open |
 | --- | --- | --- |
+| All unit orders and combat outcomes (0.75) | Sixty DOS movement cases, both combat animation outcomes, six fallout boards, six speaker fingerprints, classic and improved routes, and occupation and saved military decisions. [Unit orders](UNIT_ORDERS.md) | All 19 requirements have comparisons. |
 | Complete cities and the original city screen (0.74) | Four full 320×200 DOS frames, three transaction dialogs, 35 worker rosters, 72 celebration branches, 2,268 building choices, 936 industrial outputs and 299 panorama layers. [All seventeen city contracts](CITY_SCREEN.md) | Original ship placement, full campaigns and audio remain separate contracts. |
 | Independent civilizations and rival turns (0.73) | Nine native year transitions, 18 councils, ten interventions, 36 spacecraft completions, 16 bomber scans and 17 missile selections. The UI replays a saved turn and palace choice. [All eleven requirements](INDEPENDENT_TURNS.md) | Player spacecraft controls and arrival, complete matched DOS campaigns and the remaining dedicated screen and audio contracts. |
 | Sixteen classic rules | New-game rosters, saved research offers, calendar boundaries, city income and purchases, trireme losses, control probes, diplomat missions, caravans, warming and retirement. [Per-rule comparisons](CLASSIC_RULES.md) | Strategic opponent orders, the separate screen contracts and complete DOS campaigns. |
@@ -77,40 +78,33 @@ requirements. Each count represents a roadmap contract.
 | Startup through the first research decision | 17 | 0 | 0 | 0 |
 | Independent civilizations and rival turns | 11 | 0 | 0 | 0 |
 | Complete cities and the original city screen | 17 | 0 | 0 | 0 |
-| All unit orders and combat outcomes | 3 | 16 | 0 | 0 |
+| All unit orders and combat outcomes | 19 | 0 | 0 | 0 |
 | Diplomacy, espionage and caravan trade | 4 | 11 | 0 | 0 |
 | Governments, wonders and global events | 1 | 11 | 0 | 0 |
 | Spaceships and every ending | 1 | 6 | 1 | 0 |
 | Advisors, reports and Civilopedia | 0 | 5 | 0 | 0 |
-| Close graphics, input and audio comparisons | 0 | 10 | 1 | 0 |
+| Close graphics, input and audio comparisons | 0 | 11 | 0 | 0 |
 | Persistence and full-game release validation | 0 | 4 | 2 | 0 |
 
-The inventory tracks 46 commands. Home, disband, retirement, year-limit decisions, research choices, purchases, wonder assistance, embassy, investigation and sabotage have comparisons. Explicit embark, ship placement and launch remain open. A human city can deliver and fit all three spacecraft products.
+The inventory tracks 47 commands. Home, disband, retirement, year-limit decisions, research choices, purchases, wonder assistance, embassy, investigation and sabotage have comparisons. Embarkation and unloading have cargo, landing and SDL comparisons. Player spacecraft placement and launch remain open. A human city can deliver and fit all three spacecraft products.
 
 ## Corrections to the November 6 baseline
 
-- `screen-city-events`: missing to partial. Production completion already queues
-  city decisions and flashes CHANGE; original growth/disorder/celebration/starvation
-  dialogs and complete completion presentation remain open.
+- City-event comparisons now cover production completion, growth, disorder, celebration and starvation. Version 0.74 completed the city package.
 - `native-semantic-map`: unresearched to partial. The manual span index and local
   export exist. The index includes the root and overlays 03, 05, 07, 09, 12, 14, 15 and
   20, with 15 other modules unclassified. `semantic_extraction_complete` remains false.
-- `civil-war` remains partial. Version 0.46 applies the partition and both palace
-  choices during capture. Original region numbering and stack order can still
-  affect the outcome on multi-continent maps or mixed stacks.
+- Version 0.46 added civil war during capital capture. Version 0.75 compares the successor, city and unit partition, both palaces, stack order and continuation after saving.
 - Overlay07's module status now reflects its existing inspected/compared spans.
-- Ordinary city routes and late elimination are already delivered slices; their
-  remaining branches are listed specifically rather than declaring all routing or
-  elimination absent. Version0.42 added knowledge reinitialization;0.43 now adds
-  ordinary early military respawn, with other lifecycle callers still open.
+- Version 0.42 added knowledge reinitialization and 0.43 added early military respawn. Version 0.75 covers elimination across military and starvation losses, founder survival, replacement and conquest.
 - The supported DOS executable and the Tenochtitlan save and screen now have repeatable checks. The driver headers and climate logic are identified. Music playback and additional city and world events remain open.
 
 ## Current campaign blockers
 
 | Priority | Finding | Implementation evidence / remaining outcome |
 | --- | --- | --- |
-| P0 | All unit orders and combat outcomes. | Compare remaining capture, elimination, GoTo, zone-of-control and nuclear exceptions, including original combat feedback. |
-| P1 | Complete governments and diplomacy. | Rival councils and player treaties have comparisons. Forced government changes, player mission consequences and native diplomatic scenes remain open. |
+| P0 | Diplomacy, espionage and caravan trade. | Complete the remaining negotiations, mission consequences, caravan transactions and original player-facing screens. |
+| P1 | Complete governments and global events. | Forced government changes, wonder effects and global events have outstanding comparisons. |
 | P1 | Complete screens and audio. | Finish menus, advisors, Civilopedia, Help, options, wonder and ending presentations, music and sound effects. |
 | P1 | Deliver the player's spaceship path. | Rivals fit parts, can launch and have a projected arrival. Human cities deliver parts. Original placement and launch controls, arrival, space victory and its screens remain open. |
 | P2 | Close reference comparisons and compatibility. | Compare whole campaigns, complete original-save import, and finish screen, input, audio and native-module coverage for 1.0. |
@@ -120,6 +114,8 @@ The complete transfer sequence and the active delivery queue are in [ROADMAP.md]
 All seventeen city contracts have comparison records. [City management](CITY_SCREEN.md)
 
 ## Validation and audit limits
+
+Version 0.75 passed all 146 Windows tests. The Release executable completed carrier, coastal assault, sentry, occupation and civil-war scenarios. The DOS probes reproduced 60 movement results, 38 combat drawing calls, six fallout boards and six IBM speaker streams. The installed-resource check decoded 116 images, 38 palettes, nine font sets and six combat cues with zero decode errors. Ten images still use an unverified inherited palette. [Unit orders and combat comparisons](UNIT_ORDERS.md)
 
 Version 0.74 passed all 145 Windows tests, including 66 city input replays. The Release build matched four complete Moscow frames, three transaction dialogs and the Tenochtitlan HAPPY pane. The two-city replay checks allocation, famine, production, automatic orders and save continuation. The resource check decoded all 116 images, 38 palettes and nine fonts with zero errors. Ten images still have unverified inherited palettes. [City comparisons](CITY_SCREEN.md)
 

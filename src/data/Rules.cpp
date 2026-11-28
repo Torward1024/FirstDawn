@@ -648,6 +648,8 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             }
         }
         next.allowFirstStep = boolean(root["movement"], "allow_first_step");
+        if (root["movement"].contains("improved_human_routes"))
+            next.improvedHumanRoutes = boolean(root["movement"], "improved_human_routes");
         if (root["movement"].contains("improved_rival_routes"))
             next.improvedRivalRoutes = boolean(root["movement"], "improved_rival_routes");
         next.citySight = integer(root["cities"], "sight", 0, std::numeric_limits<int>::max());
@@ -997,6 +999,7 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
         for (int i = 0; i < 3; ++i) next.economy.centerMinimum[i] = counter(economy["center_minimum"],fields[i]);
         arrayInts(economy,"worker_priority",next.economy.priority,3,std::numeric_limits<int>::max());
         next.economy.defaultProduction = string(economy,"default_production");
+        if (economy.contains("settler_join_limit")) next.economy.settlerJoinLimit=uint64_t(integer(economy,"settler_join_limit",0,INT32_MAX));
         if (economy.contains("founding_defenders")) {
             const auto& defenders=economy["founding_defenders"];
             if (!defenders.isArray()) throw std::runtime_error("Invalid founding defenders");

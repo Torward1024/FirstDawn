@@ -20,6 +20,8 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
+In **0.75.0**, I can direct the original unit orders, fight and hear the DOS battles, and occupy cities. The comparisons cover all 28 unit types, transport and air missions, nuclear fallout and what happens when a capital or the last city falls. [Orders and combat](docs/UNIT_ORDERS.md)
+
 In **0.74.0**, I can manage a city through INFO, HAPPY, MAP and VIEW, direct its workers and production, and see the city change when construction finishes. Four complete Moscow frames match the DOS display pixel for pixel. [City controls and DOS comparisons](docs/CITY_SCREEN.md)
 
 In **0.73.0**, rivals negotiate, exchange discoveries, plan secret attacks, send bombers and missiles, and build their own spacecraft. Barbarians can sack or occupy cities, and captured leaders pay a ransom. A saved turn resumes at the same decision, including while choosing a palace upgrade. All eleven independent-turn requirements have DOS comparisons. [Independent turns and DOS comparisons](docs/INDEPENDENT_TURNS.md)

@@ -1,4 +1,5 @@
 #include "Game.h"
+#include "UnitStack.h"
 
 #include <algorithm>
 #include <stdexcept>
@@ -89,6 +90,7 @@ void Game::readCivilWars(const scrp::JsonValue& root) {
 }
 
 void Game::clearRivalSlot(int owner) {
+    populationCensus_.erase(owner);
     std::set<EntityId> removed;
     for (const auto& u:units_) if (u.owner==owner) removed.insert(u.id);
     removeUnits(std::move(removed));
@@ -185,10 +187,13 @@ void Game::divideCivilWarUnits(int parent,int rebel) {
     for (auto& u:units_) if (u.owner==parent) stacks[{u.x,u.y}].push_back(&u);
     std::map<EntityId,EntityId> changedIds;
     std::set<EntityId> lost;
-    for (auto& [position,stack]:stacks) {
-        std::sort(stack.begin(),stack.end(),[](const auto* a,const auto* b){return a->id<b->id;});
+    std::vector<std::vector<Unit*>*> ordered;
+    for (auto& entry:stacks) {orderUnitStack(entry.second);ordered.push_back(&entry.second);}
+    std::sort(ordered.begin(),ordered.end(),[](auto* a,auto* b){return a->front()->rosterSlot<b->front()->rosterSlot;});
+    for (auto* group:ordered) {
+        auto& stack=*group;
         const Unit leader=*stack.front();
-        const auto* city=cityAt(position.first,position.second);
+        const auto* city=cityAt(leader.x,leader.y);
         const int side=city ? city->owner : homeOwner(leader.home);
         const bool atSea=!rules_.terrains[size_t(tile(leader.x,leader.y)->terrain)].land;
         bool loseLand=false,loseAir=false;

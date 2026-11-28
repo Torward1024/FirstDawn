@@ -747,10 +747,15 @@ void Game::workStep(Unit& u,bool recordEvent) {
     cancelWork(u);
 }
 void Game::advanceWork(bool legacy) {
+    std::vector<Unit*> workers;
     for (auto& u:units_) if (u.activity==Activity::Working &&
             (legacy || !rules_.generation.native || !rules_.rivalExpansion.enabled || !rules_.rivalEngineering.enabled ||
              !participant(u.owner) || unitPass(u)!=UnitPass::Settlers))
-        workStep(u,!u.owner);
+        workers.push_back(&u);
+    std::sort(workers.begin(),workers.end(),[](const Unit* a,const Unit* b) {
+        return std::tie(a->owner,a->rosterSlot)<std::tie(b->owner,b->rosterSlot);
+    });
+    for (auto* worker:workers) workStep(*worker,!worker->owner);
     // Another worker may have completed or converted this cell later in saved order.
     // Pending upgrades/terrain changes retain their old counters until the next slot.
     for (auto& u:units_) if (u.activity==Activity::Working) {
@@ -787,10 +792,8 @@ std::vector<size_t> Game::offeredResearch() const {
 std::vector<size_t> Game::researchChoices() const {
     if (!conquestChoice()) return offeredResearch();
     std::vector<size_t> result;
-    for (size_t i=0;i<rules_.technologies.size();++i)
-        if (canTakeTechnology(rules_.technologies[i].id))
-            result.push_back(i);
-    std::reverse(result.begin(),result.end());
+    for (auto it=rules_.research.offerOrder.rbegin();it!=rules_.research.offerOrder.rend();++it)
+        if (*it>=0 && canTakeTechnology(rules_.technologies[size_t(*it)].id)) result.push_back(size_t(*it));
     return result;
 }
 uint64_t Game::researchAdvanceCount(int owner) const {
@@ -1035,6 +1038,7 @@ void Game::advanceCities(int owner) {
     std::vector<std::pair<uint64_t,EntityId>> order;
     for (const auto& city:cities_) if (city.owner==owner) order.emplace_back(city.planningSlot,city.id);
     if (order.empty()) {
+        if (campaignTurns_) populationCensus_[owner]=0;
         if (owner) advanceRivalBudget(owner,false,false);
         return;
     }
@@ -1209,6 +1213,10 @@ void Game::advanceCities(int owner) {
             c.workers.push_back(p);break;
         }
     }
+    if (campaignTurns_ && !eliminated(owner)) {
+        uint64_t total=0;for (const auto& town:cities_) if (town.owner==owner) total=add(total,town.population);
+        populationCensus_[owner]=total;
+    }
     if (owner && !gameOver() && !eliminated(owner)) {
         advanceRivalBudget(owner,disorder,balanced);
         if (campaignTurns_) reviewRivalGovernment(owner,survey);
@@ -1275,6 +1283,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
     builtWonders_.clear();foreignKnowledge_.clear();rivalExploration_.clear();startingKnowledge_.clear();embassies_.clear();peaceTreaties_.clear();pairContacts_.clear();hostilities_.clear();nuclearWarnings_.clear();surpriseAttacks_.clear();worldActions_.clear();contacts_.clear();audience_={};sightProbe_=0;pendingTurn_={};
     outcome_=GameOutcome::Ongoing;yearLimitTurn_.reset();continuedAfterLimit_=false;
     peaceTurns_=0;recordedScore_.reset();
+    populationCensus_.clear();
     fameId_=newFameId();roundTreasury_=money_;palaceAwards_=0;palaceHeights_=initialPalace_;palaceStyles_={};history_={};producedTypes_.clear();
     powerRankings_.assign(rules_.competition.slots.size(),0);
     powerHistory_.clear();
@@ -1853,6 +1862,7 @@ bool Game::apply(const Command& command, std::string& message) {
             if (!city || city->id!=command.city || city->owner!=it->owner) return fail("notice.unknown_city");
             if (it->activity==Activity::Sentry || it->activity==Activity::Fortified) it->moves=rules_.units[size_t(it->type)].movement;
         }
+        if (it->activity==Activity::Working) it->moves=rules_.units[it->type].movement;
         cancelWork(*it);it->goTo.reset();it->returningToBase=false;message="notice.unit_active";return true;
     }
     if (it->activity!=Activity::Active) return fail("notice.unit_inactive");
@@ -1867,6 +1877,27 @@ bool Game::apply(const Command& command, std::string& message) {
         *this=std::move(next);return true;
     }
     default: break;
+    }
+    if (command.order==Order::Embark) {
+        if (std::abs(int64_t(command.dx))>1 || std::abs(int64_t(command.dy))>1 ||
+            (!command.dx && !command.dy) || rules_.units[it->type].domain!=Domain::Land)
+            return fail("notice.needs_ship");
+        const auto* to=tile(wrap(int64_t(it->x)+command.dx),it->y+command.dy);
+        if (!to || rules_.terrains[to->terrain].land) return fail("notice.needs_ship");
+        Command boarding=command;boarding.order=Order::Move;
+        return apply(boarding,message);
+    }
+    if (command.order==Order::Wait) {message="notice.wait_order";return true;}
+    if (command.order==Order::Move && command.name=="war") {
+        const int owner=orderTreatyOpponent(*it,command);
+        if (owner && atPeace(0,owner)) {
+            if (government()=="republic" || government()=="democracy") return fail("notice.senate_veto");
+            Game next=*this;
+            next.setRivalAccord(0,owner,false);
+            next.hostilities_[{owner,0}].grudge=true;
+            if (!next.apply(command,message)) return false;
+            *this=std::move(next);return true;
+        }
     }
     if (command.order==Order::HomeCity) {
         const auto* city=cityAt(it->x,it->y);
@@ -1914,7 +1945,9 @@ bool Game::apply(const Command& command, std::string& message) {
     }
     if (command.order==Order::Sentry || command.order==Order::Fortify) {
         if (fliesSorties(*it)) worldActions_.clear();
-        it->activity=command.order==Order::Sentry ? Activity::Sentry : Activity::Fortified;
+        if (command.order==Order::Fortify && (rules_.units[it->type].domain!=Domain::Land || rules_.units[it->type].workPerTurn))
+            return fail("notice.cannot_fortify");
+        it->activity=command.order==Order::Sentry ? Activity::Sentry : Activity::Fortifying;
         it->moves=0; message="notice.unit_waiting"; finishUnitMovement(command.unit,message);return true;
     }
     if (command.order == Order::Skip) {
@@ -1924,20 +1957,33 @@ bool Game::apply(const Command& command, std::string& message) {
     if (command.order==Order::Pillage) {
         if (!rules_.units[size_t(it->type)].canPillage || it->transport) return fail("notice.cannot_pillage");
         if (cityAt(it->x,it->y)) return fail("notice.pillage_city");
+        const int owner=pillageOwner(*it);
+        if (owner && atPeace(0,owner)) {
+            if (command.name!="war") return fail("notice.pillage_treaty");
+            if (government()=="republic" || government()=="democracy") return fail("notice.senate_veto");
+        }
         auto& cell=tiles_[size_t(it->y)*rules_.width+it->x];
+        Work destroyed=Work::None;
         for (const auto kind:rules_.improvements.pillagePriority) {
             bool& flag=kind==Work::Irrigation ? cell.irrigation : kind==Work::Mine ? cell.mine : kind==Work::Railroad ? cell.railroad : cell.road;
             if (!flag) continue;
-            flag=false;
+            flag=false;destroyed=kind;
             if (kind==Work::Road) cell.railroad=false;
-            it->moves=0;
-            // Removing a road invalidates any railroad project on the same tile.
-            for (auto& worker:units_) if (worker.x==it->x && worker.y==it->y && worker.activity==Activity::Working && obsoleteWork(worker)) {
-                worker.moves=0;cancelWork(worker);
-            }
-            noticeArguments_={{"job",workName(kind)}};message="notice.pillaged";return true;
+            break;
         }
-        return fail("notice.nothing_to_pillage");
+        it->moves=0;
+        for (auto& worker:units_) if (worker.x==it->x && worker.y==it->y && worker.activity==Activity::Working && obsoleteWork(worker)) {
+            worker.moves=0;cancelWork(worker);
+        }
+        if (owner && participant(owner)) {
+            if (atPeace(0,owner)) setRivalAccord(0,owner,false);
+            const auto& policy=rules_.rivalMissions;
+            if (policy.enabled && rules_.generation.native && rules_.rivalLand.enabled && campaignTurns_ && rules_.terrains[cell.terrain].land)
+                insertLandMission(policy,rivalMissionRequests_[owner],{it->x,it->y,0,1,4,0,0,false,true});
+        }
+        noticeArguments_={{"job",workName(destroyed)}};
+        message=destroyed==Work::None ? "notice.nothing_to_pillage" : "notice.pillaged";
+        return true;
     }
     if (command.order==Order::Road || command.order==Order::Irrigate || command.order==Order::Mine || command.order==Order::CleanPollution || command.order==Order::Railroad || command.order==Order::Fortress) {
         const Work kind=command.order==Order::Road ? Work::Road : command.order==Order::Irrigate ? Work::Irrigation : command.order==Order::Mine ? Work::Mine : command.order==Order::Railroad ? Work::Railroad : command.order==Order::Fortress ? Work::Fortress : Work::Pollution;
@@ -1972,7 +2018,11 @@ bool Game::apply(const Command& command, std::string& message) {
         finishUnitMovement(command.unit,message);return true;
     }
     if (command.order==Order::Move) {
-        if (!moveUnit(command,message)) return false;
+        const bool encounter=orderTreatyOpponent(*it,command)!=0;
+        if (encounter) {
+            auto previous=std::move(worldActions_);worldActions_.clear();
+            if (!moveWithReplay(command.unit,command.dx,command.dy,message,command.name)) {worldActions_=std::move(previous);return false;}
+        } else if (!moveUnit(command,message)) return false;
         finishUnitMovement(command.unit,message);return true;
     }
     if (command.order == Order::FoundCity) return foundCity(it->id,command.name,message);
@@ -1983,7 +2033,17 @@ bool Game::foundCity(EntityId id,const std::string& requestedName,std::string& m
     auto it=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==id;});
     if (it==units_.end()) return fail("notice.no_unit");
     if (!tribe && !rules_.units[it->type].foundCity) return fail("notice.cannot_found");
-    if (cityAt(it->x, it->y)) return fail("notice.city_exists");
+    if (const auto* site=cityAt(it->x,it->y)) {
+        if (tribe || site->owner!=it->owner || !requestedName.empty()) return fail("notice.city_exists");
+        if ((rules_.economy.settlerJoinLimit && site->population>=rules_.economy.settlerJoinLimit) ||
+            site->population==UINT64_MAX || !Limits::allows(limits_.population,site->population+1))
+            return fail("notice.join_limit");
+        auto& city=cities_[size_t(site-cities_.data())];
+        ++city.population;
+        noticeArguments_={{"city",city.name}};
+        removeUnits({it->id});normalizeWorkers();updateVision();
+        message="notice.joined_city";return true;
+    }
     if (!rules_.terrains[tile(it->x, it->y)->terrain].land) return fail("notice.land_city");
     const auto cityName=nextCityName(namingNation(it->owner));
     const auto name=requestedName.empty() ? cityName.second : requestedName;
@@ -2110,6 +2170,13 @@ scrp::JsonValue Game::snapshot() const {
     }
     auto unfitted=array();for (const auto n:unfittedParts_) unfitted.array.push_back(scrp::Json::uint64Value(n));put(root,"unfitted_ship_parts",std::move(unfitted));
     auto ship=array();for (const auto n:spaceship_) ship.array.push_back(scrp::Json::uint64Value(n));put(root,"spaceship",std::move(ship));
+    if (!populationCensus_.empty()) {
+        auto census=array();
+        for (const auto& [owner,population]:populationCensus_) {
+            auto row=array();row.array={num(owner),scrp::Json::uint64Value(population)};census.array.push_back(std::move(row));
+        }
+        put(root,"population_census",std::move(census));
+    }
     if (campaignTurns_ && roundTreasury_!=money_) put(root,"round_treasury",scrp::Json::uint64Value(roundTreasury_));
     if (palaceHeights_!=initialPalace_) {
         auto sections=array();
@@ -2343,7 +2410,7 @@ scrp::JsonValue Game::snapshot() const {
         if (u.returningToBase) put(node,"return_to_base",boolean(true));
         if (u.fuelCharged) put(node,"flight_fuel_charged",boolean(true));
         if (u.triremeChecked) put(node,"trireme_checked",boolean(true));
-        put(node, "activity", text(u.activity == Activity::Sentry ? "sentry" : u.activity == Activity::Fortified ? "fortified" : u.activity==Activity::Working ? "working" : "active"));
+        put(node, "activity", text(u.activity == Activity::Sentry ? "sentry" : u.activity == Activity::Fortified ? "fortified" : u.activity==Activity::Fortifying ? "fortifying" : u.activity==Activity::Working ? "working" : "active"));
         if (u.activity==Activity::Working) {
             auto task=object();put(task,"kind",text(workName(u.work)));put(task,"remaining",scrp::Json::uint64Value(u.workRemaining));
             put(task,"terrain",text(rules_.terrains[size_t(u.workTerrain)].id));put(node,"work",std::move(task));
@@ -2451,9 +2518,9 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             if (item.first=="tribal_huts" && !item.second.contains("site_influence_radius") && rules_.source["tribal_huts"].contains("site_influence_radius"))
                 put(item.second,"site_influence_radius",rules_.source["tribal_huts"]["site_influence_radius"]);
             if (item.first=="cities") for (auto& section:item.second.object)
-                if (section.first=="economy" && !section.second.contains("founding_defenders") &&
-                    rules_.source["cities"]["economy"].contains("founding_defenders"))
-                    put(section.second,"founding_defenders",rules_.source["cities"]["economy"]["founding_defenders"]);
+                if (section.first=="economy") for (const auto* key:{"founding_defenders","settler_join_limit"})
+                    if (!section.second.contains(key) && rules_.source["cities"]["economy"].contains(key))
+                        put(section.second,key,rules_.source["cities"]["economy"][key]);
             if (item.first=="rival_expansion" && !item.second.contains("engineering") && rules_.source["rival_expansion"].contains("engineering"))
                 put(item.second,"engineering",rules_.source["rival_expansion"]["engineering"]);
             if (item.first=="terrains") for (auto& terrain:item.second.array) {
@@ -2469,6 +2536,8 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                     if (!terrain.contains(key) && installed.contains(key)) put(terrain,key,installed[key]);
             }
         }
+        for (auto& field:savedRules.object) if (field.first=="movement" && !field.second.contains("improved_human_routes") && rules_.source["movement"].contains("improved_human_routes"))
+            put(field.second,"improved_human_routes",rules_.source["movement"]["improved_human_routes"]);
         for (auto& field:savedRules.object) if (field.first=="movement" && !field.second.contains("improved_rival_routes") &&
                 rules_.source["movement"].contains("improved_rival_routes"))
             put(field.second,"improved_rival_routes",rules_.source["movement"]["improved_rival_routes"]);
@@ -2741,6 +2810,17 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             !scrp::Json::readUInt64(root["money"], next.money_) || !Limits::allows(limits_.money, next.money_) ||
             !scrp::Json::readUInt64(root["next_id"], next.nextId_) || next.nextId_ == 0)
             throw std::runtime_error("Invalid save counters or limits exceeded");
+        next.populationCensus_.clear();
+        if (root.contains("population_census")) {
+            const auto& census=root["population_census"];
+            if (!census.isArray()) throw std::runtime_error("Invalid population census");
+            for (const auto& row:census.array) {
+                uint64_t owner=0,population=0;
+                if (!row.isArray() || row.size()!=2 || !scrp::Json::readUInt64(row.at(0),owner) || owner>=uint64_t(next.barbarianOwner()) ||
+                    !scrp::Json::readUInt64(row.at(1),population) || !next.populationCensus_.emplace(int(owner),population).second)
+                    throw std::runtime_error("Invalid population census entry");
+            }
+        }
         next.roundTreasury_=next.money_;
         if (root.contains("round_treasury") && !scrp::Json::readUInt64(root["round_treasury"],next.roundTreasury_))
             throw std::runtime_error("Invalid opening treasury");
@@ -2924,7 +3004,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         if (root.contains("land_route_field")) {
             const auto& field=root["land_route_field"];
             const int side=2*next.rules_.rivalLand.navigation.radius+1;
-            if (next.rules_.improvedRivalRoutes || !field.isObject() || field.size()!=3 ||
+            if ((next.rules_.improvedRivalRoutes && next.rules_.improvedHumanRoutes) || !field.isObject() || field.size()!=3 ||
                 !field["costs"].isArray() || field["costs"].size()!=size_t(side)*side)
                 throw std::runtime_error("Invalid saved land route field");
             next.landRouteField_.x=integer(field,"x",0,next.rules_.width-1);
@@ -2988,8 +3068,8 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             Unit u; position(node, u.id, u.x, u.y);
             if (node["type"].type != J::Type::String || (u.type = rules_.unit(node["type"].str)) < 0) throw std::runtime_error("Unknown saved unit");
             const auto activity = node["activity"].asString();
-            if (activity != "active" && activity != "sentry" && activity != "fortified" && activity!="working") throw std::runtime_error("Invalid saved unit activity");
-            u.activity = activity == "sentry" ? Activity::Sentry : activity == "fortified" ? Activity::Fortified : activity=="working" ? Activity::Working : Activity::Active;
+            if (activity != "active" && activity != "sentry" && activity != "fortified" && activity!="fortifying" && activity!="working") throw std::runtime_error("Invalid saved unit activity");
+            u.activity = activity == "sentry" ? Activity::Sentry : activity == "fortified" ? Activity::Fortified : activity=="fortifying" ? Activity::Fortifying : activity=="working" ? Activity::Working : Activity::Active;
             u.moves = integer(node, "moves", 0, INT32_MAX);
             if (node.contains("veteran")) u.veteran=integer(node,"veteran",0,1)!=0;
             u.fuel=node.contains("fuel") ? integer(node,"fuel",0,rules_.units[size_t(u.type)].fuel) : rules_.units[size_t(u.type)].fuel;

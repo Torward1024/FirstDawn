@@ -155,7 +155,7 @@ int main(){try{
                         keys({SDLK_g,SDLK_RIGHT,SDLK_RIGHT,SDLK_RIGHT,SDLK_RIGHT,SDLK_RIGHT,SDLK_RIGHT,SDLK_RETURN});
                     } else {
                         const int top=config["layout"]["top"].asInt();
-                        keys({},true,68,4);keys({},true,74,top+9); // Orders menu and GoTo row.
+                        keys({},true,68,4);keys({},true,76,top+4*8+4); // Chariot: skip, fortify, wait, sentry, GoTo.
                         keys({},true,8,100); // Sidebar must not commit the destination.
                         keys({},true,30,top+24); // Minimap centers the destination in the viewport.
                         const int tile=config["layout"]["tile_size"].asInt(), side=config["layout"]["sidebar"].asInt();

@@ -72,6 +72,9 @@ void travelAndMigration(const Rules& rules,const Limits& limits) {
     auto bad=saved;field(bad,"reduced_hut_sites").array.push_back(saved["reduced_hut_sites"].at(0));rejects(game,bad);
     erase(saved,"reduced_hut_sites");  // Rebuild city influence when opening an older save.
     field(field(saved,"replacement_sites"),"cells").array[size_t(17)*rules.width+18].array[0]=number(13);
+    // The cavalry rolls for terrain entry before it visits the village.
+    // Start one RNG call earlier to reach the native village decision in this fixture.
+    field(saved,"random_state")=scrp::Json::uint64Value(2465181532u);
     restore(game,saved);CHECK(game.snapshot()["reduced_hut_sites"].size()==1);
     std::string message;CHECK(game.apply({Order::GoTo,1,19,17},message));
     CHECK(game.pendingTribe()==1 && game.unit(1)->x==18 && game.unit(1)->moves>0 && game.unit(1)->goTo);
@@ -118,6 +121,8 @@ void encounter(const Game& initial,const J& row) {
     const int startY=input.contains("from") ? input["from"].at(1).asInt() : y;
     auto explorer=coordinates(startX,startY);field(explorer,"id")=number(1);
     field(explorer,"type")=input.contains("unit") ? input["unit"] : stringValue("cavalry");
+    if (!barbarian && initial.rules().units[size_t(initial.rules().unit(explorer["type"].str))].domain==Domain::Land)
+        field(explorer,"moves")=number(3); // Isolate the village dispatcher from the terrain entry roll.
     if (barbarian) {
         // The slot-zero land phase must enter the village on its way to the only city.
         field(explorer,"owner")=number(initial.barbarianOwner());field(setup,"default_terrain")=stringValue("ocean");

@@ -66,7 +66,7 @@ uint64_t Game::attackEstimate(const Unit& attacker,const Unit& defender) const {
     if (defense==UINT64_MAX || attack>UINT64_MAX/uint64_t(rules_.rivalAttack.estimateScale)) throw std::overflow_error("Attack estimate overflow");
     return attack*uint64_t(rules_.rivalAttack.estimateScale)/(defense+1);
 }
-bool Game::attackUnit(EntityId attackerId,int x,int y,std::string& message) {
+bool Game::attackUnit(EntityId attackerId,int x,int y,std::string& message,bool* attackerWon) {
     auto fail=[&](const char* key){message=key;return false;};
     auto attacker=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==attackerId;});
     if (attacker==units_.end()) return fail("notice.no_unit");
@@ -74,7 +74,6 @@ bool Game::attackUnit(EntityId attackerId,int x,int y,std::string& message) {
     const auto& target=*tile(x,y);
     const auto& terrain=rules_.terrains[size_t(target.terrain)];
     const auto* city=cityAt(x,y);
-    if (a.ability=="nuclear") return detonate(attackerId,x,y,message);
     if (a.ability=="diplomat") return fail("notice.diplomacy_pending");
     if (a.domain==Domain::Land && !rules_.terrains[size_t(tile(attacker->x,attacker->y)->terrain)].land)
         return fail("notice.no_amphibious_attack");
@@ -88,6 +87,7 @@ bool Game::attackUnit(EntityId attackerId,int x,int y,std::string& message) {
     const auto chosen=strongestDefender(*attacker,x,y)->id;
     auto defender=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==chosen;});
 
+    const int defendingOwner=defender->owner;
     const bool raiding=attacker->owner==barbarianOwner();
     uint64_t attack=uint64_t(a.attack)*8;
     if (raiding) {
@@ -112,6 +112,7 @@ bool Game::attackUnit(EntityId attackerId,int x,int y,std::string& message) {
         const uint64_t secondDefense=uint64_t(random(32768))*defense/32768;
         won=uint64_t(random(32768))*attack/32768>=secondDefense;
     }
+    if (attackerWon) *attackerWon=won;
     if (!defender->owner && surpriseAttacks_.count(attacker->owner) && !atPeace(attacker->owner,0)) {
         turnEvents_.push_back({"world.surprise_attack",{{"civilization",participant(attacker->owner)->civilization}},std::make_pair(x,y)});
         setRivalAccord(attacker->owner,0,false);
@@ -127,6 +128,9 @@ bool Game::attackUnit(EntityId attackerId,int x,int y,std::string& message) {
         hostilities_[{attacker->owner,defender->owner}].battle=true;
         hostilities_[{defender->owner,attacker->owner}].battle=true;
     }
+    if (a.ability=="nuclear") {
+        return detonate(attackerId,x,y,message);
+    }
     auto& winner=won ? *attacker : *defender;
     const bool promoted=random(100)>=100-rules_.combat.promotionPercent;
     winner.veteran=winner.veteran || promoted;
@@ -138,6 +142,15 @@ bool Game::attackUnit(EntityId attackerId,int x,int y,std::string& message) {
             for (const auto& u:units_) if (u.owner==defender->owner && u.x==x && u.y==y) lost.insert(u.id);
         attacker->moves=a.attackExhaustsMovement ? 0 : std::max(0,attacker->moves-rules_.combat.movementCost);
     } else lost.insert(attacker->id);
+    if (won && city && std::none_of(units_.begin(),units_.end(),[&](const Unit& other) {
+            return other.id!=defender->id && other.owner==defender->owner && other.x==x && other.y==y;
+        })) {
+        for (auto& nearby:units_) if (nearby.owner && mapDistance(nearby.x,nearby.y,x,y)<=1) {
+            if (nearby.activity==Activity::Sentry || nearby.activity==Activity::Fortified || nearby.activity==Activity::Working)
+                nearby.moves=rules_.units[nearby.type].movement;
+            cancelWork(nearby);nearby.goTo.reset();nearby.clearLandDestination();
+        }
+    }
     std::string destroyedCity;
     EntityId razed=0;int destroyedOwner=0;const int captor=attacker->owner;
     if (won && city && !city->walls && rules_.terrains[size_t(tile(attacker->x,attacker->y)->terrain)].land &&
@@ -153,6 +166,8 @@ bool Game::attackUnit(EntityId attackerId,int x,int y,std::string& message) {
     normalizeWorkers();updateVision();
     for(const auto& u:units_) before.erase(u.id);
     noticeArguments_={{"item",loserType},{"count",std::to_string(before.size())}};
+    if (before.size()>1 && won && !city && !target.fortress && (!captor || !defendingOwner))
+        turnEvents_.push_back({"world.stack_destroyed",noticeArguments_,std::make_pair(x,y)});
     message=won ? "notice.battle_won" : "notice.battle_lost";
     if (!destroyedCity.empty()) {message="notice.battle_city_destroyed";noticeArguments_.emplace_back("city",destroyedCity);}
     return true;

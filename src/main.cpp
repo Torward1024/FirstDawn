@@ -1,3 +1,4 @@
+#include "core/civ1/Speaker.h"
 #define SDL_MAIN_HANDLED
 #include "Version.h"
 #include "core/civ1/Resources.h"
@@ -185,6 +186,18 @@ int run(int argc, char** argv) {
                 if (civ::decodeFont(fontBytes,i,font,error)) ++fonts; else { ++bad; std::cerr << "FONTS.CV: " << error << '\n'; }
             }
         }
+        int sounds=0;
+        scrp::JsonValue gameConfig;
+        if (!scrp::Json::parseAsset("data/game.json",gameConfig,&error)) {std::cerr<<error<<'\n';return 1;}
+        const auto& audio=gameConfig["combat_audio"];
+        std::vector<uint8_t> driver;
+        if (scrp::Vfs::read(audio["driver"].asString(),driver)) {
+            try {
+                for (const auto& cmd:audio["commands"].array)
+                    if (!civ::combatSpeakerPeriods(driver,cmd.asInt()).empty()) ++sounds;
+            } catch (const std::exception& e) {++bad;std::cerr<<e.what()<<'\n';}
+        }
+        std::cout<<"Decoded combat cues: "<<sounds<<".\n";
         std::cout << "Decoded " << good << '/' << names.size() << " images; " << palettes
                   << " palettes; " << bad << " errors.\n"
                   << "Decoded font sets: " << fonts << ".\n"

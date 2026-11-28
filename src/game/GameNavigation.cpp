@@ -95,7 +95,14 @@ bool Game::followGoTo(EntityId id,std::string& message) {
     const auto goal=*found->goTo;
     bool moved=false;
     while (found!=units_.end() && found->moves>0) {
-        const auto path=travelPath(*found,goal.first,goal.second,0);
+        std::vector<size_t> path;
+        if (!rules_.improvedHumanRoutes && rules_.units[found->type].domain==Domain::Land) {
+            const int dir=classicRouteDirection(*found,goal.first,goal.second,0);
+            if (dir>=0) {
+                const auto step=rules_.rivalOpening.directions[size_t(dir)];
+                path.push_back(size_t(found->y+step.second)*rules_.width+wrap(int64_t(found->x)+step.first));
+            }
+        } else path=travelPath(*found,goal.first,goal.second,0);
         if (path.empty()) {found->goTo.reset();message="notice.goto_unreachable";return moved;}
         for (const auto next:path) {
             auto& u=*found;

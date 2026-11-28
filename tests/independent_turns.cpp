@@ -447,6 +447,16 @@ void missileOrders(const Rules& rules,const Limits& limits,const J& fixture) {
         if (fired) {
             const auto* city=game.cityAt(row["target"].at(0).asInt(),row["target"].at(1).asInt());
             CHECK(city && city->population<18);
+            const auto& actions=game.worldActions();
+            const auto blast=std::find_if(actions.begin(),actions.end(),[&](const WorldAction& a){
+                return a.kind==WorldActionKind::Nuclear && a.x==city->x && a.y==city->y;
+            });
+            CHECK(blast!=actions.end() && blast->visible && blast->battleCue==5);
+            if (city->x==x) {
+                CHECK(blast!=actions.begin());
+                const auto& opening=*std::prev(blast);
+                CHECK(opening.kind==WorldActionKind::Battle && opening.actor==blast->actor && opening.visible);
+            }
         }
         CHECK(bool(game.unit(1))==(!fired || row["target"].at(0).asInt()!=x));
     }

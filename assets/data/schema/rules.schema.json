@@ -179,6 +179,7 @@
         "allow_first_step": {
           "type": "boolean"
         },
+        "improved_human_routes": {"type": "boolean"},
         "improved_rival_routes": {
           "type": "boolean"
         }
@@ -206,6 +207,7 @@
         "economy": {
           "type": "object",
           "properties": {
+            "settler_join_limit": {"type":"integer","minimum":0,"maximum":2147483647},
             "food_per_citizen": {
               "oneOf": [
                 {

@@ -6,7 +6,7 @@ All entries are required for 1.0.0. See [the implementation audit](IMPLEMENTATIO
 Statuses describe complete behavior/presentation, not catalog presence. Broad partial
 items can contain tested subrules. No completion percentage is inferred from this inventory.
 
-Requirements: missing: 4, partial: 63, unresearched: 0, verified: 54.
+Requirements: missing: 3, partial: 48, unresearched: 0, verified: 70.
 See [the extraction strategy](PARITY.md) for evidence and release gates.
 
 ## 1. Startup through the first research decision
@@ -89,25 +89,25 @@ Dependencies: turns, cities.
 
 | ID | Kind | Status | Acceptance / remaining comparison |
 | --- | --- | --- | --- |
-| `unit-catalog-behavior` | rule | partial | Audit all 28 unit types beyond numeric catalog fields, including domain and special-ability exceptions. |
-| `movement-cost` | rule | partial | Restore native partial-movement chance, terrain/roads/rails, diagonals, wrapping and movement exhaustion. |
+| `unit-catalog-behavior` | rule | verified | Audit all 28 unit types beyond numeric catalog fields, including domain and special-ability exceptions. |
+| `movement-cost` | rule | verified | Restore native partial-movement chance, terrain/roads/rails, diagonals, wrapping and movement exhaustion. |
 | `zone-of-control` | rule | verified | Restore enemy zone checks, exceptions and interaction with cities, embarkation and diplomacy. |
-| `orders-activity` | rule | partial | Compare skip, sleep/sentry, fortify, wake, movement retention and per-unit turn order. |
-| `orders-goto` | rule | partial | Restore goto/path selection, long-distance movement, interruption and keyboard/mouse flow. |
+| `orders-activity` | rule | verified | Compare skip, sleep/sentry, fortify, wake, movement retention and per-unit turn order. |
+| `orders-goto` | rule | verified | Restore goto/path selection, long-distance movement, interruption and keyboard/mouse flow. |
 | `orders-home-disband` | rule | verified | Restore home-city reassignment and disband eligibility, shield effects and confirmations. |
-| `settler-work` | rule | partial | Finish native turn-phase, water routing, parallel-worker and inactive-counter comparisons for every engineering task. |
-| `pillage` | rule | partial | Complete treaty consequences and original confirmation alongside implemented destruction priority. |
-| `sea-transport` | rule | partial | Compare loading/unloading, capacity, coastal entry, stack/cargo loss and transport orders. |
-| `air-units` | rule | partial | Compare fuel, bases/carriers, refueling, interception, bomber/fighter restrictions and crash timing. |
+| `settler-work` | rule | verified | Finish native turn-phase, water routing, parallel-worker and inactive-counter comparisons for every engineering task. |
+| `pillage` | rule | verified | Complete treaty consequences and original confirmation alongside implemented destruction priority. |
+| `sea-transport` | rule | verified | Compare loading/unloading, capacity, coastal entry, stack/cargo loss and transport orders. |
+| `air-units` | rule | verified | Compare fuel, bases/carriers, refueling, interception, bomber/fighter restrictions and crash timing. |
 | `trireme-loss` | rule | verified | Compare coast safety, wonder exemptions, native random draws and loss timing. |
-| `combat` | rule | partial | Compare defender selection, strengths, randomness, promotion, stack loss and every sea/air/city exception. |
-| `capture` | rule | partial | Complete native spoils ordering, post-capture production, ownership effects, capitals and full turn comparisons. |
-| `civil-war` | rule | partial | Restore capital-loss civil-war conditions, city/unit split and successor civilizations. |
-| `elimination` | rule | partial | Restore civilization defeat, respawn conditions, remaining units and contacts. |
-| `nuclear` | rule | partial | Restore nuclear targeting/interception, blast effects, population/building/unit loss and pollution. |
-| `screen-unit-orders` | screen | partial | Restore original Orders menu, unit stack picker, goto cursor and ability-dependent keyboard bindings. |
-| `screen-combat` | screen | partial | Restore combat animation, loss/promotion messages and sound with correct modal timing. |
-| `screen-capture` | screen | partial | Restore occupation, spoils, acquired-technology selection, city destruction and civilization-loss presentation. |
+| `combat` | rule | verified | Compare defender selection, strengths, randomness, promotion, stack loss and every sea/air/city exception. |
+| `capture` | rule | verified | Complete native spoils ordering, post-capture production, ownership effects, capitals and full turn comparisons. |
+| `civil-war` | rule | verified | Restore capital-loss civil-war conditions, city/unit split and successor civilizations. |
+| `elimination` | rule | verified | Restore civilization defeat, respawn conditions, remaining units and contacts. |
+| `nuclear` | rule | verified | Restore nuclear targeting/interception, blast effects, population/building/unit loss and pollution. |
+| `screen-unit-orders` | screen | verified | Restore original Orders menu, unit stack picker, goto cursor and ability-dependent keyboard bindings. |
+| `screen-combat` | screen | verified | Restore combat animation, loss/promotion messages and sound with correct modal timing. |
+| `screen-capture` | screen | verified | Restore occupation, spoils, acquired-technology selection, city destruction and civilization-loss presentation. |
 
 ## 5. Diplomacy, espionage and caravan trade
 
@@ -199,7 +199,7 @@ Dependencies: reports.
 | `graphics-fonts` | asset | partial | Compare font roles, glyph widths, clipping, line wrapping and all required original text resources. |
 | `graphics-animation` | asset | partial | Compare blink, movement, combat, leader/wonder/ending animation and timing. |
 | `audio-formats` | asset | partial | Identify and decode original music/effect formats and drivers required by the selected DOS reference. |
-| `audio-playback` | asset | missing | Bind original music/effects to every trigger, transitions, volume/sound options and playback lifetime. |
+| `audio-playback` | asset | partial | Bind original music/effects to every trigger, transitions, volume/sound options and playback lifetime. |
 | `input-parity` | rule | partial | Audit every original key, shortcut, mouse/double-click, cursor, modal focus, cancellation and repeat behavior. |
 | `viewport-scaling` | rule | partial | Preserve original layout at native scale and verify expanded canvases, resize and selectable integer scaling. |
 | `localization` | rule | partial | Externalize normal UI text and validate catalog fallback, layout and glyphs without altering the hardcoded dedication. |
@@ -226,39 +226,40 @@ Dependencies: endgame, presentation.
 | --- | --- | --- |
 | HomeCity | verified | `orders-home-disband` |
 | Disband | verified | `orders-home-disband` |
-| Move | partial | `movement-cost` |
-| GoTo | partial | `orders-goto` |
-| AirStrike | partial | `air-units` |
-| ReturnToBase | partial | `air-units` |
+| Move | verified | `movement-cost` |
+| GoTo | verified | `orders-goto` |
+| AirStrike | verified | `air-units` |
+| ReturnToBase | verified | `air-units` |
 | FoundCity | verified | `city-founding` |
-| Skip | partial | `orders-activity` |
+| Wait | verified | `orders-activity` |
+| Skip | verified | `orders-activity` |
 | EndTurn | partial | `turn-dispatch` |
 | Retire | verified | `defeat-retirement` |
 | YearLimitChoice | verified | `defeat-retirement` |
 | Production | verified | `city-production` |
 | RenameCity | verified | `screen-city-name` |
-| Sentry | partial | `orders-activity` |
-| Fortify | partial | `orders-activity` |
-| Activate | partial | `orders-activity` |
-| Road | partial | `settler-work` |
-| Irrigate | partial | `settler-work` |
-| Mine | partial | `settler-work` |
+| Sentry | verified | `orders-activity` |
+| Fortify | verified | `orders-activity` |
+| Activate | verified | `orders-activity` |
+| Road | verified | `settler-work` |
+| Irrigate | verified | `settler-work` |
+| Mine | verified | `settler-work` |
 | WorkTile | verified | `city-labor` |
 | AutoWorkers | verified | `city-labor` |
 | CycleSpecialist | verified | `city-labor` |
-| CleanPollution | partial | `settler-work` |
+| CleanPollution | verified | `settler-work` |
 | Research | verified | `research-offers` |
 | TradeRates | verified | `city-trade` |
 | Government | partial | `government-transition` |
 | BuyProduction | verified | `city-buy` |
 | SellBuilding | verified | `city-sell` |
-| Railroad | partial | `settler-work` |
-| Fortress | partial | `settler-work` |
-| Pillage | partial | `pillage` |
+| Railroad | verified | `settler-work` |
+| Fortress | verified | `settler-work` |
+| Pillage | verified | `pillage` |
 | Trade | partial | `caravan-trade` |
 | HelpWonder | verified | `caravan-wonder` |
-| Embark | missing | `sea-transport` |
-| Unload | partial | `sea-transport` |
+| Embark | verified | `sea-transport` |
+| Unload | verified | `sea-transport` |
 | Embassy | verified | `embassy` |
 | Investigate | verified | `investigate` |
 | Sabotage | verified | `sabotage` |
@@ -279,7 +280,7 @@ the native table reader separately checks the documented data fields.
 | Catalog | Entries | Behavior status |
 | --- | --- | --- |
 | technologies | 68 | partial: 68 |
-| units | 28 | partial: 28 |
+| units | 28 | verified: 28 |
 | buildings | 45 | partial: 24, verified: 21 |
 | civilizations | 14 | partial: 14 |
 | terrains | 12 | partial: 12 |

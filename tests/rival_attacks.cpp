@@ -50,7 +50,7 @@ int main(){try{
     const auto first=std::find_if(g.worldActions().begin(),g.worldActions().end(),[](const WorldAction& a){return a.kind==WorldActionKind::Battle;});
     CHECK(first->visible && first->actor==30 && first->x==10 && first->y==10);
     WorldReplay replay;replay.begin(g,100,10,20,false);CHECK(replay.active());CHECK(replay.current()->kind==WorldActionKind::Battle);
-    CHECK(replay.participant(1) && replay.participant(30));CHECK(replay.flash(100));CHECK(!replay.advance(119));CHECK(replay.advance(120));
+    CHECK(replay.participant(1) && replay.participant(30));CHECK(replay.battleTick(100)==0 && replay.battleTick(119)==51);CHECK(!replay.advance(119));CHECK(replay.advance(120));
     for(uint64_t now=140;replay.active() && now<1000;now+=20)replay.advance(now);
     CHECK(!replay.active());CHECK(replay.units().size()==g.units().size());
     for(const auto& u:g.units()){const auto v=std::find_if(replay.units().begin(),replay.units().end(),[&](const Unit& v){return v.id==u.id;});CHECK(v!=replay.units().end() && v->x==u.x && v->y==u.y && v->veteran==u.veteran);}

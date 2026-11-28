@@ -4,9 +4,9 @@
 
 namespace firstdawn {
 struct CampaignPreferences {
-    enum Option { AutoSave, EndTurn, Animations, EnemyMoves, PediaText, Count };
-    static constexpr std::array<const char*,Count> names={"autosave","end_turn","animations","enemy_moves","civilopedia_text"};
-    std::array<bool,Count> on={false,false,true,true,true};
+    enum Option { AutoSave, EndTurn, Animations, EnemyMoves, PediaText, Sound, Count };
+    static constexpr std::array<const char*,Count> names={"autosave","end_turn","animations","enemy_moves","civilopedia_text","sound"};
+    std::array<bool,Count> on={false,false,true,true,true,true};
     int scale=2;
     static int autoSlot(uint64_t turn) {
         return turn && turn%50==0 ? 4+int((turn/50-1)%6) : -1;

@@ -42,11 +42,15 @@ bool Visuals::parse(const J& root, const Rules& rules, std::string& error) {
             const auto& node=root["city_panorama"];auto& view=next.panorama;
             for (const char* key:{"hill","dialog","settlers","houses","ancient","modern","wonders","horizon","citizens","riot","early_riot","love","modern_love"})
                 view.atlases.emplace(key,string(node["atlases"][key]));
+            for (const auto* key:{"early_invaders","gunpowder_invaders","motor_invaders"})
+                if (node["atlases"].contains(key)) view.atlases.emplace(key,string(node["atlases"][key]));
             auto advance=[&](const char* key) {
                 auto id=string(node[key]);if (rules.technology(id)<0) throw std::runtime_error("Unknown city panorama technology");return id;
             };
             view.roadTechnology=advance("road_technology");view.buildingTechnology=advance("building_technology");
             view.peopleTechnology=advance("people_technology");view.riotTechnology=advance("riot_technology");
+            if (node.contains("gunpowder_technology")) view.gunpowderTechnology=advance("gunpowder_technology");
+            if (node.contains("motor_technology")) view.motorTechnology=advance("motor_technology");
             if (!node["buildings"].isArray() || node["buildings"].size()!=21 || !node["wonders"].isArray() || node["wonders"].size()!=21)
                 throw std::runtime_error("Invalid city panorama catalog");
             for (const auto& b:node["buildings"].array) view.buildings.push_back(string(b));
@@ -103,6 +107,17 @@ bool Visuals::parse(const J& root, const Rules& rules, std::string& error) {
             if (l.destination.x > 16 - l.destination.w || l.destination.y > 16 - l.destination.h) throw std::runtime_error("Layer exceeds 16-pixel tile");
             return l;
         };
+        if (root.contains("combat_frames")) {
+            const auto& frames=root["combat_frames"];
+            if (!frames.isArray() || frames.size()!=8) throw std::runtime_error("Expected eight combat frames");
+            for (const auto& frame:frames.array) next.combatFrames.push_back(layer(frame));
+        }
+        if (root.contains("nuclear_frames")) {
+            const auto& frames=root["nuclear_frames"];
+            if (!frames.isArray() || frames.size()!=28) throw std::runtime_error("Expected 28 blast frames");
+            for (const auto& frame:frames.array) next.nuclearFrames.push_back(layer(frame));
+        }
+        if (root.contains("goto_cursor")) next.targetCursor=layer(root["goto_cursor"]);
         if (root.contains("dialog_pattern")) next.dialogPattern=layer(root["dialog_pattern"]);
         if (root.contains("city_screen")) {
             const auto& screen=root["city_screen"];
@@ -287,6 +302,9 @@ std::vector<SpriteLayer> Visuals::tileLayers(const std::string& terrain, const s
 }
 std::vector<SpriteLayer> Visuals::allLayers() const {
     std::vector<SpriteLayer> layers{city.icon, city.walls};
+    layers.insert(layers.end(),combatFrames.begin(),combatFrames.end());
+    layers.insert(layers.end(),nuclearFrames.begin(),nuclearFrames.end());
+    if (!targetCursor.atlas.empty()) layers.push_back(targetCursor);
     if (!dialogPattern.atlas.empty()) layers.push_back(dialogPattern);
     if (!cityPattern.atlas.empty()) layers.push_back(cityPattern);
     layers.insert(layers.end(),fogEdges.begin(),fogEdges.end());

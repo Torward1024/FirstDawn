@@ -160,6 +160,7 @@ struct CityEconomy {
     std::vector<std::pair<int,int>> radius;
     std::string defaultProduction;
     std::vector<std::string> foundingDefenders;
+    uint64_t settlerJoinLimit=10;
     std::vector<std::pair<int,int>> workerScan;
     std::array<int,3> scarcityWeights{};
     std::set<std::string> celebrationGrowth;
@@ -469,7 +470,7 @@ struct Rules {
     scrp::JsonValue source;
     std::string id;
     int width = 80, height = 50, startX = 16, startY = 25, citySight = 2;
-    bool wrapX = true, allowFirstStep = true, improvedRivalRoutes = false;
+    bool wrapX = true, allowFirstStep = true, improvedRivalRoutes = false, improvedHumanRoutes = true;
     std::vector<TerrainRule> terrains;
     std::vector<UnitRule> units;
     std::vector<BuildingRule> buildings;

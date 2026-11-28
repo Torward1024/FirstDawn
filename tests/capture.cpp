@@ -98,7 +98,14 @@ int main() {
         CHECK(game.cityAt(10,10)->owner==0 && game.cityAt(10,10)->population==2);
         CHECK(game.cityAt(10,10)->food==17 && game.cityAt(10,10)->shields==0);
         CHECK(game.cityAt(10,10)->production=="settlers" && !game.conquestChoice());
-        CHECK(count(game.snapshot(),"random_state")==2745024); f.roundTrip(game);
+        CHECK(count(game.snapshot(),"random_state")==3357800067u); f.roundTrip(game);
+
+        // A second capture before the victim's next unit phase uses its saved census.
+        auto census=f.capture(1,"chariot",3);
+        field(census,"foreign_treasuries")=parsed(R"([{"owner":1,"money":1000}])");
+        put(census,"population_census",parsed("[[1,19]]"));
+        auto cached=f.load(census);const auto initialTreasury=cached.money();capture(cached);
+        CHECK(cached.money()==initialTreasury+150);f.roundTrip(cached);
 
         // The two fixed Microsoft RNG seeds select opposite shared parity
         // masks. Wonders survive independently of the ordinary building bits.
@@ -111,7 +118,7 @@ int main() {
             for (const auto& building:rules.buildings)
                 if (building.category=="building" || building.id=="pyramids") buildings.array.push_back(parsed("\""+building.id+"\""));
             field(town,"buildings")=std::move(buildings);
-            f.tile(save,9,10).array[2].number=1;
+            f.tile(save,9,10).array[2].number=f.tile(save,9,10).array[6].number=1;
             for (const size_t flag:{2u,3u,5u,6u,7u}) f.tile(save).array[flag].number=1;
             game=f.load(save); CHECK(game.hasWonder("pyramids",1)); capture(game);
             CHECK(game.cityAt(10,10)->buildings==(parity ? even : odd));
@@ -207,7 +214,7 @@ int main() {
         CHECK(game.conquestChoice() && game.canTakeTechnology("writing") && game.canTakeTechnology("masonry"));
         CHECK(!game.canTakeTechnology("pottery") && !game.canTakeTechnology("future_tech") && !game.canTakeTechnology("unknown"));
         const auto offered=game.researchChoices();CHECK(offered.size()==2);
-        CHECK(offered[0]>offered[1]); // Preserve the existing reverse JSON-catalog display order; native ordering remains under review.
+        CHECK(f.rules.technologies[offered[0]].id=="writing" && f.rules.technologies[offered[1]].id=="masonry");
         for (const auto index:offered) CHECK(game.canTakeTechnology(f.rules.technologies[index].id));
         CHECK(game.snapshot()["conquest_owner"].asInt()==1 && game.research()==17); f.roundTrip(game);
         for (const Command& command:std::vector<Command>{{Order::Move,1,1,0},{Order::EndTurn},{Order::Skip,1},
