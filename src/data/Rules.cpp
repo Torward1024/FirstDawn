@@ -395,6 +395,56 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             next.diplomacy.enabled=boolean(node,"enabled");
             next.diplomacy.contactInterval=uint64_t(integer(node,"contact_interval_turns",1,10000));
         }
+        if (root.contains("city_disasters")) {
+            const auto& node=root["city_disasters"];auto& p=next.disasters;
+            if (node.contains("unrest_demands")) {
+                if (!node["unrest_demands"].isArray()) throw std::runtime_error("Invalid city unrest demands");
+                for (const auto& item:node["unrest_demands"].array) {
+                    if (item.type!=J::Type::String || item.str.empty()) throw std::runtime_error("Invalid unrest improvement");
+                    p.demands.push_back(item.str);
+                }
+            }
+            p.firstTurn=integer(node,"first_turn",0,INT32_MAX);p.citySlots=integer(node,"city_draw_slots",2,INT32_MAX);
+            p.minimumSize=integer(node,"minimum_city_size",1,INT32_MAX);
+            static const std::set<std::string> kinds={"earthquake","plague","flood","volcano","famine","fire","piracy","unrest"};
+            if (!node["outcomes"].isArray() || node["outcomes"].size()>INT32_MAX) throw std::runtime_error("Invalid disaster outcomes");
+            for (const auto& item:node["outcomes"].array) {
+                if (!kinds.count(item.str)) throw std::runtime_error("Unknown city disaster");
+                p.outcomes.push_back(item.str);
+            }
+        }
+        if (root.contains("rival_space_program")) {
+            const auto& space=root["rival_space_program"];
+            const auto& layout=space["layout"];const auto& masses=space["masses"];
+            if (!layout.isArray() || layout.size()<2 || layout.size()>256 || !masses.isArray() || masses.size()!=9)
+                throw std::runtime_error("Invalid rival spacecraft layout");
+            next.rivalShipModuleStart=size_t(integer(space,"module_start",0,int(layout.size())-1));
+            auto value=[](const J& n,int maximum) {
+                if (n.type!=J::Type::Number || n.number<0 || n.number>maximum || std::floor(n.number)!=n.number)
+                    throw std::runtime_error("Invalid spacecraft layout value");
+                return int(n.number);
+            };
+            for (size_t i=0;i<masses.size();++i) next.rivalShipMasses[i]=value(masses.at(i),100);
+            for (const auto& row:layout.array) {
+                if (!row.isArray() || row.size()!=3) throw std::runtime_error("Invalid spacecraft mounting point");
+                next.rivalShipLayout.push_back({value(row.at(0),31),value(row.at(1),31),value(row.at(2),8)});
+            }
+        }
+        if (root.contains("rival_council")) {
+            const auto& node=root["rival_council"];auto& p=next.rivalCouncil;
+            p.enabled=boolean(node,"enabled");
+            p.reviewPeriod=integer(node,"review_period",1,10000);
+            p.contactPeriod=integer(node,"contact_period",1,10000);
+            if (node.contains("surprise_draw_range")) p.surpriseRange=integer(node,"surprise_draw_range",1,10000);
+            p.interventionPeriod=integer(node,"intervention_period",1,10000);
+            p.interventionSpacing=integer(node,"intervention_spacing",1,p.interventionPeriod);
+            p.warRatio=integer(node,"war_ratio",1,100);
+            p.earlyExchange=integer(node,"early_exchange_advances",0,10000);
+            p.envoyDistance=integer(node,"envoy_distance",1,10000);
+            p.missileLimit=integer(node,"missile_force_limit",1,10000);p.missileQueueLimit=integer(node,"missile_queue_limit",1,10000);
+            p.missileReserve=integer(node,"missile_reserve",0,10000);p.missileRange=integer(node,"missile_city_range",1,10000);
+            p.missileCitySize=integer(node,"missile_minimum_city_size",1,10000);p.missileScore=integer(node,"missile_minimum_score",1,10000);
+        }
         if (root.contains("government_transition")) {
             const auto& node=root["government_transition"];auto& p=next.governmentTransition;
             if (!node.isObject()) throw std::runtime_error("Invalid government transition rules");
@@ -760,6 +810,7 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             r.minimumDistance=integer(row,"minimum_city_distance",1,INT32_MAX);
             r.minimumFighters=integer(row,"minimum_fighters",1,INT32_MAX-1);
             r.maximumFighters=integer(row,"maximum_fighters",r.minimumFighters,INT32_MAX-1);
+            if (row.contains("sack_attack_max")) r.sackAttack=integer(row,"sack_attack_max",0,INT32_MAX);
             r.targetBase=integer(row,"pirate_target_base",0,INT32_MAX);
             auto roster=[&](const char* key,int (&types)[2],Domain domain) {
                 const auto& list=row[key];
@@ -858,6 +909,8 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             b.requiredBuildings=techList(node["requires_buildings"]);b.requiredWonders=techList(node["requires_wonders"]);
             next.buildings.push_back(std::move(b));
         }
+        for (const auto& id:next.disasters.demands)
+            if (next.building(id)<0) throw std::runtime_error("Unknown unrest improvement");
         if (root.contains("special_missions")) {
             const auto& data=root["special_missions"];auto& p=next.specialMissions;
             p.domesticDistance=integer(data,"domestic_distance",0,INT32_MAX);

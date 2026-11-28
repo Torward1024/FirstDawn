@@ -127,7 +127,7 @@ int play(const PlayOptions& options) {
     const bool resizeCanvas=config["window"]["resize_canvas"].asBool();
     require(config["window"]["art_scale"].type == J::Type::Number && config["window"]["art_scale"].number == 1, "FirstDawn uses art_scale 1");
     const int sidebar = dimension(config["layout"], "sidebar", 48, width - 32);
-    const int top = dimension(config["layout"], "top", 8, height - 64), bottom = dimension(config["layout"], "bottom", 8, height - top - 32);
+    const int top = dimension(config["layout"], "top", 8, height - 64), bottom = dimension(config["layout"], "bottom", 0, height - top - 32);
     const int tileSize = dimension(config["layout"], "tile_size", 4, 64);
     int cols = (width - sidebar) / tileSize, rows = (height - top - bottom) / tileSize;
     require(cols > 0 && rows > 0, "No map area in game.json");
@@ -183,18 +183,28 @@ int play(const PlayOptions& options) {
     book.setLongText(prefs.on[CampaignPreferences::PediaText]);
     CreationStory story;
     std::string welcomeTemplate;
+    civ1::TextSections royalMessages;
     std::string discoveryId;
     bool modernDiscovery=false,modernScholars=false;
     std::vector<uint8_t> storyFile;
     if (scrp::Vfs::read(campaignBindings["story"].asString(),storyFile))
         story.load(civ1::decodeCreationStory(storyFile),campaignBindings);
     if (scrp::Vfs::read(campaignBindings["welcome_file"].asString(),storyFile)) {
-        const auto sections=civ1::decodeTextSections(storyFile);
-        const auto found=sections.find("INIT");if (found!=sections.end()) welcomeTemplate=found->second;
+        royalMessages=civ1::decodeTextSections(storyFile);
+        const auto found=royalMessages.find("INIT");if (found!=royalMessages.end()) welcomeTemplate=found->second;
     }
     bool creatingWorld=false;
     uint64_t storyTick=0;
     std::deque<TurnEvent> campaignNews;
+    std::optional<TurnEvent> currentReport;
+    auto newsEvent=[&](const TurnEvent& e) {
+        if (e.key.rfind("world.",0)==0 || e.key=="notice.technology_discovered" || e.key=="notice.wonder_expired") return true;
+        if (e.key!="notice.building_built") return false;
+        return std::any_of(e.arguments.begin(),e.arguments.end(),[&](const auto& arg){
+            const int index=arg.first=="item" ? rules.building(arg.second) : -1;
+            return index>=0 && rules.buildings[size_t(index)].category=="wonder";
+        });
+    };
     bool ordersMenuOpen=false,pickingGoTo=false;
     int ordersRow=0;
     Order mapOrder=Order::GoTo;
@@ -501,6 +511,8 @@ int play(const PlayOptions& options) {
             else if(argument.first=="civilization" || argument.first=="donor" || argument.first=="captor_civilization" || argument.first=="parent_civilization" || argument.first=="rebel_civilization")
                 argument.second=dataName("civilization."+argument.second,argument.second);
             else if (argument.first=="role") argument.second=dataName("specialist."+argument.second,argument.second);
+            else if (argument.first=="demand") argument.second=argument.second=="lower_taxes" ? locale.text("world.lower_taxes") :
+                dataName("building."+argument.second,argument.second);
             else if (argument.first=="item" || argument.first=="attacker" || argument.first=="defender" || argument.first=="winner") {
                 if (const auto* product=rules.product(argument.second))
                     argument.second=dataName(std::string(rules.building(argument.second)>=0 ? "building." : "unit.")+argument.second,product->name);
@@ -522,12 +534,62 @@ int play(const PlayOptions& options) {
     };
     auto showCampaignNews=[&]() {
         if (campaign.open() || !discoveryId.empty() || campaignNews.empty()) return;
-        const auto event=campaignNews.front();campaignNews.pop_front();
+        const auto event=campaignNews.front();campaignNews.pop_front();currentReport=event;
         if (event.focus) {
             focusX=event.focus->first;focusY=event.focus->second;
             view.center(focusX,focusY);
         }
         const auto title=locale.text(event.key,translatedArguments(event.arguments));
+        const auto& binding=campaignBindings["turn_messages"][event.key.c_str()];
+        if (binding.isArray() && binding.size()==3) {
+            auto message=title;
+            const auto original=royalMessages.find(binding.at(0).str);
+            if (locale.language()=="en" && original!=royalMessages.end()) {
+                message=original->second;
+                for (const auto& arg:translatedArguments(event.arguments)) {
+                    const std::string token=arg.first=="city" ? "$RPLC1" : arg.first=="item" ? "$US" : "";
+                    if (token.empty()) continue;
+                    size_t pos=0;
+                    while ((pos=message.find(token,pos))!=std::string::npos) {
+                        message.replace(pos,token.size(),arg.second);pos+=arg.second.size();
+                    }
+                }
+                if (event.key=="world.disaster_famine") message+="^"+locale.text("disaster.demand_granary");
+            }
+            const bool disaster=event.key.rfind("world.disaster_",0)==0;
+            const auto* town=event.focus ? game.cityAt(event.focus->first,event.focus->second) : nullptr;
+            const bool foreign=disaster && town && town->owner;
+            if (foreign) message=message.substr(0,message.find('^'));
+            campaign.show(std::move(message),{});
+            campaign.messageAt={binding.at(1).asInt(),foreign ? 64 : binding.at(2).asInt()};
+            if (disaster) campaign.messageAdvisor=foreign ? "travelers" : "domestic";
+            return;
+        }
+        if (event.key=="world.palace_award") {
+            auto displaySections=[&]() {
+                if (!currentReport) return;
+                currentReport->arguments.clear();campaignNews.push_front(*currentReport);
+            };
+            auto displayStyles=[&,displaySections](int section) {
+                currentReport->arguments={{"section",std::to_string(section)}};
+                std::vector<CampaignDialog::Row> styles;
+                for (int style=0;style<3;++style) styles.push_back({locale.text("palace.style",{{"number",std::to_string(style+1)}}),
+                    [&,section,style](){game.extendPalace(section,style);}});
+                campaign.show(locale.text("palace.choose_style"),std::move(styles),displaySections);
+            };
+            for (int section=1;section<=7;++section) if (game.canExtendPalace(section) &&
+                std::any_of(event.arguments.begin(),event.arguments.end(),[&](const auto& arg){
+                    return arg.first=="section" && arg.second==std::to_string(section);
+                })) {displayStyles(section);return;}
+            std::vector<CampaignDialog::Row> sections;
+            for (int i=1;i<12;++i) if (game.canExtendPalace(i)) {
+                if (i>=9) sections.push_back({locale.text("palace.grounds",{{"letter",std::string(1,char('A'+i-9))}}),
+                    [&,i](){game.extendPalace(i,0);}});
+                else sections.push_back({locale.text("palace.section",{{"number",std::to_string(i)}}),
+                    [i,displayStyles](){displayStyles(i);}});
+            }
+            if (!sections.empty()) {campaign.show(title,std::move(sections),displaySections);return;}
+        }
         if (event.key=="world.historian") {
             std::string author,category;
             std::vector<CampaignDialog::Row> rows;
@@ -554,7 +616,7 @@ int play(const PlayOptions& options) {
         const bool discovery=event.key=="notice.technology_discovered";
         if (discovery || event.key=="notice.building_built") {
             const auto it=std::find_if(event.arguments.begin(),event.arguments.end(),[&](const auto& a){return a.first==(discovery ? "technology" : "item");});
-            if (it!=event.arguments.end()) {
+            if (it!=event.arguments.end() && (!discovery || rules.technology(it->second)>=0)) {
                 if (discovery) {
                     discoveryId=it->second;
                     const auto flag=[&](const char* key){return std::any_of(event.arguments.begin(),event.arguments.end(),
@@ -579,6 +641,14 @@ int play(const PlayOptions& options) {
         if (index>=0 && !rules.technologies[size_t(index)].repeatable)
             discoveryArticle(id);
     };
+    auto writeSession=[&](const std::string& file) {
+        std::vector<TurnEvent> reports;
+        if (currentReport) reports.push_back(*currentReport);
+        reports.insert(reports.end(),campaignNews.begin(),campaignNews.end());
+        if (pendingTurnUI && !game.turnPending() && game.audience().owner<0)
+            for (const auto& event:game.turnEvents()) if (newsEvent(event)) reports.push_back(event);
+        return game.save(saves,file,error,reports);
+    };
     auto finishTurnUI=[&]() {
         if(game.turnPending() || game.audience().owner>=0) return;
         retirementWarning=!game.turnEvents().empty() && game.turnEvents().back().key=="retirement.warning";
@@ -596,11 +666,7 @@ int play(const PlayOptions& options) {
         for (const auto& e:game.turnEvents()) if (e.key=="notice.technology_discovered") {
             message=locale.text(e.key,translatedArguments(e.arguments));
         }
-        for (const auto& e:game.turnEvents()) {
-            if (e.key=="notice.technology_discovered" || e.key=="notice.wonder_expired" || e.key.rfind("world.",0)==0) campaignNews.push_back(e);
-            else for (const auto& arg:e.arguments) if (arg.first=="item" && rules.building(arg.second)>=0 &&
-                rules.buildings[size_t(rules.building(arg.second))].category=="wonder") {campaignNews.push_back(e);break;}
-        }
+        for (const auto& e:game.turnEvents()) if (newsEvent(e)) campaignNews.push_back(e);
         queueFirstScienceNote();showCampaignNews();
         if (retirementWarning) {
             message=locale.text("retirement.warning",game.turnEvents().back().arguments);
@@ -716,7 +782,7 @@ int play(const PlayOptions& options) {
         if (accepted && command.order!=Order::EndTurn && !wasSciencePaused && !wasPending && game.turn()==beforeTurn)
             for (size_t i=beforeEvents;i<game.turnEvents().size();++i) {
                 const auto& event=game.turnEvents()[i];
-                if (event.key.rfind("world.",0)==0 || event.key=="notice.technology_discovered" || event.key=="notice.wonder_expired")
+                if (newsEvent(event))
                     campaignNews.push_back(event);
             }
         if (accepted && game.civilWars().size()>beforeWars) {
@@ -779,7 +845,7 @@ int play(const PlayOptions& options) {
             } else if (game.gameOver() && game.turn()!=beforeTurn) finishTurnUI();
             if (game.turn()!=beforeTurn && prefs.on[CampaignPreferences::AutoSave]) {
                 const int index=CampaignPreferences::autoSlot(game.turn());
-                if (index>=0 && !game.save(saves,"autosave-"+std::to_string(index)+".json",error)) {
+                if (index>=0 && !writeSession("autosave-"+std::to_string(index)+".json")) {
                     message=locale.text("notice.save_failed");std::cerr<<error<<'\n';
                 }
             }
@@ -851,7 +917,7 @@ int play(const PlayOptions& options) {
         replayPage=ReplayPage::Closed;historicalMap.reset();
         famePage=FamePage::Closed;fameAttempted=false;fameResult.reset();fameSlot.reset();
         view.worldWidth=rules.width;view.worldHeight=rules.height;
-        campaign={};campaignNews.clear();discoveryId.clear();introOpen=tutorialOpen=welcomeOpen=false;creatingWorld=false;motion={};replay={};pendingTurnUI=false;deferredInput.clear();civilWarNotices.clear();turnFlow.reset();selected=nextPlayerUnit(game.units(),0,false);
+        campaign={};campaignNews.clear();currentReport.reset();discoveryId.clear();introOpen=tutorialOpen=welcomeOpen=false;creatingWorld=false;motion={};replay={};pendingTurnUI=false;deferredInput.clear();civilWarNotices.clear();turnFlow.reset();selected=nextPlayerUnit(game.units(),0,false);
         shownEliminations=game.eliminations().size();
         selectedCity=std::numeric_limits<size_t>::max();focusX=rules.startX;focusY=rules.startY;
         naming=cityOpen=unitPickerOpen=memorialOpen=populationOpen=researchOpen=ratesOpen=purchaseOpen=buildingsOpen=saleOpen=productionOpen=productionHelpOpen=false;
@@ -865,10 +931,11 @@ int play(const PlayOptions& options) {
         SDL_FlushEvent(SDL_KEYDOWN);SDL_FlushEvent(SDL_MOUSEBUTTONDOWN);SDL_FlushEvent(SDL_TEXTINPUT);
     };
     auto loadSlot=[&](const std::string& name) {
-        if (!game.load(saves,name,error)) {
+        std::vector<TurnEvent> reports;
+        if (!game.load(saves,name,error,&reports)) {
             message=setupMessage=locale.text("notice.load_failed");std::cerr<<error<<'\n';return;
         }
-        resetSessionView();message=locale.text("notice.loaded");
+        resetSessionView();campaignNews.assign(reports.begin(),reports.end());message=locale.text("notice.loaded");
     };
     auto loadSession=[&]() {
         std::vector<CampaignDialog::Row> rows;
@@ -881,7 +948,7 @@ int play(const PlayOptions& options) {
         else campaign.show(locale.text("options.load"),std::move(rows));
     };
     auto saveSession=[&]() {
-        const bool saved=game.save(saves,slot,error);message=locale.text(saved ? "notice.saved" : "notice.save_failed");
+        const bool saved=writeSession(slot);message=locale.text(saved ? "notice.saved" : "notice.save_failed");
         if (!saved) std::cerr<<error<<'\n';
     };
     int lastManualSlot=0;
@@ -906,7 +973,7 @@ int play(const PlayOptions& options) {
             }
             rows.push_back({description,[&,file,i,writing](){
                 if (writing) {
-                    const bool saved=game.save(saves,file,error);message=locale.text(saved ? "notice.saved" : "notice.save_failed");
+                    const bool saved=writeSession(file);message=locale.text(saved ? "notice.saved" : "notice.save_failed");
                     if (saved) lastManualSlot=i;else std::cerr<<error<<'\n';
                 } else if (saves.exists(file)) {loadSlot(file);if (i<4) lastManualSlot=i;}
             }});
@@ -1036,7 +1103,8 @@ int play(const PlayOptions& options) {
         }
     };
     auto drawTerrain = [&](int wx,int wy,int x,int y,int size,SDL_Color tint) {
-        const auto& cell=*game.tile(wx,wy);unsigned connections=0,rails=0;
+        const bool reveal=options.reveal || !game.campaignTurns();
+        const auto cell=game.tile(wx,wy)->asSeen(reveal);unsigned connections=0,rails=0;
         const auto& t=rules.terrains[size_t(cell.terrain)];const auto& visual=visuals.terrains.at(t.id);
         if (nativeAtlas) {
             const auto layers=visuals.tileLayers(t.id,terrainNeighbors(game,wx,wy));
@@ -1052,9 +1120,9 @@ int play(const PlayOptions& options) {
         }
         static const int dx[]={0,1,0,-1,1,1,-1,-1},dy[]={-1,0,1,0,-1,1,1,-1};
         if (cell.road) for (size_t i=0;i<8;++i) if (const auto* adjacent=game.tile(game.wrap(int64_t(wx)+dx[i]),wy+dy[i]))
-            if (adjacent->road && (adjacent->explored || options.reveal)) {
+            if (adjacent->asSeen(reveal).road && (adjacent->explored || options.reveal)) {
                 connections|=1u<<i;
-                if ((cell.railroad || game.cityAt(wx,wy)) && (adjacent->railroad || game.cityAt(game.wrap(int64_t(wx)+dx[i]),wy+dy[i]))) rails|=1u<<i;
+                if ((cell.railroad || game.cityAt(wx,wy)) && (adjacent->asSeen(reveal).railroad || game.cityAt(game.wrap(int64_t(wx)+dx[i]),wy+dy[i]))) rails|=1u<<i;
             }
         if (nativeAtlas) {
             if (visual.shieldMark && t.shieldPattern[2] && t.shieldAt(game.wrap(wx),wy))
@@ -1156,11 +1224,11 @@ int play(const PlayOptions& options) {
         }
         require(gfx.drawRegionScreen(sprite,source,dest),SDL_GetError());
     };
-    auto scienceFace=[&](int x,int y) {
+    auto governmentFace=[&](int x,int y,bool domestic) {
         const auto& spec=campaignBindings["science_face"];
         const auto& files=spec["governments"][game.government().c_str()];
         if (!files.isArray() || files.size()!=2) return;
-        const auto& r=spec["region"];
+        const auto& r=domestic ? campaignBindings["turn_advisors"]["domestic_region"] : spec["region"];
         const SDL_Rect source{r.at(0).asInt(),r.at(1).asInt(),r.at(2).asInt(),r.at(3).asInt()};
         if (nativeAtlas) illustration(files.at(game.knows(spec["modern_advance"].asString()) ? 1 : 0).asString(),
             spec["palette"].asString(),source,{x,y,source.w,source.h});
@@ -1170,7 +1238,7 @@ int play(const PlayOptions& options) {
         const auto o=setupOrigin();
         const int x=o.x+menu.x,y=o.y+menu.y;
         const auto color=[&](int index){return sceneColor(scene,index);};
-        const bool adviser=scene=="science";
+        const bool adviser=scene=="science" || scene=="domestic" || scene=="travelers";
         const int left=adviser ? x-42 : x,topEdge=adviser ? y-8 : y;
         const int panelWidth=menu.w+(adviser ? 42 : 0),panelHeight=adviser ? std::max(62,menu.h+8) : menu.h;
         auto pattern=[&](int px,int py,int w,int h,bool selectedRow) {
@@ -1195,8 +1263,11 @@ int play(const PlayOptions& options) {
             if (scene!="main") pattern(left+2,topEdge+2,panelWidth-2,panelHeight-2,false);
         }
         if (adviser) {
-            scienceFace(x-40,y-6+std::max(0,menu.h-54));
-            const auto title=locale.text("science.advisor");
+            if (scene=="travelers") {
+                const auto& face=campaignBindings["turn_advisors"]["travelers"];const auto& r=face["region"];
+                if (nativeAtlas) art.drawNative(gfx,{face["atlas"].str,{r.at(0).asInt(),r.at(1).asInt(),r.at(2).asInt(),r.at(3).asInt()},{}},x-40,y-5);
+            } else governmentFace(x-40,y-6+std::max(0,menu.h-54),scene=="domestic");
+            const auto title=locale.text(scene=="science" ? "science.advisor" : scene=="domestic" ? "report.domestic_advisor" : "report.travelers");
             label(gfx,x+5,y-4,title,color(15),100,face);
             gfx.fillRectScreen(x+5,y+3,textWidth(title,face)+1,1,color(11));
         }
@@ -1247,6 +1318,17 @@ int play(const PlayOptions& options) {
         return menu;
     };
     auto startupMenu=[&](){return menuForStep(startup.step,startup.selected);};
+    auto exchangeMenu=[&]() {
+        ChoiceMenu menu;
+        const auto choices=game.treatyChoices();
+        menu.heading={locale.text(choices.empty() ? "diplomacy.choose_advance" : game.audience().offer=="terms" ? "peace.further_terms" : "peace.hire_target")};
+        for (const auto& choice:choices) menu.items.push_back(locale.text(choice.second));
+        if (choices.empty()) for (int i:game.audienceAdvances()) {
+            const auto& tech=rules.technologies[size_t(i)];menu.items.push_back(dataName("technology."+tech.id,tech.name));
+        }
+        menu.layout(80,40,8,audienceChoice,false,[&](const auto& t){return textWidth(t,"body");});
+        return menu;
+    };
     auto scienceMenu=[&]() {
         ChoiceMenu menu;
         const bool future=technologyChoices.size()==1 && rules.technologies[technologyChoices.front()].repeatable;
@@ -1459,6 +1541,28 @@ int play(const PlayOptions& options) {
         return menu;
     };
     auto drawCampaign=[&]() {
+        if (campaign.messageAt[0]>=0) {
+            ChoiceMenu menu;
+            auto text=campaign.title;
+            std::replace(text.begin(),text.end(),'^','\n');
+            std::istringstream paragraphs(text);std::string paragraph;
+            const int x=campaign.messageAt[0],y=campaign.messageAt[1];
+            while (std::getline(paragraphs,paragraph)) {
+                std::istringstream words(paragraph);std::string word,line;
+                while (words>>word) {
+                    const auto joined=line.empty() ? word : line+" "+word;
+                    if (!line.empty() && textWidth(joined,"body")>311-x) {menu.heading.push_back(line);line=word;}
+                    else line=joined;
+                }
+                if (!line.empty()) menu.heading.push_back(line);
+            }
+            menu.layout(x,y,8,0,false,[&](const auto& t){return textWidth(t,"body");});
+            if (!campaign.messageAdvisor.empty()) {
+                const auto heading=locale.text(campaign.messageAdvisor=="domestic" ? "report.domestic_advisor" : "report.travelers");
+                menu.w=std::max(menu.w,textWidth(heading,"body")+9);
+            }
+            drawChoices(menu,-1,"body",true,campaign.messageAdvisor);return;
+        }
         if (campaign.note) {
             const auto o=setupOrigin();
             const int lines=std::min<int>(int(campaign.rows.size()),28);
@@ -1618,7 +1722,7 @@ int play(const PlayOptions& options) {
             }
             blinkStart=now;
         }
-        gfx.beginFrame({21, 22, 24, 255});
+        gfx.beginFrame(screenColor(0));
         if (!fameAttempted && !startup.open() && famePage==FamePage::Closed && reportPage==ReportPage::Closed &&
             !motion.active(now) && !replay.active() && !pendingTurnUI && civilWarNotices.empty() &&
             (game.gameOver() || game.awaitingYearLimitChoice())) {
@@ -1642,7 +1746,7 @@ int play(const PlayOptions& options) {
             require(bool(reportCanvas),SDL_GetError());
             if (reportPage!=paintedReport) {
                 gfx.beginTargetDraw(reportCanvas.get());
-                paintCampaignReport(reportPage,game,replayStyle,locale,gfx,nativeAtlas ? &art : nullptr,visuals,scienceFace);
+                paintCampaignReport(reportPage,game,replayStyle,locale,gfx,nativeAtlas ? &art : nullptr,visuals,[&](int x,int y){governmentFace(x,y,false);});
                 gfx.endTargetDraw();paintedReport=reportPage;
             }
             const int w=std::min(width,height*320/200),h=w*200/320;
@@ -1662,29 +1766,47 @@ int play(const PlayOptions& options) {
             if (!options.capture.empty()) require(gfx.captureBmp(options.capture,&error),error);
             gfx.endFrame();return;
         }
-        gfx.fillRectScreen(0, 0, width, top, {165, 164, 148, 255});
+        gfx.fillRectScreen(0,0,width,top,screenColor(0));
         static const char* menuKeys[] = {"menu.game", "menu.orders", "menu.advisors", "menu.world", "menu.civilopedia"};
-        int menuX = 4;
-        for (const auto* key : menuKeys) {
-            const auto text = locale.text(key); label(gfx, menuX, 4, text, {20,20,20,255}, (width-menuX)/4, "menu");
-            const int span=(nativeAtlas ? art.textWidth(text,"menu") : int(text.size())*4)+12;
+        const auto& menuPositions=campaignBindings["map_menu_x"];
+        int menuX=8;
+        for (size_t i=0;i<std::size(menuKeys);++i) {
+            const auto* key=menuKeys[i];
+            if (menuPositions.size()==std::size(menuKeys)) menuX=std::max(menuX,menuPositions.at(i).asInt());
+            const auto text=locale.text(key);
+            label(gfx,menuX,1,text,screenColor(7),(width-menuX)/4,"menu");
+            size_t first=0;uint32_t code=0;
+            if (scrp::Utf8::next(text,first,code)) label(gfx,menuX,1,text.substr(0,first),screenColor(15),(width-menuX)/4,"menu");
+            const int span=std::max((nativeAtlas ? art.textWidth(text,"menu") : int(text.size())*4)+4,
+                i+1<menuPositions.size() ? menuPositions.at(i+1).asInt()-menuX : 0);
             if (std::string_view(key)=="menu.world") worldButton={menuX-4,0,span,top};
             if (std::string_view(key)=="menu.advisors") advisorButton={menuX-4,0,span,top};
             if (std::string_view(key)=="menu.civilopedia") pediaButton={menuX-4,0,span,top};
             if (std::string_view(key)=="menu.orders") ordersButton={menuX-4,0,span,top};
             menuX+=span;
         }
-        gfx.fillRectScreen(0, top, sidebar, height - top - bottom, {49, 48, 40, 255});
+        view.trackingMinimap=game.campaignTurns();view.latitudeKnown=game.knows(campaignBindings["latitude_advance"].str);
+        gfx.fillRectScreen(0,top,sidebar,miniHeight,screenColor(0));
         for (int my = 0; my < miniHeight; ++my) for (int mx = 0; mx < sidebar; ++mx) {
-            const auto* tile = game.tile(int(int64_t(mx) * rules.width / sidebar), int(int64_t(my) * rules.height / miniHeight));
+            const auto [wx,wy]=view.miniWorld(mx,top+my);
+            const auto* tile=game.tile(wx,wy);
             if (tile && (tile->explored || options.reveal)) {
-                const auto& t = rules.terrains[tile->terrain]; gfx.fillRectScreen(mx, top + my, 1, 1, {Uint8(t.color[0]), Uint8(t.color[1]), Uint8(t.color[2]), 255});
+                const auto& t=rules.terrains[size_t(tile->terrain)];
+                const auto& pen=options.reveal ? campaignBindings["minimap_pens"][t.id.c_str()] : campaignBindings["minimap_pens"][t.land ? "seen_land" : "seen_water"];
+                const SDL_Color color=pen.isNull() ? SDL_Color{Uint8(t.color[0]),Uint8(t.color[1]),Uint8(t.color[2]),255} : screenColor(pen.asInt());
+                gfx.fillRectScreen(mx,top+my,1,1,color);
             }
         }
+        for (const auto& town:mapCities) if (cityKnownOnMap(town,game.tile(town.x,town.y),options.reveal)) {
+            const auto [px,py]=view.miniPixel(town.x,town.y);
+            const auto* p=game.participant(town.owner);
+            const auto color=visuals.civilizationColors.find(p ? p->civilization : "barbarians");
+            if (py>=top && py<top+miniHeight) gfx.fillRectScreen(px,py,1,1,screenColor(color==visuals.civilizationColors.end() ? 12 : color->second[0]));
+        }
         // A wrapped view can appear as two rectangles at the minimap seam.
-        const int miniY = int(int64_t(cameraY) * miniHeight / rules.height);
+        const int miniY=view.miniPixel(cameraX,cameraY).second-top;
         const int miniH = std::max(1, int(int64_t(std::min(rows, rules.height)) * miniHeight / rules.height));
-        int remaining = std::min(cols, rules.width), start = game.wrap(cameraX);
+        int remaining = std::min(cols, rules.width), start = game.wrap(int64_t(cameraX)-view.miniOriginX());
         while (remaining > 0) {
             const int span = std::min(remaining, rules.width - start);
             const int miniX = int(int64_t(start) * sidebar / rules.width);
@@ -1692,56 +1814,79 @@ int play(const PlayOptions& options) {
             gfx.drawRectScreen(miniX, top + miniY, std::max(1, miniRight - miniX), miniH, {255,255,255,255});
             remaining -= span; start = 0;
         }
-        const int info = top + miniHeight + 6;
-        const auto& tribe=rules.civilizations[size_t(rules.civilization(game.civilization()))];
-        label(gfx, 4, info, game.tribeName().empty() ? dataName("civilization."+tribe.id, tribe.name) : game.tribeName(), {239,232,182,255}, sidebar/4-2);
-        label(gfx,4,info+10,locale.text("panel.year",{{"year",std::to_string(game.year()<0 ? -game.year() : game.year())},{"era",locale.text(game.year()<0 ? "era.bc" : "era.ad")}}),{239,232,182,255},sidebar/4-2);
-        if (nativeAtlas) {
-            const auto& lamp=campaignBindings["research_lamp"];
-            const int side=lamp["size"].asInt();
-            const SpriteLayer layer{lamp["atlas"].str,{lamp["x"].asInt()+game.researchLamp()*side,lamp["y"].asInt(),side,side},{0,0,side,side}};
-            art.drawNative(gfx,layer,sidebar-16,info+10);
+        const int info=top+miniHeight;
+        gfx.drawLineScreen(0,top,sidebar-1,top,screenColor(8));
+        gfx.drawLineScreen(sidebar-1,top,sidebar-1,info-1,screenColor(8));
+        gfx.drawLineScreen(0,top+1,0,info-1,screenColor(15));
+        gfx.drawLineScreen(0,info-1,sidebar-2,info-1,screenColor(15));
+        nativeDialog({0,info,sidebar,39});nativeDialog({0,info+39,sidebar,height-bottom-info-39});
+        const auto ink=screenColor(0);
+        const int limit=sidebar/4-1;
+        gfx.fillRectScreen(3,info+2,sidebar-6,11,screenColor(11));
+        if (game.peaceTurns()>1) gfx.fillRectScreen(3,info+2,int(std::min<uint64_t>(game.peaceTurns(),30))*2,2,screenColor(15));
+        gfx.drawLineScreen(3,info+13,sidebar-4,info+13,screenColor(2));
+        if (nativeAtlas && std::any_of(game.cities().begin(),game.cities().end(),[](const City& c){return !c.owner;})) {
+            const auto& atlas=campaignBindings["palace_skyline"];
+            const int w=atlas["width"].asInt(),h=atlas["height"].asInt();
+            for (int section=1;section<=7;++section) if (auto sprite=game.palaceSprite(section))
+                art.drawNative(gfx,{atlas["atlas"].str,{atlas["x"].asInt()+sprite->second*w,atlas["y"].asInt()+sprite->first*atlas["style_stride"].asInt(),w,h},
+                    {0,0,w,h}},8+section*w,info-1);
         }
-        const auto ownedCities=std::count_if(game.cities().begin(),game.cities().end(),[](const City& city) { return city.owner==0; });
-        label(gfx, 4, info + 20, locale.text("panel.cities", {}, uint64_t(ownedCities)), {239,232,182,255}, sidebar/4-2);
         const auto population=game.population();
-        label(gfx,4,info+30,locale.text(population.inhabitants ? "panel.population" : "panel.population_points",{{"total",std::to_string(population.inhabitants.value_or(population.citizens))}}),{239,232,182,255},sidebar/4-2,"small");
-        if(!game.gameOver() && !game.turnPending() && game.audience().owner<0) {
-            if (!game.hasReadyUnit() && !motion.active(now)) {
-                if (selectionVisible(now-blinkStart,blinkMs,!options.smoke))
-                    label(gfx,4,info+45,locale.text("panel.end_of_turn"),{255,255,255,255},sidebar/4-2);
-                label(gfx,4,info+57,locale.text("hint.continue_turn",{{"key",config["keys"]["continue_turn"].at(0).asString()}}),{239,232,182,255},sidebar/4-2,"small");
-                if (const auto* unit=game.unit(selected);unit && unit->activity==Activity::Working)
-                    label(gfx,4,info+69,locale.text("panel.work_remaining",{{"job",dataName(std::string("work.")+workName(unit->work),workName(unit->work))}},unit->workRemaining),{239,232,182,255},sidebar/4-2,"small");
-                else if (unit && unit->goTo) label(gfx,4,info+69,goToLabel(*unit),{239,232,182,255},sidebar/4-2,"small");
-                else if (unit && unit->returningToBase) label(gfx,4,info+69,locale.text("activity.air_return"),{239,232,182,255},sidebar/4-2,"small");
-            } else if (const auto* unit = game.unit(selected)) {
-                label(gfx, 4, info + 45, dataName("unit."+rules.units[unit->type].id, rules.units[unit->type].name), {255, 255, 255, 255}, sidebar / 4 - 2);
-                label(gfx, 4, info + 55, locale.text("panel.moves", {{"whole",std::to_string(unit->moves/3)},{"fraction",std::to_string(unit->moves%3)}}), {239,232,182,255}, sidebar/4-2);
-                const auto& ground=rules.terrains[game.tile(unit->x,unit->y)->terrain];
-                const auto* deposit=game.tileResource(unit->x,unit->y);
-                const auto terrainName=deposit && !deposit->id.empty() ? dataName("resource."+deposit->id,deposit->id) : dataName("terrain."+ground.id,ground.name);
-                label(gfx,4,info+65,terrainName,{209,207,188,255},sidebar/4-2);
-                if (game.fliesSorties(*unit)) label(gfx,4,info+75,locale.text("panel.air_fuel",{{"fuel",std::to_string(unit->fuel)},{"max",std::to_string(rules.units[unit->type].fuel)}}),{239,232,182,255},sidebar/4-2,"small");
-                else if (unit->veteran) label(gfx,4,info+75,locale.text("panel.veteran"),{239,232,182,255},sidebar/4-2,"small");
-            } else label(gfx, 4, info + 45, locale.text("panel.no_units"), {239,232,182,255}, sidebar/4-2, "small");
-            label(gfx, 4, height - bottom - 30, locale.text("hint.found", {{"key",config["keys"]["found_city"].at(0).asString()}}), {239,232,182,255}, sidebar/4-2, "small");
-            label(gfx, 4, height - bottom - 20, locale.text("hint.end_turn", {{"key",config["keys"]["end_turn"].at(0).asString()}}), {239,232,182,255}, sidebar/4-2, "small");
+        if (population.citizens) label(gfx,2,info+15,populationText(population.inhabitants.value_or(population.citizens)),ink,limit);
+        label(gfx,2,info+23,locale.text("panel.year",{{"year",std::to_string(game.year()<0 ? -game.year() : game.year())},
+            {"era",locale.text(game.year()<0 ? "era.bc" : "era.ad")}}),ink,limit);
+        if (nativeAtlas) {
+            const auto& lamp=campaignBindings["research_lamp"];const int side=lamp["size"].asInt();
+            const SpriteLayer layer{lamp["atlas"].str,{lamp["x"].asInt()+game.researchLamp()*side,lamp["y"].asInt(),side,side},{0,0,side,side}};
+            art.drawNative(gfx,layer,48,info+22);
+            if (game.climatePressure()) {
+                auto heat=layer;heat.source.x=lamp["x"].asInt()+std::min(3,game.climatePressure()/4)*side;
+                heat.source.y+=side;art.drawNative(gfx,heat,56,info+22);
+            }
         }
-        label(gfx, 4, height - bottom - 10, locale.text("hint.save_load", {{"save",config["keys"]["save"].at(0).asString()},{"load",config["keys"]["load"].at(0).asString()}}), {239,232,182,255}, sidebar/4-2, "small");
+        const auto rates=game.tradeRates();
+        label(gfx,2,info+31,locale.text("panel.finance",{{"gold",std::to_string(game.money())},{"luxury",std::to_string(rates[0])},
+            {"tax",std::to_string(rates[1])},{"science",std::to_string(rates[2])}}),ink,limit);
+        if (!game.gameOver() && !game.turnPending() && game.audience().owner<0) {
+            if (!game.hasReadyUnit() && !motion.active(now)) {
+                if (selectionVisible(now-blinkStart,blinkMs,!options.smoke)) label(gfx,4,info+66,locale.text("panel.end_of_turn"),ink,limit);
+                label(gfx,4,info+78,locale.text("panel.press_enter"),ink,limit);
+                label(gfx,4,info+86,locale.text("panel.to_continue"),ink,limit);
+            } else if (const auto* unit=game.unit(selected)) {
+                int line=info+41;
+                auto writeLine=[&](const std::string& t){label(gfx,4,line,t,ink,limit);line+=8;};
+                writeLine(game.tribeName().empty() ? dataName("civilization_adjective."+game.civilization(),game.civilization()) : game.tribeName());
+                const auto& spec=rules.units[size_t(unit->type)];
+                writeLine(dataName("unit."+spec.id,spec.name));
+                if (unit->veteran) writeLine(locale.text("panel.veteran"));
+                auto moves=std::to_string(unit->moves/3);
+                if (unit->moves%3) moves+="."+std::to_string(unit->moves%3);
+                if (spec.fuel) moves+="("+std::to_string(int64_t(unit->moves/3)+int64_t(unit->fuel)*spec.movement/3)+")";
+                writeLine(locale.text("panel.movement",{{"moves",moves}}));
+                const auto home=std::find_if(mapCities.begin(),mapCities.end(),[&](const City& c){return c.id==unit->home;});
+                writeLine(home!=mapCities.end() ? home->name : locale.text("panel.no_home"));
+                const auto& cell=*game.tile(unit->x,unit->y);const auto& terrain=rules.terrains[size_t(cell.terrain)];
+                writeLine("("+dataName("terrain."+terrain.id,terrain.name)+")");
+                for (const char* feature:{cell.railroad ? "work.railroad" : cell.road ? "work.road" : "",
+                    cell.irrigation ? "panel.irrigation" : cell.mine ? "panel.mining" : "",cell.pollution ? "panel.pollution" : ""})
+                    if (*feature) writeLine("("+locale.text(feature)+")");
+            }
+        }
         for (int row = 0; row < rows; ++row) for (int col = 0; col < cols; ++col) {
             const int wx = game.wrap(int64_t(cameraX) + col), wy = cameraY + row;
             const auto* tile = game.tile(wx, wy);
             if (!tile || (!tile->explored && !options.reveal)) continue;
             const int x = sidebar + col * tileSize, y = top + row * tileSize;
-            const SDL_Color tint = tile->visible || options.reveal ? SDL_Color{255, 255, 255, 255} : SDL_Color{Uint8(visuals.unexploredTint[0]), Uint8(visuals.unexploredTint[1]), Uint8(visuals.unexploredTint[2]), 255};
+            const SDL_Color tint = game.campaignTurns() || tile->visible || options.reveal ? SDL_Color{255, 255, 255, 255} : SDL_Color{Uint8(visuals.unexploredTint[0]), Uint8(visuals.unexploredTint[1]), Uint8(visuals.unexploredTint[2]), 255};
             drawTerrain(wx,wy,x,y,tileSize,tint);
-            if (const auto* city = mapCityAt(wx, wy)) {
+            if (const auto* city = mapCityAt(wx, wy); city && cityKnownOnMap(*city,tile,options.reveal)) {
+                const auto size=city->owner && !options.reveal ? city->lastSeenPopulation.value_or(city->population) : city->population;
                 const auto* participant=game.participant(city->owner);
-                if (nativeAtlas) require(art.drawCity(gfx, visuals.city, city->population, city->walls, (replay.active() ? replay.hasGarrison(*city) : game.hasGarrison(*city)), x, y, tileSize,
+                if (nativeAtlas) require(art.drawCity(gfx, visuals.city, size, city->walls, (replay.active() ? replay.hasGarrison(*city) : game.hasGarrison(*city)), x, y, tileSize,
                     participant ? participant->civilization : std::string{}), SDL_GetError());
                 else gfx.fillRectScreen(x + 3, y + 3, std::max(1, tileSize - 6), std::max(1, tileSize - 6), {225, 220, 153, 255});
-                if (!nativeAtlas) label(gfx, x, y + tileSize - 5, std::to_string(city->population), {255, 255, 255, 255});
+                if (!nativeAtlas) label(gfx, x, y + tileSize - 5, std::to_string(size), {255, 255, 255, 255});
             }
         }
         // Draw moving sprites after all terrain, clipped to the world panel.
@@ -2320,22 +2465,25 @@ int play(const PlayOptions& options) {
                     game.knows(visuals.meeting.modernTechnology,audience.owner),x,y,error),error);
                 nativeDialog({x,y+128,w,72});
             } else nativeDialog(panel);
-            if(audience.received && !audience.offer.empty()) {
+            if (audience.offer=="advances" || audience.offer=="terms" || audience.offer=="partners") drawChoices(exchangeMenu(),audienceChoice,"body",true);
+            else if(audience.received && !audience.offer.empty()) {
                 const int body=y+(scene ? 140 : 24),step=scene ? 8 : 10,choice=y+(scene ? 174 : 80),row=scene ? 9 : 12;
                 const auto* player=game.participant(audience.owner);
                 std::string title=audiencePeople();
                 if(player) title=rules.civilizations[size_t(rules.civilization(player->civilization))].leader+": "+title;
                 label(gfx,x+8,y+(scene ? 130 : 8),title,{255,255,255,255},(w-16)/4,"small");
-                const std::string group=audience.offer=="peace" ? "peace.offer" : audience.offer=="tribute" ? "peace.tribute" :
-                    audience.offer=="signed" ? "peace.signed" : audience.offer=="senate" ? "peace.senate" : audience.offer=="existing" ? "peace.existing" : "peace.refused";
+                const std::string group="peace."+(audience.offer=="peace" ? "offer" : audience.offer=="settled" ? "signed" : audience.offer);
+                const int advance=game.audienceTechnology();
+                const auto technology=advance<0 ? std::string{} : dataName("technology."+rules.technologies[size_t(advance)].id,rules.technologies[size_t(advance)].name);
                 for(int i=0;i<4;++i) {
-                    const auto key=group+"."+std::to_string(i);const auto text=locale.text(key,{{"gold",std::to_string(audience.gold)},{"rival",audiencePeople()},{"human",dataName("civilization."+game.civilization(),game.civilization())}});
+                    const auto key=group+"."+std::to_string(i);const auto* target=game.participant(audience.target);
+                    const auto text=locale.text(key,{{"technology",technology},{"target",target ? dataName("civilization."+target->civilization,target->civilization) : ""},{"gold",std::to_string(audience.gold)},{"rival",audiencePeople()},{"human",dataName("civilization."+game.civilization(),game.civilization())}});
                     label(gfx,x+8,body+i*step,text,{0,0,0,255},(w-16)/4,"small");
                 }
-                const bool proposal=audience.offer=="peace" || audience.offer=="tribute";
+                const bool proposal=audience.offer=="peace" || audience.offer=="tribute" || audience.terms() || game.audienceCanNegotiate();
                 for(int i=0;i<(proposal ? 2 : 1);++i) {
                     if(audienceChoice==i) gfx.fillRectScreen(x+4,choice+i*row,w-8,row,{0,215,215,255});
-                    label(gfx,x+8,choice+i*row+1,locale.text(proposal ? (i ? "peace.accept" : "peace.reject") : "peace.continue"),{0,0,0,255},(w-16)/4,"small");
+                    label(gfx,x+8,choice+i*row+1,locale.text(game.audienceCanNegotiate() ? (i ? "peace.further_terms" : "peace.continue") : proposal ? (i ? "peace.accept" : "peace.reject") : "peace.continue"),{0,0,0,255},(w-16)/4,"small");
                 }
             } else {
             const SDL_Color ink{0,0,0,255};
@@ -2492,6 +2640,7 @@ int play(const PlayOptions& options) {
     if (options.smoke) { std::cout << "Game render smoke test passed\n"; return 0; }
     while (running) {
         if (creatingWorld && !story.at(SDL_GetTicks64()-storyTick)) creatingWorld=false;
+        if (!campaign.open() && discoveryId.empty()) currentReport.reset();
         if (!campaign.open() && !campaignNews.empty() && !replay.active()) showCampaignNews();
         if (firstScienceNote && researchOpen && discoveryId.empty() && !campaign.open() && campaignNews.empty() && !replay.active()) {
             firstScienceNote=false;book.note(campaign,"FIRSTCIV");
@@ -2545,6 +2694,10 @@ int play(const PlayOptions& options) {
             }
             book.help(campaign,topic);draw();continue;
         }
+        if (currentReport && event.type==SDL_KEYDOWN && !event.key.repeat) {
+            if (keys.isBound(Action::Save,event.key.keysym.scancode)) {saveSession();draw();continue;}
+            if (keys.isBound(Action::Load,event.key.keysym.scancode)) {loadSession();draw();continue;}
+        }
         if (introOpen) {
             if ((event.type==SDL_KEYDOWN && !event.key.repeat) || event.type==SDL_MOUSEBUTTONDOWN) {
                 introOpen=false;
@@ -2564,7 +2717,7 @@ int play(const PlayOptions& options) {
                 tutorialOpen=false;
                 if (game.year()<0) book.note(campaign,"FIRSTMOVE");
             }
-        } else if (campaign.note) {
+        } else if (campaign.note || campaign.messageAt[0]>=0) {
             if ((event.type==SDL_KEYDOWN && !event.key.repeat) || event.type==SDL_MOUSEBUTTONDOWN) campaign.close();
         } else if (campaign.open()) {
             const auto r=campaignRect();
@@ -2841,7 +2994,7 @@ int play(const PlayOptions& options) {
             auto answer=[&](bool receive) {
                 const auto old=game.audience();const bool proposal=old.received && (old.offer=="peace" || old.offer=="tribute");
                 const bool accepted=order({proposal ? Order::Peace : Order::Audience,0,old.owner,0,
-                    proposal ? (receive ? "accept" : "reject") : old.received ? "leave" : receive ? "receive" : "decline"});
+                    proposal ? (receive ? "accept" : "reject") : game.audienceCanNegotiate() && receive ? "terms" : old.terms() && old.received && receive ? (old.offer=="exchange" ? "trade" : "accept") : old.received ? "leave" : receive ? "receive" : "decline"});
                 if(accepted && (game.audience().owner!=old.owner || game.audience().offer!=old.offer || game.audience().received!=old.received)) {
                     flushConfirmations();
                     SDL_FilterEvents([](void*,SDL_Event* queued) {
@@ -2850,18 +3003,37 @@ int play(const PlayOptions& options) {
                     },nullptr);
                 }
             };
-            const bool proposal=game.audience().received && (game.audience().offer=="peace" || game.audience().offer=="tribute");
+            const bool proposal=game.audience().received && (game.audience().offer=="peace" || game.audience().offer=="tribute" || game.audience().terms() || game.audienceCanNegotiate());
             if (event.type==SDL_KEYDOWN && !event.key.repeat) {
                 if (keys.isBound(Action::Save,event.key.keysym.scancode)) {
-                    const bool saved=game.save(saves,slot,error);message=locale.text(saved ? "notice.saved" : "notice.save_failed");
+                    const bool saved=writeSession(slot);message=locale.text(saved ? "notice.saved" : "notice.save_failed");
                     if (!saved) std::cerr<<error<<'\n';
                 } else if (keys.isBound(Action::Load,event.key.keysym.scancode)) loadSession();
-                else if (key==SDLK_ESCAPE) answer(false);
+                else if (!game.treatyChoices().empty()) {
+                    const auto choices=game.treatyChoices();
+                    if (key==SDLK_ESCAPE) answer(false);
+                    else if (key==SDLK_UP || key==SDLK_DOWN) audienceChoice=std::clamp(audienceChoice+(key==SDLK_UP ? -1 : 1),0,int(choices.size())-1);
+                    else if (key==SDLK_RETURN) order({Order::Audience,0,game.audience().owner,0,choices.at(size_t(audienceChoice)).first});
+                } else if (game.audience().offer=="advances") {
+                    const auto options=game.audienceAdvances();
+                    if (key==SDLK_ESCAPE) answer(false);
+                    else if (key==SDLK_UP || key==SDLK_DOWN) audienceChoice=std::clamp(audienceChoice+(key==SDLK_UP ? -1 : 1),0,int(options.size())-1);
+                    else if (key==SDLK_RETURN) order({Order::Audience,0,game.audience().owner,0,rules.technologies[size_t(options.at(size_t(audienceChoice)))].id});
+                } else if (key==SDLK_ESCAPE) answer(false);
                 else if (key==SDLK_RETURN) answer(proposal ? audienceChoice==1 : audienceChoice==0);
                 else if ((!game.audience().received || proposal) && (key==SDLK_UP || key==SDLK_DOWN)) audienceChoice=1-audienceChoice;
                 else if (!game.audience().received && (key==SDLK_y || key==SDLK_n)) answer(key==SDLK_y);
                 else if (keys.isBound(Action::Quit,event.key.keysym.scancode)) running=false;
             } else if (event.type==SDL_MOUSEBUTTONDOWN && event.button.button==SDL_BUTTON_LEFT) {
+                if (!game.treatyChoices().empty()) {
+                    const auto origin=setupOrigin();const int hit=exchangeMenu().hit(event.button.x-origin.x,event.button.y-origin.y);
+                    if (hit>=0) order({Order::Audience,0,game.audience().owner,0,game.treatyChoices().at(size_t(hit)).first});
+                    draw();continue;
+                } else if (game.audience().offer=="advances") {
+                    const auto o=setupOrigin();const int n=exchangeMenu().hit(event.button.x-o.x,event.button.y-o.y);
+                    if (n>=0) order({Order::Audience,0,game.audience().owner,0,rules.technologies[size_t(game.audienceAdvances().at(size_t(n)))].id});
+                    draw();continue;
+                }
                 const auto panel=audienceRect();const int x=event.button.x-panel.x,y=event.button.y-panel.y;
                 if(x>=4 && x<panel.w-4) {
                     if(!game.audience().received) {if(y>=68 && y<92) answer(y<80);}
@@ -2879,7 +3051,7 @@ int play(const PlayOptions& options) {
             if (event.type==SDL_KEYDOWN && !event.key.repeat) {
                 const auto key=event.key.keysym.sym;
                 if (keys.isBound(Action::Save,event.key.keysym.scancode)) {
-                    const bool saved=game.save(saves,slot,error);message=locale.text(saved ? "notice.saved" : "notice.save_failed");
+                    const bool saved=writeSession(slot);message=locale.text(saved ? "notice.saved" : "notice.save_failed");
                 } else if (keys.isBound(Action::Load,event.key.keysym.scancode)) loadSession();
                 else if (key==SDLK_ESCAPE) {
                     if (!technologyChoices.empty() && (game.needsResearchChoice() || game.conquestChoice() || game.freeAdvances())) {
@@ -3182,7 +3354,7 @@ int play(const PlayOptions& options) {
                 else if (action == Action::Next) choose(true);
                 else if (action == Action::Center) center();
                 else if (action == Action::Save) {
-                    const bool saved = game.save(saves, slot, error); message = locale.text(saved ? "notice.saved" : "notice.save_failed");
+                    const bool saved = writeSession(slot); message = locale.text(saved ? "notice.saved" : "notice.save_failed");
                     if (!saved) std::cerr << error << '\n';
                 }
                 else if (action == Action::Load) {

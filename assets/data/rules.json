@@ -5649,6 +5649,30 @@
     "overwhelming_multiplier": 2,
     "force_ratio": 2
   },
+  "rival_space_program": {
+    "module_start": 33, "masses": [1,1,1,4,4,4,16,16,4],
+    "layout": [
+      [11,5,1],[11,4,2],[11,6,1],[11,7,2],[12,4,0],[13,4,0],[12,5,4],[13,5,3],
+      [12,7,0],[13,7,0],[12,6,4],[13,6,3],[12,8,4],[13,8,3],[12,3,4],[13,3,3],
+      [11,9,1],[11,10,2],[12,10,0],[13,10,0],[12,9,4],[13,9,3],[11,3,2],[11,2,1],
+      [11,1,2],[12,1,0],[13,1,0],[12,2,4],[13,2,3],[12,11,4],[13,11,3],[12,0,4],
+      [13,0,3],[11,5,1],[11,4,2],[11,6,1],[11,7,2],[9,6,6],[9,4,7],[11,3,2],
+      [10,3,0],[9,3,0],[8,1,8],[11,8,2],[10,8,0],[9,8,0],[8,8,0],[7,8,0],
+      [7,6,7],[8,3,0],[7,3,0],[8,9,8],[7,4,6],[6,3,0],[5,3,0],[5,4,7],
+      [6,8,0],[5,8,0],[4,9,8],[5,6,6],[4,3,0],[3,3,0],[3,6,7],[4,8,0],
+      [3,8,0],[4,1,8],[3,4,6]
+    ]
+  },
+  "city_disasters": {
+    "first_turn": 51, "city_draw_slots": 128, "minimum_city_size": 5,
+    "unrest_demands": ["temple","courthouse","marketplace","cathedral"],
+    "outcomes": ["earthquake","plague","flood","volcano","famine","fire","piracy","unrest","unrest","unrest"]
+  },
+  "rival_council": {
+    "enabled": true, "review_period": 4, "contact_period": 16, "surprise_draw_range": 3,
+    "war_ratio": 4, "intervention_period":32, "intervention_spacing":4, "early_exchange_advances": 6, "envoy_distance": 3,
+    "missile_force_limit":4, "missile_queue_limit":2, "missile_reserve": 1, "missile_city_range": 16, "missile_minimum_city_size": 5, "missile_minimum_score": 10
+  },
   "diplomacy": {
     "enabled": true,
     "contact_interval_turns": 16
@@ -5830,6 +5854,7 @@
     "pirate_period": 8, "crew_interval": 150, "polar_margin": 3, "minimum_sea_area": 16, "landing_distance": 8,
     "city_draw_slots": 128, "search_radius": 6, "attempts": 99, "minimum_city_distance": 6,
     "minimum_fighters": 2, "maximum_fighters": 99, "pirate_target_base": 50,
+    "sack_attack_max": 2,
     "ships": ["sail","frigate"], "marines": ["legion","knights"],
     "early_army": ["cavalry","chariot"], "late_army": ["musketeers","cannon"], "leader": "diplomat",
     "native_unrest": "gunpowder", "guerrillas": "industrialization", "mounted_marines": "explosives", "end_of_piracy": "automobile"

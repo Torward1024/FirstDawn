@@ -52,12 +52,12 @@ unexplored squares, nearby stacks and the random draw influence each step.
 | --- | --- | --- |
 | Frontier destination | `0x17E52–0x17F32` | 23 cases compare selected coordinates and draw counts, including wrap, settled regions, polar boundaries and all 22 attempts failing. |
 | Nearby fleet contact | `0x09CF5–0x09E90` | 12 cases compare adjacent owners, the seam, land and water neighbors, and the city exception. |
-| Local patrol | `0x18720–0x191EB` | 64 candidate scores and six six-step open-water courses compare headings, every position and the final random state. The traces supply the same map and exploration masks to both planners. |
+| Local patrol | `0x18720–0x191EB` | 64 candidate scores and nine six-step courses in open water and along headlands compare headings, every position and the final random state. The traces supply the same map and exploration masks to both planners. |
 
 The DOS comparisons cover those decisions under controlled inputs. The
 multi-owner campaigns exercise FirstDawn's routing, combat, landing and
 save/load together. The SDL input test lands passengers through both Unload
 controls and founds the coastal city from the map. A separate crossing compares
 coastal observer flags, loss of contact and fleet reports. The watch off Ostia
-compares mixed-stack ordering and sentry alerts. Original routes around obstructed coasts still need comparison. [Coastal sightings](COASTAL_SIGHT.md)
+compares mixed-stack ordering and sentry alerts. Three headland comparisons follow the local patrol scorer. A remote mission using the improved water pathfinder can take a different route. [Coastal sightings](COASTAL_SIGHT.md)
 [Reference cases](../tests/fixtures/naval_patrol.json) · [Model tests](../tests/naval_patrol.cpp) · [Map input test](../tests/map_orders_ui.cpp)

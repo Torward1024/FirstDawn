@@ -16,6 +16,7 @@
   "city_slot": 5,
   "slot": {"turn":267,"player":1,"year":1170,"difficulty":4,"city":"Tenochtitlan","x":66,"y":20,"population":13,"city_owner":1},
   "science_report_rgb_sha256": "346ce43470adc6de0b70e2f9560ccaf9d5a79f775ecfe69d6842c1e675c4729b",
+  "map_frame_pixels": [[[0,0,320,8],"046cc1195df97955bbc10a83bb8afbb33d94f904ca74a26bfc07241481077570"],[[0,8,80,9],"db9c4dda2631b789a09494ea6740b335c678f0d38383d2defa58b5cedbbb1609"],[[0,9,1,57],"fec7483550971a7fbd52007cbb7e087223f441b5bd87ffd9a2ede1820588c1df"],[[79,9,80,30],"6ff977aafa4dedad76112479730dfc09e7cdc6c36eadcde60ca769370470c14d"],[[79,30,80,31],"e850e8dee292beeaf2c81d10985825dff13bb57786964eee183fc68a522810d3"],[[79,31,80,58],"8ecdb1b68b0f8e660c5760031392a81141d94ab70085fb4303ca93ee7bc192cd"],[[0,57,79,58],"3a6c872c88f6e0ab5fd2babc1ef1aadd4b90d89975e3e365674ee02c30dcb9d3"]],
   "happy_pixels": [
     [[0,0,320,20],"4927623abc7394b34f9b9ac2751affefde1e739ff0512975274efe24cacdbff4"],
     [[96,108,227,191],"a8acb7ee292eaaa707bb57609f1622f5d2f22bd00fb850b70521d6f23bb06524"]

@@ -92,8 +92,13 @@ void playMission(const Rules& rules,const Limits& limits,const std::string& reso
                 key(SDLK_F10);key(SDLK_DOWN);key(SDLK_DOWN);key(SDLK_RETURN);
                 key(SDLK_RETURN);key(SDLK_ESCAPE);
                 const auto preferences=std::filesystem::path(options.saveDirectory)/"preferences.json";
-                for (int n=0;n<60 && !std::filesystem::exists(preferences);++n) std::this_thread::sleep_for(50ms);
-                CHECK(read(preferences.string().c_str())["autosave"].boolean);
+                bool autosaved=false;
+                for (int n=0;n<60 && !autosaved;++n) {
+                    std::this_thread::sleep_for(50ms);
+                    std::ifstream file(preferences);J state;
+                    autosaved=file && scrp::Json::parse(std::string(std::istreambuf_iterator<char>(file),{}),state) && state["autosave"].boolean;
+                }
+                CHECK(autosaved);
                 key(SDLK_RIGHT);key(SDLK_RETURN);order({Order::Embassy,1,1,0});
                 key(SDLK_ESCAPE);key(SDLK_ESCAPE);
                 checkSaved(expected,options.saveDirectory,"embassy and dossier");
@@ -138,7 +143,7 @@ void playMission(const Rules& rules,const Limits& limits,const std::string& reso
                 checkSaved(expected,options.saveDirectory,"patrol crossing");
                 key(SDLK_F9);std::this_thread::sleep_for(250ms);
                 if (mission==Mission::UnloadKey) key(SDLK_u);
-                else {click(52,4);key(SDLK_DOWN);key(SDLK_RETURN);}
+                else {click(68,4);key(SDLK_DOWN);key(SDLK_RETURN);}
                 order({Order::Unload,1});checkSaved(expected,options.saveDirectory,"passenger ready");
                 key(SDLK_RIGHT);order({Order::Move,2,1,0});
                 checkSaved(expected,options.saveDirectory,"settler ashore");
@@ -151,7 +156,7 @@ void playMission(const Rules& rules,const Limits& limits,const std::string& reso
                     checkSaved(expected,options.saveDirectory,"coastal city founded");
                 }
             } else if (mission==Mission::Strike) {
-                click(52,4);key(SDLK_DOWN);key(SDLK_RETURN); // Orders menu, Air strike.
+                click(68,4);key(SDLK_DOWN);key(SDLK_RETURN); // Orders menu, Air strike.
                 for (int i=0;i<5;++i) key(SDLK_RIGHT);
                 key(SDLK_RETURN);order({Order::AirStrike,1,25,20});
                 checkSaved(expected,options.saveDirectory,"bomber waiting after attack");

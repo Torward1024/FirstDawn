@@ -12,6 +12,17 @@ struct MapView {
     int worldWidth, worldHeight;
     bool wrapX;
     int x = 0, y = 0;
+    bool trackingMinimap=false,latitudeKnown=false;
+    int miniOriginX() const {return trackingMinimap && wrapX ? wrap(int64_t(x)+(std::min(columns(),worldWidth)-worldWidth)/2) : 0;}
+    int miniOriginY() const {return trackingMinimap && !latitudeKnown ? y+(std::min(rows(),worldHeight)-worldHeight)/2 : 0;}
+    std::pair<int,int> miniWorld(int px,int py) const {
+        return {wrap(int64_t(miniOriginX())+int64_t(px)*worldWidth/sidebar),
+            miniOriginY()+int(int64_t(py-top)*worldHeight/miniHeight)};
+    }
+    std::pair<int,int> miniPixel(int wx,int wy) const {
+        return {int(int64_t(wrap(int64_t(wx)-miniOriginX()))*sidebar/worldWidth),
+            top+int(int64_t(wy-miniOriginY())*miniHeight/worldHeight)};
+    }
     int columns() const { return (width - sidebar) / tileSize; }
     int rows() const { return (height - top - bottom) / tileSize; }
     int wrap(int64_t value) const {
@@ -26,7 +37,7 @@ struct MapView {
         return {wrap(int64_t(x) + (px - sidebar) / tileSize), y + (py - top) / tileSize};
     }
     std::pair<int, int> minimapPoint(int px, int py) const {
-        return {int(int64_t(px) * worldWidth / sidebar), int(int64_t(py - top) * worldHeight / miniHeight)};
+        auto point=miniWorld(px,py);point.second=std::clamp(point.second,0,worldHeight-1);return point;
     }
     void center(int wx, int wy) {
         x = wrapX ? wrap(int64_t(wx) - columns() / 2) : std::clamp(wx - columns() / 2, 0, std::max(0, worldWidth - columns()));

@@ -30,16 +30,20 @@ uint64_t missionAssignmentBase(const RivalMissionRules& p,uint64_t units) {
     return std::clamp(units/uint64_t(p.unitDivisor),uint64_t(p.minimumBase),uint64_t(p.maximumBase));
 }
 int selectLandMission(const RivalMissionRules& p,const std::vector<LandMission>& missions,uint64_t base,
-                      int width,bool wrapX,int x,int y,int region,int role,bool sleeping,bool city) {
+                      int width,bool wrapX,int x,int y,int region,int role,bool sleeping,bool city,int bomberRange,uint64_t turn) {
     if(!base || width<1) throw std::invalid_argument("Invalid land mission assignment");
     uint64_t best=uint64_t(p.scoreLimit);int chosen=-1;
     for(size_t i=0;i<missions.size();++i) {
-        const auto& task=missions[i];if(task.role!=role || (region>=0 && task.region!=region)) continue;
+        const auto& task=missions[i];
+        if (bomberRange) {
+            if ((task.role!=role && task.role!=3) || !(task.priority&1) || !((i+(turn>>1))&1)) continue;
+        } else if (task.role!=role || (region>=0 && task.region!=region)) continue;
         if(task.priority<=0 || !task.assigned) throw std::invalid_argument("Invalid land mission quota");
         int64_t dx=std::abs(int64_t(x)-task.x);if(wrapX) dx=std::min(dx,int64_t(width)-dx);
         const auto dy=std::abs(int64_t(y)-task.y);
         const uint64_t distance=uint64_t(std::max(dx,dy)+std::min(dx,dy)/2);
-        const uint64_t score=multiply(distance,task.assigned)/(uint64_t(task.priority)+1);
+        const uint64_t weight=bomberRange ? (distance<=uint64_t(bomberRange) ? 2u : 4u) : task.assigned;
+        const uint64_t score=multiply(distance,weight)/(uint64_t(task.priority)+1);
         if(sleeping && (city || task.priority<2 || (multiply(uint64_t(task.priority),base)<score && task.assigned!=base))) continue;
         if(score>=best || score/base>multiply(uint64_t(p.distanceFactor),uint64_t(task.priority))) continue;
         best=score;chosen=int(i);

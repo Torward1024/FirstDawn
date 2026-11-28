@@ -41,7 +41,11 @@ bool Game::validLandDestination(const Unit& u) const {
     });
     if (u.landFieldTarget) {
         const auto* ground=tile(u.landTargetX,u.landTargetY);
-        return ground && rules_.terrains[size_t(ground->terrain)].land && (!town || town->owner==u.owner);
+        if (!ground || !rules_.terrains[size_t(ground->terrain)].land) return false;
+        if (u.landTargetOwner==u.owner) return !town || town->owner==u.owner;
+        if (town && (town->owner==u.owner || !atPeace(u.owner,town->owner))) return true;
+        const auto* target=stackHeadAt(u.landTargetX,u.landTargetY);
+        return target && target->owner!=u.owner && !atPeace(u.owner,target->owner);
     }
     if (!town || (u.landTargetOwner>=0 && u.landTargetOwner!=town->owner)) return false;
     if (town->owner==u.owner) return u.landTargetOwner==u.owner;
@@ -72,7 +76,8 @@ void Game::assignRivalMissions(int owner,std::optional<WorldSites>& cache) {
         if (carried!=rivalMissionRequests_.end()) for (auto task:carried->second) {
             const auto* town=cityAt(task.x,task.y);
             const bool land=rules_.terrains[size_t(tile(task.x,task.y)->terrain)].land;
-            if ((town && town->owner!=player.owner) || land!=(task.role!=3)) continue;
+            if ((town && town->owner!=player.owner && !(task.sighting && task.role==1 && !atPeace(town->owner,player.owner))) ||
+                land!=(task.role!=3)) continue;
             task.region=region(task.x,task.y);
             missions.push_back(task);
         }
@@ -115,6 +120,18 @@ void Game::assignRivalMissions(int owner,std::optional<WorldSites>& cache) {
             if (navalMission && rivalWarship(u)) {assignNavalStation(u,missions,base,region(u.x,u.y));continue;}
             if (!hasCity) continue;
             const auto& spec=rules_.units[size_t(u.type)];const auto role=rules_.rivalSelection.roles.find(spec.id);
+            if (campaignCouncil() && spec.domain==Domain::Air && spec.attackExhaustsMovement && !u.transport &&
+                !u.returningToBase && !u.goTo && role!=rules_.rivalSelection.roles.end()) {
+                const int chosen=selectLandMission(p,missions,base,rules_.width,rules_.wrapX,u.x,u.y,-1,role->second,
+                    u.activity!=Activity::Active,cityAt(u.x,u.y)!=nullptr,std::max(1,spec.movement/rules_.rivalSelection.movementUnit),turn_);
+                if (chosen>=0) {
+                    auto& task=missions[size_t(chosen)];
+                    if (task.x!=u.x || task.y!=u.y) {
+                        u.goTo=std::make_pair(task.x,task.y);u.activity=Activity::Active;++task.assigned;
+                    }
+                }
+                continue;
+            }
             if(u.transport || spec.domain!=Domain::Land || role==rules_.rivalSelection.roles.end() || role->second<0 || role->second>2 ||
                (role->second==0 && (!settlerMission || !spec.foundCity || !rules_.rivalOpening.enabled || !rules_.rivalExpansion.enabled)) ||
                u.activity==Activity::Working || !rules_.terrains[size_t(tile(u.x,u.y)->terrain)].land) continue;
@@ -128,7 +145,7 @@ void Game::assignRivalMissions(int owner,std::optional<WorldSites>& cache) {
             if(chosen<0) continue;
             auto& task=missions[size_t(chosen)];if(task.assigned==UINT64_MAX) throw std::overflow_error("Land mission quota overflow");
             ++task.assigned;u.landTargetX=task.x;u.landTargetY=task.y;u.activity=Activity::Active;u.portTarget=task.embark;
-            u.landFieldTarget=task.role==2 && !task.city;
+            u.landFieldTarget=(task.role==2 && !task.city) || (task.role==1 && task.sighting);
             u.landTargetOwner=-1;
             if (task.role==2) u.landTargetOwner=u.landFieldTarget ? u.owner : cityAt(task.x,task.y)->owner;
             if (task.embark) u.landTargetOwner=u.owner;

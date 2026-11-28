@@ -192,6 +192,10 @@ void Game::completeBuilding(City& c,const BuildingRule& b) {
         c.buildings.insert(b.id);c.walls=c.walls || b.walls;
         if (b.category=="wonder" && builtWonders_.insert(b.id).second)
             history_.events.push_back(historicalEvent(HistoryKind::Wonder,c.owner,b.id));
+        if (!c.owner && effect(b.effects,"reveal_cities")) for (auto& other:cities_) if (other.owner) {
+            other.lastSeenPopulation=other.population;
+            tiles_[size_t(other.y)*rules_.width+other.x].explored=true;
+        }
         if (!c.owner) freeAdvances_=plus(freeAdvances_,uint64_t(effect(b.effects,"free_advances")));
     }
     if (!c.owner) turnEvents_.push_back({"notice.building_built",{{"city",c.name},{"item",b.id}}});
@@ -265,7 +269,7 @@ bool Game::detonate(EntityId missile,int x,int y,std::string& message) {
     applyFallout(x,y);
     normalizeWorkers();updateVision();
     message="world.nuclear_strike";
-    turnEvents_.push_back({message,{}});
+    turnEvents_.push_back({message,{},std::make_pair(x,y)});
     return true;
 }
 
@@ -297,6 +301,7 @@ void Game::advanceClimate() {
         if (coastal) cell.irrigation=cell.mine=false;
     }
     for (auto& u:units_) if (u.work!=Work::None && tile(u.x,u.y)->terrain!=u.workTerrain) cancelWork(u);
+    landSectors_.reset();councilRegions_.reset();landRouteField_={};
     if (warmingEvents_!=UINT64_MAX) ++warmingEvents_;
     climatePressure_=0;
     normalizeWorkers();

@@ -20,7 +20,9 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-In **0.72.0**, start a generated world, customize its geography or choose EARTH for historical starting positions. At the first research decision you can inspect an advance or save and return to the same point in the city turn. [Campaign opening and DOS comparisons](docs/STARTUP_CAMPAIGN.md)
+In **0.73.0**, rivals negotiate, exchange discoveries, plan secret attacks, send bombers and missiles, and build their own spacecraft. Barbarians can sack or occupy cities, and captured leaders pay a ransom. A saved turn resumes at the same decision, including while choosing a palace upgrade. All eleven independent-turn requirements have DOS comparisons. [Independent turns and DOS comparisons](docs/INDEPENDENT_TURNS.md)
+
+The campaign opening lets you start a generated world, customize its geography or choose EARTH for historical starting positions. At the first research decision you can inspect an advance or save and return to the same point in the city turn. [Campaign opening and DOS comparisons](docs/STARTUP_CAMPAIGN.md)
 
 End the turn in Rome to face a barbarian uprising, or defend Ostia against a pirate landing. Fleets carry their fighters and leader across the sea, and you can save during the voyage. [Both scenarios and their DOS rules](docs/BARBARIAN_RAIDS.md)
 
@@ -139,13 +141,11 @@ interrupt human land encounters before combat and support ordinary peace proposa
 tribute, Senate intervention and static original leader portraits. Pending decisions
 survive saving/loading. Ordinary land sightings now interrupt human movement or
 rival settler/military processing; saved continuation resumes without repeating
-city finances, movement or random decisions. Full negotiations and native owner
-phase ordering remain open.
+city finances, movement or random decisions. The independent-turn comparisons cover public treaties, secret attacks and the year change.
 [Rival occupation](docs/RIVAL_OCCUPATION.md) now takes adjacent empty cities,
 credits the actual captor's treasury/knowledge and replays the change of control.
 [City missions](docs/RIVAL_MISSIONS.md) now send ordinary land attackers toward
-foreign towns and preserve their destinations across saved meetings. Coarse
-navigation, remaining mission sources and the full native dispatcher remain open.
+foreign towns and preserve their destinations across saved meetings. Improved routes can take a different legal course around an obstruction.
 [Late rival elimination](docs/RIVAL_ELIMINATION.md) clears an opponent after its
 last military city loss when the original replacement window is closed, with
 saved history and deferred captured-technology selection. Ordinary early losses
@@ -270,21 +270,13 @@ Long-range targets, remaining occupation/lifecycle branches and original diploma
   `firstdawn.exe --script tests/scenarios/combat.json`. Its opponents are stationary;
   ordinary new games now move rival settlers toward local settlement sites and found
   their first cities. Rival cities gather food/shields, grow and face starvation.
-  They complete ordinary military units, settlers and ordinary buildings using JSON
-  difficulty costs. A bounded native land/naval/air/economic selector chooses new orders
-  after founding and completion, using garrisons, output and personality weights.
-  Continental strength, cities and settlement capacity now determine its posture
-  when choosing a queue; weights and thresholds are JSON. Diplomacy is not yet
-  integrated, so current relationships are unknown and scoring uses the no-war branch.
-  Fighter choices account for the human bomber count. Diplomat/caravan alternatives
-  participate in scoring; a winning civilian choice retains the current queue until
-  its completion and mission phases are restored. Nuclear/spacecraft candidate sets
-  also retain their queue. Scheduled strategy updates, fleet/air missions, special completions,
-  research decisions, automatic budget policies and further expansion remain pending.
+  Production uses local output, garrisons, personality, difficulty, continental
+  strength and current treaties. Rivals complete units, improvements and wonders,
+  assign diplomat and caravan missions, evaluate missile targets and fit spacecraft
+  parts. Their budgets, research and strategic orders survive saving.
 - City output and production eligibility use their owner's government, trade rates
   and knowledge. Rival workers no longer depend on human exploration. Foreign
-  policies can be saved and configured in JSON scenarios; automatic policy choices
-  remain pending. Food phases resolve the preceding turn's stores before new income,
+  policies can be saved and configured in JSON scenarios. Rivals review their own rates and reserves. Food phases resolve the preceding turn's stores before new income,
   including granary retention, settler starvation and city abandonment.
 - Entering an empty enemy city captures it, loses one citizen, resets shields and
   applies the original building-loss mask. Gold and one chosen enemy technology
@@ -305,12 +297,9 @@ turn-by-turn DOS parity.
 Terrain stages, polar belts, site scores and isolated first-civilization placement
 match local original-code traces. Starts use existing land without a forced clearing.
 Rival allocation and geographic compensation also match isolated native traces.
-Navigation graphs and city-center/worker policies still need restoration.
-Civil war on multi-continent maps, remaining elimination branches, nuclear attacks, diplomacy/caravan actions, AI, government transitions, special resources,
-spaceship assembly/victories, global warming and audio
-remain incomplete. Sea/air movement, transport and fuel are an initial implementation;
-complete combat abilities of the unit roster remain pending. Spacecraft entries are
-disabled for production until original assembly is implemented. Starting advances
+Open areas include multi-continent civil war, lifecycle exceptions, player mission
+and combat presentation, government transitions, player spacecraft assembly,
+arrival and space victory, original-save import and audio. Starting advances
 depend on geography and rival positions. They unlock prerequisites without raising
 the discovery counter; schema-3 saves retain this distinction and load older games.
 Top menus are an interface scaffold; the city uses a native-size canvas with incomplete tabs.

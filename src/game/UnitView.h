@@ -11,7 +11,7 @@ inline bool unitVisibleOnMap(const Unit& unit, bool observed, bool reveal) {
     return !unit.transport && (unit.owner == 0 || reveal || observed);
 }
 inline bool cityKnownOnMap(const City& city, const Tile* tile, bool reveal) {
-    return city.owner == 0 || reveal || (tile && tile->explored);
+    return city.owner == 0 || reveal || (tile && tile->explored && city.lastSeenPopulation.value_or(city.population)>0);
 }
 inline EntityId nextPlayerUnit(const std::vector<Unit>& units, EntityId selected, bool cycle) {
     const auto current = std::find_if(units.begin(), units.end(), [&](const Unit& unit) { return unit.id == selected; });

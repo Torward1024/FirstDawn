@@ -10,6 +10,8 @@ bool sameVisual(const Unit& a,const Unit& b) {
 }
 }
 bool Game::atPeace(int first,int second) const {
+    const auto attack=surpriseAttacks_.find(first);
+    if (!second && attack!=surpriseAttacks_.end() && attack->second) return false;
     return first==second || peaceTreaties_.count(std::minmax(first,second))!=0;
 }
 std::vector<Unit> Game::moveObservers(const Unit& mover,int x,int y) const {

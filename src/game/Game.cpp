@@ -16,9 +16,6 @@
 namespace firstdawn {
 namespace {
 using J = scrp::JsonValue;
-struct TreasuryLimitError : std::runtime_error {
-    TreasuryLimitError() : std::runtime_error("Treasury exceeds limits.json") {}
-};
 J num(double n) { J value; value.type = J::Type::Number; value.number = n; return value; }
 J text(const std::string& s) { J value; value.type = J::Type::String; value.str = s; return value; }
 J array() { J value; value.type = J::Type::Array; return value; }
@@ -30,6 +27,32 @@ int integer(const J& value, const char* key, int lo, int hi) {
     if (v.type != J::Type::Number || !std::isfinite(v.number) || std::floor(v.number) != v.number || v.number < lo || v.number > hi)
         throw std::runtime_error(std::string("Invalid save field: ") + key);
     return v.asInt();
+}
+J encodeEvent(const TurnEvent& event) {
+    auto row=object(),arguments=array();put(row,"key",text(event.key));
+    for (const auto& argument:event.arguments) {
+        auto pair=array();pair.array={text(argument.first),text(argument.second)};arguments.array.push_back(std::move(pair));
+    }
+    if (event.focus) {
+        auto point=object();put(point,"x",num(event.focus->first));put(point,"y",num(event.focus->second));
+        put(row,"focus",std::move(point));
+    }
+    put(row,"arguments",std::move(arguments));return row;
+}
+TurnEvent decodeEvent(const J& row,const Rules& rules) {
+    if(!row.isObject() || row.object.size()!=2u+row.contains("focus") || !row["arguments"].isArray() || !row.contains("key")) throw std::runtime_error("Invalid saved turn event");
+    if(row["key"].type!=J::Type::String || row["key"].str.empty()) throw std::runtime_error("Invalid saved event key");
+    TurnEvent event;event.key=row["key"].str;
+    if (row.contains("focus")) {
+        const auto& point=row["focus"];
+        if (!point.isObject() || point.size()!=2) throw std::runtime_error("Invalid saved event location");
+        event.focus=std::make_pair(integer(point,"x",0,rules.width-1),integer(point,"y",0,rules.height-1));
+    }
+    for(const auto& argument:row["arguments"].array) {
+        if(!argument.isArray() || argument.size()!=2 || argument.at(0).type!=J::Type::String || argument.at(1).type!=J::Type::String) throw std::runtime_error("Invalid saved event argument");
+        event.arguments.emplace_back(argument.at(0).str,argument.at(1).str);
+    }
+    return event;
 }
 std::array<int,3> savedTradeRates(const J& rates) {
     if (!rates.isArray() || rates.size()!=3) throw std::runtime_error("Invalid saved trade rates");
@@ -43,10 +66,26 @@ std::array<int,3> savedTradeRates(const J& rates) {
     if (result[0]+result[1]+result[2]!=10) throw std::runtime_error("Saved trade rates do not sum to ten");
     return result;
 }
-std::string signature(const J& value) {
-    std::string result, error;
-    if (!scrp::Json::stringify(value, result, &error)) throw std::runtime_error(error);
-    return result;
+// Saved rules identify the active campaign. JSON object members have no ordering;
+// the order of technology slots, directions and other arrays remains significant.
+bool sameRules(const J& lhs,const J& rhs) {
+    if (lhs.type!=rhs.type) return false;
+    switch (lhs.type) {
+    case J::Type::Null: return true;
+    case J::Type::Bool: return lhs.boolean==rhs.boolean;
+    case J::Type::Number: return lhs.number==rhs.number;
+    case J::Type::String: return lhs.str==rhs.str;
+    case J::Type::Array:
+        return lhs.array.size()==rhs.array.size() && std::equal(lhs.array.begin(),lhs.array.end(),rhs.array.begin(),sameRules);
+    case J::Type::Object:
+        if (lhs.object.size()!=rhs.object.size()) return false;
+        for (const auto& field:lhs.object) {
+            const auto* name=field.first.c_str();
+            if (!rhs.contains(name) || !sameRules(field.second,rhs[name])) return false;
+        }
+        return true;
+    }
+    return false;
 }
 J beforeWorldGeneration(J rules) {
     for (auto& field:rules.object) if (field.first=="generator") {
@@ -645,7 +684,9 @@ void Game::workStep(Unit& u,bool recordEvent) {
     else if (kind==Work::Railroad) cell.railroad=true;
     else if (kind==Work::Fortress) cell.fortress=true;
     else if (spec.result>=0) {
-        if (rules_.terrains[size_t(cell.terrain)].land!=rules_.terrains[size_t(spec.result)].land) landSectors_.reset();
+        if (rules_.terrains[size_t(cell.terrain)].land!=rules_.terrains[size_t(spec.result)].land) {
+            landSectors_.reset();councilRegions_.reset();
+        }
         cell.terrain=spec.result;cell.irrigation=false;cell.mine=false;
     }
     else if (kind==Work::Road) cell.road=true;
@@ -745,7 +786,9 @@ bool Game::canProduce(EntityId city,const std::string& id) const {
     }
     if (b>=0) {
         const auto& spec=rules_.buildings[size_t(b)];
-        if (!spec.enabled) return false;
+        const bool rivalSpace=c->owner && participant(c->owner) && campaignCouncil() &&
+            !rules_.rivalShipLayout.empty() && spec.category=="spaceship";
+        if (!spec.enabled && !rivalSpace) return false;
         if (effect(spec.effects,"capital") && c->id==capital_) return false;
         if (spec.category=="wonder" && builtWonders_.count(id)) return false;
         for (const auto& required:spec.requiredBuildings) if (!c->buildings.count(required)) return false;
@@ -756,7 +799,11 @@ bool Game::canProduce(EntityId city,const std::string& id) const {
             if (!water) return false;
         }
         if (spec.category=="spaceship") {
-            if (c->owner || launched_) return false; // Rival spacecraft state is not implemented yet.
+            if (rivalSpace) {
+                const auto ship=rivalShips_.find(c->owner);
+                return ship==rivalShips_.end() || !ship->second.launched;
+            }
+            if (c->owner || launched_) return false;
             const uint64_t count=id=="ss_structural" ? spaceship_[0] : id=="ss_component" ? add(spaceship_[1],spaceship_[2]) : add(add(spaceship_[3],spaceship_[4]),spaceship_[5]);
             const auto limit=effect(rules_.policies,id=="ss_structural" ? "ship_structural_limit" : id=="ss_component" ? "ship_component_limit" : "ship_module_limit");
             if (limit && count>=uint64_t(limit)) return false;
@@ -876,6 +923,11 @@ bool Game::advanceRivalProduction(City& c) {
     const bool palaceOrder=c.inheritedProduction && c.production=="palace" && !c.buildings.count("palace");
     if (!palaceOrder && !canProduce(c.id,c.production)) chooseRivalProduction(c);
     const int building=rules_.building(c.production);
+    if (building>=0 && rules_.buildings[size_t(building)].category=="spaceship" && canProduce(c.id,c.production)) {
+        const auto cost=rivalCityCost(rules_.buildings[size_t(building)].cost,rules_.rivalProduction.costPercent[size_t(difficulty_)]);
+        if (c.shields>=cost) buildRivalShip(c,cost,c.production=="ss_structural" ? 0 : c.production=="ss_component" ? 1 : 2);
+        return false;
+    }
     if (building>=0 && rules_.buildings[size_t(building)].category=="building" && (palaceOrder || canProduce(c.id,c.production))) {
         const auto& spec=rules_.buildings[size_t(building)];
         if (effect(spec.effects,"free_advances")) return false;
@@ -887,9 +939,15 @@ bool Game::advanceRivalProduction(City& c) {
     if (type<0 || !canProduce(c.id,c.production)) return false;
     const auto& spec=rules_.units[size_t(type)];
     const bool founder=rules_.rivalSelection.enabled && spec.foundCity && spec.ability=="settler";
-    if (!founder && (spec.ability!="none" || spec.foundCity || spec.populationCost)) return false;
+    const bool civilian=campaignCouncil() && (spec.ability=="caravan" || spec.ability=="diplomat");
+    const bool missile=campaignCouncil() && spec.ability=="nuclear";
+    if (!founder && !civilian && !missile && (spec.ability!="none" || spec.foundCity || spec.populationCost)) return false;
     const auto cost=rivalCityCost(spec.cost,rules_.rivalProduction.costPercent[size_t(difficulty_)]);
     if (c.shields<cost || !Limits::allows(limits_.units,uint64_t(units_.size())+1)) return false;
+    if (civilian) {
+        if (produceRivalCivilian(c,type)) c.shields-=cost;
+        c.inheritedProduction=false;chooseRivalProduction(c);return false;
+    }
     bool abandon=false,spareLastCitizen=false;
     if (founder && c.population<=spec.populationCost) {
         // Native size-one settlers wait on Chieftain. At higher difficulty the
@@ -1090,21 +1148,21 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
     competition_=count;participants_=generated && !rules_.competition.slots.empty() ?
         generated->civilizations : std::vector<StartingCivilization>{};
     government_=rules_.defaultGovernment;revolutionActive_=governmentChoice_=false;futureTechnologies_=freeAdvances_=0;
-    capital_=0;spaceship_={};launched_=false;spaceshipLanding_.reset();
+    capital_=0;spaceship_={};rivalShips_.clear();launched_=false;spaceshipLanding_.reset();
     climatePressure_=0;warmingEvents_=0;
     huts_.clear();reducedHutSites_.clear();pendingTribe_=0;
     rivalMissionRequests_.clear();
-    landSectors_.reset();landRouteField_={};
+    landSectors_.reset();councilRegions_.reset();landRouteField_={};
     foreignTreasuries_.clear();foreignEconomies_.clear();foreignResearch_.clear();conquestOwner_=-1;
     if (rules_.financePolicy.initialEnabled) for (const auto& player:participants_) if (player.owner) {
         const auto finance=startingFinances(rules_,level,false,player.civilization);
         foreignTreasuries_[player.owner]=finance.money;
         foreignEconomies_[player.owner]={rules_.defaultGovernment,finance.rates};
     }
-    builtWonders_.clear();foreignKnowledge_.clear();rivalExploration_.clear();startingKnowledge_.clear();embassies_.clear();peaceTreaties_.clear();worldActions_.clear();contacts_.clear();audience_={};sightProbe_=0;pendingTurn_={};
+    builtWonders_.clear();foreignKnowledge_.clear();rivalExploration_.clear();startingKnowledge_.clear();embassies_.clear();peaceTreaties_.clear();pairContacts_.clear();hostilities_.clear();nuclearWarnings_.clear();surpriseAttacks_.clear();worldActions_.clear();contacts_.clear();audience_={};sightProbe_=0;pendingTurn_={};
     outcome_=GameOutcome::Ongoing;yearLimitTurn_.reset();continuedAfterLimit_=false;
     peaceTurns_=0;recordedScore_.reset();
-    fameId_=newFameId();palaceAwards_=0;history_={};producedTypes_.clear();
+    fameId_=newFameId();roundTreasury_=money_;palaceAwards_=0;palaceHeights_=initialPalace_;palaceStyles_={};history_={};producedTypes_.clear();
     powerRankings_.assign(rules_.competition.slots.size(),0);
     powerHistory_.clear();
     eliminations_.clear();replacements_.clear();civilWars_.clear();replacementSites_=generated ? generated->sites : WorldSites{};
@@ -1191,11 +1249,33 @@ bool Game::exploredBy(int owner,int x,int y) const {
     return found!=rivalExploration_.end() && found->second.count(size_t(y)*rules_.width+wrap(x));
 }
 void Game::updateVision() {
-    for (auto& t : tiles_) t.visible = false;
-    for (const auto& u : units_) revealVision(u.owner,u.x,u.y,rules_.units[u.type].sight);
-    for (const auto& c : cities_) revealVision(c.owner,c.x,c.y,rules_.citySight);
+    for (auto& t:tiles_) {
+        if (t.visible) t.lastSeenImprovements=t.improvementFlags();
+        t.visible=false;
+    }
+    for (const auto& u:units_) revealUnitVision(u);
+    for (const auto& c:cities_) {
+        if (campaignTurns_ && rules_.coastalSight.enabled) {
+            revealCell(c.owner,c.x,c.y);
+            for (const auto& [dx,dy]:rules_.economy.radius) revealCell(c.owner,wrap(int64_t(c.x)+dx),c.y+dy);
+        } else revealVision(c.owner,c.x,c.y,rules_.citySight);
+    }
 }
-void Game::revealVision(int owner,int cx,int cy,int radius) {
+void Game::revealCell(int owner,int x,int y) {
+    if (owner==barbarianOwner() || !tile(x,y)) return;
+    const auto cell=size_t(y)*rules_.width+x;
+    if (owner) rivalExploration_[owner].insert(cell);
+    else {
+        auto& t=tiles_[cell];t.explored=t.visible=true;t.lastSeenImprovements=t.improvementFlags();
+    }
+}
+void Game::revealUnitVision(const Unit& u) {
+    const auto& spec=rules_.units[size_t(u.type)];
+    if (campaignTurns_ && rules_.coastalSight.enabled)
+        revealVision(u.owner,u.x,u.y,spec.extendedLookout ? 2 : 1,spec.domain==Domain::Sea);
+    else revealVision(u.owner,u.x,u.y,spec.sight);
+}
+void Game::revealVision(int owner,int cx,int cy,int radius,bool waterOuter) {
     if (owner==barbarianOwner()) return;
     const int minY = int(std::max<int64_t>(0, int64_t(cy) - radius)), maxY = int(std::min<int64_t>(rules_.height - 1, int64_t(cy) + radius));
     int64_t minX = int64_t(cx) - radius, maxX = int64_t(cx) + radius;
@@ -1203,8 +1283,8 @@ void Game::revealVision(int owner,int cx,int cy,int radius) {
     if (!rules_.wrapX) { minX = std::max<int64_t>(0, minX); maxX = std::min<int64_t>(rules_.width - 1, maxX); }
     for (int y = minY; y <= maxY; ++y) for (int64_t wx = minX; wx <= maxX; ++wx) {
         const int x = wrap(wx);const size_t cell=size_t(y)*rules_.width+x;
-        if (owner) rivalExploration_[owner].insert(cell);
-        else {auto& t=tiles_[cell];t.explored=t.visible=true;}
+        if (waterOuter && rules_.terrains[size_t(tiles_[cell].terrain)].land && civilWarDistance(rules_,cx,cy,x,y)>1) continue;
+        revealCell(owner,x,y);
     }
 }
 void Game::finishRivalUnit() {
@@ -1212,7 +1292,7 @@ void Game::finishRivalUnit() {
 }
 void Game::advanceCalendar() {
     int step=1;for (const auto& period:rules_.calendar) if (year_<period.first) {step=period.second;break;}
-    if (launched_ && year_>=1750 && year_<1850) step=1;
+    if ((launched_ || std::any_of(rivalShips_.begin(),rivalShips_.end(),[](const auto& entry){return entry.second.launched;})) && year_>=1750 && year_<1850) step=1;
     if (year_>INT64_MAX-step) {
         if (outcome_==GameOutcome::Conquest) {year_=INT64_MAX;return;}
         throw std::runtime_error("Calendar overflow");
@@ -1236,6 +1316,7 @@ Game::UnitPass Game::unitPass(const Unit& u) const {
     }
     if (rivalTransport(u)) return UnitPass::SeaTransport;
     if (rivalWarship(u)) return UnitPass::Warship;
+    if (campaignCouncil() && spec.ability=="nuclear") return UnitPass::Military;
     if (rules_.airCampaign.rivalSorties && fliesSorties(u)) return UnitPass::Aircraft;
     if (rules_.rivalOpening.enabled && spec.foundCity) return UnitPass::Settlers;
     if (rules_.rivalLand.enabled && spec.ability=="diplomat") return UnitPass::Military;
@@ -1298,7 +1379,8 @@ void Game::advanceOwnerUnits(std::optional<WorldSites>& sites) {
                     if (kind==UnitPass::SeaTransport) advanceRivalTransport(*unit,turnSites(sites));
                     else if (kind==UnitPass::Warship) advanceWarship(id,turnSites(sites));
                     else if (kind==UnitPass::Aircraft) {advanceAircraft(id);std::string message;finishUnitMovement(id,message);}
-                    else if (rules_.units[size_t(unit->type)].ability=="diplomat") resolveRivalDiplomatArrival(*unit);
+                    else if (rules_.units[size_t(unit->type)].ability=="nuclear") launchRivalMissile(*unit);
+                    else if (rules_.units[size_t(unit->type)].ability=="diplomat") advanceRivalEnvoy(id);
                     else if (unit->portTarget) advancePortReinforcement(*unit,turnSites(sites));
                     else if (kind==UnitPass::Settlers) advanceRivalSettler(*unit,turnSites(sites));
                     else {
@@ -1322,6 +1404,7 @@ void Game::advanceOwnerUnits(std::optional<WorldSites>& sites) {
 void Game::runOwnerSlots(int first,int end,int humanSlot,RoundPart part,std::optional<WorldSites>& sites) {
     auto startOwner=[&](int owner) {
         pendingTurn_={};pendingTurn_.stage=UnitPass::Roster;pendingTurn_.owner=owner;pendingTurn_.part=part;
+        advanceCities(owner);
         if (campaignTurns_ && owner && participant(owner) && !rules_.campaignDifficulty.wonderDraws.empty()) {
             if (government(owner)==rules_.governmentTransition.anarchy && (turn_%uint64_t(rules_.governmentTransition.period)==0 ||
                 std::any_of(cities_.begin(),cities_.end(),[&](const City& c){return c.owner==owner && cityEffect(c,"no_anarchy");})))
@@ -1329,7 +1412,7 @@ void Game::runOwnerSlots(int first,int end,int humanSlot,RoundPart part,std::opt
             auto state=foreignEconomies_.find(owner);
             if (state!=foreignEconomies_.end() && state->second.unrest) setRivalGovernment(owner,state->second.government);
         }
-        advanceCities(owner);
+        if (campaignCouncil()) reviewContacts(owner);
         if (!Limits::allows(limits_.money,money(owner))) throw TreasuryLimitError{};
         if (!Limits::allows(limits_.research,research(owner))) throw ResearchLimitError{};
     };
@@ -1347,6 +1430,7 @@ void Game::runOwnerSlots(int first,int end,int humanSlot,RoundPart part,std::opt
             updateVision();
             assignRivalMissions(slot,sites);
         }
+        if (seekWarSupport(slot)) return;
         advanceOwnerUnits(sites);
         if (audience_.owner>=0) return;
     }
@@ -1362,6 +1446,7 @@ void Game::continueTurn(RoundPart part) {
     if (turnPending()) {
         part=pendingTurn_.part;
         first=pendingTurn_.owner<0 ? end : pendingTurn_.owner+1;
+        if (pendingTurn_.order.empty() && pendingTurn_.owner>0 && seekWarSupport(pendingTurn_.owner)) return;
         advanceOwnerUnits(sites);
         if (audience_.owner>=0) return;
     }
@@ -1371,10 +1456,20 @@ void Game::continueTurn(RoundPart part) {
         if (outcome_==GameOutcome::Conquest) {finishConquestRound();return;}
         if (!gameOver()) spawnBarbarianRaids(sites);
         advanceClimate();
-        if (campaignTurns_ && part!=RoundPart::Legacy && !gameOver()) advanceRivalWonders();
+        if (campaignTurns_ && part!=RoundPart::Legacy && !gameOver()) {
+            advanceRivalWonders();advanceDisasters();refreshPowerStandings();
+            if (money_<100 && roundTreasury_>money_ && roundTreasury_-money_>money_/10 &&
+                std::count_if(cities_.begin(),cities_.end(),[](const City& c){return !c.owner;})>1)
+                turnEvents_.push_back({"world.treasury_warning",{}});
+            roundTreasury_=money_;
+        }
         ++turn_;
         if (part==RoundPart::AfterInput) advanceCalendar();
-        if (campaignTurns_ && nextHistorianTurn_ && turn_>=nextHistorianTurn_ && !gameOver()) publishHistorian();
+        if (campaignTurns_ && part!=RoundPart::Legacy && !gameOver()) {
+            if (!(turn_%50)) {updateResearchCatchup();recordCensus();}
+            if (nextHistorianTurn_ && turn_>=nextHistorianTurn_) publishHistorian();
+            evaluatePalaceAward();
+        }
         first=0;
     }
     if (part!=RoundPart::Legacy) {
@@ -1385,6 +1480,11 @@ void Game::continueTurn(RoundPart part) {
         if (researchPhasePaused()) return;
     }
     finishHumanTurn(part);
+}
+void Game::updateResearchCatchup() {
+    uint64_t maxCount=researchAdvanceCount();
+    for (const auto& nation:foreignKnowledge_) maxCount=std::max(maxCount,researchAdvanceCount(nation.first));
+    researchCatchup_=year_>=0 && maxCount>turn_/9 ? int(std::min<uint64_t>(6,maxCount-turn_/9)) : 0;
 }
 void Game::finishHumanTurn(RoundPart part) {
     if (outcome_==GameOutcome::Conquest) {finishConquestRound();return;}
@@ -1401,11 +1501,6 @@ void Game::finishHumanTurn(RoundPart part) {
     advanceWork(part==RoundPart::Legacy);
     advanceEnvironment();
     if (part==RoundPart::Legacy) advanceCalendar();
-    if (!(turn_%50)) {
-        uint64_t maxCount=researchAdvanceCount();
-        for (const auto& nation:foreignKnowledge_) maxCount=std::max(maxCount,researchAdvanceCount(nation.first));
-        researchCatchup_=year_>=0 && maxCount>turn_/9 ? int(std::min<uint64_t>(6,maxCount-turn_/9)) : 0;
-    }
     if (!Limits::allows(limits_.money,money_)) throw TreasuryLimitError{};
     for (const auto& treasury:foreignTreasuries_)
         if (!Limits::allows(limits_.money,treasury.second)) throw TreasuryLimitError{};
@@ -1417,11 +1512,10 @@ void Game::finishHumanTurn(RoundPart part) {
     if(part==RoundPart::Legacy && checkDefeat && humanDefeatReady()) {
         outcome_=GameOutcome::Defeat;turnEvents_.push_back({endingNotice(),{}});
     }
-    if(!gameOver()) {
+    if(!gameOver() && (!campaignTurns_ || part==RoundPart::Legacy)) {
         refreshPowerStandings();
-        if (turn_%50==0) recordCensus();
+        if (!(turn_%50)) {updateResearchCatchup();recordCensus();}
     }
-    if (campaignTurns_ && !gameOver() && part!=RoundPart::Legacy) evaluatePalaceAward();
     if (!gameOver()) checkRetirementDate();
     if (!gameOver() && !awaitingYearLimitChoice()) advanceGoTo();
 }
@@ -1452,8 +1546,8 @@ bool Game::apply(const Command& command, std::string& message) {
     if (governmentChoice_ && command.order!=Order::Government) return fail("notice.choose_government");
     if(command.order==Order::Audience || command.order==Order::Peace) {
         Game next=*this;
-        if(!(command.order==Order::Audience ? next.diplomaticAudience(command,message) : next.peaceResponse(command,message))) return false;
         try {
+            if(!(command.order==Order::Audience ? next.diplomaticAudience(command,message) : next.peaceResponse(command,message))) return false;
             if(next.audience_.owner<0) {
                 next.resumeContact();
                 if(next.gameOver()) message=next.endingNotice();
@@ -1770,6 +1864,14 @@ bool Game::foundCity(EntityId id,const std::string& requestedName,std::string& m
     if (std::none_of(cities_.begin(),cities_.end(),[&](const City& c){return c.owner==it->owner;})) {
         city.buildings.insert("palace");if (!it->owner) capital_=city.id;
     }
+    if (campaignTurns_ && city.owner) {
+        const bool known=std::any_of(cities_.begin(),cities_.end(),[&](const City& c){
+            const int dx=std::abs(c.x-city.x);
+            return !c.owner && ((std::min(dx,rules_.wrapX ? rules_.width-dx : dx)<=2 && std::abs(c.y-city.y)<=2) || cityEffect(c,"reveal_cities"));
+        });
+        city.lastSeenPopulation=known ? city.population : 0;
+        if (known) tiles_[size_t(city.y)*rules_.width+city.x].explored=true;
+    }
     cities_.push_back(std::move(city));
     recordCity(HistoryKind::Found,cities_.back());
     improveCityTile(it->x,it->y);
@@ -1838,6 +1940,15 @@ scrp::JsonValue Game::snapshot() const {
         put(root,"climate_pressure",num(climatePressure_));put(root,"warming_events",scrp::Json::uint64Value(warmingEvents_));
     }
     auto ship=array();for (const auto n:spaceship_) ship.array.push_back(scrp::Json::uint64Value(n));put(root,"spaceship",std::move(ship));
+    if (campaignTurns_ && roundTreasury_!=money_) put(root,"round_treasury",scrp::Json::uint64Value(roundTreasury_));
+    if (palaceHeights_!=initialPalace_) {
+        auto sections=array();
+        for (size_t i=0;i<palaceHeights_.size();++i) {
+            auto part=object();put(part,"height",num(palaceHeights_[i]));put(part,"style",num(palaceStyles_[i]));
+            sections.array.push_back(std::move(part));
+        }
+        put(root,"palace_sections",std::move(sections));
+    }
     if (palaceAwards_) put(root,"palace_awards",scrp::Json::uint64Value(palaceAwards_));
     if (spaceshipLanding_) {
         auto landed=object();put(landed,"year",scrp::Json::uint64Value(uint64_t(spaceshipLanding_->year)));
@@ -1896,7 +2007,10 @@ scrp::JsonValue Game::snapshot() const {
     if (!rivalMissionRequests_.empty()) {
         auto requests=array();
         for (const auto& [owner,group]:rivalMissionRequests_) for (const auto& task:group) {
-            if (task.city && task.priority==rules_.rivalMissions.reinforcementPriority) {
+            if (task.sighting && task.role!=3) {
+                auto entry=array();entry.array={num(owner),num(task.x),num(task.y),num(task.role),num(task.priority)};
+                requests.array.push_back(std::move(entry));
+            } else if (task.city && task.priority==rules_.rivalMissions.reinforcementPriority) {
                 requests.array.push_back(scrp::Json::uint64Value(task.city));
             } else {
                 auto entry=object();
@@ -1914,6 +2028,45 @@ scrp::JsonValue Game::snapshot() const {
         auto entries=array();for (const int owner:embassies_) entries.array.push_back(num(owner));
         put(root,"embassies",std::move(entries));
     }
+    if (!hostilities_.empty()) {
+        auto rows=array();
+        for (const auto& entry:hostilities_) {
+            auto row=array();row.array={num(entry.first.first),num(entry.first.second),boolean(entry.second.battle),boolean(entry.second.grudge)};
+            rows.array.push_back(std::move(row));
+        }
+        put(root,"hostilities",std::move(rows));
+    }
+    if (!rivalShips_.empty()) {
+        auto ships=array();
+        for (const auto& [owner,ship]:rivalShips_) {
+            auto s=object();put(s,"owner",num(owner));put(s,"launched",boolean(ship.launched));
+            if (ship.arrival) put(s,"arrival",*ship.arrival<0 ? num(double(*ship.arrival)) : scrp::Json::uint64Value(uint64_t(*ship.arrival)));
+            auto parts=array();for (const auto& [xy,type]:ship.parts) {
+                auto row=array();row.array={num(xy.first),num(xy.second),num(type)};parts.array.push_back(std::move(row));
+            }
+            put(s,"parts",std::move(parts));ships.array.push_back(std::move(s));
+        }
+        put(root,"rival_spacecraft",std::move(ships));
+    }
+    if (!surpriseAttacks_.empty()) {
+        auto plans=array();
+        for (const auto& [owner,ready]:surpriseAttacks_) {
+            auto plan=array();plan.array={num(owner),boolean(ready)};plans.array.push_back(std::move(plan));
+        }
+        put(root,"surprise_attacks",std::move(plans));
+    }
+    if (!nuclearWarnings_.empty()) {
+        auto owners=array();for (int owner:nuclearWarnings_) owners.array.push_back(num(owner));
+        put(root,"nuclear_warnings",std::move(owners));
+    }
+    if (!pairContacts_.empty()) {
+        auto rows=array();
+        for (const auto& entry:pairContacts_) {
+            auto row=array();row.array={num(entry.first.first),num(entry.first.second),boolean(entry.second.recent)};
+            rows.array.push_back(std::move(row));
+        }
+        put(root,"rival_contacts",std::move(rows));
+    }
     if (!contacts_.empty()) {
         auto contacts=array();for (const auto& entry:contacts_) {
             auto contact=object();put(contact,"owner",num(entry.first));
@@ -1925,7 +2078,9 @@ scrp::JsonValue Game::snapshot() const {
     }
     if (audience_.owner>=0) {
         auto pending=object();put(pending,"owner",num(audience_.owner));put(pending,"received",boolean(audience_.received));
+        if (audience_.waiveTribute) put(pending,"waive_tribute",boolean(*audience_.waiveTribute));
         if(!audience_.offer.empty()) put(pending,"offer",text(audience_.offer));
+        if(audience_.target>=0) put(pending,"target",num(audience_.target));
         if(audience_.gold) put(pending,"gold",scrp::Json::uint64Value(audience_.gold));
         put(root,"audience",std::move(pending));
     }
@@ -1941,15 +2096,7 @@ scrp::JsonValue Game::snapshot() const {
         for(const auto& entry:pendingTurn_.postures) {
             auto row=array();row.array={num(entry.first.first),scrp::Json::uint64Value(entry.first.second),num(entry.second)};postures.array.push_back(std::move(row));
         }
-        for(const auto& event:turnEvents_) {
-            auto row=object(),arguments=array();put(row,"key",text(event.key));
-            for(const auto& argument:event.arguments) {auto pair=array();pair.array={text(argument.first),text(argument.second)};arguments.array.push_back(std::move(pair));}
-            if (event.focus) {
-                auto point=object();put(point,"x",num(event.focus->first));put(point,"y",num(event.focus->second));
-                put(row,"focus",std::move(point));
-            }
-            put(row,"arguments",std::move(arguments));events.array.push_back(std::move(row));
-        }
+        for (const auto& event:turnEvents_) events.array.push_back(encodeEvent(event));
         put(phase,"order",std::move(order));put(phase,"visited",std::move(visited));put(phase,"postures",std::move(postures));put(phase,"events",std::move(events));
         put(root,"pending_turn",std::move(phase));
     }
@@ -1974,6 +2121,8 @@ scrp::JsonValue Game::snapshot() const {
     for (const auto& t : tiles_) {
         auto node=array();node.array={text(rules_.terrains[t.terrain].id),num(t.explored ? 1 : 0),
             num(t.road ? 1 : 0),num(t.irrigation ? 1 : 0),num(t.mine ? 1 : 0),num(t.pollution ? 1 : 0),num(t.railroad ? 1 : 0),num(t.fortress ? 1 : 0)};
+        if (campaignTurns_ && t.explored && !t.visible && t.lastSeenImprovements!=t.improvementFlags())
+            node.array.push_back(num(t.lastSeenImprovements));
         tiles.array.push_back(std::move(node));
     }
     put(root, "tiles", std::move(tiles)); auto units = array();
@@ -2043,6 +2192,7 @@ scrp::JsonValue Game::snapshot() const {
         put(saved,"food_deficit",scrp::Json::uint64Value(c.foodDeficit));
         J inherited;inherited.type=J::Type::Bool;inherited.boolean=c.inheritedProduction;put(saved,"inherited_production",inherited);
         put(saved,"owner",num(c.owner));put(saved,"sold_turn",scrp::Json::uint64Value(c.soldTurn));put(saved,"disorder_turns",scrp::Json::uint64Value(c.disorderTurns));
+        if (c.lastSeenPopulation) put(saved,"last_seen_population",scrp::Json::uint64Value(*c.lastSeenPopulation));
         if (c.technologyStolen) put(saved,"technology_stolen",boolean(true));
         if (!c.tradeRoutes.empty()) {
             auto routes=array();for (const auto id:c.tradeRoutes) routes.array.push_back(scrp::Json::uint64Value(id));
@@ -2138,7 +2288,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 if (index<0) continue;
                 const auto& installed=rules_.source["terrains"].at(size_t(index));
                 if (!root["rules"]["world"].contains("resource_pattern") && !terrain.contains("resource") && installed.contains("resource")) {
-                    if (terrain.contains("special_shields") && signature(terrain["special_shields"])!=signature(installed["resource"]["yield"]["shields"]))
+                    if (terrain.contains("special_shields") && !sameRules(terrain["special_shields"],installed["resource"]["yield"]["shields"]))
                         throw std::runtime_error("Incompatible saved resource yield");
                     eraseField(terrain,"special_shields");put(terrain,"resource",installed["resource"]);
                 }
@@ -2184,7 +2334,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             const auto& policy=rules_.source["finance_policy"];
             if (policy.contains("legacy_science_bias") && !field.second.contains("legacy_science_bias")) {
                 // Repair only the identified old table; never replace custom policy values.
-                if (signature(field.second["science_bias"])==signature(policy["legacy_science_bias"]))
+                if (sameRules(field.second["science_bias"],policy["legacy_science_bias"]))
                     for (auto& option:field.second.object) if (option.first=="science_bias") option.second=policy["science_bias"];
                 field.second.object.emplace_back("legacy_science_bias",policy["legacy_science_bias"]);
             }
@@ -2267,33 +2417,25 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         for (auto& entry:savedRules.object) if (entry.first=="coastal_sight" && entry.second.isObject() &&
             !entry.second.contains("stack_visit_limit") && rules_.source["coastal_sight"].contains("stack_visit_limit"))
             entry.second.object.emplace_back("stack_visit_limit",rules_.source["coastal_sight"]["stack_visit_limit"]);
-        // Restore suffix policies from right to left, after all older migrations.
-        static const std::set<std::string> suffixPolicies{
-            "rival_expansion","rival_land","rival_attacks","diplomacy","government_transition","peace_meetings",
-            "contact_scheduling","rival_occupation","rival_missions","rival_elimination","replacement_knowledge",
-            "replacement_search","civilization_lifecycle","power_standings","civil_war_planning","civil_war",
-            "conquest_victory","retirement","civilization_score","rival_transport","rival_fleet","air_campaign","naval_patrol","coastal_sight","special_missions","climate_events","tribal_huts","barbarian_raids","campaign_difficulty"
-        };
-        for (auto it=rules_.source.object.rbegin();it!=rules_.source.object.rend();++it) {
-            if (!suffixPolicies.count(it->first)) continue;
-            const auto* name=it->first.c_str();if (!savedRules.contains(name)) continue;
-            auto policy=savedRules[name];eraseField(savedRules,name);
-            auto position=savedRules.object.end();bool following=false;
-            for (const auto& field:rules_.source.object) {
-                if (following) {position=std::find_if(savedRules.object.begin(),savedRules.object.end(),[&](const auto& p){return p.first==field.first;});if (position!=savedRules.object.end()) break;}
-                if (field.first==name) following=true;
-            }
-            savedRules.object.insert(position,{name,std::move(policy)});
+        if (!savedRules.contains("rival_space_program") && rules_.source.contains("rival_space_program"))
+            put(savedRules,"rival_space_program",rules_.source["rival_space_program"]);
+        if (!savedRules.contains("city_disasters") && rules_.source.contains("city_disasters")) put(savedRules,"city_disasters",rules_.source["city_disasters"]);
+        if (!savedRules.contains("rival_council") && rules_.source.contains("rival_council"))
+            put(savedRules,"rival_council",rules_.source["rival_council"]);
+        if (!savedRules["barbarian_raids"].contains("sack_attack_max") && rules_.source["barbarian_raids"].contains("sack_attack_max")) {
+            auto previous=rules_.source["barbarian_raids"];eraseField(previous,"sack_attack_max");
+            if (sameRules(savedRules["barbarian_raids"],previous))
+                for (auto& field:savedRules.object) if (field.first=="barbarian_raids") field.second=rules_.source["barbarian_raids"];
         }
         // Finalization changes new worlds only; older saved tiles and RNG remain authoritative.
         if (!savedRules["generator"]["civ1"].contains("finalization")) {
             auto previous=rules_.source["generator"];
             for (auto& f:previous.object) if (f.first=="civ1") eraseField(f.second,"finalization");
-            if (signature(savedRules["generator"])==signature(previous))
+            if (sameRules(savedRules["generator"],previous))
                 for (auto& f:savedRules.object) if (f.first=="generator") f.second=rules_.source["generator"];
         }
         if (!savedRules["generator"].contains("algorithm") &&
-            signature(savedRules["generator"])==signature(beforeWorldGeneration(rules_.source)["generator"])) {
+            sameRules(savedRules["generator"],beforeWorldGeneration(rules_.source)["generator"])) {
             for (auto& field:savedRules.object) if (field.first=="generator") field.second=rules_.source["generator"];
         }
         for (auto& section:savedRules.object) {
@@ -2311,19 +2453,22 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 }
             }
         }
-        const auto preResearch=beforeResearch(rules_.source);
-        const auto oldRules=beforeWorkers(preResearch);
-        const bool oldResearch=!root["rules"].contains("technologies") && signature(savedRules)==signature(preResearch);
-        const bool legacy=!root["rules"].contains("improvements") && signature(savedRules)==signature(beforeImprovements(oldRules));
-        const bool oldWorkers=!root["rules"]["cities"]["economy"].contains("specialists") && signature(savedRules)==signature(oldRules);
-        const bool oldCombat=!root["rules"].contains("combat") && signature(savedRules)==signature(beforeCombat(rules_.source));
-        const bool oldCapture=!root["rules"].contains("capture") && signature(savedRules)==signature(beforeCapture(rules_.source));
-        const bool oldEngineering=!root["rules"]["improvements"].contains("bridge_terrains") && signature(savedRules)==signature(beforeEngineering(rules_.source));
-        const bool oldPillage=!root["rules"]["improvements"].contains("pillage_priority") && signature(savedRules)==signature(beforePillage(rules_.source));
-        const bool oldWorkSpeed=signature(savedRules)==signature(beforeWorkSpeed(rules_.source));
-        const bool oldRoadContinuation=signature(savedRules)==signature(beforeRoadContinuation(rules_.source));
-        const bool oldWorkRetarget=signature(savedRules)==signature(beforeWorkRetarget(rules_.source));
-        if (!legacy && !oldWorkers && !oldResearch && !oldCombat && !oldCapture && !oldEngineering && !oldPillage && !oldWorkSpeed && !oldRoadContinuation && !oldWorkRetarget && signature(savedRules) != signature(rules_.source)) throw std::runtime_error("Save uses a different ruleset");
+        bool legacy=false,oldWorkers=false,oldResearch=false;
+        if (!sameRules(savedRules,rules_.source)) {
+            const auto preResearch=beforeResearch(rules_.source);
+            const auto oldRules=beforeWorkers(preResearch);
+            oldResearch=!root["rules"].contains("technologies") && sameRules(savedRules,preResearch);
+            legacy=!root["rules"].contains("improvements") && sameRules(savedRules,beforeImprovements(oldRules));
+            oldWorkers=!root["rules"]["cities"]["economy"].contains("specialists") && sameRules(savedRules,oldRules);
+            const bool oldCombat=!root["rules"].contains("combat") && sameRules(savedRules,beforeCombat(rules_.source));
+            const bool oldCapture=!root["rules"].contains("capture") && sameRules(savedRules,beforeCapture(rules_.source));
+            const bool oldEngineering=!root["rules"]["improvements"].contains("bridge_terrains") && sameRules(savedRules,beforeEngineering(rules_.source));
+            const bool oldPillage=!root["rules"]["improvements"].contains("pillage_priority") && sameRules(savedRules,beforePillage(rules_.source));
+            const bool oldWorkSpeed=sameRules(savedRules,beforeWorkSpeed(rules_.source));
+            const bool oldRoadContinuation=sameRules(savedRules,beforeRoadContinuation(rules_.source));
+            const bool oldWorkRetarget=sameRules(savedRules,beforeWorkRetarget(rules_.source));
+            if (!legacy && !oldWorkers && !oldResearch && !oldCombat && !oldCapture && !oldEngineering && !oldPillage && !oldWorkSpeed && !oldRoadContinuation && !oldWorkRetarget) throw std::runtime_error("Save uses a different ruleset");
+        }
         next.known_={rules_.research.starting.begin(),rules_.research.starting.end()};next.tradeRates_=rules_.economy.tradeRates;
         next.civilization_=rules_.defaultCivilization;
         next.difficulty_=rules_.research.difficulty;
@@ -2397,11 +2542,35 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             if ((!next.participants_.empty() && !owners.count(0)) || (next.competition_>1 && next.participants_.empty()))
                 throw std::runtime_error("Missing human participant");
         }
+        if (root["setup"].contains("campaign_turns")) {
+            const auto& mode=root["setup"]["campaign_turns"];
+            if (mode.type!=J::Type::Bool || !rules_.generation.native)
+                throw std::runtime_error("Invalid saved campaign turn sequence");
+            next.campaignTurns_=mode.boolean;
+        } else next.campaignTurns_=next.rules_.generation.native && next.participant(0);
         if (!validLeaderName(next.leader_,limits_)) throw std::runtime_error("Invalid saved leader name");
         if (!scrp::Json::readUInt64(root["turn"], next.turn_) || !Limits::allows(limits_.turns, next.turn_) ||
             !scrp::Json::readUInt64(root["money"], next.money_) || !Limits::allows(limits_.money, next.money_) ||
             !scrp::Json::readUInt64(root["next_id"], next.nextId_) || next.nextId_ == 0)
             throw std::runtime_error("Invalid save counters or limits exceeded");
+        next.roundTreasury_=next.money_;
+        if (root.contains("round_treasury") && !scrp::Json::readUInt64(root["round_treasury"],next.roundTreasury_))
+            throw std::runtime_error("Invalid opening treasury");
+        if (root.contains("palace_sections")) {
+            const auto& sections=root["palace_sections"];
+            if (!sections.isArray() || sections.size()!=initialPalace_.size()) throw std::runtime_error("Invalid palace sections");
+            unsigned spent=0;
+            for (size_t i=0;i<sections.size();++i) {
+                const int top=i==0 || i==8 ? -1 : i<9 ? 4 : 3;
+                const auto& part=sections.at(i);
+                const int height=integer(part,"height",initialPalace_[i],top);
+                if (initialPalace_[i]<0 && !height) throw std::runtime_error("Invalid unbuilt palace wing");
+                next.palaceHeights_[i]=height;
+                next.palaceStyles_[i]=integer(part,"style",0,i>=9 || height<=0 ? 0 : 2);
+                spent+=unsigned(std::max(0,height));
+            }
+            if (spent>next.palaceAwards_) throw std::runtime_error("More palace extensions than awards");
+        }
         next.readCivilWars(root);
         if (root.contains("research") && !scrp::Json::readUInt64(root["research"],next.research_)) throw std::runtime_error("Invalid saved research counter");
         if (!Limits::allows(limits_.research,next.research_)) throw std::runtime_error("Saved research exceeds limits.json");
@@ -2573,13 +2742,13 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             }
         }
         for (const auto& node : tiles.array) {
-            if (!node.isArray() || (node.size()!=2 && node.size()!=5 && node.size()!=6 && node.size()!=8) || (legacy && node.size()!=2) || node.at(0).type != J::Type::String || node.at(1).type != J::Type::Number ||
+            if (!node.isArray() || (node.size()!=2 && node.size()!=5 && node.size()!=6 && node.size()!=8 && node.size()!=9) || (legacy && node.size()!=2) || node.at(0).type != J::Type::String || node.at(1).type != J::Type::Number ||
                 (node.at(1).number != 0 && node.at(1).number != 1)) throw std::runtime_error("Invalid saved tile");
             const int type = rules_.terrain(node.at(0).str); if (type < 0) throw std::runtime_error("Unknown saved terrain");
             Tile saved{type,node.at(1).number==1,false};
             if (node.size()>=5) {
                 bool* flags[]={&saved.road,&saved.irrigation,&saved.mine,&saved.pollution,&saved.railroad,&saved.fortress};
-                for (size_t i=0;i<node.size()-2;++i) {
+                for (size_t i=0;i<std::min<size_t>(6,node.size()-2);++i) {
                     const auto& flag=node.at(i+2);
                     if (flag.type!=J::Type::Number || (flag.number!=0 && flag.number!=1)) throw std::runtime_error("Invalid saved improvement flag");
                     *flags[i]=flag.number==1;
@@ -2588,6 +2757,13 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 if ((!terrain.land && (saved.road || saved.irrigation || saved.mine || saved.pollution || saved.railroad || saved.fortress)) || (saved.railroad && !saved.road) || (saved.irrigation && saved.mine) ||
                     (saved.irrigation && (!terrain.work[1].turns || terrain.work[1].result>=0)) ||
                     (saved.mine && (!terrain.work[2].turns || terrain.work[2].result>=0))) throw std::runtime_error("Invalid saved terrain improvements");
+            }
+            saved.lastSeenImprovements=saved.improvementFlags();
+            if (node.size()==9) {
+                uint64_t flags=0;
+                if (!saved.explored || !scrp::Json::readUInt64(node.at(8),flags) || flags>63 ||
+                    ((flags&16) && !(flags&1)) || (flags&6)==6) throw std::runtime_error("Invalid last observed tile improvements");
+                saved.lastSeenImprovements=uint8_t(flags);
             }
             next.tiles_.push_back(saved);
         }
@@ -2699,7 +2875,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                     throw std::runtime_error("Invalid saved land destination");
                 if (defensive || u.portTarget) u.landTargetOwner=integer(destination,"owner",0,int(rules_.civilizations.size())-1);
                 if (u.portTarget && u.landTargetOwner!=u.owner) throw std::runtime_error("Invalid saved port allegiance");
-                if (u.landFieldTarget && (!rules_.rivalMissions.escortPriority || u.landTargetOwner!=u.owner ||
+                if (u.landFieldTarget && ((defensive && (!rules_.rivalMissions.escortPriority || u.landTargetOwner!=u.owner)) ||
                     destination["field"].type!=J::Type::Bool || !destination["field"].boolean))
                     throw std::runtime_error("Invalid saved escort destination");
                 u.landTargetX=integer(destination,"x",0,next.rules_.width-1);u.landTargetY=integer(destination,"y",0,next.rules_.height-1);
@@ -2709,7 +2885,12 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 const auto& goal=node["goto_destination"];
                 const bool pirate=next.rules_.raids.enabled && u.owner==next.barbarianOwner() &&
                     (u.type==next.rules_.raids.ship[0] || u.type==next.rules_.raids.ship[1]);
-                if ((u.owner && !pirate) || u.transport || u.activity!=Activity::Active || !goal.isObject() || goal.size()!=2)
+                const bool envoy=u.owner && next.participant(u.owner) && next.rules_.rivalCouncil.enabled &&
+                    rules_.units[size_t(u.type)].ability=="diplomat";
+                const auto& aircraft=next.rules_.units[size_t(u.type)];
+                const bool bomber=u.owner && next.participant(u.owner) && next.campaignCouncil() &&
+                    aircraft.domain==Domain::Air && aircraft.attackExhaustsMovement;
+                if ((u.owner && !pirate && !envoy && !bomber) || u.transport || u.activity!=Activity::Active || !goal.isObject() || goal.size()!=2)
                     throw std::runtime_error("Invalid saved GoTo order");
                 u.goTo=std::make_pair(integer(goal,"x",0,next.rules_.width-1),integer(goal,"y",0,next.rules_.height-1));
                 if (*u.goTo==std::make_pair(u.x,u.y)) throw std::runtime_error("Completed saved GoTo order");
@@ -2782,6 +2963,11 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             }
             if (!scrp::Json::readUInt64(node["population"], c.population) || c.population == 0 || !Limits::allows(limits_.population, c.population))
                 throw std::runtime_error("Invalid saved population");
+            if (node.contains("last_seen_population")) {
+                uint64_t seen;
+                if (!scrp::Json::readUInt64(node["last_seen_population"],seen)) throw std::runtime_error("Invalid last observed city size");
+                c.lastSeenPopulation=seen;
+            }
             if (node["name"].type != J::Type::String || node["name"].str.empty() || !scrp::Utf8::valid(node["name"].str) || !Limits::allows(limits_.cityNameBytes, node["name"].str.size()) ||
                 std::any_of(node["name"].str.begin(), node["name"].str.end(), [](unsigned char ch) { return ch < 32 || ch == 127; }) || next.cityAt(c.x, c.y))
                 throw std::runtime_error("Invalid saved city");
@@ -2902,7 +3088,18 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             for (const auto& entry:requests.array) {
                 LandMission task;task.role=2;
                 int owner;
-                if (entry.isObject() && !entry.contains("city")) {
+                if (entry.isArray()) {
+                    std::array<uint64_t,5> values{};
+                    if (entry.size()!=values.size()) throw std::runtime_error("Invalid saved field report");
+                    for (size_t i=0;i<values.size();++i) if (!scrp::Json::readUInt64(entry.at(i),values[i]) || values[i]>INT32_MAX)
+                        throw std::runtime_error("Invalid saved field report value");
+                    owner=int(values[0]);task.x=int(values[1]);task.y=int(values[2]);task.role=int(values[3]);task.priority=int(values[4]);
+                    const auto* cell=next.tile(task.x,task.y);
+                    if (!owner || !next.participant(owner) || !cell || task.x>=next.rules_.width ||
+                        !rules_.terrains[size_t(cell->terrain)].land || task.role<1 || task.role>2 ||
+                        task.priority<1 || task.priority>127) throw std::runtime_error("Invalid saved land sighting");
+                    task.sighting=true;
+                } else if (entry.isObject() && !entry.contains("city")) {
                     owner=integer(entry,"owner",1,int(rules_.civilizations.size())-1);
                     task.x=integer(entry,"x",0,next.rules_.width-1);task.y=integer(entry,"y",0,next.rules_.height-1);
                     task.priority=integer(entry,"priority",1,127);
@@ -2966,6 +3163,82 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 if (!pair.isArray() || pair.size()!=2 || !scrp::Json::readUInt64(pair.at(0),first) || !scrp::Json::readUInt64(pair.at(1),second) ||
                     first>=second || second>=rules_.civilizations.size() || !next.peaceTreaties_.emplace(int(first),int(second)).second)
                     throw std::runtime_error("Invalid saved peace treaty");
+            }
+        }
+        if (root.contains("hostilities")) {
+            const auto& rows=root["hostilities"];
+            if (!rows.isArray()) throw std::runtime_error("Invalid saved hostilities");
+            for (const auto& row:rows.array) {
+                uint64_t observer=0,other=0;
+                if (!row.isArray() || row.size()!=4 || !scrp::Json::readUInt64(row.at(0),observer) ||
+                    !scrp::Json::readUInt64(row.at(1),other) || observer==other || observer>=rules_.civilizations.size() ||
+                    other>=rules_.civilizations.size() || !next.participant(int(observer)) || !next.participant(int(other)) ||
+                    row.at(2).type!=J::Type::Bool || row.at(3).type!=J::Type::Bool || (!row.at(2).boolean && !row.at(3).boolean) ||
+                    !next.hostilities_.emplace(std::make_pair(int(observer),int(other)),Hostility{row.at(2).boolean,row.at(3).boolean}).second)
+                    throw std::runtime_error("Invalid saved hostility");
+            }
+        }
+        if (root.contains("rival_spacecraft")) {
+            const auto& fleet=root["rival_spacecraft"];
+            if (!fleet.isArray()) throw std::runtime_error("Invalid saved rival spacecraft list");
+            for (const auto& item:fleet.array) {
+                const int owner=integer(item,"owner",1,int(rules_.civilizations.size())-1);
+                if (!next.participant(owner) || next.rivalShips_.count(owner) || !item["parts"].isArray() ||
+                    item["launched"].type!=J::Type::Bool) throw std::runtime_error("Invalid saved spacecraft owner");
+                auto& ship=next.rivalShips_[owner];ship.launched=item["launched"].boolean;
+                for (const auto& p:item["parts"].array) {
+                    if (!p.isArray() || p.size()!=3) throw std::runtime_error("Invalid saved spacecraft part");
+                    std::array<int,3> part{};
+                    for (size_t i=0;i<part.size();++i) {
+                        uint64_t n=0;if (!scrp::Json::readUInt64(p.at(i),n) || n>31) throw std::runtime_error("Invalid spacecraft part coordinates");
+                        part[i]=int(n);
+                    }
+                    if (std::find(rules_.rivalShipLayout.begin(),rules_.rivalShipLayout.end(),part)==rules_.rivalShipLayout.end() ||
+                        !ship.parts.emplace(std::make_pair(part[0],part[1]),part[2]).second)
+                        throw std::runtime_error("Unknown or duplicate spacecraft mounting point");
+                }
+                if (item.contains("arrival")) {
+                    const auto& v=item["arrival"];uint64_t n=0;
+                    if (v.type==J::Type::Number && v.number<0) ship.arrival=integer(item,"arrival",INT32_MIN,-1);
+                    else if (scrp::Json::readUInt64(v,n) && n<=INT64_MAX) ship.arrival=int64_t(n);
+                    else throw std::runtime_error("Invalid spacecraft arrival year");
+                }
+                if ((ship.launched || !ship.parts.empty()) && !ship.arrival) throw std::runtime_error("Missing spacecraft arrival year");
+            }
+        }
+        if (root.contains("surprise_attacks")) {
+            const auto& plans=root["surprise_attacks"];
+            if (!plans.isArray()) throw std::runtime_error("Invalid saved surprise attack plans");
+            for (const auto& plan:plans.array) {
+                uint64_t owner=0;
+                if (!plan.isArray() || plan.size()!=2 || !scrp::Json::readUInt64(plan.at(0),owner) ||
+                    !owner || owner>=rules_.civilizations.size() || !next.participant(int(owner)) ||
+                    !next.atPeace(0,int(owner)) || plan.at(1).type!=J::Type::Bool ||
+                    !next.surpriseAttacks_.emplace(int(owner),plan.at(1).boolean).second)
+                    throw std::runtime_error("Invalid saved surprise attack");
+            }
+        }
+        if (root.contains("nuclear_warnings")) {
+            const auto& owners=root["nuclear_warnings"];
+            if (!owners.isArray()) throw std::runtime_error("Invalid saved nuclear warnings");
+            for (const auto& v:owners.array) {
+                uint64_t owner;
+                if (!scrp::Json::readUInt64(v,owner) || !owner || owner>=rules_.civilizations.size() ||
+                    !next.participant(int(owner)) || !next.nuclearWarnings_.insert(int(owner)).second)
+                    throw std::runtime_error("Invalid saved nuclear warning owner");
+            }
+        }
+        if (root.contains("rival_contacts")) {
+            const auto& rows=root["rival_contacts"];
+            if (!rows.isArray()) throw std::runtime_error("Invalid rival contacts");
+            for (const auto& row:rows.array) {
+                uint64_t a=0,b=0;
+                if (!row.isArray() || row.size()!=3 || !scrp::Json::readUInt64(row.at(0),a) ||
+                    !scrp::Json::readUInt64(row.at(1),b) || !a || a>=b || b>=rules_.civilizations.size() ||
+                    row.at(2).type!=J::Type::Bool || !next.participant(int(a)) || !next.participant(int(b)) ||
+                    next.eliminated(int(a)) || next.eliminated(int(b)) ||
+                    !next.pairContacts_.emplace(std::make_pair(int(a),int(b)),PairContact{row.at(2).asBool()}).second)
+                    throw std::runtime_error("Invalid saved rival contact");
             }
         }
         if (root.contains("diplomatic_contacts")) {
@@ -3090,26 +3363,51 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             const auto& pending=root["audience"];std::set<std::string> fields;
             if (!pending.isObject()) throw std::runtime_error("Invalid saved audience");
             for (const auto& field:pending.object)
-                if ((field.first!="owner" && field.first!="received" && field.first!="offer" && field.first!="gold") || !fields.insert(field.first).second)
+                if ((field.first!="owner" && field.first!="received" && field.first!="offer" && field.first!="target" && field.first!="gold" && field.first!="waive_tribute") || !fields.insert(field.first).second)
                     throw std::runtime_error("Unknown or duplicate saved audience field");
             if (!rules_.diplomacy.enabled || pending["received"].type!=J::Type::Bool) throw std::runtime_error("Invalid saved audience");
             next.audience_={integer(pending,"owner",1,int(rules_.civilizations.size())-1),pending["received"].boolean};
+            if (pending.contains("waive_tribute")) {
+                if (!next.audience_.received || pending["waive_tribute"].type!=J::Type::Bool) throw std::runtime_error("Invalid treaty assessment");
+                next.audience_.waiveTribute=pending["waive_tribute"].boolean;
+            }
+            const bool intervention=pending["offer"].str=="aid" || pending["offer"].str=="crusade";
+            const bool breakPact=pending["offer"].str=="cancel_pact",hire=pending["offer"].str=="hire_quote";
+            if (intervention || breakPact || hire) {
+                next.audience_.target=integer(pending,"target",1,int(rules_.civilizations.size())-1);
+                if ((intervention && !root.contains("pending_turn")) || !next.campaignCouncil() || !next.participant(next.audience_.target) ||
+                    next.audience_.target==next.audience_.owner || !next.atPeace(hire ? next.audience_.owner : 0,next.audience_.target))
+                    throw std::runtime_error("Invalid saved intervention");
+            } else if (pending.contains("target")) throw std::runtime_error("Unexpected diplomatic target");
             if(pending.contains("offer")) {
-                if(!rules_.peaceMeeting.enabled || !next.audience_.received || pending["offer"].type!=J::Type::String ||
-                    !std::set<std::string>{"peace","tribute","refused","existing","signed","senate"}.count(pending["offer"].str)) throw std::runtime_error("Invalid saved peace offer");
+                if(!rules_.peaceMeeting.enabled || (!next.audience_.received && !intervention) || pending["offer"].type!=J::Type::String ||
+                    !std::set<std::string>{"peace","tribute","refused","existing","signed","senate","exchange","advances","aid","crusade","cancel_pact","demand_advance","gift_advance","gift_cash","surrender","settled","terms","partners","hire_quote"}.count(pending["offer"].str)) throw std::runtime_error("Invalid saved peace offer");
                 next.audience_.offer=pending["offer"].str;
             }
             if(pending.contains("gold") && !scrp::Json::readUInt64(pending["gold"],next.audience_.gold)) throw std::runtime_error("Invalid saved tribute");
             const bool signedTreaty=next.audience_.offer=="signed" || next.audience_.offer=="senate";
-            const bool existing=next.audience_.offer=="existing";
+            const auto& offer=next.audience_.offer;
+            const bool settled=offer=="settled" || offer=="terms" || offer=="partners" || hire;
+            const bool technology=offer=="demand_advance" || offer=="gift_advance";
+            const bool cash=offer=="gift_cash" || offer=="surrender";
+            if ((hire && (next.audience_.gold<100 || next.audience_.gold>499950 || next.audience_.gold%50)) || ((technology || cash || settled) && !next.campaignCouncil()) ||
+                (technology && next.audienceTechnology()<0) ||
+                (cash && next.audience_.gold>next.money(next.audience_.owner)) ||
+                (offer=="gift_cash" && (!next.audience_.gold || next.audience_.gold%50)) ||
+                (offer=="surrender" && next.audience_.gold!=next.money(next.audience_.owner)))
+                throw std::runtime_error("Invalid saved diplomatic concession");
+            const bool existing=offer=="existing";
+            const bool trading=next.audience_.offer=="exchange" || next.audience_.offer=="advances";
+            if (trading && (!next.rules_.rivalCouncil.enabled || next.audienceAdvances().empty()))
+                throw std::runtime_error("Unavailable saved technology exchange");
             const auto history=next.contacts_.find(next.audience_.owner);
             if((signedTreaty && (history==next.contacts_.end() || !history->second.received || history->second.turn!=next.turn_ || history->second.defer!=rules_.peaceMeeting.treatyDelay)) ||
                 (next.audience_.offer=="senate" && !rules_.peaceMeeting.senate.count(next.government_)) ||
-                ((!next.audience_.offer.empty() && !signedTreaty && !existing) && next.atPeace(0,next.audience_.owner)))
+                ((!next.audience_.offer.empty() && !signedTreaty && !existing && !trading && !intervention && !breakPact && offer!="demand_advance" && !settled) && next.atPeace(0,next.audience_.owner)))
                 throw std::runtime_error("Inconsistent saved peace proposal");
-            if((next.audience_.offer=="tribute" ? !next.audience_.gold || next.audience_.gold>=next.money_ : next.audience_.gold!=0) ||
-                ((signedTreaty || existing) && !next.atPeace(0,next.audience_.owner)) ||
-                ((!signedTreaty && !next.contactDue(next.audience_.owner)) || next.conquestChoice())) throw std::runtime_error("Unavailable saved audience");
+            if((next.audience_.offer=="tribute" ? !next.audience_.gold || next.audience_.gold>=next.money_ : next.audience_.offer=="aid" ? next.audience_.gold!=std::clamp<uint64_t>(next.money(next.audience_.owner)/100,1,10)*50 : !cash && !hire && next.audience_.gold!=0) ||
+                ((signedTreaty || existing || settled) && !next.atPeace(0,next.audience_.owner)) ||
+                ((!signedTreaty && !intervention && !settled && !next.contactDue(next.audience_.owner)) || next.conquestChoice())) throw std::runtime_error("Unavailable saved audience");
         }
         if(root.contains("sight_probe")) {
             if(!rules_.contactScheduling || !scrp::Json::readUInt64(root["sight_probe"],next.sightProbe_) || !next.sightProbe_ || next.audience_.owner<0)
@@ -3144,7 +3442,8 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 if (phase["round_part"].asString()!=(p.part==RoundPart::BeforeInput ? "before_input" : "after_input"))
                     throw std::runtime_error("Inconsistent saved round part");
             }
-            if(!rules_.contactScheduling || !phase.isObject() || !next.sightProbe_ || next.audience_.owner<0 ||
+            const bool intervention=next.audience_.target>=0;
+            if(!rules_.contactScheduling || !phase.isObject() || (!intervention && !next.sightProbe_) || next.audience_.owner<0 ||
                (p.part!=RoundPart::BeforeInput && (next.turn_==UINT64_MAX || !Limits::allows(limits_.turns,next.turn_+1))))
                 throw std::runtime_error("Unavailable saved turn continuation");
             for(const auto& field:phase.object) if(!fields.count(field.first) || !names.insert(field.first).second) throw std::runtime_error("Unknown or duplicate turn field");
@@ -3171,11 +3470,18 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             }
             if (!rules_.generation.native || (p.stage==UnitPass::Settlers && !rules_.rivalOpening.enabled) || (p.stage==UnitPass::Military && !rules_.rivalLand.enabled))
                 throw std::runtime_error("Disabled saved rival phase");
-            uint64_t cursor=0;if(!scrp::Json::readUInt64(phase["cursor"],cursor) || cursor>=p.order.size()) throw std::runtime_error("Invalid saved turn cursor");p.cursor=size_t(cursor);
-            if(p.order[p.cursor]!=next.sightProbe_) throw std::runtime_error("Inconsistent saved turn contact");
-            const auto* active=next.unit(next.sightProbe_);
-            if(!active || !active->owner || !next.participant(active->owner) || (p.stage==UnitPass::Settlers && !rules_.units[size_t(active->type)].foundCity) ||
-                (p.stage==UnitPass::Military && rules_.units[size_t(active->type)].domain!=Domain::Land)) throw std::runtime_error("Invalid saved active rival");
+            if (intervention) {
+                uint64_t cursor=0;
+                if (next.sightProbe_ || p.stage!=UnitPass::Roster || p.started || p.threat || !p.order.empty() ||
+                    !scrp::Json::readUInt64(phase["cursor"],cursor) || cursor || phase["visited"].size() || phase["postures"].size())
+                    throw std::runtime_error("Invalid saved pre-roster audience");
+            } else {
+                uint64_t cursor=0;if(!scrp::Json::readUInt64(phase["cursor"],cursor) || cursor>=p.order.size()) throw std::runtime_error("Invalid saved turn cursor");p.cursor=size_t(cursor);
+                if(p.order[p.cursor]!=next.sightProbe_) throw std::runtime_error("Inconsistent saved turn contact");
+                const auto* active=next.unit(next.sightProbe_);
+                if(!active || !active->owner || !next.participant(active->owner) || (p.stage==UnitPass::Settlers && !rules_.units[size_t(active->type)].foundCity) ||
+                    (p.stage==UnitPass::Military && rules_.units[size_t(active->type)].domain!=Domain::Land)) throw std::runtime_error("Invalid saved active rival");
+            }
             for(const auto& row:phase["visited"].array) {
                 uint64_t cell=0;if(!scrp::Json::readUInt64(row,cell) || cell>=next.tiles_.size() || !p.visited.insert(size_t(cell)).second) throw std::runtime_error("Invalid saved movement path");
             }
@@ -3186,21 +3492,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                     !scrp::Json::readUInt64(row.at(1),region) || region>=next.tiles_.size() || !scrp::Json::readUInt64(row.at(2),value) || (value>3 && value!=5) ||
                     !p.postures.emplace(std::make_pair(int(owner),size_t(region)),int(value)).second) throw std::runtime_error("Invalid saved regional posture");
             }
-            for(const auto& row:phase["events"].array) {
-                if(!row.isObject() || row.object.size()!=2u+row.contains("focus") || !row["arguments"].isArray() || !row.contains("key")) throw std::runtime_error("Invalid saved turn event");
-                if(row["key"].type!=J::Type::String || row["key"].str.empty()) throw std::runtime_error("Invalid saved event key");
-                TurnEvent event;event.key=row["key"].str;
-                if (row.contains("focus")) {
-                    const auto& point=row["focus"];
-                    if (!point.isObject() || point.size()!=2) throw std::runtime_error("Invalid saved event location");
-                    event.focus=std::make_pair(integer(point,"x",0,next.rules_.width-1),integer(point,"y",0,next.rules_.height-1));
-                }
-                for(const auto& argument:row["arguments"].array) {
-                    if(!argument.isArray() || argument.size()!=2 || argument.at(0).type!=J::Type::String || argument.at(1).type!=J::Type::String) throw std::runtime_error("Invalid saved event argument");
-                    event.arguments.emplace_back(argument.at(0).str,argument.at(1).str);
-                }
-                next.turnEvents_.push_back(std::move(event));
-            }
+            for (const auto& row:phase["events"].array) next.turnEvents_.push_back(decodeEvent(row,next.rules_));
         } else if(next.sightProbe_ && next.unit(next.sightProbe_)->owner) throw std::runtime_error("Missing saved rival phase");
         const bool conquered=rules_.conquestVictory.enabled && rules_.generation.native && next.conquestReady();
         for (const auto& u:next.units_) if (u.activity==Activity::Working && u.moves>0) {
@@ -3246,12 +3538,6 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             if (next.turn_==next.eliminations_.back().turn) next.finishConquestRound();
         }
         const auto& knowledge=root["knowledge"];
-        if (root["setup"].contains("campaign_turns")) {
-            const auto& mode=root["setup"]["campaign_turns"];
-            if (mode.type!=J::Type::Bool || !rules_.generation.native)
-                throw std::runtime_error("Invalid saved campaign turn sequence");
-            next.campaignTurns_=mode.boolean;
-        } else next.campaignTurns_=next.rules_.generation.native && next.participant(0);
         if (next.campaignTurns_) {
             if (root["setup"].contains("next_historian")) {
                 if (!scrp::Json::readUInt64(root["setup"]["next_historian"],next.nextHistorianTurn_) || !next.nextHistorianTurn_)
@@ -3298,6 +3584,8 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 throw std::runtime_error("Invalid tribal settlement explorer");
         }
         next.updateVision();
+        if (next.campaignTurns_) for (auto& c:next.cities_) if (c.owner && !c.lastSeenPopulation)
+            c.lastSeenPopulation=next.tile(c.x,c.y)->explored ? c.population : 0;
         if (rules_.coastalSight.enabled && savedSight.size()!=next.units_.size()) {
             next.scanCoast(0,false);
             for (auto& u:next.units_) if (auto it=savedSight.find(u.id);it!=savedSight.end()) u.seenBy=std::move(it->second);
@@ -3331,7 +3619,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             if (hadScoringRules) throw std::runtime_error("Missing saved civilization score");
             next.recordCivilizationScore();
         }
-        if (next.audience_.owner>=0 && !next.canMeet(next.audience_.owner)) throw std::runtime_error("Unavailable saved emissary");
+        if (next.audience_.owner>=0 && next.audience_.offer!="aid" && next.audience_.offer!="crusade" && !next.canMeet(next.audience_.owner)) throw std::runtime_error("Unavailable saved emissary");
         if (next.governmentChoice_ && (next.conquestChoice() || next.audience_.owner>=0 || next.governmentChoices().empty() ||
             (next.turn_%uint64_t(rules_.governmentTransition.period) && !next.avoidsAnarchy())))
             throw std::runtime_error("Unavailable saved government choice");
@@ -3343,16 +3631,20 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         *this = std::move(next); error.clear(); return true;
     } catch (const std::exception& e) { error = e.what(); return false; }
 }
-bool Game::save(const scrp::SaveStore& store, const std::string& name, std::string& error) const {
+bool Game::save(const scrp::SaveStore& store, const std::string& name, std::string& error,const std::vector<TurnEvent>& news) const {
     if (tiles_.empty()) { error = "No game in progress"; return false; }
     std::string output;
     auto data=snapshot();
     put(data,"fame_id",text(fameId_));
+    if (!news.empty()) {
+        auto reports=array();for (const auto& event:news) reports.array.push_back(encodeEvent(event));
+        put(data,"unread_reports",std::move(reports));
+    }
     if (!scrp::Json::stringify(data, output, &error)) return false;
     if (!store.writeAtomic(name, output)) { error = "Could not write save"; return false; }
     error.clear(); return true;
 }
-bool Game::load(const scrp::SaveStore& store, const std::string& name, std::string& error) {
+bool Game::load(const scrp::SaveStore& store, const std::string& name, std::string& error,std::vector<TurnEvent>* news) {
     scrp::JsonValue value;if (!store.read(name,value,&error)) return false;
     if (!value.contains("fame_id")) {
         // Loading the same pre-0.50 save twice must not enter it twice.
@@ -3364,6 +3656,20 @@ bool Game::load(const scrp::SaveStore& store, const std::string& name, std::stri
         for (size_t i=32;i>16;--i) {id[i-1]="0123456789abcdef"[hash&15];hash>>=4;}
         put(value,"fame_id",text(id));
     }
-    return restore(value,error);
+    std::vector<TurnEvent> pending;
+    if (value.contains("unread_reports")) {
+        // The saved world may have different dimensions from the current session.
+        try {
+            const auto& reports=value["unread_reports"];
+            if (!reports.isArray()) throw std::runtime_error("Invalid saved campaign reports");
+            Rules bounds;
+            const auto& world=value["setup"]["world"];
+            bounds.width=integer(world,"width",1,INT32_MAX);bounds.height=integer(world,"height",1,INT32_MAX);
+            for (const auto& row:reports.array) pending.push_back(decodeEvent(row,bounds));
+        } catch (const std::exception& e) {error=e.what();return false;}
+    }
+    if (!restore(value,error)) return false;
+    if (news) *news=std::move(pending);
+    return true;
 }
 } // namespace firstdawn

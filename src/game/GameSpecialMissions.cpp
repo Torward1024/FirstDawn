@@ -1,4 +1,5 @@
 #include "Game.h"
+#include "Research.h"
 #include <algorithm>
 #include <stdexcept>
 
@@ -30,7 +31,7 @@ std::optional<EmbassyReport> Game::embassyReport(int owner) const {
     for (const auto& other:participants_) {
         if (other.owner==owner || eliminated(other.owner)) continue;
         const bool peace=atPeace(owner,other.owner);
-        if (peace || (!other.owner && contacts_.count(owner))) report.relations.emplace_back(other.owner,peace);
+        if (peace || hasContact(owner,other.owner)) report.relations.emplace_back(other.owner,peace);
     }
     int y=100+8*int(report.relations.size())+(report.troops ? 12 : 0);
     for (int trait:report.traits) if (trait) y+=8;
@@ -149,6 +150,81 @@ bool Game::caravanDelivery(const Unit& u,City& dest,std::string& message) {
     removeUnits({u.id});updateVision();message="notice.caravan_delivered";return true;
 }
 
+bool Game::produceRivalCivilian(City& c,int type) {
+    if (rules_.units[size_t(type)].ability=="caravan") {
+        const auto trade=localCityTrade();
+        City* destination=nullptr;
+        for (auto& city:cities_) if (city.owner && city.owner!=c.owner &&
+            (!destination || trade.at(city.id)>trade.at(destination->id) ||
+             (trade.at(city.id)==trade.at(destination->id) && city.planningSlot<destination->planningSlot))) destination=&city;
+        if (!destination) return false;
+        createProducedUnit(c,type);
+        const Unit caravan=units_.back();std::string message;
+        if (!caravanDelivery(caravan,*destination,message)) {
+            if (message=="notice.money_limit") throw TreasuryLimitError{};
+            if (message=="notice.research_limit") throw ResearchLimitError{};
+            throw std::runtime_error("Rival caravan could not deliver");
+        }
+        return true;
+    }
+    const auto& areas=councilRegions();
+    auto region=[&](int x,int y){return areas[size_t(y)*rules_.width+x];};
+    std::vector<const City*> targets;
+    for (const auto& city:cities_) if (!city.owner) targets.push_back(&city);
+    std::sort(targets.begin(),targets.end(),[](const City* a,const City* b){return a->planningSlot<b->planningSlot;});
+    int best=INT32_MAX,ties=0;const Unit* deploy=nullptr;const City* dest=nullptr;
+    for (const auto* city:targets) {
+        const Unit* nearest=nullptr;int gap=INT32_MAX;
+        for (const auto& u:units_) if (u.owner==c.owner) {
+            const int d=mapDistance(u.x,u.y,city->x,city->y);
+            if (d<gap || (nearest && d==gap && u.rosterSlot<nearest->rosterSlot)) {gap=d;nearest=&u;}
+        }
+        if (!nearest) continue;
+        const int distance=rules_.rivalCouncil.envoyDistance;
+        const int score=city->technologyStolen ? distance : std::abs(gap-distance);
+        if (score>best || (score==best && random(++ties))) continue;
+        if (!rules_.terrains[size_t(tile(nearest->x,nearest->y)->terrain)].land ||
+            region(nearest->x,nearest->y)!=region(city->x,city->y)) continue;
+        if (score==best) ties=1;
+        deploy=nearest;dest=city;best=score;
+    }
+    if (!dest || best>rules_.rivalCouncil.envoyDistance || atPeace(0,c.owner)) return false;
+    const int x=deploy->x,y=deploy->y;
+    createProducedUnit(c,type);
+    auto& envoy=units_.back();envoy.veteran=false;enterStack(envoy,x,y);
+    if (x!=dest->x || y!=dest->y) envoy.goTo=std::make_pair(dest->x,dest->y);
+    return true;
+}
+
+void Game::advanceRivalEnvoy(EntityId id) {
+    auto* u=editableUnit(id);
+    if (!u) return;
+    if (campaignCouncil() && u->goTo) {
+        const auto goal=*u->goTo;
+        const auto* city=cityAt(goal.first,goal.second);
+        if (!city || city->owner==u->owner) {u->goTo.reset();return;}
+        for (size_t n=0;u && u->moves && mapDistance(u->x,u->y,goal.first,goal.second)>1 && n<tiles_.size();++n) {
+            std::vector<size_t> path;
+            for (const auto& [dx,dy]:rules_.rivalOpening.directions) {
+                const int x=wrap(int64_t(goal.first)+dx),y=goal.second+dy;
+                if (!tile(x,y)) continue;
+                auto candidate=travelPath(*u,x,y,0);
+                if (!candidate.empty() && (path.empty() || candidate.size()<path.size())) path=std::move(candidate);
+            }
+            if (path.empty()) return;
+            const int dir=pathDirection(*u,path.front());if (dir<0) return;
+            const auto [dx,dy]=rules_.rivalOpening.directions[size_t(dir)];
+            const auto before=std::make_pair(u->x,u->y);std::string message;
+            if (!moveWithReplay(id,dx,dy,message)) return;
+            u=editableUnit(id);
+            if (!u || std::make_pair(u->x,u->y)==before) return;
+            if (requestSightContact(*u)) return;
+        }
+        if (!u || mapDistance(u->x,u->y,goal.first,goal.second)>1) return;
+    }
+    if (u) resolveRivalDiplomatArrival(*u);
+}
+
 void Game::resolveRivalDiplomatArrival(const Unit& u) {
     if (!rules_.terrains[size_t(tile(u.x,u.y)->terrain)].land || u.transport) return;
     const City* dest=nullptr;
@@ -168,6 +244,14 @@ void Game::resolveRivalDiplomatArrival(const Unit& u) {
         turnEvents_.push_back({message,noticeArguments_});
 }
 
+void Game::convertUnit(const Unit& old,int owner,EntityId home) {
+    if (nextId_==UINT64_MAX) throw std::overflow_error("Converted unit id overflow");
+    Unit replacement;
+    replacement.id=nextId_++;replacement.type=old.type;replacement.owner=owner;replacement.home=home;
+    replacement.x=old.x;replacement.y=old.y;replacement.fuel=std::max(0,rules_.units[size_t(old.type)].fuel-1);
+    replacement.moves=unitMovement(replacement);replacement.seenBy.insert(old.owner);
+    removeUnits({old.id});addUnit(std::move(replacement));
+}
 bool Game::fieldMission(const Command& command,std::string& message) {
     const auto* actor=unit(command.unit);
     if (!actor) {message="notice.no_unit";return false;}
@@ -183,14 +267,6 @@ bool Game::fieldMission(const Command& command,std::string& message) {
     if (option==options.end() || !option->enabled) {message="notice.mission_unavailable";return false;}
     probeLandControl(u,x,y);
     auto city=std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.x==x && c.y==y;});
-    auto convert=[&](const Unit& old,EntityId home){
-        if (nextId_==UINT64_MAX) throw std::overflow_error("Converted unit id overflow");
-        Unit replacement;
-        replacement.id=nextId_++;replacement.type=old.type;replacement.owner=u.owner;replacement.home=home;
-        replacement.x=old.x;replacement.y=old.y;replacement.fuel=std::max(0,rules_.units[size_t(old.type)].fuel-1);
-        replacement.moves=unitMovement(replacement);replacement.seenBy.insert(old.owner);
-        removeUnits({old.id});addUnit(std::move(replacement));
-    };
     if (command.order==Order::Bribe) {
         const auto old=*stackHeadAt(x,y);
         const City* nearest=nullptr;
@@ -198,7 +274,7 @@ bool Game::fieldMission(const Command& command,std::string& message) {
             if (!nearest || std::make_pair(mapDistance(x,y,c.x,c.y),c.planningSlot)<
                 std::make_pair(mapDistance(x,y,nearest->x,nearest->y),nearest->planningSlot)) nearest=&c;
         }
-        convert(old,nearest && nearest->owner==u.owner ? nearest->id : 0);
+        convertUnit(old,u.owner,nearest && nearest->owner==u.owner ? nearest->id : 0);
         money_-=option->price;
         noticeArguments_={{"gold",std::to_string(option->price)}};
         updateVision();message="notice.unit_bribed";return true;
@@ -262,11 +338,7 @@ bool Game::fieldMission(const Command& command,std::string& message) {
         if (cost>money_) {message="notice.mission_unavailable";return false;}
         money_-=cost;
         if (!subvert) peaceTreaties_.erase(std::minmax(former,u.owner));
-        std::vector<Unit> rebels;
-        for (const auto& other:units_) if (other.owner==former && mapDistance(x,y,other.x,other.y)<=1 &&
-            ((x==other.x && y==other.y) || !cityAt(other.x,other.y))) rebels.push_back(other);
-        for (const auto& rebel:rebels) if (unit(rebel.id)) convert(rebel,city->id);
-        if (!occupyCity(u.id,city->id,0,message,true)) return false;
+        if (!revoltCity(*city,u.owner,u.id,message)) return false;
         message="notice.city_revolted";
     } else {message="notice.mission_unavailable";return false;}
     removeUnits({u.id});normalizeWorkers();updateVision();return true;

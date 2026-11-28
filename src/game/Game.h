@@ -16,10 +16,24 @@
 #include <set>
 
 namespace firstdawn {
+struct MeetingContext;
 struct Tile {
     int terrain = 0; bool explored = false, visible = false;
     bool road = false, irrigation = false, mine = false, pollution = false;
     bool railroad = false, fortress = false;
+    uint8_t lastSeenImprovements=0;
+    uint8_t improvementFlags() const {
+        return uint8_t(road | (irrigation<<1) | (mine<<2) | (pollution<<3) | (railroad<<4) | (fortress<<5));
+    }
+    Tile asSeen(bool reveal) const {
+        Tile result=*this;
+        if (!reveal && !visible) {
+            result.road=lastSeenImprovements&1;result.irrigation=lastSeenImprovements&2;
+            result.mine=lastSeenImprovements&4;result.pollution=lastSeenImprovements&8;
+            result.railroad=lastSeenImprovements&16;result.fortress=lastSeenImprovements&32;
+        }
+        return result;
+    }
 };
 using EntityId = uint64_t;
 enum class GameOutcome { Ongoing, Defeat, Conquest, Retired, YearLimit };
@@ -60,6 +74,7 @@ struct Unit {
 struct City {
     EntityId id = 0; int x = 0, y = 0; uint64_t population = 1;
     uint64_t planningSlot=UINT64_MAX;
+    std::optional<uint64_t> lastSeenPopulation{};
     std::string name; bool walls = false;
     uint64_t food = 0, shields = 0;
     uint64_t foodDeficit = 0; // Magnitude of a negative store, resolved next city phase.
@@ -163,7 +178,12 @@ struct EmbassyReport {
     std::vector<std::pair<int,bool>> relations;
     std::vector<std::string> advances;
 };
-struct Audience { int owner=-1; bool received=false; std::string offer{};uint64_t gold=0; };
+struct Audience { int owner=-1; bool received=false; std::string offer{};uint64_t gold=0;int target=-1;std::optional<bool> waiveTribute{};
+    bool terms() const {
+        return target>=0 || offer=="exchange" || offer=="demand_advance" || offer=="gift_advance" ||
+            offer=="gift_cash" || offer=="surrender";
+    }
+};
 bool sightContactEligible(Domain moving,Domain other,bool land,bool otherLand);
 
 class Game {
@@ -173,7 +193,11 @@ public:
     const std::string& fameId() const { return fameId_; }
     const CampaignHistory& history() const {return history_;}
     ReplayMap makeReplayMap(const ReplayStyle& style) const {return ReplayMap(*this,style,replacementSites_.region);}
+    int climatePressure() const {return climatePressure_;}
     uint64_t palaceAwards() const { return palaceAwards_; }
+    bool canExtendPalace(int section) const;
+    bool extendPalace(int section,int style);
+    std::optional<std::pair<int,int>> palaceSprite(int section) const;
     uint64_t turn() const { return turn_; }
     int64_t year() const { return year_; }
     uint64_t money(int owner=0) const;
@@ -237,6 +261,7 @@ public:
     bool hasWonder(const std::string& id,int owner = 0) const;
     int unitMovement(const Unit& unit) const;
     bool fliesSorties(const Unit& unit) const;
+    bool campaignTurns() const {return campaignTurns_;}
     bool observes(int owner,int x,int y) const;
     bool seesUnit(int owner,const Unit& target) const;
     std::set<EntityId> foreignMapUnits(const std::vector<Unit>& occupants,const std::vector<City>& towns,int observer,bool reveal) const;
@@ -280,6 +305,11 @@ public:
     const Audience& audience() const { return audience_; }
     const std::map<int,DiplomaticContact>& contacts() const { return contacts_; }
     bool contactDue(int owner) const;
+    bool hasContact(int first,int second) const;
+    std::vector<int> audienceAdvances() const;
+    int audienceTechnology() const;
+    bool audienceCanNegotiate() const;
+    std::vector<std::pair<std::string,std::string>> treatyChoices() const;
     bool canMeet(int owner) const;
     bool turnPending() const { return pendingTurn_.stage!=UnitPass::None; }
     uint64_t attackEstimate(const Unit& attacker,const Unit& defender) const;
@@ -297,8 +327,8 @@ public:
     std::string suggestedCityName(int owner=0) const;
     scrp::JsonValue snapshot() const;
     bool restore(const scrp::JsonValue& value, std::string& error);
-    bool save(const scrp::SaveStore& store, const std::string& name, std::string& error) const;
-    bool load(const scrp::SaveStore& store, const std::string& name, std::string& error);
+    bool save(const scrp::SaveStore& store, const std::string& name, std::string& error,const std::vector<TurnEvent>& news={}) const;
+    bool load(const scrp::SaveStore& store, const std::string& name, std::string& error,std::vector<TurnEvent>* news=nullptr);
     bool scenario(const scrp::JsonValue& script, std::string& error, bool setupOnly=false);
 private:
     Rules rules_;
@@ -348,6 +378,7 @@ private:
     void setRivalGovernment(int owner,const std::string& next);
     void evaluatePalaceAward();
     void publishHistorian();
+    void updateResearchCatchup();
     void clearPeaceFrontier(int owner);
     std::set<size_t> huts_;
     std::set<size_t> reducedHutSites_;
@@ -377,6 +408,8 @@ private:
     std::map<int,std::set<size_t>> rivalExploration_;
     std::map<int,std::vector<LandMission>> rivalMissionRequests_;
     std::shared_ptr<const LandSectors> landSectors_;
+    std::shared_ptr<const std::vector<size_t>> councilRegions_;
+    const std::vector<size_t>& councilRegions();
     LandRouteField landRouteField_;
     std::map<int,std::set<std::string>> startingKnowledge_;
     std::map<int,uint64_t> foreignTreasuries_;
@@ -389,6 +422,31 @@ private:
     std::set<int> embassies_;
     std::set<std::pair<int,int>> peaceTreaties_;
     std::map<int,DiplomaticContact> contacts_;
+    struct PairContact {bool recent=true;};
+    std::map<std::pair<int,int>,PairContact> pairContacts_;
+    struct RivalShip {
+        std::map<std::pair<int,int>,int> parts;
+        std::optional<int64_t> arrival;
+        bool launched=false;
+    };
+    std::map<int,RivalShip> rivalShips_;
+    int fitRivalShip(int owner,int kind,int& success);
+    void buildRivalShip(City& city,uint64_t cost,int kind);
+    std::set<int> nuclearWarnings_;
+    // A ruler can plan a surprise attack while the human still considers the treaty valid.
+    std::map<int,bool> surpriseAttacks_;
+    struct Hostility {bool battle=false,grudge=false;};
+    std::map<std::pair<int,int>,Hostility> hostilities_;
+    bool grudge(int observer,int other) const;
+    bool seekWarSupport(int owner);
+    int64_t militaryPower(int owner) const;
+    void launchRivalMissile(const Unit& missile);
+    void meetRivals(int first,int second);
+    void reviewContacts(int owner);
+    bool favorsWar(int judge,int other,const std::vector<size_t>& regions) const;
+    int exchangeAdvance(int recipient,int donor,bool weighted=false) const;
+    void setRivalAccord(int first,int second,bool peace);
+    bool campaignCouncil() const {return campaignTurns_ && rules_.rivalCouncil.enabled;}
     Audience audience_;
     std::vector<CivilizationLoss> eliminations_;
     std::vector<CivilizationReplacement> replacements_;
@@ -436,7 +494,9 @@ private:
     static std::optional<uint64_t> populationWithCity(uint64_t total,uint64_t size,uint64_t step);
     scrp::JsonValue writeHistory() const;
     void readHistory(const scrp::JsonValue& root);
-    uint64_t palaceAwards_=0;
+    uint64_t palaceAwards_=0,roundTreasury_=0;
+    static constexpr std::array<int,12> initialPalace_{{-1,-1,-1,0,0,0,-1,-1,-1,0,0,0}};
+    std::array<int,12> palaceHeights_=initialPalace_,palaceStyles_{};
     int openingBorder_=0;
     uint64_t nextHistorianTurn_=0;
     std::vector<Tile> tiles_;
@@ -511,6 +571,8 @@ private:
     bool obeysLandControl(const Unit& unit) const;
     bool controlBlocks(const Unit& unit,int x,int y,std::array<EntityId,2>* encountered=nullptr) const;
     bool probeLandControl(const Unit& unit,int x,int y);
+    bool produceRivalCivilian(City& city,int type);
+    void advanceRivalEnvoy(EntityId id);
     void resolveRivalDiplomatArrival(const Unit& unit);
     int travelCost(const Unit& unit,const Tile& from,const Tile& to,bool goTo) const;
     bool followGoTo(EntityId unit,std::string& message);
@@ -532,7 +594,9 @@ private:
     bool ridesWith(const Unit& passenger,const Unit& ship) const;
     bool diplomaticAudience(const Command& command,std::string& message);
     bool peaceResponse(const Command& command,std::string& message);
-    void prepareMeeting();
+    MeetingContext meetingContext(int owner) const;
+    void prepareMeeting(bool exchanges=true,bool checkAllies=true);
+    bool offerConcession(int owner,int first);
     bool changeGovernment(const Command& command,std::string& message);
     bool avoidsAnarchy() const;
     void advanceGovernment();
@@ -550,7 +614,11 @@ private:
     bool specialOrder(const Command& command,std::string& message);
     bool moveUnit(const Command& command,std::string& message,bool automated=false);
     bool attackUnit(EntityId attacker,int x,int y,std::string& message);
-    bool occupyCity(EntityId unit,EntityId city,int cost,std::string& message,bool revolt=false);
+    void convertUnit(const Unit& old,int owner,EntityId home);
+    bool revoltCity(City& city,int owner,EntityId envoy,std::string& message);
+    bool occupyCity(EntityId unit,EntityId city,int cost,std::string& message,std::optional<int> rebelOwner=std::nullopt);
+    void advanceDisasters();
+    void cityDisaster(City& city,int kind);
     void destroyCity(EntityId city);
     void removeUnits(std::set<EntityId> lost);
     int random(int max);
@@ -570,6 +638,9 @@ private:
     void updateVision();
     void scanCoast(EntityId mover,bool activeScan);
     void resolveNavalReport(int owner,int x,int y);
-    void revealVision(int owner,int x,int y,int radius);
+    void revealVision(int owner,int x,int y,int radius,bool waterOuter=false);
+    void revealUnitVision(const Unit& unit);
+    void revealCell(int owner,int x,int y);
+    bool unitObserves(const Unit& unit,int x,int y) const;
 };
 } // namespace firstdawn

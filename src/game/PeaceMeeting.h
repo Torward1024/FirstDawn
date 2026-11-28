@@ -10,8 +10,9 @@ struct MeetingContext {
     uint64_t humanPower=0,rivalPower=0,humanNuclear=0,rivalNuclear=0,money=0;
     uint64_t rivalCities=0;
     int difficulty=0;
-    bool first=true,forcedPeace=false,rivalSenate=false;
+    bool first=true,forcedPeace=false,rivalSenate=false,grudge=false,dominantHuman=false;
+    int rivalRank=0;
 };
-struct MeetingAssessment { uint64_t tribute=0;bool hostile=false; };
+struct MeetingAssessment { uint64_t tribute=0;bool hostile=false;uint64_t mercy=0;bool senateFalls=false; };
 MeetingAssessment assessMeeting(const PeaceMeetingRules& rules,const MeetingContext& context);
 }

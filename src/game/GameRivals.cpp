@@ -13,6 +13,8 @@ void Game::chooseRivalProduction(City& c) {
         return int64_t(value);
     };
     ProductionContext context;const auto out=cityOutput(c.id);
+    context.humanShipBuilt=std::any_of(spaceship_.begin(),spaceship_.end(),[](uint64_t n){return n!=0;});
+    context.humanShipLaunched=launched_;
     context.population=numeric(c.population);context.food=numeric(out.food)-numeric(out.consumption);
     context.shields=numeric(out.grossShields);context.trade=numeric(out.trade);context.corruption=numeric(out.corruption);
     context.barracks=c.buildings.count("barracks");context.granary=c.buildings.count("granary");
@@ -43,15 +45,24 @@ void Game::chooseRivalProduction(City& c) {
         if (sameRegion(city.x,city.y)) ++forces[city.owner].cities;
         if (!city.owner) ++humanCities[regions[size_t(city.y)*rules_.width+city.x]];
     }
+    context.campaign=campaignCouncil();
+    context.support=numeric(out.support);
+    context.atWar=std::any_of(participants_.begin(),participants_.end(),[&](const auto& other){
+        return other.owner!=c.owner && hasContact(c.owner,other.owner) && !atPeace(c.owner,other.owner);
+    });
     context.continentDefense=forces[c.owner].defense;
     if (plan) {
         ContinentContext assessment;assessment.own=forces[c.owner];
         assessment.area=numeric(std::count(regions.begin(),regions.end(),region));
         assessment.sites=numeric(sites.siteCounts[region]);
         assessment.technology=knows(rules_.rivalStrategy.technology,c.owner);
-        // Diplomacy is not integrated yet: relationships are unknown, not inferred
-        // from human visibility or from sharing a continent.
-        for (auto& player:forces) {player.second.human=player.first==0;assessment.players.push_back(player.second);}
+        for (auto& player:forces) {
+            if (player.first==barbarianOwner()) {assessment.barbarianCities=player.second.cities;continue;}
+            auto& force=player.second;force.human=player.first==0;
+            force.peace=player.first!=c.owner && atPeace(c.owner,player.first);
+            force.hostile=!force.peace && hasContact(c.owner,player.first);
+            assessment.players.push_back(force);
+        }
         context.strategy=continentStrategy(rules_.rivalStrategy,assessment);
     }
     for (const auto& u:units_) if (u.owner==c.owner) {
@@ -76,9 +87,8 @@ void Game::chooseRivalProduction(City& c) {
             std::any_of(group.begin(),group.end(),[&](const std::string& id){return knows(id) && !knows(id,c.owner);}));
     }
     const auto choice=selectEconomicProduction(rules_,context,productionChoices(c.id),[&](int max){return random(max);});
-    // Their native completion/mission phases are pending. A known civilian winner
-    // defers reselection; it must not be silently removed to favor a military unit.
-    if (choice && extended.enabled && (*choice==extended.diplomat || *choice==extended.caravan)) return;
+    // Older scenario profiles preserve their deferred civilian queues.
+    if (!campaignCouncil() && choice && extended.enabled && (*choice==extended.diplomat || *choice==extended.caravan)) return;
     if (choice) {c.production=*choice;c.inheritedProduction=false;}
 }
 

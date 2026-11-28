@@ -1,0 +1,26 @@
+{
+  "setup": {
+    "campaign_turns": true, "default_terrain": "grassland", "explored": false, "turn": 5, "year": -3900,
+    "money": 500, "random_state": 7351,
+    "known_technologies": ["alphabet", "pottery"],
+    "foreign_knowledge": [
+      {"owner": 2, "known": ["alphabet", "writing", "the_republic"]},
+      {"owner": 3, "known": ["pottery", "masonry", "the_republic"]}
+    ],
+    "foreign_economies": [
+      {"owner": 2, "government": "republic", "trade_rates": [0,5,5]},
+      {"owner": 3, "government": "republic", "trade_rates": [0,5,5]}
+    ],
+    "cities": [
+      {"id":10,"name":"Rome","x":4,"y":5,"population":2,"production":"settlers","buildings":["palace"]},
+      {"id":20,"owner":2,"name":"East","x":24,"y":12,"population":3,"production":"settlers","buildings":["palace"]},
+      {"id":30,"owner":3,"name":"West","x":25,"y":12,"population":3,"production":"settlers","buildings":["palace"]}
+    ],
+    "units": [
+      {"id":1,"type":"militia","x":6,"y":5},
+      {"id":2,"owner":2,"type":"militia","x":24,"y":12,"activity":"fortified"},
+      {"id":3,"owner":3,"type":"militia","x":25,"y":12,"activity":"fortified"}
+    ]
+  },
+  "commands": []
+}

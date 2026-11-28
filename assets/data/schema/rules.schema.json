@@ -10,6 +10,132 @@
       "type": "string",
       "minLength": 1
     },
+    "rival_space_program": {
+      "type": "object",
+      "properties": {
+        "module_start": {"type":"integer","minimum":0,"maximum":255},
+        "masses": {"type":"array","minItems":9,"maxItems":9,"items":{"type":"integer","minimum":0,"maximum":100}},
+        "layout": {"type":"array","minItems":2,"maxItems":256,"items":{"type":"array","minItems":3,"maxItems":3,"items":{"type":"integer","minimum":0,"maximum":31}}}
+      },
+      "required": ["module_start","masses","layout"],
+      "additionalProperties": false
+    },
+    "rival_council": {
+      "type": "object",
+      "properties": {
+        "surprise_draw_range": {"type":"integer","minimum":1,"maximum":10000},
+        "enabled": {
+          "type": "boolean"
+        },
+        "review_period": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "contact_period": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "war_ratio": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "intervention_period": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "intervention_spacing": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "early_exchange_advances": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "envoy_distance": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "missile_force_limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "missile_queue_limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "missile_reserve": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "missile_city_range": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "missile_minimum_city_size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "missile_minimum_score": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "enabled",
+        "review_period",
+        "contact_period",
+        "war_ratio",
+        "intervention_period",
+        "intervention_spacing",
+        "early_exchange_advances",
+        "envoy_distance",
+        "missile_force_limit",
+        "missile_queue_limit",
+        "missile_reserve",
+        "missile_city_range",
+        "missile_minimum_city_size",
+        "missile_minimum_score"
+      ],
+      "additionalProperties": false
+    },
+    "city_disasters": {
+      "type": "object",
+      "properties": {
+        "first_turn": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "city_draw_slots": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "minimum_city_size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unrest_demands": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "outcomes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "first_turn",
+        "city_draw_slots",
+        "minimum_city_size",
+        "outcomes"
+      ],
+      "additionalProperties": false
+    },
     "start_unit": {
       "type": "string",
       "minLength": 1

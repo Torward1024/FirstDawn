@@ -60,6 +60,8 @@ $game += Join-Path $root 'src\game\CoastalSight.cpp'
 $game += Join-Path $root 'src\game\UnitStack.cpp'
 $game += Join-Path $root 'src\game\GameAir.cpp'
 $game += Join-Path $root 'src\game\GameDifficulty.cpp'
+$game += Join-Path $root 'src\game\GameCouncil.cpp'
+$game += Join-Path $root 'src\game\GameRivalSpace.cpp'
 $presentation = @('PixelWindow', 'Assets', 'Gfx', 'MicroFont', 'BitmapFont', 'Window') | ForEach-Object { Join-Path $EngineDir "src\$_.cpp" }
 if ($Test) {
     $cmakeCommand = Get-Command cmake -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1

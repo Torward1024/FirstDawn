@@ -56,7 +56,7 @@ int main(){try{
             if(mode=="ready") {key(SDLK_ESCAPE);key(SDLK_SPACE);key(SDLK_RIGHT);}
             if(mode=="mouse") {
                 auto click=[](int x,int y){SDL_Event e{};e.type=SDL_MOUSEBUTTONDOWN;e.button.button=SDL_BUTTON_LEFT;e.button.x=x;e.button.y=y;SDL_PushEvent(&e);};
-                click(12,6);pause();click(20,84);pause();
+                click(12,6);pause();click(20,config["layout"]["top"].asInt()+68);pause();
                 const int w=int(config["window"]["width"].number),h=int(config["window"]["height"].number);
                 click(w/2,(h-72)/2+48);
             }

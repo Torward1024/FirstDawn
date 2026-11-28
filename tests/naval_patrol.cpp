@@ -42,13 +42,21 @@ void cruises(const Rules& rules,const Limits& limits,const J& reference) {
                  {"id":2,"type":"cruiser","owner":2,"x":20,"y":20}]},"commands":[]})");
     auto& setup=field(scene,"setup");
     for (const auto& row:reference["open_water"].array) {
+        auto terrain=json("[]");
+        for (const auto& xy:row["land"].array) {
+            auto cell=json(R"({"terrain":"grassland"})");field(cell,"x")=xy.at(0);field(cell,"y")=xy.at(1);
+            terrain.array.push_back(std::move(cell));
+        }
+        field(setup,"tiles")=std::move(terrain);
         field(setup,"random_state")=row["seed"];
         field(actor(setup,2),"x")=row["start"].at(0);field(actor(setup,2),"y")=row["start"].at(1);
         auto game=start(rules,limits,scene);advance(game);
         size_t count=0;
         for (const auto& action:game.worldActions()) if (action.actor==2) {
             const auto& step=row["steps"].at(count++);
-            CHECK(action.kind==WorldActionKind::Move && action.x==step.at(0).asInt() && action.y==step.at(1).asInt());
+            if (action.kind!=WorldActionKind::Move || action.x!=step.at(0).asInt() || action.y!=step.at(1).asInt())
+                throw std::runtime_error("Patrol seed "+encode(row["seed"])+" step "+std::to_string(count)+": got "+
+                    std::to_string(action.x)+","+std::to_string(action.y)+" expected "+encode(step));
         }
         CHECK(count==row["steps"].size());
         const auto& final=row["steps"].at(count-1);

@@ -48,6 +48,13 @@ void Game::refreshPowerStandings() {
     if (!standings) {invalidate();return;}
     powerRankings_ = std::move(standings->ranks);
     recordPowerSample(powerHistory_,rules_.powerStandings,turn_,standings->scores);
+    if (campaignCouncil() && turn_>200 && powerRanking()==7 &&
+        std::count_if(cities_.begin(),cities_.end(),[](const City& c){return !c.owner;})>4 &&
+        std::none_of(units_.begin(),units_.end(),[&](const Unit& u){return !u.owner && rules_.units[size_t(u.type)].ability=="nuclear";})) {
+        for (const auto& player:participants_) if (player.owner && atPeace(0,player.owner) &&
+            std::count_if(cities_.begin(),cities_.end(),[&](const City& c){return c.owner==player.owner;})>1)
+            surpriseAttacks_.try_emplace(player.owner,false);
+    }
 }
 
 bool Game::capitalLossEligible(const City& capital) const {

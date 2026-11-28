@@ -25,6 +25,8 @@ struct ProductionContext {
     int64_t continentDefense=0;
     int64_t humanBombers=0,tradeRoutes=0,ownAdvances=0,humanAdvances=0;
     bool humanPresent=true,peaceWithHuman=false,diplomatOpportunity=false;
+    bool campaign=false,atWar=false,humanShipBuilt=false,humanShipLaunched=false;
+    int64_t support=0;
     std::vector<bool> missingKnowledgeGroups;
     bool advancedGovernment=false, occupied=false, barracks=false, granary=false, palace=false, disorder=false;
     std::map<std::string,int64_t> units, queues, totalUnits, totalQueues;

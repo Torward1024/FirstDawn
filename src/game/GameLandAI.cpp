@@ -76,7 +76,13 @@ int Game::regionalPosture(int owner,size_t region,const WorldSites& sites) {
     for (const auto& c:cities_) if (sites.region[size_t(c.y)*rules_.width+c.x]==region) ++forces[c.owner].cities;
     context.own=forces[owner];context.area=sites.regionAreas[region];context.sites=sites.siteCounts[region];
     context.technology=knows(rules_.rivalStrategy.technology,owner);
-    for (auto& f:forces) {f.second.human=!f.first;context.players.push_back(f.second);}
+    for (auto& f:forces) {
+        if (f.first==barbarianOwner()) {context.barbarianCities=f.second.cities;continue;}
+        auto& force=f.second;force.human=!f.first;
+        force.peace=f.first!=owner && atPeace(owner,f.first);
+        force.hostile=!force.peace && hasContact(owner,f.first);
+        context.players.push_back(force);
+    }
     return postures[key]=continentStrategy(rules_.rivalStrategy,context);
 }
 void Game::advanceRivalLandUnit(Unit& soldier,const WorldSites& sites,bool freeRail) {

@@ -112,12 +112,20 @@ bool Game::attackUnit(EntityId attackerId,int x,int y,std::string& message) {
         const uint64_t secondDefense=uint64_t(random(32768))*defense/32768;
         won=uint64_t(random(32768))*attack/32768>=secondDefense;
     }
+    if (!defender->owner && surpriseAttacks_.count(attacker->owner) && !atPeace(attacker->owner,0)) {
+        turnEvents_.push_back({"world.surprise_attack",{{"civilization",participant(attacker->owner)->civilization}},std::make_pair(x,y)});
+        setRivalAccord(attacker->owner,0,false);
+    }
     if (!raiding && defender->owner!=barbarianOwner()) peaceTurns_=0;
     if (won && defender->owner==barbarianOwner() && rules_.units[size_t(defender->type)].ability=="diplomat") {
         const uint64_t reward=uint64_t(rules_.huts.leaderRansom),balance=money(attacker->owner);
         if (reward>UINT64_MAX-balance || !Limits::allows(limits_.money,balance+reward)) return fail("notice.money_limit");
         if (attacker->owner) foreignTreasuries_[attacker->owner]=balance+reward;
-        else {money_=balance+reward;turnEvents_.push_back({"world.barbarian_ransom",{{"gold",std::to_string(reward)}}});}
+        else {money_=balance+reward;turnEvents_.push_back({"world.barbarian_ransom",{{"gold",std::to_string(reward)}},std::make_pair(x,y)});}
+    }
+    if (campaignCouncil() && !raiding && defender->owner!=barbarianOwner() && participant(attacker->owner) && participant(defender->owner)) {
+        hostilities_[{attacker->owner,defender->owner}].battle=true;
+        hostilities_[{defender->owner,attacker->owner}].battle=true;
     }
     auto& winner=won ? *attacker : *defender;
     const bool promoted=random(100)>=100-rules_.combat.promotionPercent;

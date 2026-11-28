@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [0.73.0] - 2026-11-28
+
+- Added rival councils, regional war decisions, technology exchange, diplomatic concessions and third-party intervention.
+- Connected caravan deliveries, envoy missions and missile targets to rival production and movement. Added city disasters, barbarian sacks and leader ransoms.
+- Restored strategic bomber and missile target selection, rival spacecraft fitting, shield refunds and projected arrival years. Post-treaty demands and covert attack orders persist between turns.
+- Compared nine year transitions and continuous versus saved seven-owner rounds. Palace awards update the map skyline and retain the selected section when saving during the style choice.
+- Restored naval sight over water, remembered foreign city sizes and improvements, map menu positions and minimap tracking. Saves preserve the current report and its unread successors. [Campaign comparisons](docs/INDEPENDENT_TURNS.md)
+
 ## [0.72.0] - 2026-11-27
 
 - Restored historical Earth, native new-game defaults, the creation narrative, competition, tribe and leader entry. The title menu accepts four manual save slots and six autosaves.

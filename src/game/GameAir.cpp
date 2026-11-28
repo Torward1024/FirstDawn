@@ -124,15 +124,26 @@ bool Game::fliesSorties(const Unit& u) const {
     return spec.domain==Domain::Air && spec.attack>0 && spec.fuel>0 && spec.ability!="nuclear";
 }
 
+bool Game::unitObserves(const Unit& unit,int x,int y) const {
+    const auto distance=airDistance(rules_,x,y,unit.x,unit.y);
+    const auto& spec=rules_.units[size_t(unit.type)];
+    if (!campaignTurns_ || !rules_.coastalSight.enabled) return distance<=spec.sight;
+    return distance<=1 || (distance==2 && spec.extendedLookout &&
+        (spec.domain!=Domain::Sea || !rules_.terrains[size_t(tile(x,y)->terrain)].land));
+}
 bool Game::observes(int owner,int x,int y) const {
     if (x<0 || x>=rules_.width || y<0 || y>=rules_.height) return false;
     if (!owner) return tile(x,y)->visible;
     const auto seen=rivalExploration_.find(owner);
     if (seen==rivalExploration_.end() || !seen->second.count(size_t(y)*rules_.width+x)) return false;
-    for (const auto& u:units_) if (u.owner==owner &&
-        airDistance(rules_,x,y,u.x,u.y)<=rules_.units[size_t(u.type)].sight) return true;
+    for (const auto& u:units_) if (u.owner==owner && unitObserves(u,x,y)) return true;
     return std::any_of(cities_.begin(),cities_.end(),[&](const City& city){
-        return city.owner==owner && airDistance(rules_,x,y,city.x,city.y)<=rules_.citySight;
+        if (city.owner!=owner) return false;
+        if (!campaignTurns_ || !rules_.coastalSight.enabled) return airDistance(rules_,x,y,city.x,city.y)<=rules_.citySight;
+        if (x==city.x && y==city.y) return true;
+        return std::any_of(rules_.economy.radius.begin(),rules_.economy.radius.end(),[&](const auto& d){
+            return wrap(int64_t(city.x)+d.first)==x && city.y+d.second==y;
+        });
     });
 }
 
@@ -155,7 +166,8 @@ bool Game::airTarget(const Unit& plane,int x,int y) const {
     if (!first || first->owner==plane.owner || atPeace(plane.owner,first->owner)) return false;
     const auto domain=rules_.units[size_t(first->type)].domain;
     const bool marked=rules_.coastalSight.enabled && (domain==Domain::Sea || !rules_.terrains[size_t(tile(x,y)->terrain)].land);
-    const bool visible=marked ? first->seenBy.count(plane.owner)!=0 : observes(plane.owner,x,y);
+    const bool visible=campaignCouncil() && !cityAt(x,y) ? seesUnit(plane.owner,*first) :
+        marked ? first->seenBy.count(plane.owner)!=0 : observes(plane.owner,x,y);
     return visible && (cityAt(x,y) || domain!=Domain::Air || rules_.units[size_t(plane.type)].interceptsAir);
 }
 
@@ -226,7 +238,7 @@ void Game::advanceAircraft(EntityId id) {
     const bool recall=policy.recall(fighter,plane->moves,unitMovement(*plane),plane->fuel);
     std::string message;
     if (plane->returningToBase || (!based && recall)) {returnToBase(id,message);return;}
-    using Target=std::tuple<int,int,EntityId>;
+    using Target=std::tuple<int,int,uint64_t,EntityId>;
     std::vector<Target> contacts;
     std::map<std::pair<int,int>,Target> sightings;
     const int minimum=std::max(1,rules_.rivalAttack.minimumMoves);
@@ -238,20 +250,36 @@ void Game::advanceAircraft(EntityId id) {
         const int distance=airDistance(rules_,plane->x,plane->y,u.x,u.y);
         if (distance>strikeRange && !(fighter && bomber)) continue;
         const auto cell=std::make_pair(u.x,u.y);
-        const Target candidate{fighter && bomber ? 0 : 1,distance,u.id};
+        // The DOS interceptor scans the human bomber roster in physical slot order.
+        const int priority=fighter && bomber ? int(u.owner!=0) : 2;
+        const Target candidate{priority,distance,u.rosterSlot,u.id};
         auto prior=sightings.find(cell);
         if (prior!=sightings.end()) prior->second=std::min(prior->second,candidate);
         else if (airTarget(*plane,u.x,u.y)) sightings.emplace(cell,candidate);
     }
     for (const auto& sighting:sightings) contacts.push_back(sighting.second);
     std::sort(contacts.begin(),contacts.end());
+    if (plane->goTo && !fighter) {
+        const auto [x,y]=*plane->goTo;
+        const auto* city=cityAt(x,y);const auto* enemy=stackHeadAt(x,y);
+        if (city && (city->owner==plane->owner || atPeace(plane->owner,city->owner))) editableUnit(id)->goTo.reset();
+        else if (enemy && enemy->owner!=plane->owner && !atPeace(plane->owner,enemy->owner)) {
+            if (flyAirStrike(id,x,y,message)) return;
+            if (based) {
+                const Airspace sky(*this,plane->owner);
+                if (const auto path=sky.forwardBase(sky.cell(plane->x,plane->y),sky.cell(x,y),flightSteps(*this,*plane,plane->moves))) {
+                    flyAirRoute(id,*path,message);return;
+                }
+            }
+        } else editableUnit(id)->goTo.reset();
+    }
     for (const auto& contact:contacts) {
-        const auto* target=unit(std::get<2>(contact));
+        const auto* target=unit(std::get<3>(contact));
         if (std::get<1>(contact)<=strikeRange && flyAirStrike(id,target->x,target->y,message)) return;
     }
     if (!based) {returnToBase(id,message);return;}
-    if (fighter && !contacts.empty() && std::get<0>(contacts.front())==0) {
-        const auto* target=unit(std::get<2>(contacts.front()));
+    if (fighter && !contacts.empty() && std::get<0>(contacts.front())<2) {
+        const auto* target=unit(std::get<3>(contacts.front()));
         const Airspace sky(*this,plane->owner);
         if (const auto route=sky.forwardBase(sky.cell(plane->x,plane->y),sky.cell(target->x,target->y),flightSteps(*this,*plane,plane->moves)))
             flyAirRoute(id,*route,message);

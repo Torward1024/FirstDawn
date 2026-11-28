@@ -1,9 +1,25 @@
 {
   "text_files": ["BLURB0.TXT", "BLURB1.TXT", "BLURB2.TXT", "BLURB3.TXT", "BLURB4.TXT", "HELP.TXT"],
+  "turn_messages": {
+    "world.uprising":["",100,32],"world.guerrillas":["",100,32],"world.native_unrest":["",100,32],
+    "world.pirates_land":["",100,32],
+    "world.treasury_warning":["TAXES",80,80],
+    "world.disaster_plague":["D1",100,80],"world.disaster_flood":["D2",100,80],
+    "world.disaster_volcano":["D3",100,80],"world.disaster_famine":["D4",100,80],
+    "world.disaster_fire":["D5",100,80],"world.disaster_piracy":["D6",100,80],
+    "world.disaster_earthquake":["",100,80],"world.disaster_riot":["",100,80],
+    "world.disaster_scandal":["",100,80],"world.disaster_corruption":["",100,80],
+    "world.hut_gold":["",100,80],"world.hut_raiders":["",100,80],"world.hut_mercenaries":["",100,80],
+    "world.hut_scrolls":["",100,80],"world.hut_town":["",100,80],"world.barbarian_ransom":["",80,80]
+  },
   "welcome_file": "KING.TXT",
   "welcome_border": {"atlas":"civ1_coast","origins":[[192,120],[224,120]]},
   "scientists": "invention",
   "advisor_space_parts": ["ss_structural", "ss_component"],
+  "turn_advisors": {
+    "domestic_region":[40,0,40,60],
+    "travelers":{"atlas":"civ1_coast","region":[244,142,41,58]}
+  },
   "science_face": {
     "region":[120,0,40,60],"palette":"","modern_advance":"invention",
     "governments":{
@@ -33,6 +49,10 @@
     [[208, 210, 16], [216, 218, 11], [131, 134, 16], [48, 53, 25], [246, 249, 64]]
   ],
   "discovery": ["DISCOVR1.PIC", "DISCOVR2.PIC"],
+  "map_menu_x": [8,64,128,192,240],
+  "minimap_pens": {"seen_land":2,"seen_water":1,"desert":14,"plains":6,"grassland":10,"forest":2,"hills":12,"mountains":13,"tundra":7,"arctic":15,"swamp":3,"jungle":11,"ocean":1,"river":9},
+  "latitude_advance": "navigation",
+  "palace_skyline": {"atlas":"civ1_map","x":160,"y":0,"width":7,"height":15,"style_stride":16},
   "research_lamp": {"atlas": "civ1_coast", "x": 160, "y": 120, "size": 8},
   "modern_discovery": "electricity",
   "pictures": [

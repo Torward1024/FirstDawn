@@ -1,6 +1,6 @@
-# Implementation audit, updated 2026-11-27
+# Implementation audit, updated 2026-11-28
 
-FirstDawn **0.72.0** updates the full 0.42 scope audit, which reviewed
+FirstDawn **0.73.0** updates the full 0.42 scope audit, which reviewed
 all 121 acceptance descriptions, source/test anchors, the 38 commands then declared,
 173 catalog entries, 52 effect keys and 24 native-module records. Subsequent
 deliveries cover military replacement, starvation, human defeat, power standings
@@ -12,17 +12,19 @@ comparison and a persistent Hall of Fame entry.
 Campaigns retain a dated journal and turn-by-turn power samples. World opens the graph and score report. Scored endings connect them to replay and standings.
 The campaign opening now includes historical Earth, native setup screens and resumable per-city research decisions. All seventeen opening contracts have comparison records. [Startup campaign](STARTUP_CAMPAIGN.md)
 
+All eleven independent-turn requirements have comparison records. The audit includes owner order across year changes, treaties, strategic and economic decisions, spacecraft fitting, raids, scouting, map presentation and queued reports. [Independent turns](INDEPENDENT_TURNS.md)
+
 The [roadmap](ROADMAP.md) owns delivery priorities; [parity.json](parity.json)
 owns statuses and [PARITY_STATUS.md](PARITY_STATUS.md) is generated from it.
 
-## What is closed, and at which scope
+## Verification by milestone
 
 A delivered slice can be finished while its broader original-game requirement
-remains partial. The following bounded results have working implementation and
-regression/reference evidence:
+remains partial. Each row records the evidence and remaining scope at the time of that milestone. The inventory below gives the current status.
 
 | Delivered slice | Evidence | Broader work still open |
 | --- | --- | --- |
+| Independent civilizations and rival turns (0.73) | Nine native year transitions, 18 councils, ten interventions, 36 spacecraft completions, 16 bomber scans and 17 missile selections. The UI replays a saved turn and palace choice. [All eleven requirements](INDEPENDENT_TURNS.md) | Player spacecraft controls and arrival, complete matched DOS campaigns and the remaining dedicated screen and audio contracts. |
 | Sixteen classic rules | New-game rosters, saved research offers, calendar boundaries, city income and purchases, trireme losses, control probes, diplomat missions, caravans, warming and retirement. [Per-rule comparisons](CLASSIC_RULES.md) | Strategic opponent orders, the separate screen contracts and complete DOS campaigns. |
 | Periodic barbarian attacks | 20 DOS formations and seven first orders. Rome and Ostia scenarios exercise land and sea raids, including a saved voyage and disembarkation. [Barbarian raids](BARBARIAN_RAIDS.md) | Contested beaches, subsequent pursuit, occupied cities and same-state DOS dialogs. |
 | Tribal villages | 53 DOS encounters and seven placement masks, including a coastal raid on the Tenochtitlan campaign map. The SDL scenario saves while naming a tribal city, reloads and visits the remaining villages. [Tribal villages](TRIBAL_VILLAGES.md) | Full DOS dialog captures. |
@@ -64,9 +66,7 @@ regression/reference evidence:
 | Voluntary human government changes | 64 native phase decisions, prerequisite/Pyramids choices, effects, saved waiting/mandatory state and seven SDL replays. | Rival choices, coups/discovery offers, exact owner/city scheduling and original revolution presentation. |
 | Existing owner economy/research paths | Separate treasuries, rates, growth/production stores and rival research/budget choices have model/native comparisons and continuation tests. | Full owner scheduling, strategic decisions, transitions and remaining native economic branches. |
 
-These are the useful results already delivered. Fully closing a broad inventory
-requirement requires all its acceptance clauses, original branches and screens.
-The current inventory has **31 verified, 84 partial, 6 missing and 0 unresearched**
+The current inventory has **40 verified, 77 partial, 4 missing and 0 unresearched**
 requirements. Each count represents a roadmap contract.
 
 ## Complete requirement coverage by area
@@ -74,12 +74,12 @@ requirements. Each count represents a roadmap contract.
 | Area | Verified | Partial | Missing | Unresearched |
 | --- | --- | --- | --- | --- |
 | Startup through the first research decision | 17 | 0 | 0 | 0 |
-| Independent civilizations and rival turns | 2 | 9 | 0 | 0 |
+| Independent civilizations and rival turns | 11 | 0 | 0 | 0 |
 | Complete cities and the original city screen | 3 | 14 | 0 | 0 |
 | All unit orders and combat outcomes | 3 | 16 | 0 | 0 |
 | Diplomacy, espionage and caravan trade | 4 | 11 | 0 | 0 |
 | Governments, wonders and global events | 1 | 11 | 0 | 0 |
-| Spaceships and every ending | 1 | 4 | 3 | 0 |
+| Spaceships and every ending | 1 | 6 | 1 | 0 |
 | Advisors, reports and Civilopedia | 0 | 5 | 0 | 0 |
 | Close graphics, input and audio comparisons | 0 | 10 | 1 | 0 |
 | Persistence and full-game release validation | 0 | 4 | 2 | 0 |
@@ -108,21 +108,20 @@ The inventory tracks 45 commands. Home, disband, retirement, year-limit decision
 
 | Priority | Finding | Implementation evidence / remaining outcome |
 | --- | --- | --- |
-| P0 | Finish civilization lifecycle. | Military and starvation loss, early replacement, human defeat, civil war and the final rival's conquest trigger work. Observer flags, owner phase timing and barbarian cleanup remain open. |
-| P1 | Complete the other campaign endings. | The graph, replay, score and standings are connected. Palace awards, native ending artwork and spaceship assembly, flight and arrival remain open. |
-| P0 | Complete remaining rival missions and owner phases. | Coastal sighting, mixed-stack alerts, loss of contact and ordinary fleet response have DOS comparisons. Blocked sea routes and other strategic missions remain open. |
-| P1 | Complete world encounters and controls. | Villages, periodic raid formation and first orders have DOS comparisons. Contested landings, continued pursuit, remaining GoTo, ZOC and nuclear exceptions need comparisons. |
-| P1 | Complete governments and diplomacy. | Human revolution, ordinary meetings, diplomat missions and caravan routes work. Forced changes, rival negotiations, mission consequences and native scenes remain open. |
-| P1 | Complete screens and audio. | City MAP/VIEW/events, menus/advisors/reports/Civilopedia, Help/options, wonder and ending presentations, music and sound effects remain required. |
-| P1 | Deliver the spaceship path. | Assembly/parts, launch/transit/capital consequences, arrival/space victory and its screens remain missing. |
-| P2 | Close reference comparisons and compatibility. | Same-state whole-screen/input/audio comparisons, original save import, complete semantic extraction and full original reference games remain required for 1.0. |
+| P0 | Complete cities and the original city screen. | Fourteen city requirements are partial. Compare allocation, supports and stores over consecutive turns, the MAP and VIEW tabs, and city notifications against the same original position. |
+| P1 | Finish civilization lifecycle and unit controls. | Compare remaining capture, elimination, GoTo, zone-of-control and nuclear exceptions, including original combat feedback. |
+| P1 | Complete governments and diplomacy. | Rival councils and player treaties have comparisons. Forced government changes, player mission consequences and native diplomatic scenes remain open. |
+| P1 | Complete screens and audio. | Finish menus, advisors, Civilopedia, Help, options, wonder and ending presentations, music and sound effects. |
+| P1 | Deliver the player's spaceship path. | Rivals fit parts, can launch and have a projected arrival. Player construction and launch controls, arrival, space victory and its screens remain open. |
+| P2 | Close reference comparisons and compatibility. | Compare whole campaigns, complete original-save import, and finish screen, input, audio and native-module coverage for 1.0. |
 
 
 The complete transfer sequence and the active delivery queue are in [ROADMAP.md](ROADMAP.md).
-Remaining city-happiness research is retained in `city-happiness`; it no longer
-occupies the immediate delivery queue unless an observed defect blocks normal play.
+City happiness and the original city views belong to the next campaign milestone.
 
 ## Validation and audit limits
+
+Version 0.73 passed all 144 local Windows tests. The Release executable completed six scenarios covering owner order, interrupted unit turns, a Babylonian human turn, a pirate landing, a frontier patrol and coastal scouting. The menu and minimap border matched all 2,816 sampled DOS pixels. Resource verification decoded 116 images, 38 palettes and nine font sets with zero errors. Ten images retain an unverified inherited palette. [Independent turn comparisons](INDEPENDENT_TURNS.md)
 
 Version 0.68 passed all 132 local Windows tests. The release executable completed
 the Babylon diplomat and caravan scenario. Its resource check decoded 116 images,

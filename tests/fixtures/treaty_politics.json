@@ -1,0 +1,43 @@
+{
+  "quotes": [
+    {
+      "force": 15,
+      "treasury": 0,
+      "price": 100
+    },
+    {
+      "force": 15,
+      "treasury": 500,
+      "price": 100
+    },
+    {
+      "force": 30,
+      "treasury": 1000,
+      "price": 150
+    },
+    {
+      "force": 60,
+      "treasury": 1500,
+      "price": 450
+    },
+    {
+      "force": 150,
+      "treasury": 2000,
+      "price": 1500
+    }
+  ],
+  "surprise": [
+    {
+      "draw": 0,
+      "flags": 513
+    },
+    {
+      "draw": 1,
+      "flags": 259
+    },
+    {
+      "draw": 2,
+      "flags": 259
+    }
+  ]
+}

@@ -48,7 +48,7 @@ void defaultField(J& node,const char* key,J value) {
     if (!node.contains(key)) field(node,key)=std::move(value);
 }
 void applySetup(Game& game,const J& setup,std::string& error) {
-    fields(setup,{"default_terrain","terrain_rectangles","explored","tiles","huts","units","cities","random_state","money","capital","government","government_transition","foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","peace_treaties","diplomatic_contacts","audience","known_technologies","campaign_turns","turn","year","discovery_origins","power_rankings","peace_turns","future_technologies","spaceship","spaceship_landing","palace_awards"});
+    fields(setup,{"default_terrain","terrain_rectangles","explored","tiles","huts","units","cities","random_state","money","capital","government","government_transition","foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","peace_treaties","nuclear_warnings","surprise_attacks","rival_spacecraft","rival_contacts","hostilities","diplomatic_contacts","audience","known_technologies","campaign_turns","turn","year","discovery_origins","power_rankings","peace_turns","future_technologies","spaceship","spaceship_landing","palace_awards","palace_sections","round_treasury"});
     auto saved=game.snapshot(); const auto& rules=game.rules();
     // A supplied position starts its own history, including any pre-existing cities.
     const bool newTerrain=setup.contains("default_terrain") || setup.contains("terrain_rectangles");
@@ -65,6 +65,7 @@ void applySetup(Game& game,const J& setup,std::string& error) {
         if (rules.terrain(terrain)<0) throw std::runtime_error("Unknown scenario terrain");
         for (int row=y;row<y+height;++row) for (int col=x;col<x+width;++col) {
             auto& cell=tiles.array[size_t(row)*rules.width+col];
+            if (cell.size()==9) cell.array.pop_back();
             cell.array[0]=text(terrain);
             for (size_t i=2;i<cell.size();++i) cell.array[i]=number(0);
         }
@@ -81,7 +82,7 @@ void applySetup(Game& game,const J& setup,std::string& error) {
     }
     if (setup.contains("explored")) {
         const bool explored=flag(setup,"explored");
-        for (auto& cell:tiles.array) cell.array[1]=number(explored ? 1 : 0);
+        for (auto& cell:tiles.array) {cell.array[1]=number(explored ? 1 : 0);if (!explored && cell.size()==9) cell.array.pop_back();}
     }
     if (setup.contains("tiles")) {
         if (!setup["tiles"].isArray()) throw std::runtime_error("Scenario tiles must be an array");
@@ -152,9 +153,9 @@ void applySetup(Game& game,const J& setup,std::string& error) {
         counter(setup,key); field(saved,key)=setup[key];
     }
     if(setup.contains("year")) field(saved,"year")=setup["year"];
-    for (const auto* key:{"spaceship","spaceship_landing","palace_awards"}) if (setup.contains(key)) field(saved,key)=setup[key];
+    for (const auto* key:{"spaceship","spaceship_landing","palace_awards","palace_sections","round_treasury"}) if (setup.contains(key)) field(saved,key)=setup[key];
     if(setup.contains("power_rankings"))field(saved,"power_rankings")=setup["power_rankings"];
-    for (const auto* key:{"government","government_transition","foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","peace_treaties","diplomatic_contacts","audience","discovery_origins"}) if (setup.contains(key)) field(saved,key)=setup[key];
+    for (const auto* key:{"government","government_transition","foreign_knowledge","foreign_treasuries","foreign_economies","foreign_research","foreign_exploration","peace_treaties","nuclear_warnings","surprise_attacks","rival_spacecraft","rival_contacts","hostilities","diplomatic_contacts","audience","discovery_origins"}) if (setup.contains(key)) field(saved,key)=setup[key];
     if (setup.contains("known_technologies")) field(field(saved,"knowledge"),"known")=setup["known_technologies"];
     if (setup.contains("known_technologies") || setup.contains("foreign_knowledge")) {
         for (const auto key:{"starting_knowledge","advance_sources"}) if (saved.contains(key)) {

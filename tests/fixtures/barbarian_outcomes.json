@@ -1,0 +1,126 @@
+{
+  "towns": [
+    {
+      "unit": "militia",
+      "size": 1,
+      "survivors": 0,
+      "victim_cost": 50,
+      "raider_gold": 0
+    },
+    {
+      "unit": "cavalry",
+      "size": 1,
+      "survivors": 0,
+      "victim_cost": 50,
+      "raider_gold": 0
+    },
+    {
+      "unit": "legion",
+      "size": 1,
+      "survivors": 0,
+      "victim_cost": 50,
+      "raider_gold": 0
+    },
+    {
+      "unit": "knights",
+      "size": 1,
+      "survivors": 0,
+      "victim_cost": 50,
+      "raider_gold": 0
+    },
+    {
+      "unit": "militia",
+      "size": 3,
+      "survivors": 0,
+      "victim_cost": 50,
+      "raider_gold": 0
+    },
+    {
+      "unit": "cavalry",
+      "size": 3,
+      "survivors": 0,
+      "victim_cost": 50,
+      "raider_gold": 0
+    },
+    {
+      "unit": "legion",
+      "size": 3,
+      "survivors": 2,
+      "victim_cost": 50,
+      "raider_gold": 0
+    },
+    {
+      "unit": "knights",
+      "size": 3,
+      "survivors": 2,
+      "victim_cost": 50,
+      "raider_gold": 0
+    },
+    {
+      "unit": "militia",
+      "size": 15,
+      "survivors": 0,
+      "victim_cost": 50,
+      "raider_gold": 0
+    },
+    {
+      "unit": "cavalry",
+      "size": 15,
+      "survivors": 0,
+      "victim_cost": 50,
+      "raider_gold": 0
+    },
+    {
+      "unit": "legion",
+      "size": 15,
+      "survivors": 14,
+      "victim_cost": 50,
+      "raider_gold": 0
+    },
+    {
+      "unit": "knights",
+      "size": 15,
+      "survivors": 14,
+      "victim_cost": 50,
+      "raider_gold": 0
+    }
+  ],
+  "ransom": [
+    {
+      "unit": "diplomat",
+      "barbarian": true,
+      "winner": 1,
+      "ransom": 100
+    },
+    {
+      "unit": "diplomat",
+      "barbarian": false,
+      "winner": 1,
+      "ransom": 0
+    },
+    {
+      "unit": "militia",
+      "barbarian": true,
+      "winner": 1,
+      "ransom": 0
+    },
+    {
+      "unit": "diplomat",
+      "barbarian": true,
+      "winner": 2,
+      "ransom": 100
+    },
+    {
+      "unit": "diplomat",
+      "barbarian": false,
+      "winner": 2,
+      "ransom": 0
+    },
+    {
+      "unit": "militia",
+      "barbarian": true,
+      "winner": 2,
+      "ransom": 0
+    }
+  ]
+}

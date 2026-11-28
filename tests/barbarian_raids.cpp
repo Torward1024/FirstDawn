@@ -27,6 +27,13 @@ J base(const J& input) {
     }
     // Keep the human alive even on fixtures containing only a foreign city. This unit cannot block a search site.
     field(setup,"units")=json(R"([{"id":1,"owner":0,"type":"settlers","x":78,"y":3,"activity":"sentry"}])");
+    int id=30;
+    for (const auto& xy:input["blockers"].array) {
+        auto unit=json(R"({"owner":0,"activity":"sentry"})");
+        field(unit,"id")=number(id++);field(unit,"x")=xy.at(0);field(unit,"y")=xy.at(1);
+        field(unit,"type")=str(xy.at(0).asInt()<input["coast"].asInt() ? "sail" : "militia");
+        field(setup,"units").array.push_back(std::move(unit));
+    }
     for (const auto& tech:input["discoveries"].array) {
         auto origin=json(R"({"owner":0})");field(origin,"technology")=tech;
         field(setup,"known_technologies").array.push_back(tech);
@@ -123,24 +130,32 @@ void decision(const Rules& original,const Limits& limits,const J& row) {
     roundTrip(game);
 }
 void crossing(const Rules& rules,const Limits& limits) {
-    auto game=start(rules,limits,read("tests/scenarios/pirate_landing.json"),true);
-    advance(game);
-    const auto ship=std::find_if(game.units().begin(),game.units().end(),[&](const Unit& u){return u.type==rules.unit("sail");});
-    CHECK(ship!=game.units().end() && ship->goTo);
-    const auto id=ship->id;
-    CHECK(ship->x==27 && ship->y==25);
-    auto resumed=game;roundTrip(resumed);
-    int alarms=0;
-    for (int i=0;i<6 && game.unit(id);++i) {
-        advance(game);advance(resumed);
-        CHECK(encode(game.snapshot())==encode(resumed.snapshot()));
-        CHECK(notices(game)==notices(resumed));
-        for (const auto& key:notices(game)) if (key=="world.pirates_land") ++alarms;
+    for (bool reef:{false,true}) {
+        auto script=read("tests/scenarios/pirate_landing.json");
+        if (reef) field(field(script,"setup"),"terrain_rectangles").array.push_back(
+            json(R"({"x":32,"y":23,"width":1,"height":5,"terrain":"hills"})"));
+        auto game=start(rules,limits,script,true);
+        advance(game);
+        const auto ship=std::find_if(game.units().begin(),game.units().end(),[&](const Unit& u){return u.type==rules.unit("sail");});
+        CHECK(ship!=game.units().end() && ship->goTo);
+        const auto id=ship->id;
+        CHECK(ship->x==27 && ship->y==25);
+        auto resumed=game;roundTrip(resumed);
+        int alarms=0;
+        bool passedReef=false;
+        for (int i=0;i<(reef ? 12 : 6) && game.unit(id);++i) {
+            advance(game);advance(resumed);
+            CHECK(encode(game.snapshot())==encode(resumed.snapshot()));
+            CHECK(notices(game)==notices(resumed));
+            for (const auto& action:game.worldActions()) if (action.actor==id && action.kind==WorldActionKind::Move &&
+                action.x==32 && (action.y<23 || action.y>27)) passedReef=true;
+            for (const auto& key:notices(game)) if (key=="world.pirates_land") ++alarms;
+        }
+        CHECK(alarms==1 && !game.unit(id) && (!reef || passedReef));
+        CHECK(std::any_of(game.units().begin(),game.units().end(),[&](const Unit& u){
+            return u.owner==game.barbarianOwner() && !u.transport && u.x>=40 && rules.units[size_t(u.type)].domain==Domain::Land;
+        }));
     }
-    CHECK(alarms==1 && !game.unit(id));
-    CHECK(std::any_of(game.units().begin(),game.units().end(),[&](const Unit& u){
-        return u.owner==game.barbarianOwner() && !u.transport && u.x>=40 && rules.units[size_t(u.type)].domain==Domain::Land;
-    }));
 }
 void customMaps(const Rules& rules,const Limits& limits) {
     const auto noRaid=[](const Game& game) {

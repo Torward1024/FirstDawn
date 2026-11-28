@@ -390,6 +390,13 @@ struct FinancePolicy {
     std::string stopTechnology;
     std::map<std::string,int> scienceBias;
 };
+struct RivalCouncilRules {
+    int surpriseRange=3;
+    bool enabled=false;
+    int reviewPeriod=4,contactPeriod=16,warRatio=4,earlyExchange=6,envoyDistance=3;
+    int interventionPeriod=32,interventionSpacing=4;
+    int missileReserve=1,missileCitySize=5,missileRange=16,missileScore=10,missileLimit=4,missileQueueLimit=2;
+};
 struct DiplomacyRules {
     bool enabled=false;
     uint64_t contactInterval=16;
@@ -412,6 +419,11 @@ struct SpecialMissionRules {
     int bribeBase=750, revoltBase=1000, palaceDistanceCap=16, sabotageRolls=99;
     std::vector<std::string> sabotageTargets;
     std::vector<std::string> deliveryReductions;
+};
+struct DisasterRules {
+    std::vector<std::string> demands;
+    int firstTurn=51,citySlots=128,minimumSize=5;
+    std::vector<std::string> outcomes;
 };
 struct ClimateRules {
     int pollutionWeight=2,previousWarmingWeight=4,warning=12,minimumPollution=7,threshold=16,coastalNeighbors=7;
@@ -437,6 +449,7 @@ struct CampaignDifficultyRules {
     std::vector<std::pair<int,int>> wonderDraws;
 };
 struct BarbarianRaidRules {
+    int sackAttack=2;
     bool enabled=false;
     int firstTurn[5]{150,120,90,60,30};
     int period=8, crewInterval=150, polarMargin=3, minimumSea=16, landingDistance=8;
@@ -494,7 +507,12 @@ struct Rules {
     CivilWarPlanningRules civilWarPlanning;
     CivilWarRules civilWar;
     DiplomacyRules diplomacy;
+    RivalCouncilRules rivalCouncil;
+    std::vector<std::array<int,3>> rivalShipLayout;
+    std::array<int,9> rivalShipMasses{};
+    size_t rivalShipModuleStart=0;
     SpecialMissionRules specialMissions;
+    DisasterRules disasters;
     ClimateRules climate;
     HutRules huts;
     BarbarianRaidRules raids;

@@ -95,7 +95,9 @@ bool Game::probeLandControl(const Unit& u,int x,int y) {
         if (!id) continue;
         auto* guard=editableUnit(id);
         guard->seenBy.insert(0);
-        tiles_[size_t(guard->y)*rules_.width+guard->x].explored=true;
+        auto& ground=tiles_[size_t(guard->y)*rules_.width+guard->x];
+        ground.explored=true;ground.lastSeenImprovements=ground.improvementFlags();
+        if (campaignTurns_) for (auto& c:cities_) if (c.x==guard->x && c.y==guard->y) c.lastSeenPopulation=c.population;
     }
     return blocked;
 }
@@ -170,7 +172,7 @@ bool Game::moveUnit(const Command& command,std::string& message,bool automated) 
         auto& cargo=*passenger;enterStack(cargo,x,y);cargo.seenBy.clear();
         const auto& carried=rules_.units[size_t(cargo.type)];
         if (carried.domain==Domain::Air) {cargo.fuel=carried.fuel;cargo.fuelCharged=false;cargo.returningToBase=false;}
-        if (it->owner) revealVision(cargo.owner,x,y,carried.sight);
+        if (it->owner) revealUnitVision(cargo);
     }
     it->transport=transport;it->moves=std::max(0,it->moves-cost);it->seenBy.clear();
     const bool landed=spec.domain==Domain::Air && spec.fuel && airbaseAt(it->owner,x,y);
@@ -179,7 +181,7 @@ bool Game::moveUnit(const Command& command,std::string& message,bool automated) 
     }
     if (transport) it->activity=Activity::Sentry;
     if (it->owner && it->owner!=barbarianOwner()) {
-        revealVision(it->owner,it->x,it->y,spec.sight);
+        revealUnitVision(*it);
     } else {
         updateVision();
     }

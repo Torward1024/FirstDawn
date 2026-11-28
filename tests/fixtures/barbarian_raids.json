@@ -28,6 +28,11 @@
     {"input":{"turn":153,"seed":2,"type":"sail","at":[19,25],"coast":20},"expected":{"order":32,"target":[255,255],"notices":["disperse"]}},
     {"input":{"turn":153,"seed":2,"type":"cavalry","at":[34,25],"gold":0},"expected":{"order":2,"target":[255,255],"notices":[]}},
     {"input":{"turn":153,"seed":117,"type":"cavalry","at":[34,25],"gold":0},"expected":{"order":4,"target":[255,255],"notices":[]}},
-    {"input":{"turn":153,"seed":32,"type":"musketeers","at":[39,25],"gold":0},"expected":{"order":3,"target":[255,255],"notices":[]}}
+    {"input":{"turn":153,"seed":32,"type":"musketeers","at":[39,25],"gold":0},"expected":{"order":3,"target":[255,255],"notices":[]}},
+    {"input":{"turn":153,"seed":2,"type":"sail","at":[19,25],"cargo":true,"coast":20,"cities":[[0,1,23,25,8]],"blockers":[[19,24]]},"expected":{"order":1,"target":[255,255],"notices":[]}},
+    {"input":{"turn":153,"seed":2,"type":"sail","at":[19,25],"cargo":true,"coast":20,"cities":[[0,1,23,25,8]],"blockers":[[20,24]]},"expected":{"order":2,"target":[255,255],"notices":[]}},
+    {"input":{"turn":153,"seed":2,"type":"sail","at":[19,25],"cargo":true,"coast":20,"cities":[[0,1,23,25,8]],"blockers":[[20,25]]},"expected":{"order":117,"target":[255,255],"notices":["world.pirates_land"]}},
+    {"input":{"turn":153,"seed":2,"type":"sail","at":[19,25],"cargo":true,"coast":20,"cities":[[0,1,23,25,8]],"blockers":[[19,26],[20,26]]},"expected":{"order":117,"target":[255,255],"notices":["world.pirates_land"]}},
+    {"input":{"turn":153,"seed":2,"type":"sail","at":[19,25],"cargo":true,"coast":20,"cities":[[0,1,23,25,8]],"blockers":[[19,24],[20,24],[20,25]]},"expected":{"order":1,"target":[255,255],"notices":[]}}
   ]
 }

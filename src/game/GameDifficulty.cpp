@@ -3,6 +3,89 @@
 #include <algorithm>
 
 namespace firstdawn {
+void Game::advanceDisasters() {
+    const auto& p=rules_.disasters;
+    if (p.outcomes.empty() || turn_<uint64_t(p.firstTurn)) return;
+    uint64_t slots=uint64_t(p.citySlots);
+    for (const auto& c:cities_) slots=std::max(slots,c.planningSlot+1);
+    // DOS reuses the loop counter for the city draw. Only slot zero repeats it.
+    uint64_t index;
+    do {
+        index=raidDraw(slots);
+        auto town=std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.planningSlot==index;});
+        if (town!=cities_.end() && town->population>=uint64_t(p.minimumSize) &&
+            std::count_if(cities_.begin(),cities_.end(),[&](const City& c){return c.owner==town->owner;})>1)
+            cityDisaster(*town,random(int(p.outcomes.size())));
+    } while (!index && !gameOver());
+}
+void Game::cityDisaster(City& city,int kind) {
+    const auto& disaster=rules_.disasters.outcomes.at(size_t(kind));
+    auto near=[&](const std::string& terrain){
+        const int id=rules_.terrain(terrain);
+        for (int dy=-1;dy<=1;++dy) for (int dx=-1;dx<=1;++dx) {
+            const auto* t=tile(wrap(int64_t(city.x)+dx),city.y+dy);
+            if (t && t->terrain==id) return true;
+        }
+        return false;
+    };
+    auto vulnerable=[&](const std::string& id) {
+        const int index=rules_.building(id);if (index<0 || city.buildings.count(id)) return false;
+        const auto& required=rules_.buildings[size_t(index)].required;
+        return std::all_of(required.begin(),required.end(),[&](const auto& tech){return knows(tech,city.owner);});
+    };
+    const bool visible=!city.owner || exploredBy(0,city.x,city.y);
+    TurnEvent report{"world.disaster_"+disaster,{{"city",city.name}},std::make_pair(city.x,city.y)};
+    if (disaster=="earthquake" || disaster=="fire") {
+        if (disaster=="earthquake" ? !near("hills") : !vulnerable("aqueduct")) return;
+        const auto& list=rules_.specialMissions.sabotageTargets;
+        // The eligibility mask covers the first sixteen slots, excluding the palace.
+        if (list.size()<2 || std::none_of(list.begin()+1,list.begin()+std::min<size_t>(16,list.size()),
+            [&](const auto& id){return city.buildings.count(id);})) return;
+        size_t slot=0;
+        do {slot=size_t(random(int(list.size())));} while (!slot || !city.buildings.count(list[slot]));
+        const auto& id=list[slot];city.buildings.erase(id);
+        if (rules_.buildings[size_t(rules_.building(id))].walls) city.walls=false;
+        report.arguments.emplace_back("item",id);
+    } else if (disaster=="plague" || disaster=="flood" || disaster=="volcano" || disaster=="famine") {
+        if ((disaster=="plague" && (knows("medicine",city.owner) || !vulnerable("aqueduct"))) ||
+            (disaster=="flood" && (!near("river") || !vulnerable("city_walls"))) ||
+            (disaster=="volcano" && (!near("mountains") || !vulnerable("temple"))) ||
+            (disaster=="famine" && !vulnerable("granary"))) return;
+        city.population-=city.population/(disaster=="plague" || disaster=="flood" ? 4 : 3);
+        if (disaster=="famine") city.food=city.foodDeficit=0;
+    } else if (disaster=="piracy") {
+        if (!near("ocean") || city.buildings.count("barracks")) return;
+        city.food=city.foodDeficit=city.shields=0;
+    } else {
+        const auto out=cityOutput(city.id);
+        if (out.happy>=out.unhappy) return;
+        const std::array<std::string,3> names={"riot","corruption","scandal"};
+        report.key="world.disaster_"+names[size_t(random(3))];
+        std::string demand="lower_taxes";
+        for (const auto& id:rules_.disasters.demands) if (!city.buildings.count(id) &&
+            (id!="cathedral" || vulnerable(id))) {demand=id;break;}
+        report.arguments.emplace_back("demand",demand);
+        city.food=city.foodDeficit=city.shields=0;
+        if (visible) turnEvents_.push_back(report);
+        if (cityEffect(city,"capital") || std::count_if(cities_.begin(),cities_.end(),[&](const City& c){return c.owner==city.owner;})<=3) return;
+        int64_t best=4;const City* next=nullptr;
+        for (uint64_t slot=0;;++slot) {
+            const auto other=std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.planningSlot==slot;});
+            if (other==cities_.end() || other->id==city.id) break;
+            const auto otherMood=cityOutput(other->id);if (otherMood.happy<=otherMood.unhappy) continue;
+            const auto surplus=std::min<uint64_t>(otherMood.happy-otherMood.unhappy,uint64_t(INT64_MAX)/32);
+            const auto weight=int64_t(surplus*32)/std::max(1,mapDistance(other->x,other->y,city.x,city.y));
+            if (weight>best) {best=weight;next=&*other;}
+        }
+        if (next && next->owner!=city.owner) {
+            std::string message;
+            if (!revoltCity(city,next->owner,0,message)) throw TreasuryLimitError{};
+        }
+        return;
+    }
+    normalizeWorkers();
+    if (visible) turnEvents_.push_back(std::move(report));
+}
 void Game::publishHistorian() {
     const auto& policy=rules_.campaignDifficulty;
     const auto interval=uint64_t(policy.historianInterval)+random(policy.historianIntervalRange);
@@ -84,6 +167,30 @@ void Game::clearPeaceFrontier(int owner) {
         if (city && !city->owner && mapDistance(city->x,city->y,unit.x,unit.y)<=p.peaceRadius) lost.insert(unit.id);
     }
     if (!lost.empty()) removeUnits(std::move(lost));
+}
+
+bool Game::canExtendPalace(int section) const {
+    if (section<1 || section>11 || section==8) return false;
+    unsigned spent=0;
+    for (int height:palaceHeights_) spent+=unsigned(std::max(0,height));
+    if (spent>=palaceAwards_) return false;
+    if (section>=9) return palaceHeights_[section]<3;
+    return palaceHeights_[section]<4 && (palaceHeights_[section]>=0 || palaceHeights_[section-1]>0 || palaceHeights_[section+1]>0);
+}
+
+bool Game::extendPalace(int section,int style) {
+    if (!canExtendPalace(section) || style<0 || style>(section<9 ? 2 : 0)) return false;
+    palaceHeights_[section]=std::max(1,palaceHeights_[section]+1);
+    palaceStyles_[section]=style;
+    return true;
+}
+
+std::optional<std::pair<int,int>> Game::palaceSprite(int section) const {
+    if (section<1 || section>7 || palaceHeights_[section]<=0) return std::nullopt;
+    int shape=2;
+    if (section<4) shape=section==1 || palaceHeights_[section-1]<0 ? 0 : 1;
+    if (section>4) shape=section==7 || palaceHeights_[section+1]<0 ? 4 : 3;
+    return std::make_pair(palaceStyles_[section],5*(palaceHeights_[section]-1)+shape);
 }
 
 void Game::evaluatePalaceAward() {

@@ -30,6 +30,9 @@ MeetingAssessment assessMeeting(const PeaceMeetingRules& p,const MeetingContext&
         pressure=sum(pressure,h.cities ? (r.cities>1 ? r.attack-h.attack : r.attack) :
             r.cities ? (r.defense-h.attack)/2 : (r.attack-h.attack)/4);
     }
+    if (!c.humanNuclear && (c.dominantHuman || (c.grudge && product(signedValue(c.rivalPower),3)>signedValue(c.humanPower)))) {
+        hostile=true;mercy=0;pressure=std::max<int64_t>(pressure,10*c.rivalRank);
+    }
     if(c.rivalNuclear && !c.humanNuclear) {hostile=true;pressure=std::max<int64_t>(100,pressure);}
     if(c.humanNuclear) {
         if(!c.rivalNuclear) mercy=4;
@@ -37,13 +40,18 @@ MeetingAssessment assessMeeting(const PeaceMeetingRules& p,const MeetingContext&
     }
     if(mercy) hostile=false;
     if(c.forcedPeace) hostile=false;
-    if(c.first && !c.forcedPeace) pressure/=p.firstDivisor;
+    if(c.grudge) pressure=sum(pressure,pressure);
+    else if(c.first && !c.forcedPeace) pressure/=p.firstDivisor;
     // Preserve division and denomination rounding before comparing affordability.
     const auto steps=std::clamp<int64_t>(pressure<=0 ? 0 : product(pressure,c.difficulty+1)/p.priceDivisor,0,p.maximumSteps);
     uint64_t tribute=uint64_t(product(steps,p.priceUnit));
     if(tribute>c.money && tribute-c.money<=c.money && c.money>=uint64_t(p.priceUnit)) tribute=c.money/uint64_t(p.priceUnit)*uint64_t(p.priceUnit);
     if(!tribute || product(signedValue(c.rivalPower),p.powerRatio)<signedValue(c.humanPower)) hostile=false;
-    if(c.rivalSenate && product(signedValue(c.humanPower),3)>product(signedValue(c.rivalPower),2)) hostile=false;
-    return {tribute,hostile};
+    bool senateFalls=false;
+    if(c.rivalSenate && hostile && !c.grudge) {
+        if (!c.dominantHuman && product(signedValue(c.humanPower),3)>product(signedValue(c.rivalPower),2)) hostile=false;
+        else senateFalls=true;
+    }
+    return {tribute,hostile,uint64_t(mercy),senateFalls};
 }
 }

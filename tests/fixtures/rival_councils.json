@@ -1,0 +1,20 @@
+[
+  {"first":["alphabet","writing"],"second":["masonry","pottery"],"senate":true,"turn":5,"previous":0,"expected":{"peace":true,"gifts":[[2,"pottery",3],[3,"writing",2]]}},
+  {"first":["alphabet","writing"],"second":["masonry","pottery"],"senate":true,"turn":5,"previous":1,"expected":{"peace":false,"gifts":[]}},
+  {"first":["alphabet","writing"],"second":["masonry","pottery"],"senate":true,"turn":7,"previous":3,"expected":{"peace":true,"gifts":[[2,"pottery",3],[3,"writing",2],[3,"alphabet",2],[2,"masonry",3]]}},
+  {"first":["alphabet","writing"],"second":["masonry","pottery"],"senate":false,"turn":5,"previous":0,"expected":{"peace":false,"gifts":[]}},
+  {"first":["alphabet","writing"],"second":["masonry","pottery"],"senate":false,"turn":5,"previous":1,"expected":{"peace":false,"gifts":[]}},
+  {"first":["alphabet","writing"],"second":["masonry","pottery"],"senate":false,"turn":7,"previous":3,"expected":{"peace":false,"gifts":[]}},
+  {"first":["alphabet"],"second":["pottery","alphabet"],"senate":true,"turn":5,"previous":0,"expected":{"peace":true,"gifts":[]}},
+  {"first":["alphabet"],"second":["pottery","alphabet"],"senate":true,"turn":5,"previous":1,"expected":{"peace":false,"gifts":[]}},
+  {"first":["alphabet"],"second":["pottery","alphabet"],"senate":true,"turn":7,"previous":3,"expected":{"peace":true,"gifts":[]}},
+  {"first":["alphabet"],"second":["pottery","alphabet"],"senate":false,"turn":5,"previous":0,"expected":{"peace":false,"gifts":[]}},
+  {"first":["alphabet"],"second":["pottery","alphabet"],"senate":false,"turn":5,"previous":1,"expected":{"peace":false,"gifts":[]}},
+  {"first":["alphabet"],"second":["pottery","alphabet"],"senate":false,"turn":7,"previous":3,"expected":{"peace":false,"gifts":[]}},
+  {"first":[],"second":[],"senate":true,"turn":5,"previous":0,"expected":{"peace":true,"gifts":[]}},
+  {"first":[],"second":[],"senate":true,"turn":5,"previous":1,"expected":{"peace":false,"gifts":[]}},
+  {"first":[],"second":[],"senate":true,"turn":7,"previous":3,"expected":{"peace":true,"gifts":[]}},
+  {"first":[],"second":[],"senate":false,"turn":5,"previous":0,"expected":{"peace":false,"gifts":[]}},
+  {"first":[],"second":[],"senate":false,"turn":5,"previous":1,"expected":{"peace":false,"gifts":[]}},
+  {"first":[],"second":[],"senate":false,"turn":7,"previous":3,"expected":{"peace":false,"gifts":[]}}
+]

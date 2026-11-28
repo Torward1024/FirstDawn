@@ -1,0 +1,12 @@
+[
+  {"response":false,"force":2,"offer":"","paid":0,"received":0,"peace":[false,true],"grudge":false},
+  {"response":true,"force":2,"offer":"","paid":0,"received":0,"peace":[false,true],"grudge":false},
+  {"response":false,"force":3,"offer":"crusade","paid":0,"received":0,"peace":[false,true],"grudge":false},
+  {"response":true,"force":3,"offer":"crusade","paid":0,"received":0,"peace":[true,false],"grudge":true},
+  {"response":false,"force":4,"offer":"crusade","paid":0,"received":0,"peace":[false,true],"grudge":false},
+  {"response":true,"force":4,"offer":"crusade","paid":0,"received":0,"peace":[true,false],"grudge":true},
+  {"response":false,"force":5,"offer":"aid","paid":0,"received":0,"peace":[false,true],"grudge":false},
+  {"response":true,"force":5,"offer":"aid","paid":300,"received":300,"peace":[true,false],"grudge":true},
+  {"response":false,"force":15,"offer":"aid","paid":0,"received":0,"peace":[false,true],"grudge":false},
+  {"response":true,"force":15,"offer":"aid","paid":300,"received":300,"peace":[true,false],"grudge":true}
+]

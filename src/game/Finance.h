@@ -1,8 +1,13 @@
 #pragma once
 #include "data/Rules.h"
 #include <set>
+#include <stdexcept>
 
 namespace firstdawn {
+struct TreasuryLimitError : std::runtime_error {
+    TreasuryLimitError() : std::runtime_error("Treasury exceeds limits.json") {}
+};
+
 // Rates and outputs are ordered luxury, tax, science. Rates use tenths.
 std::array<uint64_t,3> allocateTrade(uint64_t trade,uint64_t corruption,const std::array<int,3>& rates);
 uint64_t buildingMaintenance(const BuildingRule& building,int barracksExtra);

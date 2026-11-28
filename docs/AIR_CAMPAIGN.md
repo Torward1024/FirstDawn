@@ -50,8 +50,7 @@ The interactive map uses graphics from the player's installation.
 FirstDawn uses current friendly sight to choose hostile targets and SCRP's
 weighted path search to find a safe return. The DOS fighter scan specifically
 looks through the human bomber roster. FirstDawn also lets rival civilizations
-intercept each other. Broader DOS comparisons remain open for observer flags,
-strategic bomber assignments, mixed port stacks and combat presentation.
+intercept each other. Sixteen further DOS mission scans compare bomber selection between land and sea targets, including range and assignment capacity. The rival keeps its destination across a save. Original battle presentation and mixed port stack display have separate comparisons. [Strategic assignments](INDEPENDENT_TURNS.md)
 The `air_campaign` JSON policy controls rival dispatch and recall thresholds.
 Unit records supply movement, fuel, attack cost behaviour and interception
 eligibility. [Synthetic observations](../tests/fixtures/air_campaign.json) · [Model tests](../tests/air_campaign.cpp)

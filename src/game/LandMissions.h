@@ -20,7 +20,7 @@ int assaultPriority(const RivalMissionRules&,uint64_t turn,int difficulty,uint64
 void insertLandMission(const RivalMissionRules&,std::vector<LandMission>&,LandMission);
 uint64_t missionAssignmentBase(const RivalMissionRules&,uint64_t units);
 int selectLandMission(const RivalMissionRules&,const std::vector<LandMission>&,
-                      uint64_t base,int width,bool wrapX,int x,int y,int region,int role,bool sleeping,bool city);
+                      uint64_t base,int width,bool wrapX,int x,int y,int region,int role,bool sleeping,bool city,int bomberRange=0,uint64_t turn=0);
 int64_t landRouteScore(const RivalMissionRules&,const LandNavigationRules&,int64_t dx,int64_t dy,
                        int movement,bool connectedRoad,bool singleMove,int direction,int heading);
 }

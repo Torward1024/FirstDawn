@@ -154,11 +154,12 @@ int main(){try{
                     if (mode=="goto_keys") {
                         keys({SDLK_g,SDLK_RIGHT,SDLK_RIGHT,SDLK_RIGHT,SDLK_RIGHT,SDLK_RIGHT,SDLK_RIGHT,SDLK_RETURN});
                     } else {
-                        keys({},true,36,4);keys({},true,45,25); // Orders menu and GoTo row.
+                        const int top=config["layout"]["top"].asInt();
+                        keys({},true,68,4);keys({},true,74,top+9); // Orders menu and GoTo row.
                         keys({},true,8,100); // Sidebar must not commit the destination.
-                        keys({},true,30,40); // Minimap centers the destination in the viewport.
+                        keys({},true,30,top+24); // Minimap centers the destination in the viewport.
                         const int tile=config["layout"]["tile_size"].asInt(), side=config["layout"]["sidebar"].asInt();
-                        const int top=config["layout"]["top"].asInt(), bottom=config["layout"]["bottom"].asInt();
+                        const int bottom=config["layout"]["bottom"].asInt();
                         const int cols=(config["window"]["width"].asInt()-side)/tile;
                         const int rows=(config["window"]["height"].asInt()-top-bottom)/tile;
                         keys({},true,side+(cols/2)*tile+tile/2,top+(rows/2)*tile+tile/2);
@@ -167,7 +168,7 @@ int main(){try{
                 } else if(voluntary || mode=="deadline_warning") {
                     if (!voluntary) {keys({SDLK_RETURN});keys({SDLK_RIGHT,SDLK_RETURN,SDLK_SPACE});}
                     if (voluntary) {
-                        keys({},true,116,4);keys({},true,128,config["layout"]["top"].asInt()+9);
+                        keys({},true,198,4);keys({},true,202,config["layout"]["top"].asInt()+9);
                         keys({SDLK_RIGHT,SDLK_ESCAPE});
                         keys({SDLK_F11,SDLK_DOWN,SDLK_RETURN});
                         keys({SDLK_RIGHT});keys({},true);

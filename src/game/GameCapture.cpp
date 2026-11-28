@@ -52,15 +52,24 @@ void Game::destroyCity(EntityId id) {
     if (capital_==id) capital_=0;
     clampMovement();
 }
-bool Game::occupyCity(EntityId unitId,EntityId cityId,int cost,std::string& message,bool revolt) {
+bool Game::revoltCity(City& city,int owner,EntityId envoy,std::string& message) {
+    std::vector<Unit> rebels;
+    for (const auto& u:units_) if (u.owner==city.owner && mapDistance(city.x,city.y,u.x,u.y)<=1 &&
+        ((city.x==u.x && city.y==u.y) || !cityAt(u.x,u.y))) rebels.push_back(u);
+    for (const auto& rebel:rebels) if (unit(rebel.id)) convertUnit(rebel,owner,city.id);
+    return occupyCity(envoy,city.id,0,message,owner);
+}
+bool Game::occupyCity(EntityId unitId,EntityId cityId,int cost,std::string& message,std::optional<int> rebelOwner) {
+    const bool revolt=rebelOwner.has_value();
     auto city=std::find_if(cities_.begin(),cities_.end(),[&](const City& c){return c.id==cityId;});
     auto mover=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==unitId;});
-    if (city==cities_.end() || mover==units_.end()) throw std::runtime_error("Missing capture participant");
-    const int formerOwner=city->owner,captor=mover->owner;
+    if (city==cities_.end() || (mover==units_.end() && !revolt)) throw std::runtime_error("Missing capture participant");
+    const int formerOwner=city->owner,captor=revolt ? *rebelOwner : mover->owner;
     if(formerOwner==captor) throw std::runtime_error("Friendly city occupation");
-    const auto name=city->name;
+    const auto name=city->name;const auto location=std::make_pair(city->x,city->y);
     uint64_t total=0;
     for (const auto& c:cities_) if (c.owner==formerOwner) total=add(total,c.population);
+    if (cityEffect(*city,"capital")) rivalShips_.erase(formerOwner);
     const auto moved=splitCapital(*city,captor);
     if (moved) {
         // The DOS census counts repeated farthest-city visits, even if that city already moved.
@@ -70,17 +79,25 @@ bool Game::occupyCity(EntityId unitId,EntityId cityId,int cost,std::string& mess
     const auto parentIdentity=moved ? participant(formerOwner)->civilization : std::string{};
     const uint64_t gold=money(formerOwner);
     const uint64_t plunder=std::min(gold,cityTreasuryShare(*city,total));
-    const uint64_t balance=add(money(captor),plunder);
+    if (!formerOwner && surpriseAttacks_.count(captor) && !atPeace(captor,0)) {
+        turnEvents_.push_back({"world.surprise_attack",{{"civilization",participant(captor)->civilization}},location});
+        setRivalAccord(captor,0,false);
+    }
+    const bool band=captor==barbarianOwner();
+    const bool sack=band && !revolt && rules_.units[size_t(mover->type)].attack<=rules_.raids.sackAttack;
+    const uint64_t balance=band ? 0 : add(money(captor),plunder);
     if (!Limits::allows(limits_.money,balance)) {message="notice.money_limit";return false;}
 
-    enterStack(*mover,city->x,city->y);mover->transport=0;mover->moves=std::max(0,mover->moves-cost);mover->seenBy.clear();
-    if(captor) foreignTreasuries_[captor]=balance;else money_=balance;
+    if (mover!=units_.end()) {
+        enterStack(*mover,city->x,city->y);mover->transport=0;mover->moves=std::max(0,mover->moves-cost);mover->seenBy.clear();
+    }
+    if (!captor) money_=balance;else if (!band) foreignTreasuries_[captor]=balance;
     if(!formerOwner) money_-=plunder;
     else if(foreignTreasuries_.count(formerOwner)) foreignTreasuries_[formerOwner]=gold-plunder;
     if(capital_==cityId) capital_=0;
     city->shields=0;
     const std::vector<std::string>* keep=nullptr;
-    if (!revolt) keep=&rules_.capture.buildingSurvivalGroups[size_t(random(int(rules_.capture.buildingSurvivalGroups.size())))];
+    if (!revolt && !sack) keep=&rules_.capture.buildingSurvivalGroups[size_t(random(int(rules_.capture.buildingSurvivalGroups.size())))];
     for (auto it=city->buildings.begin();it!=city->buildings.end();) {
         const auto& spec=rules_.buildings[size_t(rules_.building(*it))];
         const bool lost=keep ? std::find(keep->begin(),keep->end(),*it)==keep->end() :
@@ -89,13 +106,14 @@ bool Game::occupyCity(EntityId unitId,EntityId cityId,int cost,std::string& mess
         else ++it;
     }
     city->walls=std::any_of(city->buildings.begin(),city->buildings.end(),[&](const std::string& id){return rules_.buildings[size_t(rules_.building(id))].walls;});
-    const bool razed=!revolt && city->population<=rules_.capture.populationLoss;
+    const bool razed=sack || (!revolt && city->population<=rules_.capture.populationLoss);
     if (razed) destroyCity(cityId);
     else {
         city->population-=std::min(city->population-1,rules_.capture.populationLoss);
         city->technologyStolen=false;
         forgetGarrisonRequest(*city);
         city->owner=captor;city->celebrating=false;
+        if (campaignTurns_ && (!formerOwner || !captor)) city->lastSeenPopulation=captor ? city->population : 0;
         recordCity(HistoryKind::Capture,*city);
         city->inheritedProduction=!captor && !canProduce(cityId,city->production);
         city->manualWorkers=false;city->workers.clear();city->specialistRoles.clear();city->disorderTurns=0;
@@ -121,10 +139,12 @@ bool Game::occupyCity(EntityId unitId,EntityId cityId,int cost,std::string& mess
         }
     }
     checkRivalLoss(formerOwner,captor);
-    clampMovement();normalizeWorkers();updateVision();scanCoast(unitId,true);
+    clampMovement();normalizeWorkers();updateVision();if (unitId) scanCoast(unitId,true);
     const auto* player=participant(captor);
     noticeArguments_={{"city",name},{"gold",std::to_string(plunder)},{"civilization",captor==barbarianOwner() ? "barbarians" : player ? player->civilization : civilization_}};
     if(!formerOwner && !acquired.empty()) noticeArguments_.emplace_back("technology",acquired);
+    if (campaignTurns_ && (!formerOwner || embassies_.count(formerOwner) || embassies_.count(captor)))
+        turnEvents_.push_back({razed ? "world.city_sacked" : "world.city_taken",noticeArguments_,location});
     message=razed ? "notice.city_razed" : "notice.city_captured";
     if (moved) {
         const auto& war=civilWars_.back();

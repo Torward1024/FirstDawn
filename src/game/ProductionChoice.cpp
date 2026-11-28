@@ -55,11 +55,11 @@ std::optional<std::string> selectEconomicProduction(const Rules& rules,const Pro
         const int type=rules.unit(id);
         if (type>=0) {
             const auto& u=rules.units[size_t(type)];const auto role=p.roles.find(id);
-            if (role==p.roles.end() || (role->second==6 && !civilian(id)) || (u.domain==Domain::Air && !aircraft(id)) ||
+            if (role==p.roles.end() || (role->second==6 && !civilian(id)) || (u.domain==Domain::Air && !aircraft(id) && !(c.campaign && u.ability=="nuclear")) ||
                 (u.domain==Domain::Sea && !rules.rivalStrategy.enabled)) return {};
         } else {
             const int b=rules.building(id);
-            if (b<0 || rules.buildings[size_t(b)].category=="spaceship") return {};
+            if (b<0 || (rules.buildings[size_t(b)].category=="spaceship" && (!c.campaign || rules.rivalShipLayout.empty()))) return {};
         }
     }
     const int strategy=c.strategy<0 ? p.strategy : c.strategy;
@@ -76,6 +76,8 @@ std::optional<std::string> selectEconomicProduction(const Rules& rules,const Pro
             const int64_t queued=plus(1,count(c.queues,id));
             if (role==0 && c.food<=(c.advancedGovernment ? 2 : 1) &&
                 (count(c.totalUnits,id)>0 || queued>1)) continue;
+            if (u.ability=="nuclear" && (count(c.totalUnits,id)>=rules.rivalCouncil.missileLimit ||
+                count(c.totalQueues,id)>=rules.rivalCouncil.missileQueueLimit)) continue;
             if (id==extended.fighter && extended.enabled && (c.peaceWithHuman ||
                 plus(count(c.totalUnits,id),count(c.totalQueues,id))>=c.humanBombers/extended.fighterRatio)) continue;
             if (u.domain!=Domain::Land) {
@@ -97,9 +99,7 @@ std::optional<std::string> selectEconomicProduction(const Rules& rules,const Pro
             if (role==3) score=times(score,strategic ? naval.strategicWarshipWeight : naval.warshipWeight);
             if (u.domain==Domain::Air) score=times(score,extended.airWeight);
             if (p.armyThreshold>=0 && c.army>p.armyThreshold) score=times(score,p.armyMultiplier);
-            // The integrated slice has no diplomacy phase yet. This is the
-            // native no-war branch, not a replacement for future war strategy.
-            score=times(score,p.peacefulMultiplier);
+            if (!c.campaign || !c.atWar || (!strategic && c.shields<=c.support)) score=times(score,p.peacefulMultiplier);
         } else {
             BuildingPreference preference;
             const auto it=p.buildings.find(id);if (it!=p.buildings.end()) preference=it->second;
@@ -116,6 +116,8 @@ std::optional<std::string> selectEconomicProduction(const Rules& rules,const Pro
                     if (c.diplomatOpportunity && c.missingKnowledgeGroups[size_t(roll)])
                         score=std::clamp(plus(c.ownAdvances-c.humanAdvances,extended.diplomatOffset),int64_t(extended.diplomatMinimum),int64_t(extended.diplomatMaximum));
                 }
+            } else if (rules.buildings[size_t(rules.building(id))].category=="spaceship") {
+                score=id=="ss_structural" && !c.humanShipLaunched ? (c.humanShipBuilt ? 2 : 4) : 99;
             } else {
             if (b.formula=="shields") value=c.shields;
             else if (b.formula=="trade") value=c.trade;

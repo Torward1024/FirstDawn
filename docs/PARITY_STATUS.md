@@ -6,7 +6,7 @@ All entries are required for 1.0.0. See [the implementation audit](IMPLEMENTATIO
 Statuses describe complete behavior/presentation, not catalog presence. Broad partial
 items can contain tested subrules. No completion percentage is inferred from this inventory.
 
-Requirements: missing: 6, partial: 84, unresearched: 0, verified: 31.
+Requirements: missing: 4, partial: 77, unresearched: 0, verified: 40.
 See [the extraction strategy](PARITY.md) for evidence and release gates.
 
 ## 1. Startup through the first research decision
@@ -43,17 +43,17 @@ Dependencies: startup.
 
 | ID | Kind | Status | Acceptance / remaining comparison |
 | --- | --- | --- | --- |
-| `civilization-state` | rule | partial | Give every civilization independent economy, research, government, diplomacy, cities, units and saved state. |
-| `turn-dispatch` | rule | partial | Restore complete city, unit, civilization and world phase order with interleaved choices and deterministic random draws. |
-| `ai-economy` | rule | partial | Restore AI workers, city production, expansion, rates, research and government decisions by difficulty/personality. |
-| `ai-movement` | rule | partial | Restore AI exploration, settlement, routes, transport, threats, target selection and war operations. |
-| `ai-diplomacy` | rule | partial | Restore AI contact, attitudes, demands and agreements with persistent consequences. |
-| `barbarians` | rule | partial | Restore barbarian creation, leaders, movement, combat, ransom and city behavior. |
+| `civilization-state` | rule | verified | Give every civilization independent economy, research, government, diplomacy, cities, units and saved state. |
+| `turn-dispatch` | rule | verified | Restore complete city, unit, civilization and world phase order with interleaved choices and deterministic random draws. |
+| `ai-economy` | rule | verified | Restore AI workers, city production, expansion, rates, research and government decisions by difficulty/personality. |
+| `ai-movement` | rule | verified | Restore AI exploration, settlement, routes, transport, threats, target selection and war operations. |
+| `ai-diplomacy` | rule | verified | Restore AI contact, attitudes, demands and agreements with persistent consequences. |
+| `barbarians` | rule | verified | Restore barbarian creation, leaders, movement, combat, ransom and city behavior. |
 | `huts` | rule | verified | Restore hut placement and all outcomes with eligibility and native random selection. |
 | `calendar` | rule | verified | Compare turn/year progression, milestones and late-game behavior with the original. |
-| `exploration` | rule | partial | Compare sight, revealed maps, ownership/contact discovery, map exchange and minimap visibility. |
-| `screen-map` | screen | partial | Restore full native world interface, selection/sidebar, scroll/minimap interactions and turn prompts. |
-| `screen-events` | screen | partial | Display original encounters, huts, barbarian and turn-event dialogs without skipping pending choices. |
+| `exploration` | rule | verified | Compare sight, revealed maps, ownership/contact discovery, map exchange and minimap visibility. |
+| `screen-map` | screen | verified | Restore full native world interface, selection/sidebar, scroll/minimap interactions and turn prompts. |
+| `screen-events` | screen | verified | Display original encounters, huts, barbarian and turn-event dialogs without skipping pending choices. |
 
 ## 3. Complete cities and the original city screen
 
@@ -162,8 +162,8 @@ Dependencies: orders, global.
 
 | ID | Kind | Status | Acceptance / remaining comparison |
 | --- | --- | --- | --- |
-| `spaceship-assembly` | rule | missing | Enable native structural/components/modules production, placement, limits and statistics. |
-| `spaceship-launch` | rule | missing | Restore launch eligibility, flight time, arrival probability and capital-loss effects. |
+| `spaceship-assembly` | rule | partial | Enable native structural/components/modules production, placement, limits and statistics. |
+| `spaceship-launch` | rule | partial | Restore launch eligibility, flight time, arrival probability and capital-loss effects. |
 | `victory` | rule | partial | Restore conquest/space victory triggers and ordering relative to other civilization phases. |
 | `defeat-retirement` | rule | verified | Restore elimination defeat, retirement/year-limit flow and continuation choices. |
 | `score` | rule | partial | Restore scoring components, difficulty modifiers, ranking, history and persistent hall of fame. |

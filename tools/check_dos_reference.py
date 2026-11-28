@@ -42,7 +42,7 @@ def driver_header(data):
                 data_bytes=resident, first_export=first, exports=list(entries))
 
 
-def check(folder, capture=None, slot_files=None, science_report=None):
+def check(folder, capture=None, slot_files=None, science_report=None, map_frame=None, map_scale=1):
     reference = json.loads((Path(__file__).resolve().parents[1] / "tests/fixtures/dos_reference.json").read_text())
     checksums = {**reference["companion_sha256"], "CIV.EXE": SUPPORTED_SHA256}
     for name, expected in checksums.items():
@@ -86,6 +86,16 @@ def check(folder, capture=None, slot_files=None, science_report=None):
         if digest(frame.resize((320, 200), Image.Resampling.NEAREST).tobytes()) != reference["science_report_rgb_sha256"]:
             raise ValueError("Science Report differs from the DOS RGB frame")
         result["science_report"] = "Rome, 3940 BC, Alphabet, 64000 matching RGB pixels"
+    if map_frame:
+        from PIL import Image
+        with Image.open(map_frame) as picture:
+            if map_scale<1 or picture.width<320*map_scale or picture.height<200*map_scale:
+                raise ValueError("Map capture is smaller than the specified DOS scale")
+            frame=picture.convert("RGB").crop((0,0,320*map_scale,200*map_scale)).resize((320,200), Image.Resampling.NEAREST)
+        for box, expected in reference["map_frame_pixels"]:
+            if digest(frame.crop(box).tobytes()) != expected:
+                raise ValueError(f"World map differs from DOS at {box}")
+        result["map_frame"]="Menu and minimap border match the DOS RGB samples"
     return result
 
 
@@ -95,8 +105,10 @@ if __name__ == "__main__":
     parser.add_argument("--slot-files", type=Path, help="Directory containing the private reference SVE/MAP pair")
     parser.add_argument("--capture", type=Path, help="Unscaled reference HAPPY capture (requires Pillow)")
     parser.add_argument("--science-report", type=Path, help="DOS or FirstDawn capture of the opening_science_report scenario (requires Pillow)")
+    parser.add_argument("--map-frame", type=Path, help="DOS or FirstDawn world map capture (requires Pillow)")
+    parser.add_argument("--map-scale", type=int, default=1, help="Integer display scale of the map capture")
     args = parser.parse_args()
     try:
-        print(json.dumps(check(args.folder, args.capture, args.slot_files, args.science_report), indent=2))
+        print(json.dumps(check(args.folder, args.capture, args.slot_files, args.science_report, args.map_frame, args.map_scale), indent=2))
     except (OSError, ValueError, ImportError) as exc:
         parser.exit(1, f"{exc}\n")
