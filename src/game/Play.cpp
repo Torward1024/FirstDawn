@@ -27,6 +27,7 @@
 #include "ChoiceMenu.h"
 #include "CreationStory.h"
 #include "core/civ1/Resources.h"
+#include "core/civ1/DosSave.h"
 #include "scrp/Config.h"
 #include "scrp/Gfx.h"
 #include "scrp/Input.h"
@@ -55,7 +56,7 @@ namespace fs = std::filesystem;
 using J = scrp::JsonValue;
 constexpr char memorialTrigger[] = "george";
 constexpr char memorialHeading[] = "In memory of my father";
-constexpr char memorialName[] = "Georgij Rudnitskij";
+constexpr char memorialName[] = "George Rudnitskij";
 constexpr const char* memorialLines[] = {"13.VII.1946 - 13.VII.2020", "Your love of Civilization", "started this journey.", "Thank you for every adventure."};
 constexpr char memorialHint[] = "Enter or Esc to return";
 enum class Action { North, South, West, East, NW, NE, SW, SE, Found, End, Skip, Next, Center, Save, Load, New, Quit, Sentry, Fortify, Continue, Road, Irrigate, Mine, Population, CleanPollution, Science, Rates, Tax, Luxury, GameMenu, WorldMenu, GoTo, ReturnToBase, Unload, Disband, CityReport, MilitaryReport, IntelReport, AttitudeReport, TradeReport, Wonders, TopCities, Score, WorldMap, Count };
@@ -101,6 +102,8 @@ int play(const PlayOptions& options) {
     require(locale.load("data/localization.json", &error, options.language), error);
     Game game(defaults, limits);
     const auto& rules=game.rules();
+    J script;
+    if (!options.script.empty()) require(loadScript(options.script,script,error),error);
     std::optional<WorldSettings> requestedWorld;
     if (!options.mapSize.empty()) {
         const auto size=std::find_if(defaults.worldSizes.begin(),defaults.worldSizes.end(),
@@ -110,10 +113,16 @@ int play(const PlayOptions& options) {
         requestedWorld->width=size->width;requestedWorld->height=size->height;
     }
     if (options.earth) {if (!requestedWorld) requestedWorld=defaults.generation.defaults;requestedWorld->earth=true;}
-    game.newGame(options.seed,options.civilization,options.difficulty,options.leader,requestedWorld,options.competition,{},
-                 options.script.empty() && (!options.civilization.empty() || options.earth));
+    if (options.dosSlot>=0) {
+        require(!requestedWorld,"Choose either a DOS save or a new world");
+        std::vector<uint8_t> state,map;
+        require(civ1::readDosSlot(options.dosSlot,state,map,error),error);
+        require(game.importDosSave(state,map,error),error);
+    } else game.newGame(options.seed,options.civilization,options.difficulty,options.leader,requestedWorld,options.competition,{},
+                 !script.contains("setup") && (!options.civilization.empty() || options.earth || !options.script.empty()));
     if (!options.script.empty()) {
-        J script; require(loadScript(options.script, script, error), error); require(game.scenario(script, error, options.scenarioStart), error);
+        require(options.dosSlot<0 || !script.contains("setup"),"A script for a DOS campaign may contain commands and expectations only");
+        require(game.scenario(script,error,options.scenarioStart),error);
     }
     if (options.simulate) {
         std::cout << "Simulation passed: turn " << game.turn() << ", " << game.units().size()
@@ -222,6 +231,7 @@ int play(const PlayOptions& options) {
     bool celebrationProcession=false;
     uint64_t processionStart=0,riotTurn=UINT64_MAX;
     auto newsEvent=[&](const TurnEvent& e) {
+        if (std::any_of(e.arguments.begin(),e.arguments.end(),[](const auto& a){return a.first=="error_topic";})) return true;
         if (game.campaignTurns() && (e.key=="notice.civilization_eliminated" || e.key=="notice.civilization_collapsed")) return true;
         if (e.key=="notice.ship_part_ready" || e.key.rfind("world.",0)==0 || e.key=="notice.technology_discovered" || e.key=="notice.wonder_expired") return true;
         if (game.campaignTurns() && e.focus && e.key=="notice.unit_built") {
@@ -535,7 +545,7 @@ int play(const PlayOptions& options) {
         }
     }
     const uint64_t introStart=SDL_GetTicks64();
-    if ((!options.smoke && !options.catalog && !options.budget && !options.purchase && !options.buildings && !options.production && !options.city && options.productionHelp.empty() && options.saleBuilding.empty() && options.script.empty() && options.civilization.empty() && !options.earth && options.report.empty()) || !options.setupScreen.empty())
+    if ((options.dosSlot<0 && !options.smoke && !options.catalog && !options.budget && !options.purchase && !options.buildings && !options.production && !options.city && options.productionHelp.empty() && options.saleBuilding.empty() && options.script.empty() && options.civilization.empty() && !options.earth && options.report.empty()) || !options.setupScreen.empty())
         startup.begin(game,false);
     introOpen=startup.open() && nativeAtlas && options.setupScreen.empty();
     if (options.setupScreen=="intro") introOpen=true;
@@ -640,15 +650,19 @@ int play(const PlayOptions& options) {
         }
         return arguments;
     };
-    auto discoveryArticle=[&](const std::string& id) {
+    auto discoveryArticle=[&](const std::string& id,bool textOnly=false) {
         book.article(campaign,0,id,[&,id](){
             if (id==campaignBindings["monarchy_notice"].asString() && prefs.advice(game.difficulty()) && game.year()<0 && book.hasHelp("MONARCHY"))
                 book.note(campaign,"MONARCHY");
-        });
+        },textOnly);
     };
     auto showCampaignNews=[&]() {
         if (campaign.open() || !discoveryId.empty() || campaignNews.empty()) return;
         const auto event=campaignNews.front();campaignNews.pop_front();currentReport=event;
+        for (const auto& [key,value]:event.arguments) if (key=="error_topic") {
+            book.note(campaign,campaignBindings["order_errors"][value.c_str()].str,{},true);
+            if (campaign.open()) return;
+        }
         if (event.key=="help.note" && !event.arguments.empty()) {
             book.note(campaign,event.arguments[0].second,event.arguments.size()>1 ? event.arguments[1].second : game.tribeName());return;
         }
@@ -828,7 +842,7 @@ int play(const PlayOptions& options) {
                     modernDiscovery=flag("modern");modernScholars=flag("scientists");
                     if (!flag("announcement") && !rules.technologies[size_t(rules.technology(discoveryId))].repeatable) {
                         const auto id=discoveryId;discoveryId.clear();
-                        discoveryArticle(id);
+                        discoveryArticle(id,flag("court_exchange"));
                     }
                     return;
                 }
@@ -895,7 +909,9 @@ int play(const PlayOptions& options) {
         reports.insert(reports.end(),campaignNews.begin(),campaignNews.end());
         if (pendingTurnUI && !game.turnPending() && game.audience().owner<0)
             for (const auto& event:game.turnEvents()) if (newsEvent(event)) reports.push_back(event);
-        return game.save(saves,file,error,reports);
+        const SavedCourtView court=game.audience().owner<0 ? SavedCourtView{} :
+            SavedCourtView{audienceChoice,audienceGreeting ? greetingVariant : -1};
+        return game.save(saves,file,error,reports,court);
     };
     auto queueNote=[&](const std::string& topic,const std::string& subject={}) {
         if (game.year()<0 && prefs.advice(game.difficulty()) && book.hasHelp(topic))
@@ -1082,6 +1098,13 @@ int play(const PlayOptions& options) {
         const bool accepted = game.apply(command, key);
         if (!accepted && key=="notice.zone_of_control" && nativeAtlas && prefs.on[CampaignPreferences::Sound])
             battleAudio.play(combatAudio["driver"].str,campaignBindings["scene_sounds"]["blocked"].asInt());
+        if (!accepted) {
+            std::string binding=key;
+            if (key=="notice.work_unavailable" && command.order==Order::Irrigate) binding="irrigate";
+            if (key=="notice.work_unavailable" && command.order==Order::Mine) binding="mine";
+            const auto& topic=campaignBindings["order_errors"][binding.c_str()].str;
+            if (!topic.empty()) book.note(campaign,topic,{},true);
+        }
         if (!accepted && key=="notice.senate_veto") {campaign.show(locale.text(key),{});campaign.messageAt={100,80};}
         if (accepted && command.order!=Order::EndTurn && !wasSciencePaused && !wasPending && game.turn()==beforeTurn)
             for (size_t i=beforeEvents;i<game.turnEvents().size();++i) {
@@ -1122,7 +1145,7 @@ int play(const PlayOptions& options) {
             }
             if (key=="notice.audience_requested" || command.order==Order::Audience || command.order==Order::Peace) audienceChoice=0;
             if (!beforeAudience.received && game.audience().received && nativeAtlas && visuals.meeting.enabled) {
-                audienceGreeting=true;greetingVariant=int((courtTime()/17)%4);
+                audienceGreeting=true;greetingVariant=game.audience().greetingVariant;
             }
             if (!game.audience().received) audienceGreeting=false;
             bool moving = false;
@@ -1247,20 +1270,13 @@ int play(const PlayOptions& options) {
     };
     auto loadSlot=[&](const std::string& name) {
         std::vector<TurnEvent> reports;
-        if (!game.load(saves,name,error,&reports)) {
-            message=setupMessage=locale.text("notice.load_failed");std::cerr<<error<<'\n';return;
+        SavedCourtView court;
+        if (!game.load(saves,name,error,&reports,&court)) {
+            message=setupMessage=locale.text("notice.load_failed");std::cerr<<error<<'\n';return false;
         }
-        resetSessionView();campaignNews.assign(reports.begin(),reports.end());message=locale.text("notice.loaded");
-    };
-    auto loadSession=[&]() {
-        std::vector<CampaignDialog::Row> rows;
-        if (saves.exists(slot)) rows.push_back({locale.text("options.manual_save"),[&](){loadSlot(slot);}});
-        for (int i=4;i<=9;++i) {
-            const auto file="autosave-"+std::to_string(i)+".json";
-            if (saves.exists(file)) rows.push_back({locale.text("options.auto_slot",{{"slot",std::to_string(i)}}),[&,file](){loadSlot(file);}});
-        }
-        if (rows.empty() || (rows.size()==1 && saves.exists(slot))) loadSlot(slot);
-        else campaign.show(locale.text("options.load"),std::move(rows));
+        resetSessionView();audienceChoice=court.row;audienceGreeting=court.greeting>=0;
+        if (audienceGreeting) greetingVariant=court.greeting;
+        campaignNews.assign(reports.begin(),reports.end());message=locale.text("notice.loaded");return true;
     };
     auto saveSession=[&]() {
         const bool saved=writeSession(slot);message=locale.text(saved ? "notice.saved" : "notice.save_failed");
@@ -1274,8 +1290,23 @@ int play(const PlayOptions& options) {
         }}});
         campaign.choiceAt={100,80};
     };
-    auto fileSlots=[&](bool writing) {
+    auto loadDosSlot=[&](int index) {
+        std::vector<uint8_t> state,map;
+        if (!civ1::readDosSlot(index,state,map,error) || !game.importDosSave(state,map,error)) {
+            message=setupMessage=locale.text("notice.load_failed");std::cerr<<error<<'\n';return false;
+        }
+        resetSessionView();message=locale.text("notice.loaded");return true;
+    };
+    auto loadFileChoice=[&](int index,const std::string& file,bool original) {
+        if (original ? loadDosSlot(index) : loadSlot(file)) lastManualSlot=std::min(index,3);
+        else {campaign.show(locale.text("notice.load_failed"),{});campaign.messageAt={64,127};}
+    };
+    std::function<void(bool)> fileSlots=[&](bool writing) {
         std::vector<CampaignDialog::Row> rows;
+        auto slotLabel=[&](int difficulty,const std::string& leader,const std::string& tribe,const std::string& year,bool bc) {
+            return locale.text("setup.saved_file",{{"rank",locale.text("fame.title."+std::to_string(difficulty))},
+                {"leader",leader},{"tribe",tribe},{"year",year},{"era",locale.text(bc ? "era.bc" : "era.ad")}});
+        };
         for (int i=0;i<(writing ? 4 : 10);++i) {
             const auto file=i==0 ? slot : (i<4 ? "manual-" : "autosave-")+std::to_string(i)+".json";
             std::string description=locale.text("setup.empty_file");
@@ -1289,19 +1320,51 @@ int play(const PlayOptions& options) {
                     auto tribe=header["tribe"].asString();
                     if (tribe.empty()) {tribe=locale.text(key);if (tribe==key) tribe=id;}
                     std::ostringstream date;date<<std::fixed<<std::setprecision(0)<<std::abs(year.number);
-                    description=locale.text("setup.saved_file",{{"leader",header["leader"].str},{"tribe",tribe},{"year",date.str()},
-                        {"era",locale.text(year.number<0 ? "era.bc" : "era.ad")}});
+                    description=slotLabel(header["difficulty"].asInt(),header["leader"].str,tribe,date.str(),year.number<0);
                 }
             }
-            rows.push_back({description,[&,file,i,writing](){
+            const auto original=civ1::dosSlotFile(i,".SVE");
+            const bool dos=!writing && scrp::Vfs::exists(original);
+            std::string originalLabel;
+            if (dos) {
+                originalLabel=locale.text("setup.damaged_file");
+                std::vector<uint8_t> bytes;
+                if (scrp::Vfs::exists(civ1::dosSlotFile(i,".MAP")) && scrp::Vfs::read(original,bytes)) try {
+                    const auto h=civ1::dosSaveHeader(bytes);
+                    originalLabel=slotLabel(h.difficulty,h.leader,h.tribe,std::to_string(std::abs(h.year)),h.year<0);
+                } catch (const std::exception&) {}
+            }
+            const bool local=saves.exists(file);
+            if (local && !saved.isObject()) description=locale.text("setup.damaged_file");
+            rows.push_back({!local && dos ? originalLabel : description,[&,file,i,writing,local,dos,description,originalLabel](){
                 if (writing) {
                     const bool saved=writeSession(file);message=locale.text(saved ? "notice.saved" : "notice.save_failed");
                     if (saved) lastManualSlot=i;else std::cerr<<error<<'\n';
-                } else if (saves.exists(file)) {loadSlot(file);if (i<4) lastManualSlot=i;}
+                    campaign.show(locale.text(saved ? "setup.write_succeeded" : "setup.write_failed"),{});
+                    campaign.messageAt={64,127};
+                } else if (local && dos) {
+                    campaign.show(locale.text("setup.load_file"),{
+                        {locale.text("setup.local_file",{{"name",description}}),[&,file,i](){loadFileChoice(i,file,false);}},
+                        {locale.text("setup.dos_file",{{"name",originalLabel}}),[&,file,i](){loadFileChoice(i,file,true);}}},
+                        [&,i](){fileSlots(false);campaign.selected=i;});
+                } else if (local || dos) loadFileChoice(i,file,dos);
             }});
         }
         campaign.show(locale.text(writing ? "setup.save_file" : "setup.load_file"),std::move(rows));
         campaign.selected=writing ? lastManualSlot : 0;
+    };
+    auto loadSession=[&]() {
+        std::vector<CampaignDialog::Row> rows;
+        if (saves.exists(slot)) rows.push_back({locale.text("options.manual_save"),[&](){loadSlot(slot);}});
+        for (int i=4;i<=9;++i) {
+            const auto file="autosave-"+std::to_string(i)+".json";
+            if (saves.exists(file)) rows.push_back({locale.text("options.auto_slot",{{"slot",std::to_string(i)}}),[&,file](){loadSlot(file);}});
+        }
+        bool original=false;
+        for (int i=0;i<10 && !original;++i) original=scrp::Vfs::exists(civ1::dosSlotFile(i,".SVE"));
+        if (rows.empty() && original) fileSlots(false);
+        else if (rows.empty() || (rows.size()==1 && saves.exists(slot))) loadSlot(slot);
+        else campaign.show(locale.text("options.load"),std::move(rows));
     };
     std::function<void()> resize;
     std::function<void(int)> openPreferences=[&](int selection) {
@@ -2178,7 +2241,7 @@ int play(const PlayOptions& options) {
         if (!reportCanvas) reportCanvas.reset(gfx.createTargetTexture(320,200));
         require(bool(reportCanvas),SDL_GetError());gfx.beginTargetDraw(reportCanvas.get());
         const bool list=campaign.book==CampaignDialog::Book::Index;
-        const auto white=screenColor(15),black=screenColor(0),paper=list ? screenColor(14) : SDL_Color{247,247,247,255};
+        const auto white=screenColor(15),black=screenColor(0),paper=list ? screenColor(14) : campaign.textOnly ? screenColor(255) : SDL_Color{247,247,247,255};
         gfx.fillRectScreen(0,0,320,200,paper);
         auto centered=[&](int x,int y,const std::string& text,SDL_Color ink,const char* font) {
             label(gfx,std::max(0,x-textWidth(text,font)/2),y,text,ink,80,font);
@@ -2199,7 +2262,7 @@ int play(const PlayOptions& options) {
             const auto& crop=campaign.crop;const int kind=campaign.section;
             const int building=kind==1 ? rules.building(campaign.subject) : -1;
             const bool wonder=building>=0 && rules.buildings[size_t(building)].category=="wonder";
-            const int titleX=kind==4 || kind==5 || wonder || !nativeAtlas ? 160 : kind==2 ? 224 : 204;
+            const int titleX=campaign.textOnly || kind==4 || kind==5 || wonder || !nativeAtlas ? 160 : kind==2 ? 224 : 204;
             if (nativeAtlas && !campaign.image.empty() && crop[2]>0) {
                 const int cx=kind==0 ? 62 : kind==2 ? 88 : kind==3 ? 76 : 61;
                 const int cy=kind==1 ? 41 : kind==3 ? 46 : 42;
@@ -2354,8 +2417,8 @@ int play(const PlayOptions& options) {
         if (campaign.note) {
             const auto o=setupOrigin();
             const int lines=std::min<int>(int(campaign.rows.size()),28);
-            gfx.fillRectScreen(o.x+56,o.y+16,208,10+lines*6,screenColor(2));
-            gfx.drawRectScreen(o.x+56,o.y+16,208,10+lines*6,screenColor(10));
+            gfx.fillRectScreen(o.x+56,o.y+16,208,10+lines*6,screenColor(campaign.errorNote ? 4 : 2));
+            gfx.drawRectScreen(o.x+56,o.y+16,208,10+lines*6,screenColor(campaign.errorNote ? 12 : 10));
             label(gfx,o.x+160-textWidth(campaign.title,"small")/2,o.y+19,campaign.title,screenColor(0),80,"small");
             for (int i=0;i<lines;++i) label(gfx,o.x+64,o.y+25+i*6,campaign.rows[size_t(i)].text,screenColor(15),64,"small");
             return;

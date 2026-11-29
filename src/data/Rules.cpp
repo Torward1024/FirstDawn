@@ -1296,6 +1296,8 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             config.minimumQuality=integer(opening,"minimum_quality",1,32767);
             config.distanceThreshold=integer(opening,"distance_threshold",0,32767);
             config.nearbyQuality=integer(opening,"nearby_quality",1,32767);
+            if (opening.contains("earth_first_turn_quality"))
+                config.earthFirstTurnQuality=integer(opening,"earth_first_turn_quality",0,32767);
             auto offsets=[&](const char* name,int bound,bool central) {
                 std::vector<std::pair<int,int>> result;
                 if (!opening[name].isArray() || !opening[name].size()) throw std::runtime_error("Invalid settlement offsets");

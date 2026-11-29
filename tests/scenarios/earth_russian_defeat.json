@@ -1,0 +1,16 @@
+{
+  "commands": [
+    {"order": "skip"},
+    {"order": "end_turn"},
+    {"order": "disband"},
+    {"order": "end_turn"}
+  ],
+  "expect": {
+    "turn": 2, "cities": 2, "units": 0, "money": 0,
+    "city_owners": [
+      {"x": 42, "y": 42, "owner": 2},
+      {"x": 33, "y": 16, "owner": 3}
+    ],
+    "outcome": "defeat"
+  }
+}

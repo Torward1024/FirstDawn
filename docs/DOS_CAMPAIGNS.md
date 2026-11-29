@@ -1,0 +1,46 @@
+# Playing original DOS campaigns
+
+Choose **Load Game** at the title screen, then select a numbered slot. FirstDawn reads the matching `CIVILn.SVE` and `CIVILn.MAP` from the mounted Civilization installation. The chooser shows the leader, tribe and year. If that slot also has a FirstDawn save, choose which campaign to open. Escape from the source choice returns to the same numbered slot. Subsequent saves use FirstDawn JSON in the configured save directory. Loading an autosave selects the fourth slot for the next manual save. The write confirmation stays open until dismissed.
+
+A slot can also be opened directly from the project root.
+
+```powershell
+.\firstdawn.exe --resources D:\Games\Dos\Civ --dos-slot 3
+.\firstdawn.exe --resources D:\Games\Dos\Civ --verify
+```
+
+The reader supports the English DOS reference with a 37,856-byte state file and a compressed 320 by 200 map page containing an 80 by 50 world. The page stores terrain, tile improvements and remembered improvements in separate planes. The SVE holds exploration bits. City and military records include specialists, stored food and shields, production, trade destinations, veteran status, reserves, transport and work orders. The import also reads the active and historical tribe identities, treasuries, trade rates, knowledge and original discovery counters, diplomatic relationships, wonders, palace sections, spacecraft and replay. The DOS slot-to-ID tables are in [dos_saves.json](../assets/data/dos_saves.json).
+
+The original writes the map seed to disk. It does not serialize the runtime random generator. FirstDawn starts its own deterministic continuation from that seed and preserves the stream in subsequent JSON saves. The DOS format has no campaign UUID. FirstDawn derives one from the setup, leader and original geography so that checkpoints of one campaign share its Hall of Fame entry. The reader validates a candidate game before replacing the active campaign. A truncated SVE, an undecodable MAP or a city absent from its companion page produces a load error.
+
+## Original comparisons
+
+The licensed check executes the transfer dispatcher in overlay 11 and the replay dispatcher and calendar in overlay 9 of the fingerprinted executable. It supplies private save bytes at the native file I/O boundary and skips the replay drawing services. The DOS program itself decides how many bytes to consume and how to advance the replay cursor for each record.
+
+- Ten checkpoints across two campaigns cover turns 1 through 432, 6 to 45 cities and up to 161 units. Counts include packed city reserves.
+- All 81 transfers consume exactly 37,856 bytes in each slot. FirstDawn and the native replay agree on the sequence and dates of 1,234 entries across the checkpoints. City coordinates and census records are also compared.
+- The original log can append an event with an earlier date than its predecessor. FirstDawn preserves its recorded order. A subsequent FirstDawn event follows the native prefix.
+- Each imported campaign is saved, reloaded and advanced through one full round from both copies. The resulting game snapshots agree.
+- From each checkpoint the same Retire order reaches the ending on the same turn in the DOS menu/owner dispatcher and the FirstDawn executable. This checks voluntary retirement on real campaigns.
+- The original Load and Save choosers supply ten and four rows respectively. The comparison checks their coordinates, metadata, all five ruler titles and empty slots. The first two difficulties display Chief and Lord in the file menu.
+- The portable test suite constructs its own state files and compressed MAP pages, including a missing city on the companion page. SDL input covers opening either source when both use the same slot.
+
+To repeat the licensed comparison, install Unicorn for the Python interpreter running the check and build the C++ tests first.
+
+```powershell
+python tools/check_dos_campaigns.py D:\Games\Dos\Civ build/cmake/firstdawn_dos_save_tests.exe --game .\firstdawn.exe
+```
+
+To replay orders from an original save, combine `--dos-slot` with `--simulate` and a command-only scenario. Fixtures may also assert the resulting game outcome. `tests/scenarios/dos_retirement.json` exercises this path.
+
+The comparison uses temporary saves. Only the parser, numeric observations and synthetic fixtures belong in the repository. The original checkpoints record a history of significant events. Complete-game comparisons record the player orders, pending choices and native outcome during the same run. Two fresh Earth games below supply the first of these records. The imported map retains its saved site quality, land and sea ranks, historical area and proposed-site counts. The coarse computer plans and their subsequent orders still need native turn comparisons.
+
+## Recorded games from the title to an ending
+
+The English installation identifies itself as version 475.01 at startup. In DOSBox 0.74-3 I selected VGA, mouse and keyboard, Earth, Prince, seven civilizations, the Romans and Caesar. I founded Rome on the settlers' starting square, accepted the name, left the city screen and retired after the first turn. The PowerGraph, score and Hall of Fame appeared in sequence. The DOS save records map seed 25616.
+
+The [command replay](../tests/scenarios/earth_rome_retirement.json) starts a fresh game with these settings. It checks all seven capitals and their original owners and coordinates, zero surviving field units, one coin in the Roman treasury, retirement on turn one, one point and a rating of zero. DOS reported 10,000 Romans in 3980 BC. Its settler branch at `0x17238..0x1728E` gives the current square quality 15 on the first Earth turn before the usual founding checks. Two rivals would otherwise move on this map. In a second DOS session I selected Earth, Emperor, three civilizations and the Russians. I skipped the settlers' first turn, saved on turn one and disbanded the only unit with Shift+D. DOS showed the archaeology ending. The save records map seed 26258, one settler, no Russian cities, zero gold and the Zulu and French capitals. The [Russian command replay](../tests/scenarios/earth_russian_defeat.json) repeats the skip, disband and automatic turn transition. The two surviving cities and their owners match the original checkpoint. Complete conquest, retirement by date and spaceflight playthroughs still need paired inputs.
+
+## Installation coverage
+
+The reference installation has 157 resources named by the active bindings, including the device drivers and scene palettes. The gallery also decodes four more images. `SPRITES.PIC` is the packed sprite sheet. `KINK00.PIC`, `KINK03.PIC` and `SLAG2.PIC` are additional pictures supplied with this installation. `INTRO.TXT` and `INTRO3.TXT` contain DOS text-mode setup banners. The verifier checks the twelve keyed notices in `ERROR.TXT`, all 106 pictures, ten saved map pages, 38 palettes and nine font sets. Roland comparisons stop at the timed MIDI/SysEx output of `RSOUND.CVL`.

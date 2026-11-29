@@ -1,0 +1,20 @@
+{
+  "commands": [
+    {"order": "found_city", "name": "Rome"},
+    {"order": "end_turn"},
+    {"order": "retire"}
+  ],
+  "expect": {
+    "turn": 1, "cities": 7, "units": 0, "money": 1,
+    "city_owners": [
+      {"x": 36, "y": 19, "owner": 0},
+      {"x": 42, "y": 42, "owner": 2},
+      {"x": 38, "y": 15, "owner": 3},
+      {"x": 5, "y": 23, "owner": 4},
+      {"x": 12, "y": 18, "owner": 5},
+      {"x": 39, "y": 18, "owner": 6},
+      {"x": 49, "y": 19, "owner": 7}
+    ],
+    "outcome": "retired", "score": 1, "rating": 0
+  }
+}

@@ -12,6 +12,7 @@ struct PlayOptions {
     std::string leader, setupScreen, mapSize, saleBuilding, productionHelp, report, cityEvent;
     std::function<void(scrp::Gfx&)> onFrame;
     int cityTab = 0;
+    int dosSlot = -1;
     int difficulty = -1;
     int competition = -1;
     uint32_t seed = 1;

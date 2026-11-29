@@ -102,7 +102,7 @@ bool Game::diplomaticAudience(const Command& command,std::string& message) {
         auto envoy=std::find_if(next.units_.begin(),next.units_.end(),[&](const Unit& u){return u.id==command.unit;});
         envoy->moves=0;envoy->goTo.reset();next.audience_={cityAt(x,y)->owner,true};
         next.audience_.diplomatVisit=true;
-        try {next.prepareMeeting();}
+        try {next.prepareMeeting();next.audience_.greetingVariant=next.random(4);}
         catch(const std::overflow_error&) {return fail("notice.diplomacy_overflow");}
         *this=std::move(next);message="notice.audience_received";return true;
     }
@@ -155,7 +155,7 @@ bool Game::diplomaticAudience(const Command& command,std::string& message) {
         audience_={};return true;
     }
     if (audience_.offer=="aid" || audience_.offer=="crusade") {
-        if (!audience_.received && command.name=="receive") {audience_.received=true;message="notice.audience_received";return true;}
+        if (!audience_.received && command.name=="receive") {audience_.received=true;audience_.greetingVariant=random(4);message="notice.audience_received";return true;}
         if (command.name=="decline" || (audience_.received && command.name=="leave")) {audience_={};message="notice.audience_ended";return true;}
         if (!audience_.received || command.name!="accept") return fail("notice.invalid_audience_choice");
         const int owner=audience_.owner,target=audience_.target;
@@ -212,7 +212,7 @@ bool Game::diplomaticAudience(const Command& command,std::string& message) {
     }
     if (command.name=="receive" && !audience_.received) {
         Game next=*this;
-        try {next.audience_.received=true;next.prepareMeeting();}
+        try {next.audience_.received=true;next.prepareMeeting();next.audience_.greetingVariant=next.random(4);}
         catch(const std::exception&) {return fail("notice.diplomacy_overflow");}
         *this=std::move(next);message="notice.audience_received";return true;
     }
@@ -237,7 +237,7 @@ bool Game::diplomaticAudience(const Command& command,std::string& message) {
         const int partner=audience_.owner;
         const int payment=audience_.exchangePayment ? rules_.technology(*audience_.exchangePayment) : exchangeAdvance(partner,0,true);
         if (payment>=0) discover(rules_.technologies[size_t(payment)].id,partner,0);
-        discover(command.name,0,partner);
+        discover(command.name,0,partner,false,true);
         audience_.exchangePayment.reset();
         prepareMeeting();message="notice.advance_exchanged";return true;
     }

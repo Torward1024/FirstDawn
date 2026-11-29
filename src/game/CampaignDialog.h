@@ -16,7 +16,7 @@ struct CampaignDialog {
     std::string image,palette;
     std::array<int,4> crop{};
     int selected=0,first=0;
-    bool note=false,newspaper=false,barMenu=false;
+    bool note=false,errorNote=false,textOnly=false,newspaper=false,barMenu=false;
     enum class Book { Closed, Index, Reading, Facts };
     Book book=Book::Closed;
     int column=0,section=-1;
@@ -28,7 +28,7 @@ struct CampaignDialog {
     void show(std::string heading,std::vector<Row> content,std::function<void()> onBack={}) {
         title=std::move(heading);rows=std::move(content);back=std::move(onBack);selected=first=0;
         book=Book::Closed;column=0;section=-1;subject.clear();more={};
-        note=newspaper=barMenu=false;messageAdvisor.clear();messageAt=choiceAt={-1,-1};image.clear();palette.clear();crop={};
+        note=errorNote=textOnly=newspaper=barMenu=false;messageAdvisor.clear();messageAt=choiceAt={-1,-1};image.clear();palette.clear();crop={};
     }
     void move(int delta,int visible) {
         selected=std::clamp(selected+delta,0,std::max(0,int(rows.size())-1));

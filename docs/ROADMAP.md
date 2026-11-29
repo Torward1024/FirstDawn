@@ -7,7 +7,7 @@ not the fraction of the original game restored.
 
 ## Baseline and progress
 
-Version **0.80.0** verifies nine of the eleven presentation contracts. The map, units, fonts, controls, scaling, localization, options, animation and sound formats have DOS comparisons. Ten title frames, twenty-five conquest frames, 33 palace and award frames and the Roman launch dock match in full. Eighteen diplomatic speeches and menus, 44 greeting animation frames, and three audience input sequences also match. Whole-screen coverage still has gaps in the discovery report after an exchange and several advisors. The Roland driver has a MIDI comparison and still needs a rendered audio reference. [Presentation comparisons](PRESENTATION.md)
+Version **0.81.0** imports and continues original DOS campaigns through the ordinary Load Game menu. Ten DOS checkpoints have transfer and replay comparisons. Two fresh Earth games follow Roman retirement on Prince and Russian defeat on Emperor from the title. The Roman game matches all seven capitals and the final score. The presentation package now has ten verified contracts. [DOS campaigns](DOS_CAMPAIGNS.md) and [presentation comparisons](PRESENTATION.md)
 
 Version **0.79.0** completes the five information contracts. The campaign map now leads to all six advisors, World reports, the complete Civilopedia and contextual command help. [Information screens and DOS comparisons](INFORMATION_REPORTS.md)
 
@@ -29,20 +29,20 @@ The 2026-11-06 audit remains the baseline for the full scope.
 validation. [parity.json](parity.json) owns requirement statuses;
 [PARITY_STATUS.md](PARITY_STATUS.md) is the complete generated list of 121 contracts.
 
-The inventory has **113 verified, 6 partial, 2 missing and 0 unresearched** requirements. The new comparisons cover starts, research choices, the calendar, city income and purchases, diplomacy, sea travel, control, climate and retirement.
+The inventory has **115 verified, 6 partial, 0 missing and 0 unresearched** requirements. The new comparisons cover starts, research choices, the calendar, city income and purchases, diplomacy, sea travel, control, climate and retirement.
 
 | Area | Available in the current build | Still required for original parity |
 | --- | --- | --- |
-| Engine and data | Separate pinned SCRP; JSON rules/limits/localization; image/font decoders; audited catalog fields. | Complete original-save import and remaining resource associations. |
-| New game and world | Expanded maps, setup choices, starting sites and bonuses, research offers, terrain specials, villages, periodic uprisings and pirate landings. | Full original campaign import and complete reference games. |
-| Research and economy | Advance catalog/prerequisites, owner science/treasuries, tax/luxury/science, maintenance, purchases/sales and production availability. | Remaining catalog effects, budget and advisor report presentation. |
-| Cities | All 17 city contracts have comparisons, including founding, labor, food, support, trade, mood, production and the four original city views. | Full campaign and audio comparisons continue under their own contracts. |
+| Engine and data | Separate pinned SCRP; JSON rules/limits/localization; image/font decoders; audited catalog fields. | Compare the remaining saved AI plans and the subsequent owner decisions. |
+| New game and world | Expanded maps, setup choices, starting sites and bonuses, research offers, terrain specials, villages, periodic uprisings and pirate landings. | Record complete games with matching inputs from world creation to the ending. |
+| Research and economy | Advance catalog/prerequisites, owner science/treasuries, tax/luxury/science, maintenance, purchases/sales and production availability. | Compare the remaining full advisor frames. |
+| Cities | All 17 city contracts have comparisons, including founding, labor, food, support, trade, mood, production and the four original city views. | Complete-game comparisons continue in the compatibility section. |
 | Rivals and phases | Settlement, engineering, production/research/rates, routed assaults, city relief, occupation, replacement, elimination, escorted expeditions, frontier sampling, patrols, mixed-stack watches, coastal reports, interception, coastal fire, air sorties, replay and saved meetings. | Compare complete DOS campaigns through rival turns, diplomacy and the endings. |
-| Units and warfare | All nineteen orders and combat contracts have comparisons, including native and weighted land travel, embarkation, combat, fallout, capital loss, occupation and replacement. | Full campaigns and other sound drivers are covered by the compatibility and audio packages. |
-| Diplomacy and trade | All fifteen contracts have comparisons covering meetings, treaties, espionage, courts, intelligence and trade. | Whole-game replays and further sound drivers are tracked in the compatibility and presentation packages. |
+| Units and warfare | All nineteen orders and combat contracts have comparisons, including native and weighted land travel, embarkation, combat, fallout, capital loss, occupation and replacement. | Complete-game comparisons continue in the compatibility section. |
+| Diplomacy and trade | All fifteen contracts have comparisons covering meetings, treaties, espionage, courts, intelligence and trade. | Compare the complete return to court after an exchanged discovery. |
 | Governments and global systems | All twelve contracts have DOS comparisons, including revolutions, the cabinet, all 21 wonders, pollution, disasters and climate. | Full campaign comparisons continue in the compatibility section. |
-| Interfaces and presentation | Map and minimap navigation, responsive city canvas, Game and World menus, six advisors, Civilopedia and Help. | Match the remaining composited transitions and compare rendered MT-32 playback. |
-| Endings and compatibility | Schema-3 saves and migration, colony landing, defeat, conquest, retirement, frozen scores, DOS standings, Hall of Fame, historical comparison, PowerGraph, score report and map replay with export. | The two missing contracts cover original campaign saves and full reference games. |
+| Interfaces and presentation | Map and minimap navigation, responsive city canvas, Game and World menus, six advisors, Civilopedia and Help. | Match the remaining discovery, court and advisor transitions at native resolution. |
+| Endings and compatibility | Schema-3 saves and migration, colony landing, defeat, conquest, retirement, frozen scores, DOS standings, Hall of Fame, historical comparison, PowerGraph, score report and map replay with export. | Compare resumed AI decisions, saved dialogs and live games from setup through the ending. |
 
 Eligible capital losses create a successor, divide cities and units, install
 palaces and split the treasury before conquest rewards. The player sees the
@@ -63,8 +63,8 @@ presentation stage closes comparisons instead of postponing all graphics.
 | F. City and global rules | Completed through 0.77, including wonder competition, city pollution and disaster reports. | `technology-effects`, `wonder-effects`, `world-events` |
 | G. Every information path | Game and World, the six advisors, Civilopedia and Help have comparisons in 0.79. Device and presentation options continue in graphics, input and audio. | `screen-main`, `screen-discovery`, `screen-game-menu`, `screen-advisors`, `screen-world-menu`, `screen-civilopedia`, `screen-options` |
 | H. Endings | Completed in 0.78, including the physical ship, launch, simultaneous arrivals, colony score, original ending displays, replay and Hall of Fame. | `spaceship-assembly`, `spaceship-launch`, `victory`, `score`, `screen-ending`, `screen-score` |
-| I. Presentation and audio closure | Nine contracts verified in 0.80. Match the remaining whole-screen transitions and compare the Roland synthesis and playback. | `graphics-terrain`, `graphics-units-cities`, `graphics-screens`, `graphics-fonts`, `graphics-animation`, `audio-formats`, `audio-playback`, `input-parity`, `viewport-scaling`, `localization`, `screen-options` |
-| J. Compatibility and 1.0 gate | Import complete original saves, classify reachable native branches and compare full games across civilizations/difficulties/governments and all endings. | `original-saves`, `native-semantic-map`, `resource-coverage`, `full-games` |
+| I. Presentation and audio | Ten contracts verified. Complete the outstanding diplomatic and advisor full-frame comparisons. Roland is compared at the original driver output. | `graphics-screens` |
+| J. Compatibility and 1.0 gate | Installation coverage is verified. Continue DOS AI-state import, saved dialogs, native branch classification and full campaigns. | `original-saves`, `save-state`, `screen-save-load`, `native-semantic-map`, `full-games` |
 
 ## Active delivery queue
 
@@ -108,16 +108,16 @@ Version 0.72 adds historical Earth, the full setup sequence, the science advisor
 
 Version 0.73 closes independent civilizations and rival turns. Rival spacecraft production, fit and launch now contribute to the separate endgame contracts. [Independent turns](INDEPENDENT_TURNS.md)
 
-The first eight packages are complete. Version 0.80 verifies nine presentation contracts. Stage I retains two named comparisons. Two requirements are still missing across the roadmap, playable DOS-save import and complete DOS campaign comparisons.
+The first eight packages are complete. Six contracts remain partial across the last two packages. All 47 orders, 173 catalog entries and 52 effect keys now link to their owning comparisons.
 
 | Order | Priority | Next playable milestone | Acceptance / unresolved work |
 | --- | --- | --- | --- |
-| 1 | P1 | Graphics, input and audio | Compare the return from a diplomatic exchange through discovery, complete the remaining advisor frames, and compare rendered MT-32 output. |
-| 2 | P2 | Full compatibility and release gate | Import original campaigns, finish the semantic map and compare complete DOS games across difficulties, civilizations and endings. |
+| 1 | P1 | Original screen transitions | Compare the complete discovery-to-court return and remaining advisor frames, including save/load at modal boundaries. |
+| 2 | P2 | Full campaigns and compatibility | Compare original AI plans and their subsequent orders, classify remaining native branches, and extend the recorded retirement and defeat runs to the remaining endings and difficulties. |
 
 P0 identifies absent/blocked campaign capabilities; P1 completes original features;
 P2 closes exhaustive comparisons on usable paths. All are required for 1.0.0.
-Observed defects blocking play take precedence. Stages D–J remain scheduled beyond this short queue.
+Observed defects blocking play take precedence. Stages I and J contain the remaining work.
 
 ## Transfer and validation process
 

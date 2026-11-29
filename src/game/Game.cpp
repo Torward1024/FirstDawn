@@ -814,6 +814,10 @@ uint64_t Game::researchAdvanceCount(int owner) const {
     if (known) for (const auto& t:rules_.technologies)
         if (!t.repeatable && known->count(t.id) && (initial==startingKnowledge_.end() || !initial->second.count(t.id))) count=add(count,1);
     const auto progress=foreignResearch_.find(owner);
+    if (const auto entry=dosResearchAdjustment_.find(owner);entry!=dosResearchAdjustment_.end()) {
+        if (entry->second<0) count-=std::min(count,uint64_t(-entry->second));
+        else count=add(count,unsigned(entry->second));
+    }
     return add(count,owner==0 ? futureTechnologies_ : progress==foreignResearch_.end() ? 0 : progress->second.future);
 }
 uint64_t Game::researchCost(int owner) const {
@@ -1288,7 +1292,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
     huts_.clear();reducedHutSites_.clear();pendingTribe_=0;
     rivalMissionRequests_.clear();
     landSectors_.reset();councilRegions_.reset();landRouteField_={};
-    foreignTreasuries_.clear();foreignEconomies_.clear();foreignResearch_.clear();conquestOwner_=-1;
+    foreignTreasuries_.clear();foreignEconomies_.clear();foreignResearch_.clear();dosResearchAdjustment_.clear();dosTribeFlags_.reset();conquestOwner_=-1;
     if (rules_.financePolicy.initialEnabled) for (const auto& player:participants_) if (player.owner) {
         const auto finance=startingFinances(rules_,level,false,player.civilization);
         foreignTreasuries_[player.owner]=finance.money;
@@ -2268,6 +2272,14 @@ scrp::JsonValue Game::snapshot() const {
         put(root,"spaceship_landing",std::move(landed));
     }
     auto wonders=array();for (const auto& id:builtWonders_) wonders.array.push_back(text(id));put(root,"built_wonders",std::move(wonders));
+    if (dosTribeFlags_) put(root,"dos_tribe_flags",num(*dosTribeFlags_));
+    if (!dosResearchAdjustment_.empty()) {
+        auto entries=array();
+        for (const auto& [owner,adjustment]:dosResearchAdjustment_) {
+            auto row=array();row.array={num(owner),num(adjustment)};entries.array.push_back(std::move(row));
+        }
+        put(root,"dos_discovery_counts",std::move(entries));
+    }
     if (!technologySources_.empty()) {
         auto sources=array();
         for (const auto& nation:technologySources_) for (const auto& tech:nation.second) {
@@ -2950,6 +2962,10 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             }
             if (spent>next.palaceAwards_) throw std::runtime_error("More palace extensions than awards");
         }
+        if (root.contains("dos_tribe_flags")) {
+            if (!next.campaignTurns_ || !rules_.generation.native) throw std::runtime_error("Invalid DOS roster");
+            next.dosTribeFlags_=integer(root,"dos_tribe_flags",0,255);
+        }
         next.readCivilWars(root);
         if (root.contains("research") && !scrp::Json::readUInt64(root["research"],next.research_)) throw std::runtime_error("Invalid saved research counter");
         if (!Limits::allows(limits_.research,next.research_)) throw std::runtime_error("Saved research exceeds limits.json");
@@ -3033,6 +3049,17 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                         rules_.technologies[size_t(tech)].repeatable || !initial.insert(id.str).second)
                         throw std::runtime_error("Invalid starting technology");
                 }
+            }
+        }
+        if (root.contains("dos_discovery_counts")) {
+            const auto& entries=root["dos_discovery_counts"];
+            if (!entries.isArray() || entries.size()>7) throw std::runtime_error("Invalid DOS discovery counts");
+            for (const auto& row:entries.array) {
+                if (!row.isArray() || row.size()!=2) throw std::runtime_error("Invalid DOS discovery count");
+                const int owner=row.at(0).asInt(-1),adjustment=row.at(1).asInt(0);
+                if (row.at(0).asNumber(-1)!=owner || !next.participant(owner) || !adjustment ||
+                    row.at(1).asNumber(0)!=adjustment || adjustment < -32768 || adjustment>32767 ||
+                    !next.dosResearchAdjustment_.emplace(owner,adjustment).second) throw std::runtime_error("Invalid DOS discovery count");
             }
         }
         if (root.contains("advance_sources")) {
@@ -3793,7 +3820,8 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 if(loss.captor<0 && !rules_.civilizationLifecycle.nonMilitaryLoss) throw std::runtime_error("Unavailable saved unattributed loss");
                 if(row.contains("reason")) {
                     loss.reason=row["reason"].asString();
-                    if(!rules_.replacementSearch.enabled || (loss.reason!="no_site" && loss.reason!="variant_used")) throw std::runtime_error("Invalid saved elimination reason");
+                    const bool imported=loss.reason=="dos" && next.dosTribeFlags_ && !loss.generation;
+                    if(!rules_.replacementSearch.enabled || (!imported && loss.reason!="no_site" && loss.reason!="variant_used")) throw std::runtime_error("Invalid saved elimination reason");
                 }
                 const auto* end=next.succession(loss.owner,loss.generation+1);
                 if(!scrp::Json::readUInt64(row["turn"],loss.turn) || loss.turn>next.turn_ || (!next.eliminations_.empty() && loss.turn<next.eliminations_.back().turn) || loss.owner==loss.captor || !next.participant(loss.owner) || (loss.captor>=0 && !next.participant(loss.captor)) || !losses.emplace(loss.owner,loss.generation).second || next.eliminated(loss.captor) ||
@@ -4150,11 +4178,17 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         *this = std::move(next); error.clear(); return true;
     } catch (const std::exception& e) { error = e.what(); return false; }
 }
-bool Game::save(const scrp::SaveStore& store, const std::string& name, std::string& error,const std::vector<TurnEvent>& news) const {
+bool Game::save(const scrp::SaveStore& store, const std::string& name, std::string& error,const std::vector<TurnEvent>& news,SavedCourtView court) const {
     if (tiles_.empty()) { error = "No game in progress"; return false; }
     std::string output;
     auto data=snapshot();
     put(data,"fame_id",text(fameId_));
+    if (court.row || court.greeting!=-1) {
+        if (audience_.owner<0 || court.row<0 || court.row>int(rules_.technologies.size()+16) ||
+            court.greeting < -1 || court.greeting>3 || (court.greeting>=0 && !audience_.received)) {error="Invalid audience view";return false;}
+        auto view=object();put(view,"row",num(court.row));put(view,"greeting",num(court.greeting));
+        put(data,"court_view",std::move(view));
+    }
     if (!news.empty()) {
         auto reports=array();for (const auto& event:news) reports.array.push_back(encodeEvent(event));
         put(data,"unread_reports",std::move(reports));
@@ -4163,7 +4197,7 @@ bool Game::save(const scrp::SaveStore& store, const std::string& name, std::stri
     if (!store.writeAtomic(name, output)) { error = "Could not write save"; return false; }
     error.clear(); return true;
 }
-bool Game::load(const scrp::SaveStore& store, const std::string& name, std::string& error,std::vector<TurnEvent>* news) {
+bool Game::load(const scrp::SaveStore& store, const std::string& name, std::string& error,std::vector<TurnEvent>* news,SavedCourtView* court) {
     scrp::JsonValue value;if (!store.read(name,value,&error)) return false;
     if (!value.contains("fame_id")) {
         // Loading the same pre-0.50 save twice must not enter it twice.
@@ -4187,7 +4221,15 @@ bool Game::load(const scrp::SaveStore& store, const std::string& name, std::stri
             for (const auto& row:reports.array) pending.push_back(decodeEvent(row,bounds));
         } catch (const std::exception& e) {error=e.what();return false;}
     }
+    SavedCourtView view;
+    if (value.contains("court_view")) try {
+        const auto& node=value["court_view"];
+        if (!node.isObject() || node.size()!=2 || !value["audience"].isObject()) throw std::runtime_error("Invalid saved audience view");
+        view.row=integer(node,"row",0,int(rules_.technologies.size()+16));view.greeting=integer(node,"greeting",-1,3);
+        if (view.greeting>=0 && !value["audience"]["received"].boolean) throw std::runtime_error("Invalid saved greeting");
+    } catch (const std::exception& e) {error=e.what();return false;}
     if (!restore(value,error)) return false;
+    if (court) *court=view;
     if (news) *news=std::move(pending);
     return true;
 }

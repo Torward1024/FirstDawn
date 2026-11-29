@@ -31,7 +31,8 @@ void catalog(const Rules& rules,const J& binding,const J& fixture) {
     auto link=std::find_if(d.rows.begin(),d.rows.end(),[](const auto& r){return bool(r.select);});
     CHECK(link!=d.rows.end());d.selected=int(link-d.rows.begin());d.activate();CHECK(d.title!="Alphabet");
     d.close();CHECK(d.title=="Alphabet");
-    book.article(d,3,"hills");CHECK(!d.image.empty() && d.crop[2]==106);
+    book.article(d,0,"alphabet",[]{},true);CHECK(d.textOnly && d.image.empty());
+    book.article(d,3,"hills");CHECK(!d.textOnly);CHECK(!d.image.empty() && d.crop[2]==106);
     CHECK(std::any_of(d.rows.begin(),d.rows.end(),[](const auto& row){return row.text.find("Mining")!=std::string::npos;}));
 }
 
@@ -44,6 +45,15 @@ void licensedCatalog() {
     CHECK(civ1::loadViewerConfig(viewer,error));
     std::map<std::string,std::pair<int,int>> sizes;
     std::set<std::string> palettes;
+    std::vector<std::string> missing;
+    CHECK(civ1::verifyResourceBindings(missing)>150 && missing.empty());
+    for (const auto& [key,topic]:binding["order_errors"].object) {
+        CampaignDialog d;book.note(d,topic.str,{},true);
+        CHECK(d.note && d.errorNote && !d.rows.empty());
+    }
+    CampaignDialog exchanged;book.article(exchanged,0,"alphabet",[]{},true);
+    CHECK(exchanged.textOnly && exchanged.image.empty() && exchanged.more);
+    auto facts=exchanged.more;facts();CHECK(exchanged.textOnly && exchanged.image.empty() && exchanged.book==CampaignDialog::Book::Facts);
     int articles=0,narratives=0,pictures=0;
     for (int kind=0;kind<=4;++kind) {
         CampaignDialog d;book.index(d);d.selected=kind+1;d.activate();

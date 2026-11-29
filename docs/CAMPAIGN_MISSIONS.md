@@ -4,7 +4,7 @@ The 0.76 diplomatic campaign covers all fifteen diplomacy, espionage and trade c
 
 ## Reproduce the reference
 
-I use an English DOS Civilization installation from the 474.01 family. The supported CIV.EXE has SHA-256 `68c4ef132963b066fbeb42314047856ff8f9792a5fde2bdbc05bb23a0ec54970`. The canonical 474.01 executable has a different digest. ASOUND.CVL, MGRAPHIC.EXE and MISC.EXE match the 474.01 build manifest byte for byte. The executable fingerprint identifies the precise local variant. [474.01 manifest](https://github.com/sjmelia/civd/blob/edb32b495af4acc47c8a9ac4e93b74871f8ab70f/civ.sha256)
+I use an English DOS Civilization installation whose startup screen displays version 475.01. The supported CIV.EXE has SHA-256 `68c4ef132963b066fbeb42314047856ff8f9792a5fde2bdbc05bb23a0ec54970`. The canonical 474.01 executable has a different digest. ASOUND.CVL, MGRAPHIC.EXE and MISC.EXE match the 474.01 build manifest byte for byte. The executable fingerprint identifies the precise local variant. [474.01 manifest](https://github.com/sjmelia/civd/blob/edb32b495af4acc47c8a9ac4e93b74871f8ab70f/civ.sha256)
 
 In DOSBox, load slot 1 from the reference installation. Open Tenochtitlan at (66,20), choose HAPPY at logical coordinates (145,110), move the pointer outside the panel and capture the native 320×200 image. Use the VGA display and 20,000 emulated cycles. The saved city occupies slot 5 and has size 13 on turn 267 in 1170 AD at Emperor difficulty. The comparison covers two fixed regions to exclude the cursor and palette animation. The repository stores coordinates, facts and SHA-256 digests. Original files and screen captures stay in the local installation.
 

@@ -60,7 +60,7 @@ void Civilopedia::commandHelp(CampaignDialog& dialog) {
     dialog.back=[this,&dialog](){note(dialog,"HELP2");};
 }
 std::string Civilopedia::passage(int kind,const std::string& id,const std::string& section,bool facts) const {
-    const char* groups[]={"technology","building","unit","terrain","concept","help"};
+    const char* groups[]={"technology","building","unit","terrain","concept","help","error"};
     const std::string key=std::string("pedia.")+groups[kind]+"."+id+(facts ? ".facts" : ".text");
     const auto translated=locale_.text(key);
     if (translated!=key) return translated;
@@ -68,8 +68,8 @@ std::string Civilopedia::passage(int kind,const std::string& id,const std::strin
     return found==texts_[kind].end() ? std::string{} : found->second;
 }
 bool Civilopedia::hasHelp(const std::string& topic) const {return !passage(5,topic,topic).empty();}
-void Civilopedia::note(CampaignDialog& dialog,const std::string& topic,const std::string& subject) {
-    auto body=passage(5,topic,topic);
+void Civilopedia::note(CampaignDialog& dialog,const std::string& topic,const std::string& subject,bool error) {
+    auto body=passage(error ? 6 : 5,topic,topic);
     if (body.empty()) return;
     std::vector<CampaignDialog::Row> rows;
     for (auto at=body.find("$US");at!=std::string::npos;at=body.find("$US",at+subject.size())) body.replace(at,3,subject);
@@ -80,7 +80,7 @@ void Civilopedia::note(CampaignDialog& dialog,const std::string& topic,const std
         rows.push_back({line});
     }
     dialog.show(locale_.text("setup.civ_note"),std::move(rows));
-    dialog.note=true;
+    dialog.note=true;dialog.errorNote=error;
 }
 void Civilopedia::help(CampaignDialog& dialog,const std::string& topic) {
     if (topic.empty() || !hasHelp(topic)) category(dialog,5);
@@ -114,12 +114,12 @@ void Civilopedia::category(CampaignDialog& dialog,int kind,int page,int cursor) 
     dialog.selected=std::clamp(cursor,0,std::max(0,int(dialog.rows.size())-1));
     if (kind<0 || pages>1) dialog.more=[this,&dialog,kind,page](){category(dialog,kind,page+1);};
 }
-void Civilopedia::article(CampaignDialog& dialog,int section,const std::string& id,std::function<void()> back) {
+void Civilopedia::article(CampaignDialog& dialog,int section,const std::string& id,std::function<void()> back,bool textOnly) {
     const int kind=section==6 ? 1 : section;
     if (!back) back=[this,&dialog,kind](){category(dialog,kind);};
-    showArticle(dialog,kind,id,std::move(back),false);
+    showArticle(dialog,kind,id,std::move(back),false,textOnly);
 }
-void Civilopedia::showArticle(CampaignDialog& dialog,int kind,const std::string& id,std::function<void()> back,bool facts) {
+void Civilopedia::showArticle(CampaignDialog& dialog,int kind,const std::string& id,std::function<void()> back,bool facts,bool textOnly) {
     const auto& entries=entries_.at(size_t(kind));
     const auto entry=std::find_if(entries.begin(),entries.end(),[&](const Entry& e){return e.id==id;});
     if (entry==entries.end()) return;
@@ -138,8 +138,8 @@ void Civilopedia::showArticle(CampaignDialog& dialog,int kind,const std::string&
             const auto other=std::find_if(entries_[0].begin(),entries_[0].end(),[&](const Entry& e){return e.id==partner;});
             if (other!=entries_[0].end()) text=locale_.text("pedia.with",{{"item",text},{"other",entryName(0,*other)}});
         }
-        rows.push_back({relation.empty() ? text : locale_.text(relation,{{"item",text}}),[this,&dialog,group,target,kind,id,back](){
-            article(dialog,group,target,[this,&dialog,kind,id,back](){showArticle(dialog,kind,id,back,true);});
+        rows.push_back({relation.empty() ? text : locale_.text(relation,{{"item",text}}),[this,&dialog,group,target,kind,id,back,textOnly](){
+            article(dialog,group,target,[this,&dialog,kind,id,back,textOnly](){showArticle(dialog,kind,id,back,true,textOnly);});
         },true,x,group==1 ? 2 : group==2 ? 12 : 9,group ? target : "",group && kind==0 ? 12 : 8});
     };
     if (!reading && kind==0) {
@@ -208,9 +208,9 @@ void Civilopedia::showArticle(CampaignDialog& dialog,int kind,const std::string&
         rows.push_back({locale_.text("pedia.terrain_defense",{{"n",std::to_string(t.defensePercent-100)}}),{},true,12,12});
     }
     dialog.show(entryName(kind,*entry),std::move(rows),back);
-    dialog.section=kind;dialog.subject=id;dialog.book=reading ? CampaignDialog::Book::Reading : CampaignDialog::Book::Facts;
-    if (reading && kind!=5) dialog.more=[this,&dialog,kind,id,back](){showArticle(dialog,kind,id,back,true);};
-    if (kind<5) {
+    dialog.section=kind;dialog.subject=id;dialog.textOnly=textOnly;dialog.book=reading ? CampaignDialog::Book::Reading : CampaignDialog::Book::Facts;
+    if (reading && kind!=5) dialog.more=[this,&dialog,kind,id,back,textOnly](){showArticle(dialog,kind,id,back,true,textOnly);};
+    if (kind<5 && !textOnly) {
         const auto& picture=bindings_["pictures"].at(size_t(kind))[id.c_str()];
         if (picture.isArray() && picture.size()==6) {
             dialog.image=picture.at(0).asString();dialog.palette=picture.at(1).asString();

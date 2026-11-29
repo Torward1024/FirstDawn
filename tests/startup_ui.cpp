@@ -1,6 +1,7 @@
 #define SDL_MAIN_HANDLED
 #include "game/Game.h"
 #include "game/Play.h"
+#include "SyntheticDosSave.h"
 #include "scrp/Vfs.h"
 #include <SDL.h>
 #include <chrono>
@@ -23,14 +24,15 @@ J payload(const fs::path& path) {
     if (file) scrp::Json::parse(std::string(std::istreambuf_iterator<char>(file),{}),data);
     return data.contains("payload") ? data["payload"] : data;
 }
-void drive(PlayOptions options,const std::function<void(const std::function<void(SDL_Keycode)>&)>& action) {
+template<class Input> void drive(PlayOptions options,const Input& action) {
     std::exception_ptr failure;
     std::thread input([&](){
         try {
             waitFor([](){return SDL_WasInit(SDL_INIT_VIDEO) && SDL_GetWindowFromID(1);},"startup window");
             const Uint32 fence=SDL_RegisterEvents(1);
-            auto key=[&](SDL_Keycode code) {
+            auto key=[&](SDL_Keycode code,SDL_Keymod modifiers=KMOD_NONE) {
                 SDL_Event events[2]{};events[0].type=SDL_KEYDOWN;events[0].key.keysym.sym=code;
+                events[0].key.keysym.mod=modifiers;
                 events[0].key.keysym.scancode=SDL_GetScancodeFromKey(code);events[1].type=fence;
                 if (SDL_PeepEvents(events,2,SDL_ADDEVENT,0,0)!=2) throw std::runtime_error("Cannot queue startup input");
                 waitFor([&](){return !SDL_HasEvent(fence);},"startup input");
@@ -86,6 +88,33 @@ int main() {
             key(SDLK_l);key(SDLK_RETURN); // Empty slot zero returns to the title.
             key(SDLK_l);key(SDLK_DOWN);key(SDLK_DOWN);key(SDLK_RETURN);key(SDLK_LEFTBRACKET);
             waitFor([&](){return payload(saved)["cities"].size()==2;},"load manual slot two from the title");
+        });
+        // A mounted DOS slot and a local save can occupy the same row. Escape must
+        // return to that row, and choosing either source must preserve the other.
+        const auto dos=base/"dos";fs::create_directories(dos);
+        auto writeBytes=[&](const char* name,const std::vector<uint8_t>& bytes) {
+            std::ofstream out(dos/name,std::ios::binary);out.write(reinterpret_cast<const char*>(bytes.data()),std::streamsize(bytes.size()));
+            if (!out) throw std::runtime_error("Could not write DOS fixture");
+        };
+        writeBytes("CIVIL2.SVE",test::dos::state());writeBytes("CIVIL2.MAP",test::dos::mapPage(true));
+        writeBytes("CIVIL4.SVE",test::dos::state());writeBytes("CIVIL4.MAP",test::dos::mapPage(true));
+        if (!scrp::Vfs::mountDir(dos.u8string())) throw std::runtime_error("Could not mount DOS fixture");
+        drive(opt,[&](auto key){
+            key(SDLK_l);key(SDLK_DOWN);key(SDLK_DOWN);key(SDLK_RETURN);key(SDLK_ESCAPE);
+            key(SDLK_RETURN);key(SDLK_DOWN);key(SDLK_RETURN);key(SDLK_LEFTBRACKET);
+            waitFor([&](){return payload(saved)["setup"]["leader"].str=="Tester";},"choose DOS source and save locally");
+        });
+        drive(opt,[&](auto key){
+            key(SDLK_l);key(SDLK_DOWN);key(SDLK_DOWN);key(SDLK_RETURN);key(SDLK_RETURN);key(SDLK_LEFTBRACKET);
+            waitFor([&](){return payload(saved)["cities"].size()==2;},"choose FirstDawn source in the same slot");
+        });
+        drive(opt,[&](auto key){
+            key(SDLK_l);for (int i=0;i<4;++i) key(SDLK_DOWN);
+            key(SDLK_RETURN);key(SDLK_s,KMOD_SHIFT);key(SDLK_RETURN);
+            const auto manual=base/"research"/"manual-3.json";
+            waitFor([&](){return payload(manual)["setup"]["leader"].str=="Tester";},"save after a DOS autosave uses the fourth manual slot");
+            key(SDLK_RETURN);key(SDLK_LEFTBRACKET);
+            waitFor([&](){return payload(saved)["setup"]["leader"].str=="Tester";},"dismiss the write receipt and return to the game");
         });
         fs::remove_all(base);std::cout<<"Startup and first research SDL input passed\n";return 0;
     } catch (const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}

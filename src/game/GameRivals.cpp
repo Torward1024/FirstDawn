@@ -21,12 +21,14 @@ ProductionContext Game::productionContext(const City& c) const {
     context.advancedGovernment=std::find(p.earlyGovernments.begin(),p.earlyGovernments.end(),government(c.owner))==p.earlyGovernments.end();
     const auto* player=participant(c.owner);
     if (player) context.personality=p.personalities.at(player->civilization);
-    std::vector<int> terrain;terrain.reserve(tiles_.size());
-    for (const auto& tile:tiles_) terrain.push_back(tile.terrain);
     const bool plan=rules_.rivalStrategy.enabled && rules_.generation.start.terrainScores.size()==rules_.terrains.size();
-    WorldSites sites;
-    if (plan) sites=evaluateWorldSites(rules_,seed_,terrain);
-    else sites.region=worldRegions(rules_,terrain);
+    std::optional<WorldSites> derived;
+    if (!plan) {
+        std::vector<int> terrain;terrain.reserve(tiles_.size());
+        for (const auto& tile:tiles_) terrain.push_back(tile.terrain);
+        derived.emplace().region=worldRegions(rules_,terrain);
+    }
+    const WorldSites& sites=plan ? turnSites(derived) : *derived;
     const auto& regions=sites.region;
     const auto region=regions[size_t(c.y)*rules_.width+c.x];
     auto sameRegion=[&](int x,int y){return regions[size_t(y)*rules_.width+x]==region;};
@@ -52,7 +54,7 @@ ProductionContext Game::productionContext(const City& c) const {
     context.continentDefense=forces[c.owner].defense;
     if (plan) {
         ContinentContext assessment;assessment.own=forces[c.owner];
-        assessment.area=numeric(std::count(regions.begin(),regions.end(),region));
+        assessment.area=numeric(sites.regionAreas[region]);
         assessment.sites=numeric(sites.siteCounts[region]);
         assessment.technology=knows(rules_.rivalStrategy.technology,c.owner);
         for (auto& player:forces) {
@@ -105,12 +107,13 @@ void Game::chooseCityProduction(City& c) {
 }
 
 int openingSettlementDecision(const RivalOpeningRules& rules,const std::vector<int>& qualities,
-                              int64_t nearestCityDistance,bool blocked) {
+                              int64_t nearestCityDistance,bool blocked,bool firstEarthTurn) {
     if (qualities.size()!=rules.directions.size()+1) throw std::invalid_argument("Invalid settlement neighborhood");
     if (!qualities.front() || blocked) return -1;
-    size_t best=0;
-    for (size_t i=1;i<qualities.size();++i) if (qualities[i]>qualities[best]) best=i;
-    if (qualities[best]<rules.minimumQuality || int64_t(qualities[best])+nearestCityDistance<rules.distanceThreshold) return -1;
+    const bool historical=firstEarthTurn && rules.earthFirstTurnQuality>0;
+    const auto best=historical ? size_t{0} : size_t(std::max_element(qualities.begin(),qualities.end())-qualities.begin());
+    const int quality=historical ? rules.earthFirstTurnQuality : qualities[best];
+    if (quality<rules.minimumQuality || int64_t(quality)+nearestCityDistance<rules.distanceThreshold) return -1;
     return int(best);
 }
 
@@ -182,6 +185,7 @@ Work Game::rivalEngineeringOrder(const Unit& u,const City& nearest,int64_t dista
 }
 
 const WorldSites& Game::turnSites(std::optional<WorldSites>& cache) const {
+    if (!replacementSites_.dosRanks.empty()) return replacementSites_;
     if (!cache) {
         std::vector<int> terrain;terrain.reserve(tiles_.size());
         for (const auto& t:tiles_) terrain.push_back(t.terrain);
@@ -246,7 +250,7 @@ void Game::advanceRivalSettler(Unit& settler,const WorldSites& sites) {
             const int nx=wrap(int64_t(x)+d.first),ny=y+d.second;
             values.push_back(tile(nx,ny) ? qualityAt(size_t(ny)*rules_.width+nx) : 0);
         }
-        int decision=openingSettlementDecision(config,values,nearest,blocked);
+        int decision=openingSettlementDecision(config,values,nearest,blocked,worldSettings_.earth && turn_==0);
         if (decision<0 && campaignTurns_ && difficulty_ && nearestCity && !nearestCity->owner && !blocked &&
             nearest>1 && researchAdvanceCount(owner)<researchAdvanceCount() &&
             values.front()>=rules_.campaignDifficulty.frontierQuality &&

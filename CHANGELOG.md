@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [0.81.0] - 2026-11-29
+
+- Match new historical Earth games through voluntary retirement and defeat. Rival settlers found their turn-zero capitals on the historical squares. Command replays without setup overrides use the normal campaign turn order.
+- Open original campaigns through Load Game or `--dos-slot`. Read the SVE/MAP pair, then save the continued campaign as local FirstDawn JSON.
+- Show the original ruler titles and save confirmation. After an autosave is loaded, manual saving selects the fourth slot.
+- Preserve native replay ordering, original advance counts, extinct tribes, city reserves, spacecraft, stored site scores and native region ranks. Replay further commands directly from a DOS slot.
+- Restore original error notes and the text-only discovery article during a diplomatic exchange. Save the court greeting and selection.
+- Verify mounted resource bindings, the DOS transfer dispatcher and the archived replay records. Compare the Roland driver at its timed MIDI output.
+
 ## [0.80.0] - 2026-11-29
 
 - Restore VGA coastlines, river bends, map layers, owner colors, city walls, nine font sets and both original pointers.

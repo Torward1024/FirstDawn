@@ -101,6 +101,7 @@ J Game::writeHistory() const {
     }
     result.object={{"start",scrp::Json::uint64Value(history_.start)},{"partial",partial},
         {"produced",std::move(produced)},{"events",std::move(rows)}};
+    if (history_.dosEntries) result.object.emplace_back("dos_entries",scrp::Json::uint64Value(history_.dosEntries));
     return result;
 }
 
@@ -117,6 +118,11 @@ void Game::readHistory(const J& root) {
     if (history_.start>turn_ || v["partial"].type!=J::Type::Bool || !v["events"].isArray() || !v["produced"].isArray())
         throw std::runtime_error("Invalid campaign replay");
     history_.partial=v["partial"].boolean;
+    if (v.contains("dos_entries")) {
+        uint64_t entries=counter(v["dos_entries"]);
+        if (entries>v["events"].size() || entries>4096/3) throw std::runtime_error("Invalid DOS replay length");
+        history_.dosEntries=size_t(entries);
+    }
     if (history_.start && !history_.partial) throw std::runtime_error("Incomplete replay baseline");
     for (const auto& id:v["produced"].array) if (rules_.unit(cleanText(id))<0 || !producedTypes_.insert(id.str).second)
         throw std::runtime_error("Invalid replay production history");
@@ -129,7 +135,8 @@ void Game::readHistory(const J& root) {
         HistoryEvent e(K(it-names.begin()),counter(row["turn"]));
         e.nation=cleanText(row["nation"]);e.slot=integer(row["slot"],e.nation=="barbarians" ? 0 : 1,int(rules_.civilizations.size()));
         if (row.contains("detail")) e.detail=cleanText(row["detail"]);
-        if (e.turn<last || e.turn>turn_ || (e.nation=="barbarians" ? e.slot!=0 : rules_.civilization(e.nation)<0)) throw std::runtime_error("Invalid replay date or nation");
+        const bool dos=history_.events.size()<history_.dosEntries;
+        if ((!dos && e.turn<last) || e.turn>turn_ || (e.nation=="barbarians" ? e.slot!=0 : rules_.civilization(e.nation)<0)) throw std::runtime_error("Invalid replay date or nation");
         last=e.turn;
         if (e.changesMap()) {
             e.x=integer(row["x"],0,rules_.width-1);e.y=integer(row["y"],0,rules_.height-1);
@@ -139,7 +146,7 @@ void Game::readHistory(const J& root) {
         baseline=baseline && e.kind==K::Existing;
         if ((e.kind==K::Discovery && rules_.technology(e.detail)<0) ||
             (e.kind==K::Government && rules_.government(e.detail)<0) ||
-            (e.kind==K::FirstUnit && (!producedTypes_.count(e.detail) || !firstUnits.insert(e.detail).second)) ||
+            (e.kind==K::FirstUnit && (!producedTypes_.count(e.detail) || (!firstUnits.insert(e.detail).second && !dos))) ||
             (e.kind==K::Wonder && (rules_.building(e.detail)<0 || rules_.buildings[size_t(rules_.building(e.detail))].category!="wonder")) ||
             ((e.kind==K::Peace || e.kind==K::War || (e.kind==K::Elimination && !e.detail.empty())) && rules_.civilization(e.detail)<0))
             throw std::runtime_error("Invalid historical event subject");

@@ -25,6 +25,14 @@ void Game::writeReplacementState(J& root) const {
     auto cache=object(),counts=array();
     for(size_t n:replacementSites_.siteCounts) counts.array.push_back(number(n));
     cache.object.emplace_back("cells",std::move(sites));cache.object.emplace_back("site_counts",std::move(counts));
+    if (!replacementSites_.dosRanks.empty()) {
+        auto original=array();
+        for (size_t i=0;i<replacementSites_.dosRanks.size();++i) {
+            auto region=array();region.array={number(replacementSites_.dosRanks[i]),number(replacementSites_.regionAreas[i])};
+            original.array.push_back(std::move(region));
+        }
+        cache.object.emplace_back("dos_regions",std::move(original));
+    }
     root.object.emplace_back("replacement_sites",std::move(cache));
     if(replacements_.empty()) return;
     auto history=array();
@@ -49,7 +57,7 @@ void Game::readReplacementState(const J& root) {
         replacementSites_=evaluateWorldSites(rules_,seed_,terrain);
     } else {
         const auto& cache=root["replacement_sites"];const auto& cells=cache["cells"];const auto& counts=cache["site_counts"];
-        if(!cache.isObject() || cache.object.size()!=2 || !cells.isArray() || cells.size()!=tiles_.size() ||
+        if(!cache.isObject() || cache.object.size()!=2u+cache.contains("dos_regions") || !cells.isArray() || cells.size()!=tiles_.size() ||
            !counts.isArray() || counts.array.empty() || counts.size()>tiles_.size()) throw std::runtime_error("Invalid saved replacement site cache");
         for(const auto& n:counts.array) replacementSites_.siteCounts.push_back(bounded(n,tiles_.size()));
         const size_t regions=counts.size();
@@ -64,7 +72,18 @@ void Game::readReplacementState(const J& root) {
         for(size_t i=0;i<tiles_.size();++i) {
             ++area[replacementSites_.region[i]];
         }
-        for(size_t r=0;r<regions;++r) if(!area[r] || replacementSites_.siteCounts[r]>area[r]) throw std::runtime_error("Invalid saved replacement region size");
+        const auto& original=cache["dos_regions"];
+        if (cache.contains("dos_regions") && (!dosTribeFlags_ || !original.isArray() || original.size()!=regions || regions>32))
+            throw std::runtime_error("Invalid saved DOS region table");
+        for (size_t r=0;r<regions;++r) {
+            if (!area[r]) throw std::runtime_error("Unused replacement region");
+            if (cache.contains("dos_regions")) {
+                const auto& pair=original.at(r);
+                if (!pair.isArray() || pair.size()!=2) throw std::runtime_error("Invalid saved DOS region");
+                replacementSites_.dosRanks.push_back(int(bounded(pair.at(0),15)));
+                area[r]=bounded(pair.at(1),tiles_.size());
+            } else if (replacementSites_.siteCounts[r]>area[r]) throw std::runtime_error("Invalid saved replacement region size");
+        }
         replacementSites_.regionAreas=std::move(area);
         replacementSites_.indexNorthRow(rules_);
     }

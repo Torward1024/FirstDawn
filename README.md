@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-In **0.80.0**, I can play with the original VGA terrain, city and unit layers, hear the DOS speaker or my own imported sound bank, and resize the map while keeping the original city layout. [Presentation and sound setup](docs/PRESENTATION.md)
+In **0.81.0**, I can open the original DOS saves from the title menu and continue them in FirstDawn. The original installation supplies the graphics, fonts, music drivers and campaign files. [Playing DOS campaigns](docs/DOS_CAMPAIGNS.md)
 
 In **0.79.0**, I can open the six original advisors with F1–F6, compare civilizations in Demographics and look up any of the 169 distinct Civilopedia index names. [Report controls and original comparisons](docs/INFORMATION_REPORTS.md)
 
@@ -152,7 +152,7 @@ The playable development slice includes settlers, eight-direction movement,
 exploration, founding cities, worked tiles, food and growth, unit production
 and saving/loading. [Diplomatic meetings](docs/DIPLOMACY.md)
 interrupt human land encounters before combat and support ordinary peace proposals,
-tribute, Senate intervention and static original leader portraits. Pending decisions
+tribute, Senate intervention and animated audiences with the original leaders. Pending decisions
 survive saving/loading. Ordinary land sightings now interrupt human movement or
 rival settler/military processing; saved continuation resumes without repeating
 city finances, movement or random decisions. The independent-turn comparisons cover public treaties, secret attacks and the year change.
@@ -165,7 +165,8 @@ last military city loss when the original replacement window is closed, with
 saved history and deferred captured-technology selection. Ordinary early losses
 now support [paired rival replacement](docs/RIVAL_REPLACEMENT.md). [Starvation loss and human defeat](docs/CIVILIZATION_LIFECYCLE.md) now use the
 native cities/settlers condition, save the result and stop further orders.
-Capital capture can cause a civil war. Ending artwork and space victory remain open.
+Capital capture can cause a civil war. A colony arriving at Alpha Centauri triggers
+the space victory, final score and Hall of Fame. [Campaign endings](docs/SPACEFLIGHT.md)
 [Revolutions and government choice](docs/GOVERNMENTS.md) are playable through
 GAME, including Anarchy and Pyramids. Full Civ1 reproduction is still ahead.
 
@@ -244,21 +245,21 @@ The later rival, occupation and diplomatic comparisons are in the [implementatio
   palaces and walls. Wonders and assembled spacecraft parts are excluded.
   Benefits/upkeep change immediately, and the sale marker survives saving/loading.
   Refunds, eligibility categories and the per-turn restriction are JSON settings.
-  This is a development interface; the original city screen is still incomplete.
+  Selecting an improvement in the city list opens the original sale confirmation.
 - Buy production with B or the city button. The confirmation shows price and
   treasury; Enter/Y or Buy pays, Escape/N or Cancel leaves the order unchanged.
   Purchased shields persist and complete in the next production phase. Unit,
   building, wonder/spacecraft and empty-stock prices are JSON rules verified against
   657 owned-code inputs. Disorder blocks unit purchases, but permits buildings.
-  The confirmation is a development interface; original artwork/layout is pending.
+  The city screen comparisons cover the purchase quote, the sale offer and the production chooser.
 - Change production with C or Change in the city. The chooser lists only currently
   available products on the original gray pattern, with cyan selection, estimated
   turns and unit A/D/M. Arrows and paging browse; Enter or clicking a row commits;
   Escape cancels. H/F1 or Help Available opens catalog facts, including costs and
   prerequisites, without changing the order. Unit previews use original sprites.
   The city uses the native blue layout, building thumbnails, population/resource
-  rows and storage boxes. [City screen notes](docs/CITY_SCREEN.md) describe the
-  validated regions and remaining original interfaces, including VIEW and help pages.
+  rows and storage boxes. INFO shows the garrison, MAP opens the city map and VIEW
+  opens the city panorama. [City screen comparisons](docs/CITY_SCREEN.md)
 - Settlers build roads, irrigate, mine and convert terrain. Bridge Building unlocks
   river roads, RailRoad unlocks railroads and Construction unlocks fortresses.
   Improvements affect travel, yields and defense; construction progress is saved.
@@ -297,9 +298,9 @@ The later rival, occupation and diplomatic comparisons are in the [implementatio
   can be acquired. Try `firstdawn.exe --script tests/scenarios/capture.json`;
   [behaviour notes](docs/ORIGINAL_LOGIC.md#city-occupation-090) describe remaining limits.
 
-The local resource set has 106 PIC images, 10 MAP images, 38 palettes and nine font
-sets. MAP files currently decode as indexed images; original world/save import is
-not implemented.
+The reference installation has 106 PIC images, ten saved MAP pages, 38 palettes and
+nine font sets. Load Game reads the world and campaign state from each original
+MAP/SVE pair. [Playing an original campaign](docs/DOS_CAMPAIGNS.md)
 
 The catalogs are checked against the local CIV.EXE: 67 ordinary advances plus
 repeatable Future Tech, 28 units and 45 buildings/wonders/spacecraft products.
@@ -311,7 +312,7 @@ turn-by-turn DOS parity.
 Terrain stages, polar belts, site scores and isolated first-civilization placement
 match local original-code traces. Starts use existing land without a forced clearing.
 Rival allocation and geographic compensation also match isolated native traces.
-Open areas include whole-screen transitions, rendered Roland audio, playable DOS-save import and complete campaign comparisons. Starting advances
+Open areas include whole-screen transitions, complete DOS AI-state import and recorded start-to-ending comparisons. Starting advances
 depend on geography and rival positions. They unlock prerequisites without raising
 the discovery counter; schema-3 saves retain this distinction and load older games.
 The city uses a native-size canvas for its four views. The Game and World menus and six advisors have original-game comparisons.
@@ -322,9 +323,8 @@ See the [ranked parity backlog](docs/PARITY_STATUS.md), [extraction strategy](do
 
 In AD years on Prince and above, rival cities need less food to grow and
 fewer shields for units and ordinary buildings when the human leads the power
-standings. A model query now calculates
-the rebel cities and palace sites for an eligible capital capture. Creating the
-successor and transferring its cities and units during play remain open.
+standings. When a capital falls, an eligible civil war creates a successor,
+transfers the rebel cities and units and splits the treasury.
 [Power standings and capital capture](docs/POWER_AND_CIVIL_WAR.md)
 
 ## Project layout

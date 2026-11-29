@@ -1,4 +1,6 @@
 #include "core/civ1/Speaker.h"
+#include "core/civ1/DosSave.h"
+#include "game/Game.h"
 #define SDL_MAIN_HANDLED
 #include "Version.h"
 #include "core/civ1/Resources.h"
@@ -70,6 +72,7 @@ int run(int argc, char** argv) {
                       << "  --resources DIR   Original DOS game files (read-only)\n"
                       << "  --assets DIR      FirstDawn assets directory\n  --mod DIR         Resource/data overlay (repeatable)\n"
                       << "  --image NAME      Initial PIC/MAP\n  --list            List images\n"
+                      << "  --dos-slot 0..9   Resume an installed CIVIL?.SVE and CIVIL?.MAP pair\n"
                       << "  --verify          Decode all PIC/MAP/PAL, no window\n"
                       << "  --export FILE.bmp Export selected image, no window\n"
                       << "  --smoke-test      Render once and exit\n"
@@ -95,11 +98,16 @@ int run(int argc, char** argv) {
         else if (arg == "--production") play.production = true;
         else if (arg == "--city") play.city = true;
         else if (arg == "--smoke-test") smoke = true;
-        else if (arg == "--resources" || arg == "--assets" || arg == "--mod" || arg == "--image" || arg == "--export" ||
+        else if (arg == "--dos-slot" || arg == "--resources" || arg == "--assets" || arg == "--mod" || arg == "--image" || arg == "--export" ||
                  arg == "--city-event" || arg == "--city-tab" || arg == "--production-help" || arg == "--sale" || arg == "--script" || arg == "--simulate" || arg == "--scenario-start" || arg == "--capture" || arg == "--seed" || arg == "--save-dir" || arg == "--language" || arg=="--civilization" ||
                   arg=="--difficulty" || arg=="--civilizations" || arg=="--leader" || arg=="--frame-tick" || arg=="--setup-screen" || arg=="--map-size" || arg=="--report") {
             if (++i == argc) { std::cerr << "Missing value for " << arg << '\n'; return 2; }
             if (arg == "--resources") resourceDir = argv[i];
+            if (arg=="--dos-slot") {
+                std::string value=argv[i];
+                if (value.size()!=1 || value[0]<'0' || value[0]>'9') {std::cerr<<"Invalid DOS slot\n";return 2;}
+                play.dosSlot=value[0]-'0';
+            }
             if (arg == "--assets") assetsDir = argv[i];
             if (arg == "--mod") mods.emplace_back(argv[i]);
             if (arg == "--image") { imageName = argv[i]; gallery = true; }
@@ -201,6 +209,22 @@ int run(int argc, char** argv) {
                 if (civ::decodeFont(fontBytes,i,font,error)) ++fonts; else { ++bad; std::cerr << "FONTS.CV: " << error << '\n'; }
             }
         } else {++bad;std::cerr<<"Missing or empty FONTS.CV\n";}
+        std::vector<std::string> bindingErrors;
+        const auto bound=civ::verifyResourceBindings(bindingErrors);
+        for (const auto& issue:bindingErrors) {++bad;std::cerr<<issue<<'\n';}
+        std::cout<<"Bound DOS resources: "<<bound<<".\n";
+        int campaigns=0;
+        firstdawn::Rules rules;firstdawn::Limits limits;
+        if (!rules.load(error) || !limits.load(error)) {std::cerr<<error<<'\n';return 1;}
+        for (int slot=0;slot<10;++slot) {
+            const auto file=civ::dosSlotFile(slot,".SVE");
+            if (!scrp::Vfs::exists(file) && !scrp::Vfs::exists(civ::dosSlotFile(slot,".MAP"))) continue;
+            std::vector<uint8_t> state,map;
+            firstdawn::Game imported(rules,limits);
+            if (civ::readDosSlot(slot,state,map,error) && imported.importDosSave(state,map,error)) ++campaigns;
+            else {++bad;std::cerr<<file<<": "<<error<<'\n';}
+        }
+        std::cout<<"Playable DOS campaigns: "<<campaigns<<".\n";
         int sounds=0,meetingSounds=0,eventSounds=0,programs=0;
         scrp::JsonValue gameConfig;
         if (!scrp::Json::parseAsset("data/game.json",gameConfig,&error)) {std::cerr<<error<<'\n';return 1;}

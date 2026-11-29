@@ -82,6 +82,11 @@ std::vector<size_t> startingGeography(const Rules& rules,const WorldSites& sites
 
 void WorldSites::indexNorthRow(const Rules& rules) {
     if (rules.width!=rules.generation.referenceWidth || rules.height!=rules.generation.referenceHeight) return;
+    if (!dosRanks.empty()) {
+        northRankOne.resize(size_t(rules.width));
+        for (size_t x=0;x<northRankOne.size();++x) northRankOne[x]=dosRanks.at(region.at(x))==1;
+        return;
+    }
     // Adjacent cells have different region IDs precisely when one is water.
     // This recovers the pre-polar classes even after loading a terraformed map.
     std::vector<bool> group(regionAreas.size());

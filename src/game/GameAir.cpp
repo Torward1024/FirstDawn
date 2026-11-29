@@ -297,6 +297,7 @@ bool Game::consumeFlightFuel(Unit& plane) {
     WorldAction action;action.kind=WorldActionKind::FuelLoss;action.actor=plane.id;
     action.x=plane.x;action.y=plane.y;action.before={plane};action.visible=seesUnit(0,plane);
     action.event={"notice.air_fuel_lost",{{"item",spec.id}}};
+    if (!plane.owner) action.event.arguments.emplace_back("error_topic","notice.air_fuel_lost");
     if (action.visible) turnEvents_.push_back(action.event);
     worldActions_.push_back(std::move(action));return true;
 }

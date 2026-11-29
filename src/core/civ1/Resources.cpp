@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cctype>
 #include <filesystem>
+#include <set>
 
 namespace firstdawn::civ1 {
 namespace {
@@ -125,6 +126,49 @@ bool loadImage(const std::string& name, const ViewerConfig& config, PicImage& ou
     else if (out.packedPixels) paletteSource = "standard EGA";
     else if (out.embeddedPalette) paletteSource = "embedded M0";
     return true;
+}
+
+namespace {
+void collectDosFiles(const scrp::JsonValue& node,std::set<std::string>& files) {
+    auto collect=[&](const std::string& name) {
+        auto ext=std::filesystem::u8path(name).extension().u8string();
+        std::transform(ext.begin(),ext.end(),ext.begin(),[](unsigned char c){return char(std::toupper(c));});
+        if (ext==".PIC" || ext==".PAL" || ext==".TXT" || ext==".CV" || ext==".CVL" || ext==".MAP") files.insert(name);
+    };
+    if (node.type==scrp::JsonValue::Type::String) collect(node.str);
+    for (const auto& [name,value]:node.object) {collect(name);collectDosFiles(value,files);}
+    for (const auto& value:node.array) collectDosFiles(value,files);
+}
+}
+size_t verifyResourceBindings(std::vector<std::string>& errors) {
+    scrp::JsonValue manifest;
+    std::string error;
+    if (!scrp::Json::parseAsset("data/dos_resources.json",manifest,&error)) {errors.push_back(error);return 0;}
+    for (const char* field:{"binding_files","sound_devices","scene_palettes"}) if (!manifest[field].isArray() || !manifest[field].size()) {
+        errors.push_back(std::string("Invalid DOS resource list: ")+field);return 0;
+    }
+    std::set<std::string> files;
+    collectDosFiles(manifest["sound_devices"],files);collectDosFiles(manifest["scene_palettes"],files);
+    for (const auto& path:manifest["binding_files"].array) {
+        scrp::JsonValue bindings;
+        if (!scrp::Json::parseAsset(path.str,bindings,&error)) {errors.push_back(error);continue;}
+        collectDosFiles(bindings,files);
+        if (!bindings.contains("order_errors")) continue;
+        std::vector<uint8_t> bytes;
+        const auto& errorFile=bindings["text_files"].at(6).str;
+        if (!scrp::Vfs::read(errorFile,bytes)) continue;
+        const auto sections=decodeTextSections(bytes);
+        for (const auto& entry:bindings["order_errors"].object) {
+            const auto it=sections.find(entry.second.str);
+            if (it==sections.end() || it->second.empty()) errors.push_back(errorFile+" has no text for "+entry.second.str);
+        }
+    }
+    size_t found=0;
+    for (const auto& file:files) {
+        if (scrp::Vfs::exists(file)) ++found;
+        else errors.push_back("Missing bound DOS resource: "+file);
+    }
+    return found;
 }
 
 std::vector<std::string> imageNames() {

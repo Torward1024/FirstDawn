@@ -123,7 +123,7 @@ std::optional<int> Game::technologySource(int owner,const std::string& id) const
     }
     return {};
 }
-void Game::discover(const std::string& id,int owner,int source,bool announcement) {
+void Game::discover(const std::string& id,int owner,int source,bool announcement,bool exchange) {
     const std::string discovered=id;
     const int t=rules_.technology(discovered);if (t<0) throw std::runtime_error("Unknown discovered technology");
     const auto& rule=rules_.technologies[size_t(t)];
@@ -166,8 +166,12 @@ void Game::discover(const std::string& id,int owner,int source,bool announcement
     }
     if (!owner && researchTarget_==discovered) {researchTarget_.clear();research_=0;researchDecision_=true;}
     clampMovement();
-    if (!owner) turnEvents_.push_back({"notice.technology_discovered",{{"technology",discovered},
-        {"modern",modern ? "1" : "0"},{"scientists",scientists ? "1" : "0"},{"announcement",announcement ? "1" : "0"}}});
+    if (!owner) {
+        TurnEvent event{"notice.technology_discovered",{{"technology",discovered},{"modern",modern ? "1" : "0"},
+            {"scientists",scientists ? "1" : "0"},{"announcement",announcement ? "1" : "0"}}};
+        if (exchange) event.arguments.emplace_back("court_exchange","1");
+        turnEvents_.push_back(std::move(event));
+    }
     if (first && owner!=barbarianOwner()) for (const auto& b:rules_.buildings) {
         if (b.category=="wonder" && b.obsolete==discovered && hasWonder(b.id))
             turnEvents_.push_back({"notice.wonder_expired",{{"item",b.id},{"technology",discovered}}});

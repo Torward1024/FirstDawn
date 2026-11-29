@@ -28,6 +28,7 @@ struct HistoryEvent {
 struct CampaignHistory {
     uint64_t start=0;
     bool partial=false;
+    size_t dosEntries=0; // Original files may contain older dates later in the log.
     std::vector<HistoryEvent> events;
 };
 

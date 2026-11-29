@@ -28,7 +28,13 @@
   },
   "settler_advice": {"site_quality": 10, "mine": "hills", "irrigate": "plains", "no_road": "river", "first_help_turns": [20,60], "second_help_turns": [40,80]},
   "concepts": ["Veteran Units","Fortify","Irrigation","Mining","Roads","RailRoads","Anarchy","Despotism","Monarchy","Communism","Republic","Democracy","Fortress","Pillage","Disband","Pollution","Sentry","Luxuries","Taxes","Science","Trade Routes"],
-  "text_files": ["BLURB0.TXT", "BLURB1.TXT", "BLURB2.TXT", "BLURB3.TXT", "BLURB4.TXT", "HELP.TXT"],
+  "text_files": ["BLURB0.TXT", "BLURB1.TXT", "BLURB2.TXT", "BLURB3.TXT", "BLURB4.TXT", "HELP.TXT", "ERROR.TXT"],
+  "order_errors": {
+    "notice.zone_of_control":"ZOC", "notice.no_amphibious_attack":"AMPHIB", "notice.needs_interceptor":"FIGHTER",
+    "notice.capture_land_only":"OCCUPY", "notice.cannot_pillage":"PILLAGE", "notice.pillage_city":"PILLAGE",
+    "notice.not_worker":"SETTLERS", "notice.cannot_found":"SETTLERS", "notice.no_water":"NOWATER", "mine":"NOMINE", "irrigate":"NOIRR",
+    "notice.join_limit":"ADDCITY", "notice.air_fuel_lost":"FUEL", "trireme":"TRIREME"
+  },
   "turn_messages": {
     "world.uprising":["",100,32],"world.guerrillas":["",100,32],"world.native_unrest":["",100,32],
     "world.pirates_land":["",100,32],

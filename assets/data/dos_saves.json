@@ -1,0 +1,22 @@
+{
+  "units": [
+    "settlers", "militia", "phalanx", "legion", "musketeers", "riflemen",
+    "cavalry", "knights", "catapult", "cannon", "chariot", "armor",
+    "mechanized_infantry", "artillery", "fighter", "bomber", "trireme", "sail",
+    "frigate", "ironclad", "cruiser", "battleship", "submarine", "carrier",
+    "transport", "nuclear", "diplomat", "caravan"
+  ],
+  "buildings": [
+    "palace", "barracks", "granary", "temple", "marketplace", "library",
+    "courthouse", "city_walls", "aqueduct", "bank", "cathedral", "university",
+    "mass_transit", "colosseum", "factory", "manufacturing_plant", "sdi_defense", "recycling_center",
+    "power_plant", "hydro_plant", "nuclear_plant", "ss_structural", "ss_component", "ss_module",
+    "pyramids", "hanging_gardens", "colossus", "lighthouse", "great_library", "oracle",
+    "great_wall", "magellans_expedition", "michelangelos_chapel", "copernicus_observatory", "shakespeares_theatre", "isaac_newtons_college",
+    "js_bachs_cathedral", "darwins_voyage", "hoover_dam", "womens_suffrage", "manhattan_project", "united_nations",
+    "apollo_program", "seti_program", "cure_for_cancer"
+  ],
+  "governments": [
+    "anarchy", "despotism", "monarchy", "communism", "republic", "democracy"
+  ]
+}

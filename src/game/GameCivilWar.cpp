@@ -33,6 +33,7 @@ bool Game::replacementVariantUsed(int owner,size_t index,const std::string& iden
     const auto original=std::find_if(replacements_.begin(),replacements_.end(),[&](const auto& r){return r.owner==owner && !r.generation;});
     const auto* first=succession(owner,1);
     bool high=(original!=replacements_.end() ? original->previous : first ? first->previous : identity)==pair[1];
+    if (dosTribeFlags_) high=(*dosTribeFlags_&(1<<player->slot))!=0;
     // A random upper identity sets the original-variant bit. A paired toggle leaves it alone.
     for (const auto& war:civilWars_) {
         if (war.owner!=owner) continue;
@@ -73,7 +74,7 @@ void Game::readCivilWars(const scrp::JsonValue& root) {
     size_t initialPlayers=0;
     for (const auto& player:participants_) {
         const auto* first=succession(player.owner,1);
-        if (first && first->previous.empty()) continue;
+        if ((first && first->previous.empty()) || (dosTribeFlags_ && player.slot>competition_)) continue;
         if (++initialPlayers>size_t(competition_) || (competition_>1 && player.slot>competition_))
             throw std::runtime_error("Invalid saved starting roster");
     }
@@ -97,7 +98,7 @@ void Game::clearRivalSlot(int owner) {
     for (const auto& u:units_) if (u.owner==owner) removed.insert(u.id);
     removeUnits(std::move(removed));
     for (auto& u:units_) u.seenBy.erase(owner);
-    foreignTreasuries_.erase(owner);foreignEconomies_.erase(owner);foreignResearch_.erase(owner);
+    foreignTreasuries_.erase(owner);foreignEconomies_.erase(owner);foreignResearch_.erase(owner);dosResearchAdjustment_.erase(owner);
     technologySources_.erase(owner);
     foreignKnowledge_.erase(owner);startingKnowledge_.erase(owner);rivalExploration_.erase(owner);
     rivalMissionRequests_.erase(owner);

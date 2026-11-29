@@ -31,6 +31,8 @@ int main() {
             CHECK(openingSettlementDecision(config,values,10,false)==d);
         }
         CHECK(openingSettlementDecision(config,{10,12,12,11,10,9,8,7,6},10,false)==1);
+        CHECK(openingSettlementDecision(config,{2,14,1,1,1,1,1,1,1},2,false,true)==0);
+        CHECK(openingSettlementDecision(config,{2,14,1,1,1,1,1,1,1},2,true,true)==-1);
         CHECK(openingSettlementDecision(config,{0,15,0,0,0,0,0,0,0},20,false)==-1);
         auto altered=config;altered.minimumQuality=14;
         CHECK(openingSettlementDecision(altered,std::vector<int>(9,13),20,false)==-1);

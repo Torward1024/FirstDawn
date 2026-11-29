@@ -17,6 +17,7 @@ struct WorldSites {
     std::vector<size_t> siteCounts;
     std::vector<size_t> regionAreas;
     std::vector<bool> northRankOne;
+    std::vector<int> dosRanks; // Saved land and sea ranks share the values 0 through 15.
     void indexNorthRow(const Rules& rules);
 };
 bool worldSpecial(const Rules& rules,uint32_t seed,int x,int y);

@@ -199,9 +199,11 @@ struct EmbassyReport {
     std::vector<std::pair<int,bool>> relations;
     std::vector<std::string> advances;
 };
+struct SavedCourtView {int row=0,greeting=-1;};
 struct Audience { int owner=-1; bool received=false; std::string offer{};uint64_t gold=0;int target=-1;std::optional<bool> waiveTribute{};bool diplomatVisit=false,pactDemand=false;
     // Older saved exchanges determine the outgoing advance at selection time.
     std::optional<std::string> exchangePayment{};
+    int greetingVariant=0;
     bool paymentNotice() const {return exchangePayment && !exchangePayment->empty();}
     bool terms() const {
         return target>=0 || offer=="exchange" || offer=="demand_advance" || offer=="gift_advance" ||
@@ -382,10 +384,12 @@ public:
     bool festivalGrowth(const City& city,uint64_t food,uint64_t consumption) const;
     scrp::JsonValue snapshot() const;
     bool restore(const scrp::JsonValue& value, std::string& error);
-    bool save(const scrp::SaveStore& store, const std::string& name, std::string& error,const std::vector<TurnEvent>& news={}) const;
-    bool load(const scrp::SaveStore& store, const std::string& name, std::string& error,std::vector<TurnEvent>* news=nullptr);
+    bool save(const scrp::SaveStore& store, const std::string& name, std::string& error,const std::vector<TurnEvent>& news={},SavedCourtView court={}) const;
+    bool load(const scrp::SaveStore& store, const std::string& name, std::string& error,std::vector<TurnEvent>* news=nullptr,SavedCourtView* court=nullptr);
+    bool importDosSave(const std::vector<uint8_t>& state,const std::vector<uint8_t>& map,std::string& error);
     bool scenario(const scrp::JsonValue& script, std::string& error, bool setupOnly=false);
 private:
+    friend class DosCampaignReader;
     Rules rules_;
     std::map<std::string,std::array<int,3>> leaderTraits_;
     Limits limits_;
@@ -476,6 +480,9 @@ private:
     std::map<int,uint64_t> foreignTreasuries_;
     struct ResearchState { uint64_t progress=0, future=0; };
     std::map<int,ResearchState> foreignResearch_;
+    // DOS records a discovery count without identifying every turn-zero grant.
+    std::map<int,int> dosResearchAdjustment_;
+    std::optional<int> dosTribeFlags_;
     struct EconomyState { std::string government; std::array<int,3> rates; bool unrest=false; };
     // Missing entries use JSON starting policies, never the human's current state.
     std::map<int,EconomyState> foreignEconomies_;
@@ -666,7 +673,7 @@ private:
     void advanceWork(bool legacy);
     void advanceUnits();
     void clampMovement();
-    void discover(const std::string& id,int owner=0,int source=Independent,bool announcement=false);
+    void discover(const std::string& id,int owner=0,int source=Independent,bool announcement=false,bool exchange=false);
     bool replacementKnowledgeEligible(const std::string& id) const;
     void borrowReplacementKnowledge(int owner);
     void refreshProduction();

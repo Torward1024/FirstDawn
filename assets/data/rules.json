@@ -4592,6 +4592,7 @@
     "enabled": true,
     "minimum_quality": 8,
     "distance_threshold": 15,
+    "earth_first_turn_quality": 15,
     "nearby_quality": 8,
     "directions": [
       [

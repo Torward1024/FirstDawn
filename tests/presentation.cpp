@@ -19,6 +19,7 @@
 #include <fstream>
 #include <iostream>
 #include <memory>
+#include <set>
 #include <stdexcept>
 
 using namespace firstdawn;
@@ -282,25 +283,42 @@ void audienceFrames(const char* resources,const J& samples) {
     auto pending=setup;J reception;
     check(scrp::Json::parse(R"({"owner":3,"received":false})",reception),"German emissary");
     pending.object.emplace_back("audience",std::move(reception));
-    for (auto& f:scenario.object) if (f.first=="setup") f.second=std::move(pending);
-    std::string greetingState;check(scrp::Json::stringify(scenario,greetingState),"Emissary scenario encoding");
-    std::ofstream(options.script)<<greetingState;
-    for (size_t variant=0;variant<samples["greetings"].size();++variant) {
-        auto arrival=options;arrival.smoke=false;arrival.courtTimeMs=variant*17;
-        uint64_t expected=0;check(scrp::Json::readUInt64(samples["greetings"].at(variant),expected),"Greeting frame fingerprint");
-        bool greeted=false;int attempts=0;
+    Rules rules;Limits limits;std::string error;
+    check(rules.load(error) && limits.load(error),error);
+    Game baseline(rules,limits);baseline.newGame(options.seed,options.civilization,options.difficulty);
+    std::set<int> compared;
+    for (unsigned seed=0;seed<80 && compared.size()<samples["greetings"].size();++seed) {
+        auto start=pending;
+        for (auto it=start.object.begin();it!=start.object.end();++it) if (it->first=="random_state") {start.object.erase(it);break;}
+        start.object.emplace_back("random_state",scrp::Json::uint64Value(seed*65537u));
+        for (auto& f:scenario.object) if (f.first=="setup") f.second=start;
+        auto game=baseline;
+        check(game.scenario(scenario,error,options.scenarioStart),error);
+        std::string reply;check(game.apply({Order::Audience,0,3,0,"receive"},reply),reply);
+        const int variant=game.audience().greetingVariant;
+        if (!compared.insert(variant).second) continue;
+        std::string state;check(scrp::Json::stringify(scenario,state),"Emissary scenario encoding");
+        std::ofstream(options.script)<<state;
+        auto arrival=options;arrival.smoke=false;arrival.courtTimeMs=unsigned(variant)*17;
+        uint64_t expected=0;check(scrp::Json::readUInt64(samples["greetings"].at(size_t(variant)),expected),"Greeting frame fingerprint");
+        int stage=0,frames=0;
         arrival.onFrame=[&](scrp::Gfx&) {
-            SDL_Event event{};
-            if (++attempts==1) {
-                event.type=SDL_KEYDOWN;event.key.keysym.sym=SDLK_RETURN;event.key.keysym.scancode=SDL_SCANCODE_RETURN;
-            } else {
-                greeted=capturedFrameHash(arrival.capture,width,height)==expected;
-                if (greeted || attempts==24) event.type=SDL_QUIT;
+            SDL_Event event{};SDL_Keycode key=SDLK_UNKNOWN;
+            const auto hash=capturedFrameHash(arrival.capture,width,height);
+            if (!stage) {key=SDLK_RETURN;++stage;}
+            else if (stage==1 && hash==expected) {key=SDLK_LEFTBRACKET;++stage;}
+            else if (stage==2) {key=SDLK_RETURN;++stage;}
+            else if (stage==3 && hash!=expected) {key=SDLK_RIGHTBRACKET;++stage;}
+            else if (stage==4 && hash==expected) {++stage;event.type=SDL_QUIT;}
+            if (++frames==50) event.type=SDL_QUIT;
+            if (key!=SDLK_UNKNOWN) {
+                event.type=SDL_KEYDOWN;event.key.keysym.sym=key;event.key.keysym.scancode=SDL_GetScancodeFromKey(key);
             }
             if (event.type) SDL_PushEvent(&event);
         };
-        check(play(arrival)==0 && greeted,"Receiving the German greeting "+std::to_string(variant));
+        check(play(arrival)==0 && stage==5,"Save and restore the German greeting "+std::to_string(variant));
     }
+    check(compared.size()==samples["greetings"].size(),"Campaign RNG did not select every greeting");
     std::ifstream campaign("tests/fixtures/independent_turns.json");
     check(scrp::Json::parse(std::string(std::istreambuf_iterator<char>(campaign),{}),scenario),"Intervention scenario");
     options.competition=3;

@@ -199,7 +199,7 @@ struct CompetitionRules {
 };
 struct RivalOpeningRules {
     bool enabled=false;
-    int minimumQuality=8, distanceThreshold=15, nearbyQuality=8;
+    int minimumQuality=8, distanceThreshold=15, nearbyQuality=8, earthFirstTurnQuality=15;
     std::vector<std::pair<int,int>> directions{{0,-1},{1,-1},{1,0},{1,1},{0,1},{-1,1},{-1,0},{-1,-1}};
     std::vector<std::pair<int,int>> excludedOffsets, nearbyOffsets;
 };

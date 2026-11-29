@@ -41,7 +41,7 @@ void Game::finishUnitMovement(EntityId id,std::string& message) {
         for (const auto& d:rules_.rivalOpening.directions)
             if (!oceanProbe(u->x+d.first,u->y+d.second)) return;
         message="notice.unit_lost";
-        turnEvents_.push_back({message,{{"item",type.id}}});
+        turnEvents_.push_back({message,{{"item",type.id},{"error_topic","trireme"}}});
     } else {
         if (!consumeFlightFuel(*u)) return;
         message="notice.air_fuel_lost";

@@ -1,0 +1,12 @@
+{
+  "binding_files": [
+    "data/campaign.json", "data/earth.json", "data/game.json", "data/sprites.json",
+    "data/viewer.json", "data/visuals.json"
+  ],
+  "sound_devices": ["ISOUND.CVL", "ASOUND.CVL", "TSOUND.CVL", "RSOUND.CVL", "NSOUND.CVL"],
+  "scene_palettes": [
+    "BACK0A.PAL", "BACK0M.PAL", "BACK1A.PAL", "BACK1M.PAL", "BACK2A.PAL", "BACK2M.PAL", "BACK3A.PAL",
+    "BIRTH0.PAL", "BIRTH1.PAL", "BIRTH2.PAL", "BIRTH3.PAL", "BIRTH4.PAL", "BIRTH5.PAL",
+    "BIRTH6.PAL", "BIRTH7.PAL", "BIRTH8.PAL", "DISCOVR1.PAL", "DISCOVR2.PAL"
+  ]
+}

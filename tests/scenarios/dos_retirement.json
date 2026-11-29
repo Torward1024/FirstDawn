@@ -1,0 +1,4 @@
+{
+  "commands": [{"order": "retire"}],
+  "expect": {"outcome": "retired"}
+}

@@ -1,12 +1,14 @@
 # Implementation audit, updated 2026-11-29
 
-FirstDawn **0.80.0** has **113 verified, 6 partial, 2 missing and 0 unresearched** requirements. The inventory covers 121 original-game contracts, 47 commands, 173 catalog entries, 52 effect keys and 24 native modules.
+FirstDawn **0.81.0** has **115 verified, 6 partial, 0 missing and 0 unresearched** requirements. The inventory covers 121 original-game contracts, 47 commands, 173 catalog entries, 52 effect keys and 24 native modules.
 
-Nine of the eleven presentation requirements are verified. Ten whole title frames, twenty-five conquest frames, 33 palace and award frames and the Roman launch dock match the DOS renderer. Eighteen diplomatic speech and selection screens, four full greetings and 44 successive animation frames also match. SDL replays follow a treaty signature, selection of a third-party target and a technology exchange. The DOS routines supply map-layer, unit, city, glyph, clipping, clock and star-motion results. The licensed audio checks cover 48 IBM PIT traces and 49 sequences for each of AdLib, Tandy and Roland. SDL output was recorded for the IBM speaker, AdLib and Tandy. Complete composited transition coverage and an MT-32 rendering comparison remain open. [Presentation comparisons](PRESENTATION.md)
+The ten verified presentation contracts include the software sound drivers. The remaining graphics contract covers whole-screen comparisons after a diplomatic exchange and on advisor screens. All 173 catalog entries, 52 effects and 47 commands now reference their verified behavior. [Presentation comparisons](PRESENTATION.md)
 
-The Windows suite passed all 154 tests in 341.32 seconds. Eleven additional local checks passed with the DOS installation, sound-bank exports and SDL recordings. The release executable also matched ten title frames, twenty-five conquest frames and five palace layouts against the native compositor.
+Ten DOS checkpoints pass native save transfers, historical replay and deterministic resumed turns. The original dispatchers consume 81 buffers and reproduce 1,234 replay entries. The same voluntary retirement order reaches the ending on the same turn from all ten checkpoints. The startup SDL test selects either source in a shared slot. Two new Earth campaigns were played in DOSBox. The Roman retirement on Prince matches the treasury, all seven capitals, final turn, score and rating. Losing the last Russian settlers on Emperor reaches defeat with two surviving rival capitals. [DOS campaign comparisons](DOS_CAMPAIGNS.md)
 
 The [roadmap](ROADMAP.md) owns delivery priorities. The [requirement inventory](parity.json) supplies the counts and the [generated comparison index](PARITY_STATUS.md).
+
+The Windows suite passed all 155 tests. The optimized executable verified 157 mounted resources, decoded all 116 images without errors and replayed both fresh campaigns.
 
 ## Verification by milestone
 
@@ -15,7 +17,8 @@ remains partial. Each row records the evidence and remaining scope at the time o
 
 | Delivered slice | Evidence | Broader work still open |
 | --- | --- | --- |
-| VGA graphics, input and audio (0.80) | 4,048 terrain cases, 1,384 unit samples, 384 city samples, nine fonts, 116 images and five audio drivers. [Playable features and checks](PRESENTATION.md) | The return from exchanged technology through its discovery report, full frames for several advisors and rendered MT-32 playback. |
+| DOS campaigns (0.81) | Ten imported checkpoints, historical tribes, replay chronology, court view and native action notices. [DOS campaigns](DOS_CAMPAIGNS.md) | Remaining AI state and live new-game-to-ending comparisons. |
+| VGA graphics, input and audio (0.80) | 4,048 terrain cases, 1,384 unit samples, 384 city samples, nine fonts, 116 images and five audio drivers. [Playable features and checks](PRESENTATION.md) | The return from exchanged technology through its discovery report, and the remaining advisor frames. |
 | Advisors, reports and Civilopedia (0.79) | Six advisors, World reports, all six indexes, the Game menu and contextual help. [Information screen comparisons](INFORMATION_REPORTS.md) | Detailed presentation, input and audio comparisons continue in the next package. |
 | Spaceships and every ending (0.78) | City delivery through a saved space victory, competing arrivals, loss of a palace, retirement, original scene and score comparisons. [Spaceflight](SPACEFLIGHT.md) | All eight requirements have comparisons. Full campaigns and remaining audio drivers are tracked separately. |
 | Governments, wonders and global events (0.77) | The DOS comparisons cover 1,144 budget choices and cancellations, 168 wonder lookups, 225 pollution calculations, ten cabinets and seven speaker streams. [Governments and global events](GOVERNMENTS.md) | All 12 requirements have comparisons. |
@@ -76,8 +79,8 @@ remains partial. Each row records the evidence and remaining scope at the time o
 | Governments, wonders and global events | 12 | 0 | 0 | 0 |
 | Spaceships and every ending | 8 | 0 | 0 | 0 |
 | Advisors, reports and Civilopedia | 5 | 0 | 0 | 0 |
-| Close graphics, input and audio comparisons | 9 | 2 | 0 | 0 |
-| Persistence and full-game release validation | 0 | 4 | 2 | 0 |
+| Close graphics, input and audio comparisons | 10 | 1 | 0 | 0 |
+| Persistence and full-game release validation | 1 | 5 | 0 | 0 |
 
 The inventory tracks 47 commands. Home, disband, retirement, year-limit decisions, research choices, purchases, wonder assistance, embassy, investigation and sabotage have comparisons. Embarkation and unloading have cargo, landing and SDL comparisons. All six fitting choices and launch have DOS comparisons, including a World-menu flight and a saved arrival.
 
@@ -96,8 +99,8 @@ The inventory tracks 47 commands. Home, disband, retirement, year-limit decision
 
 | Priority | Finding | Implementation evidence / remaining outcome |
 | --- | --- | --- |
-| P1 | Complete screens and audio. | Compare remaining artwork, viewport scaling, input, animations, options, music and sound effects. |
-| P2 | Close reference comparisons and compatibility. | Compare whole campaigns, complete original-save import, and finish screen, input, audio and native-module coverage for 1.0. |
+| P1 | Complete composite screen comparisons. | Match the discovery-to-court return, remaining advisor frames and saved dialogs. |
+| P2 | Close campaign and compatibility comparisons. | Compare sustained native AI state and decisions, review reachable branches and record live campaigns through each ending. |
 
 
 The complete transfer sequence and the active delivery queue are in [ROADMAP.md](ROADMAP.md).
