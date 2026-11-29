@@ -2,7 +2,7 @@
 
 You command a Roman ironclad near the island Babylon wants to settle. Press
 Enter to end a turn. Use the arrow keys or numeric keypad to move the ironclad.
-F5 saves and F9 loads. Both scenarios use the stock rules and seed 1.
+The left bracket key saves and the right bracket key loads. Both scenarios use the stock rules and seed 1.
 
 ```powershell
 .\firstdawn.exe --seed 1 --civilization romans --civilizations 3 --scenario-start tests/scenarios/naval_convoy.json
@@ -21,7 +21,7 @@ default settings. If end-turn confirmation is enabled, press Enter. In 3420 BC
 move northwest, then west into the loaded ship. The transport and its three passengers go down together.
 The cruiser can still retaliate. The eastern shore remains unsettled.
 An SDL keyboard replay checked this branch with the original graphics, automatic
-end of turn and an F5/F9 save during the approach. The restored world matched
+end of turn and a quick save during the approach. The restored world matched
 the model at each input checkpoint.
 
 **Defend Ostia.** The Roman garrison faces a Babylonian battleship offshore

@@ -12,7 +12,7 @@ One polluted square deducts 10. Babylon owns a third wonder. Its citizens and
 wonder belong to its own civilization.
 
 The final-year panel shows the breakdown before asking whether to continue.
-Game → Retire shows it immediately during ordinary play. Use F5 and F9 to
+Game → Retire shows it immediately during ordinary play. Use the left and right bracket keys to
 save and restore either result. Continuing keeps the original result, even
 if a later conquest ends the campaign.
 

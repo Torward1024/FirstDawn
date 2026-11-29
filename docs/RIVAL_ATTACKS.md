@@ -77,7 +77,7 @@ replay ends; Space/Enter/end-turn input during opponent playback is discarded to
 avoid an extra turn. Production/research attention follows the replay.
 
 The game model has already completed its transaction before replay starts. The
-transient visual queue is not serialized. F5 waits at the same input boundary as
+transient visual queue is not serialized. Quick save waits at the same input boundary as
 ordinary movement and saves the completed model state; loading resumes that state
 without replaying an old battle. Saving halfway through a visual effect is not a
 separate model phase. All rule/state/presentation bindings remain in FirstDawn;

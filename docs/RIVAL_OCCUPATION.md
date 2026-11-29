@@ -47,7 +47,7 @@ home/cargo links keep normal fog visibility; only the occupier and local stack
 are forced into the visible action. Human city loss reports the
 captor, gold and acquired advance when applicable; hidden rival-only captures do
 not expose a technology notification. No human research chooser opens for a rival
-reward. F5/F9 and post-capture diplomatic pauses retain committed rewards and
+reward. quick save/load and post-capture diplomatic pauses retain committed rewards and
 continue the turn without granting them again.
 
 ## JSON and persistence
@@ -87,7 +87,7 @@ knowledge without prerequisite closure, production, capital loss, razing, home
 and cargo cleanup, peace, disabled policy, wide-counter rollback, separate combat
 and entry actions, saved post-capture contact continuation and old-rule migration.
 Three independent SDL paths cover visible, hidden and disabled-animation replay
-with queued input and F5/F9. A CLI scenario exercises one complete capture turn.
+with queued input and quick save/load. A CLI scenario exercises one complete capture turn.
 A zero-duration replay case verifies that queued Return/Space confirmations do
 not advance a second turn. Save/load barriers observe events and full saved state.
 CI fixtures contain no original assets.

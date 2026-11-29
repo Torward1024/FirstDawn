@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [0.79.0] - 2026-11-29
+
+- Restore the six advisor shortcuts, military losses, empire trade, attitude and city reports.
+- Add the World map, current and destroyed wonders, the five leading cities and all thirteen demographics with their ranks.
+- Restore the complete Civilopedia index, subject pages, return navigation and the two BC command help sheets.
+- Add Find City, the original preferences, the manual save list and confirmation when quitting or retiring.
+
 ## [0.78.0] - 2026-11-28
 
 - Build, fit, inspect and launch the human spacecraft, with connected equipment, flight statistics and capital-loss rules.

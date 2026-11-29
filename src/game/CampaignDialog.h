@@ -8,20 +8,27 @@
 namespace firstdawn {
 // State of a DOS-style campaign message or list, including its return action.
 struct CampaignDialog {
-    struct Row {std::string text;std::function<void()> select{};bool enabled=true;};
+    struct Row {std::string text;std::function<void()> select{};bool enabled=true;
+        int x=12,ink=1;std::string icon{};int advance=8;};
     std::string title;
     std::vector<Row> rows;
     std::function<void()> back;
     std::string image,palette;
     std::array<int,4> crop{};
     int selected=0,first=0;
-    bool note=false,newspaper=false;
+    bool note=false,newspaper=false,barMenu=false;
+    enum class Book { Closed, Index, Reading, Facts };
+    Book book=Book::Closed;
+    int column=0,section=-1;
+    std::string subject;
+    std::function<void()> more;
     std::string messageAdvisor;
     std::array<int,2> messageAt{{-1,-1}},choiceAt{{-1,-1}};
     bool open() const {return !title.empty();}
     void show(std::string heading,std::vector<Row> content,std::function<void()> onBack={}) {
         title=std::move(heading);rows=std::move(content);back=std::move(onBack);selected=first=0;
-        note=newspaper=false;messageAdvisor.clear();messageAt=choiceAt={-1,-1};image.clear();palette.clear();crop={};
+        book=Book::Closed;column=0;section=-1;subject.clear();more={};
+        note=newspaper=barMenu=false;messageAdvisor.clear();messageAt=choiceAt={-1,-1};image.clear();palette.clear();crop={};
     }
     void move(int delta,int visible) {
         selected=std::clamp(selected+delta,0,std::max(0,int(rows.size())-1));

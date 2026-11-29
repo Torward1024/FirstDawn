@@ -149,7 +149,7 @@ int main() {
                     key(mode=="completion_cancel" ? SDLK_ESCAPE : SDLK_RETURN);
                     key(SDLK_ESCAPE);
                     if (mode=="completion_multiple") {key(SDLK_c);key(SDLK_HOME);key(SDLK_DOWN);key(SDLK_RETURN);key(SDLK_ESCAPE);}
-                    key(SDLK_F5);SDL_Event quit{};quit.type=SDL_QUIT;SDL_PushEvent(&quit);return;
+                    key(SDLK_LEFTBRACKET);SDL_Event quit{};quit.type=SDL_QUIT;SDL_PushEvent(&quit);return;
                 }
                 if (mode=="city") {key(SDLK_ESCAPE);key(SDLK_c);}
                 click(4,140);key(SDLK_b); // Outside clicks and purchase keys stay inside the modal.
@@ -162,7 +162,7 @@ int main() {
                 else if (mode=="page") {key(SDLK_PAGEDOWN);key(SDLK_RETURN);if (split) key(SDLK_RETURN);}
                 else if (mode=="last_row") click(menu.x+8,menu.rowY(int(page.size())-1)); // Last row must not overlap the help hit area.
                 else {key(SDLK_HOME);key(SDLK_DOWN);key(mode=="cancel" ? SDLK_ESCAPE : SDLK_RETURN);}
-                key(SDLK_ESCAPE);key(SDLK_F5);SDL_Event quit{};quit.type=SDL_QUIT;SDL_PushEvent(&quit);
+                key(SDLK_ESCAPE);key(SDLK_LEFTBRACKET);SDL_Event quit{};quit.type=SDL_QUIT;SDL_PushEvent(&quit);
                 } catch(const std::exception& e) {inputError=e.what();SDL_Event quit{};quit.type=SDL_QUIT;SDL_PushEvent(&quit);}
             });
             int result=1;try {result=firstdawn::play(options);} catch (const std::exception& e) {error=e.what();}

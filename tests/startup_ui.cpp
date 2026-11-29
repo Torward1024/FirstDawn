@@ -57,7 +57,7 @@ int main() {
             key(SDLK_ESCAPE); // Difficulty cancel selects Chieftain.
             key(SDLK_ESCAPE);key(SDLK_DOWN);key(SDLK_RETURN); // Competition stays open after Escape.
             key(SDLK_ESCAPE);key(SDLK_RETURN);key(SDLK_RETURN); // Random tribe, its name and its leader.
-            key(SDLK_RETURN);key(SDLK_RETURN);key(SDLK_F5); // Welcome and Chieftain's first-turn guide.
+            key(SDLK_RETURN);key(SDLK_RETURN);key(SDLK_LEFTBRACKET); // Welcome and Chieftain's first-turn guide.
             waitFor([&](){const auto setup=payload(base/"setup"/"first-city.json")["setup"];const auto& world=setup["world"];
                 return setup["difficulty"].asInt(-1)==0 && setup["competition"].asInt()==6 &&
                     world["width"].asInt()==120 && world["land_mass"].asInt(-1)==0 && world["temperature"].asInt()==2 &&
@@ -67,16 +67,16 @@ int main() {
         opt.script="tests/scenarios/first_research.json";
         const auto saved=base/"research"/"first-city.json";
         drive(opt,[&](auto key){
-            key(SDLK_F5);waitFor([&](){return payload(saved).contains("knowledge");},"pending research save");
+            key(SDLK_LEFTBRACKET);waitFor([&](){return payload(saved).contains("knowledge");},"pending research save");
             const auto before=payload(saved);Rules r;Limits limits;std::string error;
             if (!r.load(error) || !limits.load(error)) throw std::runtime_error(error);
             Game model(r,limits);if (!model.restore(before,error)) throw std::runtime_error(error);
             const auto offered=model.researchChoices();
             if (!model.researchPhasePaused() || !model.needsResearchChoice() || offered.size()<2) throw std::runtime_error("Missing research decision");
-            key(SDLK_DOWN);key(SDLK_F1);key(SDLK_ESCAPE);key(SDLK_RETURN);key(SDLK_F6);key(SDLK_ESCAPE);key(SDLK_F5);
+            key(SDLK_DOWN);key(SDLK_F1);key(SDLK_ESCAPE);key(SDLK_RETURN);key(SDLK_F6);key(SDLK_ESCAPE);key(SDLK_LEFTBRACKET);
             waitFor([&](){return payload(saved)["knowledge"]["target"].str==r.technologies[offered[1]].id;},"Civilopedia returns to the selected row");
             if (!model.save(scrp::SaveStore(opt.saveDirectory),"first-city.json",error)) throw std::runtime_error(error);
-            key(SDLK_F9);key(SDLK_DOWN);key(SDLK_ESCAPE);key(SDLK_F5);
+            key(SDLK_RIGHTBRACKET);key(SDLK_DOWN);key(SDLK_ESCAPE);key(SDLK_LEFTBRACKET);
             waitFor([&](){return payload(saved)["knowledge"]["target"].str==r.technologies[offered[0]].id;},"mandatory Escape after load");
         });
         // The title menu offers all ten slots even with a single manual save.
@@ -84,7 +84,7 @@ int main() {
         fs::rename(saved,base/"research"/"manual-2.json");
         drive(opt,[&](auto key){
             key(SDLK_l);key(SDLK_RETURN); // Empty slot zero returns to the title.
-            key(SDLK_l);key(SDLK_DOWN);key(SDLK_DOWN);key(SDLK_RETURN);key(SDLK_F5);
+            key(SDLK_l);key(SDLK_DOWN);key(SDLK_DOWN);key(SDLK_RETURN);key(SDLK_LEFTBRACKET);
             waitFor([&](){return payload(saved)["cities"].size()==2;},"load manual slot two from the title");
         });
         fs::remove_all(base);std::cout<<"Startup and first research SDL input passed\n";return 0;

@@ -9,9 +9,9 @@ To try the final year, run this from the repository root with the stock rules.
 Rome opens in 2099 AD on Chieftain. Press Enter to finish the turn. At the
 prompt, the first answer ends your reign. The second answer returns you to
 the map in 2100 with the same cities, units and treasury. Use the arrow keys
-and Enter, or click an answer. F5 saves the pending decision. F9 restores it.
-To retire immediately during ordinary play, open Game with the mouse or F10
-and choose Retire. This also works on the first turn.
+and Enter, or click an answer. The left bracket key saves the pending decision. The right bracket key restores it.
+To retire immediately during ordinary play, open Game with the mouse or Alt+G
+and choose Retire, then confirm. This also works on the first turn.
 
 | Difficulty | Warning year | Final year |
 | --- | ---: | ---: |

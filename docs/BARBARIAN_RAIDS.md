@@ -2,7 +2,7 @@
 
 ## Play the encounters
 
-In the first scenario, end the turn in Rome. Travellers report an uprising southwest of the city. Two Cavalry units and a leader appear at (36,29) and take their first turn. In the second, Ostia has a garrison and a pirate Sail approaches from the west. Use F5 and F9 during the crossing to save and load the fleet. The ship resumes with the same passengers, destination and random state.
+In the first scenario, end the turn in Rome. Travellers report an uprising southwest of the city. Two Cavalry units and a leader appear at (36,29) and take their first turn. In the second, Ostia has a garrison and a pirate Sail approaches from the west. Use the left and right bracket keys during the crossing to save and load the fleet. The ship resumes with the same passengers, destination and random state.
 
 ```powershell
 .\firstdawn.exe --seed 1 --civilization romans --civilizations 3 --scenario-start tests/scenarios/land_uprising.json --save-dir save/uprising

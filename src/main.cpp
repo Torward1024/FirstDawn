@@ -47,7 +47,7 @@ int run(int argc, char** argv) {
                       << "  --earth           Start on the licensed historical Earth map\n"
                       << "  --map-size ID     Select a JSON map size preset (original/large/huge)\n"
                       << "  --setup-screen ID Inspect a startup or world configuration screen\n"
-                      << "  --report ID       Open the science, power, score, spaceship, ranking or fame report for the current position\n"
+                      << "  --report ID       Open a campaign report for the current position\n"
                       << "  --script FILE     Execute a JSON command scenario\n"
                       << "  --scenario-start FILE  Play a scenario before its first command\n"
                       << "  --simulate FILE   Verify a scenario without SDL or original assets\n"
@@ -122,7 +122,7 @@ int run(int argc, char** argv) {
             if (arg == "--map-size") play.mapSize = argv[i];
             if (arg == "--report") {
                 play.report=argv[i];
-                if (play.report!="science" && play.report!="power" && play.report!="score" && play.report!="spaceship" && play.report!="fame" && play.report!="ranking") {std::cerr<<"Unknown campaign report\n";return 2;}
+                if (play.report.empty()) {std::cerr<<"Missing campaign report name\n";return 2;}
             }
             if (arg=="--civilizations") {
                 const std::string value=argv[i];

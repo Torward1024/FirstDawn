@@ -4,7 +4,7 @@ Choose **Hall of Fame** from the main menu to see earlier campaigns. A scored
 retirement, conquest or first calendar deadline adds the current result. A
 key or left click advances from the historical comparison to the leaderboard
 and then to the ending. At the deadline the choice to continue follows these
-screens. F5 and F9 remain available during the ending.
+screens. The left and right bracket keys remain available during the ending.
 
 To play the Rome example with a separate scoreboard, run
 `firstdawn.exe --script tests/scenarios/civilization_score.json --save-dir build/rome-demo`.

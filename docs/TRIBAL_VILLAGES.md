@@ -2,7 +2,7 @@
 
 ## Play the five encounters
 
-Five Roman militia begin one tile west of a village. Press Right with each in turn. Dismiss the village message with Escape. At the first village, enter a city name and press Enter, or press Escape again to decline. The patrol stays on the map either way. F5 saves the pending offer and F9 restores it from the map.
+Five Roman militia begin one tile west of a village. Press Right with each in turn. Dismiss the village message with Escape. At the first village, enter a city name and press Enter, or press Escape again to decline. The patrol stays on the map either way. The left bracket key saves the pending offer and The right bracket key restores it from the map.
 
 ```powershell
 .\firstdawn.exe --seed 1 --civilization romans --civilizations 3 --scenario-start tests/scenarios/five_villages.json --save-dir save/five-villages

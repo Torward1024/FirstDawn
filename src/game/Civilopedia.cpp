@@ -2,22 +2,23 @@
 #include "scrp/Vfs.h"
 #include <cctype>
 #include <sstream>
+#include <string_view>
 
 namespace firstdawn {
 namespace {
-const char* const headings[]={"pedia.advances","pedia.improvements","pedia.units","pedia.terrain","pedia.concepts","pedia.help","pedia.wonders"};
+const char* const headings[]={"pedia.advances","pedia.improvements","pedia.units","pedia.terrain","pedia.concepts","pedia.help"};
 std::string lookupKey(const std::string& input) {
     std::string result;
     for (unsigned char c:input) if (std::isalnum(c)) result+=char(std::toupper(c));
     return result;
 }
-void paragraphs(std::vector<CampaignDialog::Row>& rows,std::string text) {
+void paragraphs(std::vector<CampaignDialog::Row>& rows,std::string text,int width,const std::function<int(const std::string&)>& measure) {
     std::replace(text.begin(),text.end(),'^','\n');
     std::istringstream content(text);std::string paragraph;
     while (std::getline(content,paragraph)) {
         std::istringstream words(paragraph);std::string word,line;
         while (words>>word) {
-            if (line.size()+word.size()+1>50 && !line.empty()) {rows.push_back({line});line.clear();}
+            if (measure(line+" "+word)>width && !line.empty()) {rows.push_back({line});line.clear();}
             if (!line.empty()) line+=' ';
             line+=word;
         }
@@ -31,27 +32,46 @@ Civilopedia::Civilopedia(const Rules& rules,const scrp::Localization& locale,con
     for (const auto& b:rules.buildings) entries_[1].push_back({b.id,b.name});
     for (const auto& u:rules.units) entries_[2].push_back({u.id,u.name});
     for (const auto& t:rules.terrains) entries_[3].push_back({t.id,t.name});
+    for (const auto& c:bindings_["concepts"].array) entries_[4].push_back({c.str,c.str});
     for (size_t kind=0;kind<texts_.size();++kind) {
         std::vector<uint8_t> bytes;
         if (!scrp::Vfs::read(bindings_["text_files"].at(kind).asString(),bytes)) continue;
         for (const auto& entry:civ1::decodeTextSections(bytes)) {
             texts_[kind].emplace(lookupKey(entry.first),entry.second);
-            if (kind>=4 && entry.first.back()!='2') entries_[kind].push_back({entry.first,entry.first});
+            if (kind==5 && entry.first.back()!='2') entries_[kind].push_back({entry.first,entry.first});
         }
     }
     for (auto& entries:entries_) std::stable_sort(entries.begin(),entries.end(),[](const Entry& a,const Entry& b){return a.name<b.name;});
 }
+std::string Civilopedia::entryName(int kind,const Entry& e) const {
+    static const char* const prefix[]={"technology.","building.","unit.","terrain.","concept.","help."};
+    const auto key=prefix[kind]+e.id,translated=locale_.text(key);
+    return translated==key ? e.name : translated;
+}
 void Civilopedia::index(CampaignDialog& dialog) {
     std::vector<CampaignDialog::Row> rows;
-    for (int kind:{0,1,6,2,3,4,5}) rows.push_back({locale_.text(headings[kind]),[this,&dialog,kind](){category(dialog,kind);}});
-    dialog.show(locale_.text("menu.civilopedia"),std::move(rows));
+    for (int kind=-1;kind<=4;++kind)
+        rows.push_back({locale_.text(kind<0 ? "pedia.complete" : headings[kind]),[this,&dialog,kind](){category(dialog,kind);}});
+    dialog.show(locale_.text("menu.civilopedia"),std::move(rows));dialog.choiceAt={182,8};dialog.barMenu=true;
+}
+void Civilopedia::commandHelp(CampaignDialog& dialog) {
+    if (!hasHelp("HELP1")) {help(dialog);return;}
+    note(dialog,"HELP1");
+    dialog.back=[this,&dialog](){note(dialog,"HELP2");};
 }
 bool Civilopedia::hasHelp(const std::string& topic) const {return texts_[5].count(lookupKey(topic))!=0;}
-void Civilopedia::note(CampaignDialog& dialog,const std::string& topic) {
+void Civilopedia::note(CampaignDialog& dialog,const std::string& topic,const std::string& subject) {
     const auto found=texts_[5].find(lookupKey(topic));
     if (found==texts_[5].end()) return;
     std::vector<CampaignDialog::Row> rows;
-    paragraphs(rows,found->second);
+    std::string body=found->second;
+    for (auto at=body.find("$US");at!=std::string::npos;at=body.find("$US",at+subject.size())) body.replace(at,3,subject);
+    std::replace(body.begin(),body.end(),'^','\n');
+    std::istringstream lines(body);std::string line;
+    while (std::getline(lines,line)) {
+        if (!line.empty() && line.front()==' ') line.erase(0,1);
+        rows.push_back({line});
+    }
     dialog.show(locale_.text("setup.civ_note"),std::move(rows));
     dialog.note=true;
 }
@@ -59,59 +79,130 @@ void Civilopedia::help(CampaignDialog& dialog,const std::string& topic) {
     if (topic.empty() || !texts_[5].count(lookupKey(topic))) category(dialog,5);
     else article(dialog,5,topic,[](){});
 }
-void Civilopedia::category(CampaignDialog& dialog,int kind) {
-    std::vector<CampaignDialog::Row> rows;
-    for (const auto& entry:entries_[kind==6 ? 1 : kind]) {
-        if (kind==1 || kind==6) {
-            const bool wonder=rules_.buildings.at(size_t(rules_.building(entry.id))).category=="wonder";
-            if (wonder!=(kind==6)) continue;
+void Civilopedia::category(CampaignDialog& dialog,int kind,int page,int cursor) {
+    struct Topic {int group;Entry entry;std::string label;};
+    std::vector<Topic> topics;
+    for (int group=0;group<int(entries_.size());++group) {
+        if (kind<0 ? group==5 : group!=kind) continue;
+        for (const auto& entry:entries_[group]) {
+            if (!group && rules_.technologies.at(size_t(rules_.technology(entry.id))).repeatable) continue;
+            topics.push_back({group,entry,entryName(group,entry)});
         }
-        rows.push_back({entry.name,[this,&dialog,kind,id=entry.id](){article(dialog,kind,id);}});
     }
-    dialog.show(locale_.text(headings[kind]),std::move(rows),[this,&dialog](){index(dialog);});
+    auto folded=[](std::string s){for (auto& c:s) c=char(std::tolower(static_cast<unsigned char>(c)));return s;};
+    std::stable_sort(topics.begin(),topics.end(),[&](const Topic& a,const Topic& b){return folded(a.label)<folded(b.label);});
+    topics.erase(std::unique(topics.begin(),topics.end(),[&](const Topic& a,const Topic& b){return folded(a.label)==folded(b.label);}),topics.end());
+    const int perPage=kind<=0 ? 78 : 52;
+    const int pages=std::max(1,(int(topics.size())+perPage-1)/perPage);
+    page%=pages;
+    std::vector<CampaignDialog::Row> rows;
+    for (int i=page*perPage;i<std::min(int(topics.size()),(page+1)*perPage);++i) {
+        const auto& t=topics[size_t(i)];
+        rows.push_back({t.label,[this,&dialog,kind,page,index=i%perPage,group=t.group,id=t.entry.id](){
+            article(dialog,group,id,[this,&dialog,kind,page,index](){category(dialog,kind,page,index);});
+        }});
+    }
+    dialog.show(locale_.text("pedia.title"),std::move(rows));
+    dialog.book=CampaignDialog::Book::Index;dialog.column=kind<=0 ? 100 : 150;
+    dialog.selected=std::clamp(cursor,0,std::max(0,int(dialog.rows.size())-1));
+    if (kind<0 || pages>1) dialog.more=[this,&dialog,kind,page](){category(dialog,kind,page+1);};
 }
 void Civilopedia::article(CampaignDialog& dialog,int section,const std::string& id,std::function<void()> back) {
     const int kind=section==6 ? 1 : section;
+    if (!back) back=[this,&dialog,kind](){category(dialog,kind);};
+    showArticle(dialog,kind,id,std::move(back),false);
+}
+void Civilopedia::showArticle(CampaignDialog& dialog,int kind,const std::string& id,std::function<void()> back,bool facts) {
     const auto& entries=entries_.at(size_t(kind));
     const auto entry=std::find_if(entries.begin(),entries.end(),[&](const Entry& e){return e.id==id;});
     if (entry==entries.end()) return;
-    if (!back) back=[this,&dialog,section](){category(dialog,section);};
     std::vector<CampaignDialog::Row> rows;
     const auto key=lookupKey(entry->name);
-    if (longText_ || kind>=4) for (const auto& name:{key,key+"2"}) {
-        const auto text=texts_[kind].find(name);
-        if (text!=texts_[kind].end()) paragraphs(rows,text->second);
-    }
-    auto link=[&](int group,const std::string& target,const char* relation) {
+    const bool reading=!facts && (longText_ || kind==5) && texts_[kind].count(key);
+    const auto body=texts_[kind].find(reading ? key : key+"2");
+    if ((reading || kind) && body!=texts_[kind].end()) paragraphs(rows,body->second,reading ? 296 : 288,measure_);
+    if (!reading) rows.push_back({""});
+    auto link=[&](int group,const std::string& target,std::string relation,int x,const std::string& partner={}) {
         const auto& items=entries_[group];
         const auto t=std::find_if(items.begin(),items.end(),[&](const Entry& e){return e.id==target;});
-        if (t!=items.end()) rows.push_back({locale_.text(relation,{{"item",t->name}}),[this,&dialog,group,target,section,id,back](){
-            article(dialog,group,target,[this,&dialog,section,id,back](){article(dialog,section,id,back);});
-        }});
+        if (t==items.end()) return;
+        auto text=entryName(group,*t);
+        if (!partner.empty()) {
+            const auto other=std::find_if(entries_[0].begin(),entries_[0].end(),[&](const Entry& e){return e.id==partner;});
+            if (other!=entries_[0].end()) text=locale_.text("pedia.with",{{"item",text},{"other",entryName(0,*other)}});
+        }
+        rows.push_back({relation.empty() ? text : locale_.text(relation,{{"item",text}}),[this,&dialog,group,target,kind,id,back](){
+            article(dialog,group,target,[this,&dialog,kind,id,back](){showArticle(dialog,kind,id,back,true);});
+        },true,x,group==1 ? 2 : group==2 ? 12 : 9,group ? target : "",group && kind==0 ? 12 : 8});
     };
-    auto stats=[&](const ProductionRule& spec) {
-        rows.push_back({locale_.text("pedia.cost",{{"cost",std::to_string(spec.cost)}})});
-        for (const auto& required:spec.required) link(0,required,"pedia.requires");
-        if (!spec.obsolete.empty()) link(0,spec.obsolete,"pedia.obsolete");
-    };
-    if (kind==0) {
+    if (!reading && kind==0) {
         const auto& advance=rules_.technologies.at(size_t(rules_.technology(id)));
-        for (const auto& required:advance.required) link(0,required,"pedia.requires");
-        auto unlocks=[&](const auto& items,int group) {
-            for (const auto& item:items) if (std::find(item.required.begin(),item.required.end(),id)!=item.required.end()) link(group,item.id,"pedia.allows");
-        };
-        unlocks(rules_.technologies,0);unlocks(rules_.buildings,1);unlocks(rules_.units,2);
-    } else if (kind==1) {
-        const auto& b=rules_.buildings.at(size_t(rules_.building(id)));stats(b);
-        rows.push_back({locale_.text("pedia.upkeep",{{"gold",std::to_string(b.upkeep)}})});
-    } else if (kind==2) {
-        const auto& u=rules_.units.at(size_t(rules_.unit(id)));stats(u);
-        rows.push_back({locale_.text("pedia.adm",{{"attack",std::to_string(u.attack)},{"defense",std::to_string(u.defense)},{"moves",std::to_string(u.movement/3)}})});
-    } else if (kind==3) {
+        for (const auto& required:advance.required) link(0,required,"pedia.requires",32);
+        if (!advance.required.empty()) rows.back().advance=16;
+        const size_t heading=rows.size();rows.push_back({locale_.text("pedia.allows_heading"),{},true,32});
+        for (const int index:rules_.research.offerOrder) if (index>=0) {
+            const auto& next=rules_.technologies.at(size_t(index));const auto& req=next.required;
+            if (std::find(req.begin(),req.end(),id)==req.end()) continue;
+            auto other=std::find_if(req.begin(),req.end(),[&](const auto& t){return t!=id;});
+            link(0,next.id,"",40,other==req.end() ? "" : *other);
+        }
+        rows.back().advance+=4;
+        for (const auto& u:rules_.units) if (std::find(u.required.begin(),u.required.end(),id)!=u.required.end()) link(2,u.id,"pedia.unit_link",60);
+        for (const auto& b:rules_.buildings) if (std::find(b.required.begin(),b.required.end(),id)!=b.required.end())
+            link(1,b.id,b.category=="wonder" ? "pedia.wonder_link" : "pedia.improvement_link",60);
+        if (rows.size()==heading+1) rows.pop_back();
+    } else if (!reading && (kind==1 || kind==2)) {
+        const auto& spec=*rules_.product(id);const int x=kind==2 ? 100 : 12;
+        for (const auto& required:spec.required) link(0,required,"pedia.requires",x);
+        rows.push_back({locale_.text(kind==2 ? "pedia.unit_cost" : "pedia.cost",{{"cost",std::to_string(spec.cost)}}),{},true,x,9});
+        if (kind==1) {
+            const auto& b=rules_.buildings.at(size_t(rules_.building(id)));
+            rows.push_back({locale_.text("pedia.upkeep",{{"gold",std::to_string(b.upkeep)}}),{},true,x,12});
+        } else {
+            const auto& u=rules_.units.at(size_t(rules_.unit(id)));
+            for (const auto& [key,value]:{std::pair{"pedia.attack",u.attack},std::pair{"pedia.defense",u.defense},std::pair{"pedia.movement",u.movement/3}})
+                rows.push_back({locale_.text(key,{{"v",std::to_string(value)}}),{},true,x,std::string_view(key)=="pedia.movement" ? 0 : 12});
+            for (const auto& wonder:u.requiredWonders) link(1,wonder,"pedia.requires",x);
+        }
+        if (!spec.obsolete.empty()) link(0,spec.obsolete,"pedia.obsolete",x);
+    } else if (!reading && kind==3) {
         const auto& t=rules_.terrains.at(size_t(rules_.terrain(id)));
-        rows.push_back({locale_.text("pedia.yields",{{"food",std::to_string(t.yield[0])},{"shields",std::to_string(t.yield[1])},{"trade",std::to_string(t.yield[2])}})});
+        auto yield=[&](const std::string& title,uint64_t food,uint64_t shields,uint64_t trade) {
+            rows.push_back({title});
+            auto line=[&](const char* key,const std::string& value) {
+                rows.push_back({locale_.text(key,{{"v",value}}),{},true,16,9});
+            };
+            auto amount=[](uint64_t value){return std::to_string(value)+(value>=3 ? "*" : "");};
+            if (food || t.work[1].bonus) {
+                auto value=amount(food);
+                if (t.work[1].bonus) value+=locale_.text("pedia.with_irrigation",{{"n",amount(food+t.work[1].bonus)}});
+                line("pedia.food_line",value);
+            }
+            if (shields || t.work[2].bonus) {
+                auto value=(t.shieldPattern[2] ? "0/" : "")+std::to_string(shields);
+                if (t.work[2].bonus) value+=locale_.text("pedia.with_mining",{{"n",amount(shields+t.work[2].bonus)}});
+                line("pedia.production_line",value);
+            }
+            if (trade || t.work[0].bonus) {
+                auto value=std::to_string(trade)+(trade ? "%" : "")+(trade>=3 ? "*" : "");
+                if (t.work[0].bonus) value+=locale_.text("pedia.with_roads",{{"n",std::to_string(trade+t.work[0].bonus)}});
+                line("pedia.trade_line",value);
+            }
+            if (rows.back().text==title) rows.push_back({locale_.text("pedia.nothing"),{},true,16,9});
+            rows.back().advance+=4;
+        };
+        yield(entryName(kind,*entry),t.yield[0],t.yield[1],t.yield[2]);
+        if (t.resource) {
+            const auto& v=t.resource->yield;yield(locale_.text("resource."+t.resource->id),v[0],v[1],v[2]);
+        }
+        rows.push_back({locale_.text("pedia.yield_penalty"),{},true,16,9});
+        rows.push_back({locale_.text("pedia.trade_bonus"),{},true,16,9,{},12});
+        rows.push_back({locale_.text("pedia.terrain_move",{{"n",std::to_string(t.movement)}}),{},true,12,12});
+        rows.push_back({locale_.text("pedia.terrain_defense",{{"n",std::to_string(t.defensePercent-100)}}),{},true,12,12});
     }
-    dialog.show(entry->name,std::move(rows),std::move(back));
+    dialog.show(entryName(kind,*entry),std::move(rows),back);
+    dialog.section=kind;dialog.subject=id;dialog.book=reading ? CampaignDialog::Book::Reading : CampaignDialog::Book::Facts;
+    if (reading && kind!=5) dialog.more=[this,&dialog,kind,id,back](){showArticle(dialog,kind,id,back,true);};
     if (kind<5) {
         const auto& picture=bindings_["pictures"].at(size_t(kind))[id.c_str()];
         if (picture.isArray() && picture.size()==6) {

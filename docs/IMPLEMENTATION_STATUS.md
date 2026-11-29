@@ -1,14 +1,10 @@
-# Implementation audit, updated 2026-11-28
+# Implementation audit, updated 2026-11-29
 
-FirstDawn **0.78.0** has **99 verified, 20 partial, 2 missing and 0 unresearched** requirements. The inventory covers 121 original-game contracts, 47 commands, 173 catalog entries, 52 effect keys and 24 native modules.
+FirstDawn **0.79.0** has **104 verified, 15 partial, 2 missing and 0 unresearched** requirements. The inventory covers 121 original-game contracts, 47 commands, 173 catalog entries, 52 effect keys and 24 native modules.
 
-The first seven roadmap sections have comparison records. All eight ending contracts cover construction, launch, victory, defeat and retirement, scoring and the three dedicated screen contracts. The DOS comparison covers 148 fittings, 121 annual race decisions, 17,920 dock pixels and all 64,000 pixels in each of the Rome score and archaeology frames. [Spaceships and campaign endings](SPACEFLIGHT.md)
+The first eight roadmap sections have comparison records. The information package covers all five contracts. The licensed DOS executable supplies the order of 169 distinct index entries, three Top 5 rankings and thirteen demographic values and ranks. All three 320×200 index frames match the original VGA rendering. [Information reports and Civilopedia](INFORMATION_REPORTS.md)
 
-All 149 Windows tests passed in 398 seconds. The SDL tests launch a spacecraft through the World menu, save in flight and restore it. The ending replays exercise the conquest newspaper, historical replay, score, standings and final-year choices.
-
-The Release executable completed the AD 2000 colony scenario with 76 points. Resource verification decoded 116 images, 38 palettes and nine font sets with zero errors. Ten inherited palette associations remain under the presentation audit.
-
-The next section covers five information screens. The two missing contracts are playable DOS-save import and full-campaign comparisons.
+All 151 Windows tests passed in 171 seconds with two local test processes. The Release resource check decoded 116 images, 38 palettes and nine font sets with zero errors. Ten inherited palettes remain in the presentation audit. The model and SDL replays exercise the advisor shortcuts, reports, index pages, article navigation, options and quit confirmation. The next section contains eleven graphics, input and audio requirements. The two missing contracts are playable DOS-save import and full-campaign comparisons.
 
 The [roadmap](ROADMAP.md) owns delivery priorities. The [requirement inventory](parity.json) supplies the counts and the [generated comparison index](PARITY_STATUS.md).
 
@@ -19,6 +15,7 @@ remains partial. Each row records the evidence and remaining scope at the time o
 
 | Delivered slice | Evidence | Broader work still open |
 | --- | --- | --- |
+| Advisors, reports and Civilopedia (0.79) | Six advisors, World reports, all six indexes, the Game menu and contextual help. [Information screen comparisons](INFORMATION_REPORTS.md) | Detailed presentation, input and audio comparisons continue in the next package. |
 | Spaceships and every ending (0.78) | City delivery through a saved space victory, competing arrivals, loss of a palace, retirement, original scene and score comparisons. [Spaceflight](SPACEFLIGHT.md) | All eight requirements have comparisons. Full campaigns and remaining audio drivers are tracked separately. |
 | Governments, wonders and global events (0.77) | The DOS comparisons cover 1,144 budget choices and cancellations, 168 wonder lookups, 225 pollution calculations, ten cabinets and seven speaker streams. [Governments and global events](GOVERNMENTS.md) | All 12 requirements have comparisons. |
 | Diplomacy, espionage and caravan trade (0.76) | 195 DOS mission, theft, delivery and route cases, 98 court configurations, 29 speaker traces and playable mission and meeting scenarios. [Diplomatic campaign](DIPLOMACY.md) | All 15 requirements have comparisons. |
@@ -77,7 +74,7 @@ remains partial. Each row records the evidence and remaining scope at the time o
 | Diplomacy, espionage and caravan trade | 15 | 0 | 0 | 0 |
 | Governments, wonders and global events | 12 | 0 | 0 | 0 |
 | Spaceships and every ending | 8 | 0 | 0 | 0 |
-| Advisors, reports and Civilopedia | 0 | 5 | 0 | 0 |
+| Advisors, reports and Civilopedia | 5 | 0 | 0 | 0 |
 | Close graphics, input and audio comparisons | 0 | 11 | 0 | 0 |
 | Persistence and full-game release validation | 0 | 4 | 2 | 0 |
 
@@ -87,7 +84,7 @@ The inventory tracks 47 commands. Home, disband, retirement, year-limit decision
 
 - City-event comparisons now cover production completion, growth, disorder, celebration and starvation. Version 0.74 completed the city package.
 - `native-semantic-map`: unresearched to partial. The manual span index and local
-  export exist. The index includes the root and overlays 03, 05, 07, 09, 12, 14, 15,
+  export exist. The index includes the root and overlays 03, 05, 07, 08, 09, 12, 14, 15,
   18 and 20. The generated module table lists the remaining unclassified spans. `semantic_extraction_complete` remains false.
 - Version 0.46 added civil war during capital capture. Version 0.75 compares the successor, city and unit partition, both palaces, stack order and continuation after saving.
 - Overlay07's module status now reflects its existing inspected/compared spans.
@@ -98,7 +95,7 @@ The inventory tracks 47 commands. Home, disband, retirement, year-limit decision
 
 | Priority | Finding | Implementation evidence / remaining outcome |
 | --- | --- | --- |
-| P1 | Complete screens and audio. | Finish menus, advisors, Civilopedia, Help, options, animation timing, music and sound effects. |
+| P1 | Complete screens and audio. | Compare remaining artwork, viewport scaling, input, animations, options, music and sound effects. |
 | P2 | Close reference comparisons and compatibility. | Compare whole campaigns, complete original-save import, and finish screen, input, audio and native-module coverage for 1.0. |
 
 

@@ -7,6 +7,7 @@ void Game::enterStack(Unit& unit,int x,int y) {
     std::vector<Unit*> members;
     for (auto& u:units_) if (&u!=&unit && u.x==x && u.y==y && u.owner==unit.owner) members.push_back(&u);
     unit.x=x;unit.y=y;unit.stackOrder=0;
+    tiles_.at(size_t(y)*rules_.width+x).landClaim=unit.owner;
     if (members.empty()) return;
     orderUnitStack(members);
     // Insert immediately after the previous head, even when the arrival becomes the new head.

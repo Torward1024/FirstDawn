@@ -1,3 +1,4 @@
+#include "scrp/Utf8.h"
 #include "MapArt.h"
 #include "core/civ1/Resources.h"
 #include "scrp/Vfs.h"
@@ -93,6 +94,17 @@ bool MapArt::load(scrp::Gfx& gfx, const Visuals& visuals, std::string& error) {
 }
 int MapArt::textWidth(const std::string& text, const std::string& role) const {
     return fonts_.at(role).textWidth(text);
+}
+std::string dosCaption(std::string value,int pixels,const MapArt* art,const std::string& font) {
+    // The DOS menus and reports shorten the last word and preserve the preceding space.
+    auto width=[&](){return art ? art->textWidth(value,font) : int(value.size())*4;};
+    while (!value.empty() && width()>pixels) {
+        if (!scrp::Utf8::popBack(value)) break;
+        auto prefix=value;scrp::Utf8::popBack(prefix);
+        if (prefix.empty()) value.clear();
+        else if (prefix.back()!=' ') value=prefix+".";
+    }
+    return value;
 }
 bool MapArt::drawText(scrp::Gfx& gfx, int x, int y, const std::string& text, SDL_Color color,
                       int maxWidth, const std::string& role) const {

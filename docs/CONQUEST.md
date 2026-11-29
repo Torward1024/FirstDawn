@@ -7,7 +7,7 @@ From the repository root, run the following command with the stock rules.
 ```
 
 The scenario opens with five defeated rivals. Move the selected militia east
-into Delhi and choose Writing. F5 and F9 save and load at the advance prompt
+into Delhi and choose Writing. The left and right bracket keys save and load at the advance prompt
 and on the result screen. The last order is on turn 401 in 1800 AD. The result
 appears on turn 402 in 1802 AD with **1,296 points**. New Game, Load and Exit
 are available. Further orders and automatic turns are disabled.

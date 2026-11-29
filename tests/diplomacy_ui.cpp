@@ -48,9 +48,9 @@ int main(){try{
                 SDL_PushEvent(&click);
             }
             if(mode=="leave") {std::this_thread::sleep_for(std::chrono::milliseconds(100));key(SDLK_ESCAPE);key(SDLK_RETURN);}
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));key(SDLK_F5);
-            if(mode=="received" || mode=="pending") {key(SDLK_F9);key(SDLK_RIGHT);key(SDLK_SPACE);}
-            std::this_thread::sleep_for(std::chrono::milliseconds(200));key(SDLK_F5);
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));key(SDLK_LEFTBRACKET);
+            if(mode=="received" || mode=="pending") {key(SDLK_RIGHTBRACKET);key(SDLK_RIGHT);key(SDLK_SPACE);}
+            std::this_thread::sleep_for(std::chrono::milliseconds(200));key(SDLK_LEFTBRACKET);
             std::this_thread::sleep_for(std::chrono::milliseconds(200));
             SDL_Event quit{};quit.type=SDL_QUIT;SDL_PushEvent(&quit);
         });

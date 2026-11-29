@@ -22,6 +22,7 @@ struct Tile {
     bool road = false, irrigation = false, mine = false, pollution = false;
     bool railroad = false, fortress = false;
     uint8_t lastSeenImprovements=0;
+    int landClaim=-1;
     uint8_t improvementFlags() const {
         return uint8_t(road | (irrigation<<1) | (mine<<2) | (pollution<<3) | (railroad<<4) | (fortress<<5));
     }
@@ -321,12 +322,17 @@ public:
     EntityId pendingTribe() const {return pendingTribe_;}
     int barbarianOwner() const {return int(rules_.civilizations.size());}
     const std::vector<Tile>& tiles() const { return tiles_; }
+    uint64_t combatLosses(int owner,int type) const {
+        const auto at=combatLosses_.find({owner,type});
+        return at==combatLosses_.end() ? 0 : at->second;
+    }
     const std::vector<Unit>& units() const { return units_; }
     const std::vector<City>& cities() const { return cities_; }
     const Unit* unit(EntityId id) const;
     bool hasReadyUnit() const;
     bool irrigationWater(int x,int y) const;
     int pillageOwner(const Unit& unit) const;
+    std::vector<std::string> settlerAdvice(const Unit&,const scrp::JsonValue&) const;
     int orderTreatyOpponent(const Unit& unit,const Command& order) const;
     std::array<uint64_t,3> tileYield(int x,int y,bool center = false,EntityId workedCity = 0, GovernmentSurvey* survey = nullptr) const;
     const TerrainResource* tileResource(int x,int y) const;
@@ -336,6 +342,7 @@ public:
     bool grudge(int observer,int other) const;
     std::optional<EmbassyReport> embassyReport(int owner) const;
     CityOutput cityOutput(EntityId id, bool economy = true) const;
+    std::vector<CityOutput> reportCityOutputs() const {return cityOutputs();}
     CityOutput inspectCityOutput(EntityId id);
     const std::vector<TurnEvent>& turnEvents() const { return turnEvents_; }
     const std::vector<WorldAction>& worldActions() const { return worldActions_; }
@@ -667,7 +674,8 @@ private:
     void advanceDisasters();
     void cityDisaster(City& city,int kind);
     void destroyCity(EntityId city);
-    void removeUnits(std::set<EntityId> lost);
+    void removeUnits(std::set<EntityId> lost,bool reportBattle=false);
+    std::map<std::pair<int,int>,uint64_t> combatLosses_;
     int random(int max);
     bool sameContinent(const City& a,const City& b) const;
     bool worldKnows(const std::string& id) const;

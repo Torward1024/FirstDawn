@@ -7,6 +7,8 @@ not the fraction of the original game restored.
 
 ## Baseline and progress
 
+Version **0.79.0** completes the five information contracts. The campaign map now leads to all six advisors, World reports, the complete Civilopedia and contextual command help. [Information screens and DOS comparisons](INFORMATION_REPORTS.md)
+
 Version **0.78.0** completes the seven remaining spacecraft and ending contracts. It follows city construction through launch, the race to Alpha Centauri, the final score and continued play. [Endings and DOS comparisons](SPACEFLIGHT.md)
 
 Version **0.77.0** completes the eleven remaining government, wonder and global event contracts. The comparisons include forced overthrow, four cabinet portraits, every wonder, city pollution, disaster reports and both rate lists. [Government and event comparisons](GOVERNMENTS.md)
@@ -25,7 +27,7 @@ The 2026-11-06 audit remains the baseline for the full scope.
 validation. [parity.json](parity.json) owns requirement statuses;
 [PARITY_STATUS.md](PARITY_STATUS.md) is the complete generated list of 121 contracts.
 
-The inventory has **99 verified, 20 partial, 2 missing and 0 unresearched** requirements. The new comparisons cover starts, research choices, the calendar, city income and purchases, diplomacy, sea travel, control, climate and retirement.
+The inventory has **104 verified, 15 partial, 2 missing and 0 unresearched** requirements. The new comparisons cover starts, research choices, the calendar, city income and purchases, diplomacy, sea travel, control, climate and retirement.
 
 | Area | Available in the current build | Still required for original parity |
 | --- | --- | --- |
@@ -37,7 +39,7 @@ The inventory has **99 verified, 20 partial, 2 missing and 0 unresearched** requ
 | Units and warfare | All nineteen orders and combat contracts have comparisons, including native and weighted land travel, embarkation, combat, fallout, capital loss, occupation and replacement. | Full campaigns and other sound drivers are covered by the compatibility and audio packages. |
 | Diplomacy and trade | All fifteen contracts have comparisons covering meetings, treaties, espionage, courts, intelligence and trade. | Whole-game replays and further sound drivers are tracked in the compatibility and presentation packages. |
 | Governments and global systems | All twelve contracts have DOS comparisons, including revolutions, the cabinet, all 21 wonders, pollution, disasters and climate. | Full campaign comparisons continue in the compatibility section. |
-| Interfaces and presentation | Map/minimap navigation, responsive city canvas, pickers/budget controls, native art/fonts and integer scaling. | Remaining menus, advisor and Civilopedia pages, screen transitions/options, complete animation/palette/input comparisons and audio. |
+| Interfaces and presentation | Map and minimap navigation, responsive city canvas, Game and World menus, six advisors, Civilopedia and Help. | Compare the remaining artwork, transitions, viewport and options, animation, palette, input and audio. |
 | Endings and compatibility | Schema-3 saves and migration, colony landing, defeat, conquest, retirement, frozen scores, DOS standings, Hall of Fame, historical comparison, PowerGraph, score report and map replay with export. | The two missing contracts cover original campaign saves and full reference games. |
 
 Eligible capital losses create a successor, divide cities and units, install
@@ -57,7 +59,7 @@ presentation stage closes comparisons instead of postponing all graphics.
 | D. World and unit actions | Classic GoTo, cargo, air missions, nuclear effects and their feedback have DOS comparisons. Broader world presentation is tracked in stage I. | `world-generation`, `barbarians`, `orders-goto`, `nuclear` |
 | E. Diplomats and commerce | Completed in 0.76. Mission prices, consequences, trade accounts and the player screens have DOS comparisons. | `steal-tech`, `bribe`, `incite`, `caravan-trade`, `negotiations`, `screen-intelligence` |
 | F. City and global rules | Completed through 0.77, including wonder competition, city pollution and disaster reports. | `technology-effects`, `wonder-effects`, `world-events` |
-| G. Every information path | Complete the Game and World menus, advisors, reports, Civilopedia, help and options. | `screen-main`, `screen-discovery`, `screen-game-menu`, `screen-advisors`, `screen-world-menu`, `screen-civilopedia`, `screen-options` |
+| G. Every information path | Game and World, the six advisors, Civilopedia and Help have comparisons in 0.79. Device and presentation options continue in graphics, input and audio. | `screen-main`, `screen-discovery`, `screen-game-menu`, `screen-advisors`, `screen-world-menu`, `screen-civilopedia`, `screen-options` |
 | H. Endings | Completed in 0.78, including the physical ship, launch, simultaneous arrivals, colony score, original ending displays, replay and Hall of Fame. | `spaceship-assembly`, `spaceship-launch`, `victory`, `score`, `screen-ending`, `screen-score` |
 | I. Presentation and audio closure | All remaining sprites/layers/palettes/fonts/cursors, animation/modal timing and original sound/music/options. Investigate audio formats early, before dependent blocks. | `graphics-terrain`, `graphics-screens`, `graphics-animation`, `audio-formats`, `audio-playback`, `input-parity`, `viewport-scaling`, `localization` |
 | J. Compatibility and 1.0 gate | Import complete original saves, classify reachable native branches and compare full games across civilizations/difficulties/governments and all endings. | `original-saves`, `native-semantic-map`, `resource-coverage`, `full-games` |
@@ -104,13 +106,12 @@ Version 0.72 adds historical Earth, the full setup sequence, the science advisor
 
 Version 0.73 closes independent civilizations and rival turns. Rival spacecraft production, fit and launch now contribute to the separate endgame contracts. [Independent turns](INDEPENDENT_TURNS.md)
 
-The first seven roadmap packages are complete through 0.78. The next package covers five information screens. Two requirements are still missing across the roadmap, playable DOS-save import and complete DOS campaign comparisons.
+The first eight roadmap packages are complete through 0.79. The next package covers eleven graphics, input and audio requirements. Two requirements are still missing across the roadmap, playable DOS-save import and complete DOS campaign comparisons.
 
 | Order | Priority | Next playable milestone | Acceptance / unresolved work |
 | --- | --- | --- | --- |
-| 1 | P1 | Advisors, reports and Civilopedia | Compare the Game menu, advisors, World reports, Civilopedia and Help with their original information and controls. |
-| 2 | P1 | Graphics, input and audio | Complete the remaining artwork, animation, palette, controls, options and audio comparisons. |
-| 3 | P2 | Full compatibility and release gate | Import original campaigns, finish the semantic map and compare complete DOS games across difficulties, civilizations and endings. |
+| 1 | P1 | Graphics, input and audio | Complete the remaining artwork, animation, palette, controls, options and audio comparisons. |
+| 2 | P2 | Full compatibility and release gate | Import original campaigns, finish the semantic map and compare complete DOS games across difficulties, civilizations and endings. |
 
 P0 identifies absent/blocked campaign capabilities; P1 completes original features;
 P2 closes exhaustive comparisons on usable paths. All are required for 1.0.0.

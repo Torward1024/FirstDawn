@@ -38,7 +38,10 @@
     "initial_year": -4000, "calendar": [[250,20],[300,10],[350,5],[400,2]]
   },
   "keys": {
-    "game_menu": ["F10"],
+    "game_menu": ["F12"],
+    "city_status": ["F1"], "military_report": ["F2"], "intelligence_report": ["F3"],
+    "attitude_report": ["F4"], "trade_report": ["F5"], "wonders": ["F7"],
+    "top_cities": ["F8"], "civilization_score": ["F9"], "world_map": ["F10"],
     "world_menu": ["F11"],
     "goto": ["G"],
     "return_to_base": ["H"],
@@ -93,13 +96,13 @@
       "C"
     ],
     "save": [
-      "F5"
+      "["
     ],
     "load": [
-      "F9"
+      "]"
     ],
     "new_game": [
-      "F3"
+      "N"
     ],
     "quit": [
       "Escape"
@@ -124,7 +127,7 @@
       "M"
     ],
     "population": [
-      "F1"
+      ";"
     ],
     "clean_pollution": [
       "P"
@@ -135,7 +138,7 @@
     "tax_rate": ["="],
     "luxury_rate": ["-"],
     "trade_rates": [
-      "F2"
+      "\\"
     ]
   },
   "selection": {

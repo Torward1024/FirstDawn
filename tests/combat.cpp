@@ -102,6 +102,7 @@ int main() {
         CHECK(game.unit(1)->veteran && number(game.snapshot(), "random_state") == 1585885983);
         save = f.battle(42); game = f.load(save); attack(game, "notice.battle_lost");
         CHECK(!game.unit(1) && game.unit(2)->veteran); // Both scaled outcome rolls are zero.
+        CHECK(game.combatLosses(0,rules.unit("militia"))==1 && !game.combatLosses(1,rules.unit("militia")));
         CHECK(number(game.snapshot(), "random_state") == 1171099367); f.roundTrip(game);
 
         // Zero defense is not an automatic loss: a zero attack roll still ties.
@@ -184,6 +185,10 @@ int main() {
         field(save, "units").array.push_back(unit(3, "settlers", 1, 10, 10));
         field(save, "units").array.push_back(unit(4, "militia", 0, 9, 10));
         game = f.load(save); attack(game); CHECK(game.units().size() == 2 && game.unit(1) && game.unit(4));
+        CHECK(game.combatLosses(1,rules.unit("militia"))==1 && game.combatLosses(1,rules.unit("settlers"))==1);
+        CHECK(game.combatLosses(0,rules.unit("armor"))==0);f.roundTrip(game);
+        CHECK(game.apply({Order::Disband,4},error));
+        CHECK(game.combatLosses(0,rules.unit("militia"))==0);
         save = f.battle(100000);
         field(save, "units").array.push_back(unit(3, "settlers", 0, 9, 10));
         game = f.load(save); attack(game, "notice.battle_lost");

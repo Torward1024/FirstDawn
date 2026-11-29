@@ -20,6 +20,8 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
+In **0.79.0**, I can open the six original advisors with F1–F6, compare civilizations in Demographics and look up any of the 169 distinct Civilopedia index names. [Report controls and original comparisons](docs/INFORMATION_REPORTS.md)
+
 In **0.78.0**, I can build a ship in my cities, launch it from the World menu and race rivals to Alpha Centauri. I can finish at the landing or keep playing with the recorded score. [Play the two space scenarios](docs/SPACEFLIGHT.md)
 
 In **0.77.0**, I can call a revolution, appoint a cabinet, change the tax and luxury rates and switch a city's production after a rival wins a wonder race. The cabinet portraits, wonder panoramas and newspaper artwork come from my own DOS installation. [Governments, wonders and global events](docs/GOVERNMENTS.md)
@@ -210,14 +212,14 @@ The later rival, occupation and diplomatic comparisons are in the [implementatio
   compensation grants extra settlers and weighted starting advances; scoring and
   weights are JSON. EARTH reads the licensed MAP.PIC and places civilizations on their historical squares.
   [Opening sequence and comparisons](docs/STARTUP_CAMPAIGN.md)
-- Civilization totals sum all cities. F1 shows inhabitants, population points,
+- Civilization totals sum all cities. The semicolon key shows inhabitants, population points,
   workers, specialists, treasury and collected research. Specialist taxes/science
-  accumulate each turn and persist in saves. F6 displays the science report. F2 allocates
+  accumulate each turn and persist in saves. F6 displays the science report. The backslash key allocates
   luxury, tax and science rates. Seven-player starts offer all fourteen civilizations;
   lower competition counts restrict the available color slots as in the original.
   The research chooser shows eligible advances only, hiding locked and already
   known nonrepeatable technologies, with the native offer cycle above Chieftain.
-- F2 previews tax income, building upkeep, balance and city science/luxury output
+- The combined budget previews tax income, building upkeep, balance and city science/luxury output
   while editing rates in ten-percent steps, totaling 100%. Enter or Apply commits;
   Escape cancels. Every owner collects taxes and pays upkeep from its own treasury.
   Anarchy skips income/upkeep; insolvent buildings are sold in catalog order.
@@ -307,10 +309,10 @@ turn-by-turn DOS parity.
 Terrain stages, polar belts, site scores and isolated first-civilization placement
 match local original-code traces. Starts use existing land without a forced clearing.
 Rival allocation and geographic compensation also match isolated native traces.
-Open areas include the five information screens, presentation and audio, playable DOS-save import and complete campaign comparisons. Starting advances
+Open areas include presentation and audio, playable DOS-save import and complete campaign comparisons. Starting advances
 depend on geography and rival positions. They unlock prerequisites without raising
 the discovery counter; schema-3 saves retain this distinction and load older games.
-The city uses a native-size canvas for its four views. The Game and World menus are included in the information-screen audit.
+The city uses a native-size canvas for its four views. The Game and World menus and six advisors have original-game comparisons.
 The map interface uses original FONTS.CV fonts; diagnostic mode retains a separate
 fallback font. City walls can be researched, built, saved and rendered, and protect city defenders.
 See the [ranked parity backlog](docs/PARITY_STATUS.md), [extraction strategy](docs/PARITY.md),
@@ -422,11 +424,14 @@ are read-only and never belong in this repository.
 | Settler fortress | F |
 | Settler cleanup of existing pollution | P |
 | Pillage an improvement | Shift+P |
-| Startup / new game menu | F3 |
-| Civilization population summary | F1 |
+| Startup / new game menu | N |
+| Civilization population summary | Semicolon |
 | Center selected unit | C |
-| Save / load | F5 / F9 |
-| Science report / luxury-tax-science rates | F6 / F2 |
+| Quick save / load | Left bracket / right bracket |
+| City, military, intelligence, attitude, trade, science | F1–F6 |
+| Wonders, Top 5 Cities, score, world map | F7–F10 |
+| Game / World / Civilopedia | Alt+G / Alt+W / Alt+C |
+| Luxury-tax-science rates | Backslash |
 | Quit / close dialog | Escape |
 
 Enlarge or maximize the window to see more of the map at 2x scale. The initial

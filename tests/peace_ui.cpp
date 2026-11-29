@@ -203,11 +203,11 @@ int main(int argc,char** argv){try{
                 keys({SDLK_y});
                 if(mode!="reject" && mode!="senate") keys({SDLK_DOWN,SDLK_RETURN});
                 else keys({SDLK_RETURN});
-                keys({SDLK_F5});keys({SDLK_F9});
+                keys({SDLK_LEFTBRACKET});keys({SDLK_RIGHTBRACKET});
                 if(mode=="tribute") keys({SDLK_DOWN,SDLK_RETURN});
                 // A second queued confirmation must be discarded by the modal.
                 if(mode=="accept" || mode=="senate" || mode=="tribute") keys({SDLK_RETURN,SDLK_RETURN});
-                keys({SDLK_F5});
+                keys({SDLK_LEFTBRACKET});
             } catch(const std::exception& e) {inputError=e.what();}
             SDL_Event quit{};quit.type=SDL_QUIT;SDL_PushEvent(&quit);
         });

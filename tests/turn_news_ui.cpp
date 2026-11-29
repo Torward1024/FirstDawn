@@ -41,7 +41,7 @@ int main() {
                 auto checkpoint=[&](size_t count,bool chooseStyle=false) {
                     const auto written=fs::last_write_time(dir/slot);
                     for (int i=0;i<80 && !stopped;++i) {
-                        key(SDLK_F5);std::this_thread::sleep_for(50ms);
+                        key(SDLK_LEFTBRACKET);std::this_thread::sleep_for(50ms);
                         std::error_code ec;const auto stamp=fs::last_write_time(dir/slot,ec);
                         if (ec || stamp==written) continue;
                         Game copy(rules,limits);std::vector<TurnEvent> pending;std::string detail;
@@ -56,12 +56,12 @@ int main() {
                     }
                     throw std::runtime_error("Timed out saving a campaign report");
                 };
-                key(SDLK_F9);std::this_thread::sleep_for(250ms);checkpoint(3);
+                key(SDLK_RIGHTBRACKET);std::this_thread::sleep_for(250ms);checkpoint(3);
                 key(SDLK_RETURN);std::this_thread::sleep_for(200ms);checkpoint(2);
-                key(SDLK_F9);std::this_thread::sleep_for(200ms);checkpoint(2);
+                key(SDLK_RIGHTBRACKET);std::this_thread::sleep_for(200ms);checkpoint(2);
                 key(SDLK_RETURN);std::this_thread::sleep_for(200ms);checkpoint(1);
                 key(SDLK_RETURN);std::this_thread::sleep_for(200ms);checkpoint(1,true);
-                key(SDLK_F9);std::this_thread::sleep_for(200ms);checkpoint(1,true);
+                key(SDLK_RIGHTBRACKET);std::this_thread::sleep_for(200ms);checkpoint(1,true);
                 key(SDLK_DOWN);key(SDLK_RETURN);std::this_thread::sleep_for(200ms);checkpoint(0);
             } catch (const std::exception& e) {failure=e.what();}
             SDL_Event e{};e.type=SDL_QUIT;SDL_PushEvent(&e);

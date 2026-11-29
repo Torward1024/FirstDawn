@@ -1297,7 +1297,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
     builtWonders_.clear();foreignKnowledge_.clear();rivalExploration_.clear();startingKnowledge_.clear();embassies_.clear();peaceTreaties_.clear();pairContacts_.clear();hostilities_.clear();nuclearWarnings_.clear();surpriseAttacks_.clear();worldActions_.clear();contacts_.clear();audience_={};sightProbe_=0;pendingTurn_={};
     outcome_=GameOutcome::Ongoing;yearLimitTurn_.reset();continuedAfterLimit_=deadlinePending_=false;
     peaceTurns_=0;recordedScore_.reset();
-    populationCensus_.clear();
+    populationCensus_.clear();combatLosses_.clear();
     fameId_=newFameId();roundTreasury_=money_;palaceAwards_=0;palaceHeights_=initialPalace_;palaceStyles_={};history_={};producedTypes_.clear();
     powerRankings_.assign(rules_.competition.slots.size(),0);
     powerHistory_.clear();
@@ -1391,6 +1391,7 @@ void Game::updateVision() {
     }
     for (const auto& u:units_) revealUnitVision(u);
     for (const auto& c:cities_) {
+        tiles_[size_t(c.y)*rules_.width+c.x].landClaim=c.owner;
         if (campaignTurns_ && rules_.coastalSight.enabled) {
             revealCell(c.owner,c.x,c.y);
             for (const auto& [dx,dy]:rules_.economy.radius) {
@@ -2233,6 +2234,21 @@ scrp::JsonValue Game::snapshot() const {
         }
         put(root,"palace_sections",std::move(sections));
     }
+    auto claims=array();
+    for (size_t i=0;i<tiles_.size();++i) if (tiles_[i].landClaim>=0) {
+        auto cell=array();cell.array={scrp::Json::uint64Value(i),num(tiles_[i].landClaim)};
+        claims.array.push_back(std::move(cell));
+    }
+    if (claims.size()) put(root,"land_claims",std::move(claims));
+    if (!combatLosses_.empty()) {
+        auto losses=array();
+        for (const auto& [key,count]:combatLosses_) {
+            auto entry=object();
+            put(entry,"owner",num(key.first));put(entry,"unit",text(rules_.units.at(size_t(key.second)).id));
+            put(entry,"count",scrp::Json::uint64Value(count));losses.array.push_back(std::move(entry));
+        }
+        put(root,"military_losses",std::move(losses));
+    }
     if (palaceAwards_) put(root,"palace_awards",scrp::Json::uint64Value(palaceAwards_));
     if (spaceshipLanding_) {
         auto landed=object();put(landed,"year",scrp::Json::uint64Value(uint64_t(spaceshipLanding_->year)));
@@ -2890,6 +2906,18 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         next.roundTreasury_=next.money_;
         if (root.contains("round_treasury") && !scrp::Json::readUInt64(root["round_treasury"],next.roundTreasury_))
             throw std::runtime_error("Invalid opening treasury");
+        if (root.contains("military_losses")) {
+            const auto& losses=root["military_losses"];
+            if (!losses.isArray()) throw std::runtime_error("Invalid military losses");
+            for (const auto& entry:losses.array) {
+                int owner=integer(entry,"owner",0,next.barbarianOwner());
+                int type=next.rules_.unit(entry["unit"].asString());
+                uint64_t count;
+                if (type<0 || !scrp::Json::readUInt64(entry["count"],count) || !count ||
+                    !next.combatLosses_.emplace(std::make_pair(owner,type),count).second)
+                    throw std::runtime_error("Invalid military loss counter");
+            }
+        }
         if (root.contains("palace_sections")) {
             const auto& sections=root["palace_sections"];
             if (!sections.isArray() || sections.size()!=initialPalace_.size()) throw std::runtime_error("Invalid palace sections");
@@ -3995,6 +4023,21 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 next.gameOver() || next.cityAt(explorer->x,explorer->y) || next.hasHut(explorer->x,explorer->y) ||
                 !next.rules_.terrains[size_t(next.tile(explorer->x,explorer->y)->terrain)].land)
                 throw std::runtime_error("Invalid tribal settlement explorer");
+        }
+        if (!root.contains("land_claims")) for (const auto& unit:next.units_)
+            next.tiles_[size_t(unit.y)*next.rules_.width+unit.x].landClaim=unit.owner;
+        if (root.contains("land_claims")) {
+            const auto& claims=root["land_claims"];
+            if (!claims.isArray()) throw std::runtime_error("Invalid land claims");
+            std::set<size_t> seen;
+            for (const auto& cell:claims.array) {
+                uint64_t at=0,owner=0;
+                if (!cell.isArray() || cell.size()!=2 || !scrp::Json::readUInt64(cell.at(0),at) ||
+                    at>=next.tiles_.size() || !scrp::Json::readUInt64(cell.at(1),owner) ||
+                    owner>uint64_t(next.barbarianOwner()) || !seen.insert(size_t(at)).second)
+                    throw std::runtime_error("Invalid claimed tile");
+                next.tiles_[size_t(at)].landClaim=int(owner);
+            }
         }
         next.updateVision();
         if (next.campaignTurns_) for (auto& c:next.cities_) if (c.owner && !c.lastSeenPopulation)

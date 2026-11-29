@@ -62,10 +62,10 @@ int main(){try{
             auto stamp=[&]() {std::error_code ec;auto t=std::filesystem::last_write_time(save,ec);return ec ? std::filesystem::file_time_type::min() : t;};
             auto saved=[&]() {
                 const auto before=stamp();
-                for(int i=0;i<100;++i) {key(SDLK_F5);pause(50);if(stamp()!=before)return;}
+                for(int i=0;i<100;++i) {key(SDLK_LEFTBRACKET);pause(50);if(stamp()!=before)return;}
                 inputReady=false;
             };
-            auto loaded=[&]() {key(SDLK_F9);saved();};
+            auto loaded=[&]() {key(SDLK_RIGHTBRACKET);saved();};
             // A completed save is an input barrier, including after a load/replay.
             pause(500);key(mode=="round" ? SDLK_SPACE : SDLK_RETURN);saved();loaded();
             if(mode!="checkpoint") {key(SDLK_n);key(SDLK_n);saved();}
@@ -75,7 +75,7 @@ int main(){try{
                 key(SDLK_RETURN);key(SDLK_RETURN);saved();
             }
             if(mode=="chained") loaded();
-            key(SDLK_F5);pause();SDL_Event quit{};quit.type=SDL_QUIT;SDL_PushEvent(&quit);
+            key(SDLK_LEFTBRACKET);pause();SDL_Event quit{};quit.type=SDL_QUIT;SDL_PushEvent(&quit);
         });
         int result=1;try{result=firstdawn::play(options);}catch(const std::exception& e){error=e.what();}input.join();
         if(!inputReady)throw std::runtime_error("Contact UI input barrier timed out");

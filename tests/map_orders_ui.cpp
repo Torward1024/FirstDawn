@@ -24,10 +24,10 @@ void checkSaved(const Game& expected,const std::string& directory,const char* st
     const auto path=std::filesystem::path(directory)/"first-city.json";
     std::error_code fileError;
     auto lastRead=std::filesystem::last_write_time(path,fileError);
-    key(SDLK_F5);
+    key(SDLK_LEFTBRACKET);
     for (int attempt=0;attempt<60;++attempt) {
         std::this_thread::sleep_for(100ms);
-        if (attempt==5 || attempt==15 || attempt==30) key(SDLK_F5);
+        if (attempt==5 || attempt==15 || attempt==30) key(SDLK_LEFTBRACKET);
         // Wait for atomic publication before opening the file. A Windows reader can block replacement.
         const auto written=std::filesystem::last_write_time(path,fileError);
         if (fileError || written==lastRead) continue;
@@ -75,14 +75,14 @@ void playMission(const Rules& rules,const Limits& limits,const std::string& reso
                 std::this_thread::sleep_for(1100ms);
                 constexpr auto report=R"([{"key":"world.uprising","focus":{"x":40,"y":25},"arguments":[["city","Rome"]]}])";
                 checkSaved(expected,options.saveDirectory,"uprising near Rome",report);
-                key(SDLK_F9);std::this_thread::sleep_for(250ms);
+                key(SDLK_RIGHTBRACKET);std::this_thread::sleep_for(250ms);
                 checkSaved(expected,options.saveDirectory,"saved raiders and leader",report);
             } else if (mission==Mission::Villages) {
                 auto dismiss=[](){std::this_thread::sleep_for(250ms);key(SDLK_ESCAPE);};
                 key(SDLK_RIGHT);order({Order::Move,1,1,0});dismiss();
                 checkSaved(expected,options.saveDirectory,"village awaiting a name");
                 key(SDLK_ESCAPE);std::this_thread::sleep_for(150ms);
-                key(SDLK_F9);std::this_thread::sleep_for(300ms);
+                key(SDLK_RIGHTBRACKET);std::this_thread::sleep_for(300ms);
                 SDL_Event text{};text.type=SDL_TEXTINPUT;SDL_strlcpy(text.text.text,"Veii",sizeof(text.text.text));
                 CHECK(SDL_PushEvent(&text)==1);key(SDLK_RETURN);order({Order::FoundCity,1,0,0,"Veii"});
                 dismiss();dismiss();checkSaved(expected,options.saveDirectory,"restored tribe accepts its city name");
@@ -96,11 +96,11 @@ void playMission(const Rules& rules,const Limits& limits,const std::string& reso
                 key(SDLK_b);key(SDLK_c);key(SDLK_s);key(SDLK_r);key(SDLK_a);
                 key(SDLK_ESCAPE);order({Order::Investigate,1,1,0});
                 checkSaved(expected,options.saveDirectory,"foreign city inspection");
-                key(SDLK_F9);std::this_thread::sleep_for(250ms);
+                key(SDLK_RIGHTBRACKET);std::this_thread::sleep_for(250ms);
                 checkSaved(expected,options.saveDirectory,"return from investigation");
             } else if (mission==Mission::Embassy) {
-                key(SDLK_F10);key(SDLK_DOWN);key(SDLK_DOWN);key(SDLK_RETURN);
-                key(SDLK_RETURN);key(SDLK_ESCAPE);
+                key(SDLK_F12);key(SDLK_DOWN);key(SDLK_DOWN);key(SDLK_DOWN);key(SDLK_RETURN);
+                key(SDLK_DOWN);key(SDLK_RETURN);key(SDLK_RETURN);key(SDLK_ESCAPE);
                 const auto preferences=std::filesystem::path(options.saveDirectory)/"preferences.json";
                 bool autosaved=false;
                 for (int n=0;n<60 && !autosaved;++n) {
@@ -112,13 +112,13 @@ void playMission(const Rules& rules,const Limits& limits,const std::string& reso
                 key(SDLK_RIGHT);key(SDLK_RETURN);order({Order::Embassy,1,1,0});
                 key(SDLK_ESCAPE);
                 checkSaved(expected,options.saveDirectory,"embassy and dossier");
-                click(132,4);key(SDLK_2);key(SDLK_ESCAPE);key(SDLK_ESCAPE);
+                click(132,4);key(SDLK_DOWN);key(SDLK_DOWN);key(SDLK_RETURN);key(SDLK_2);key(SDLK_ESCAPE);key(SDLK_ESCAPE);
                 key(SDLK_RIGHT);order({Order::Trade,2,1,0});key(SDLK_RETURN);
                 checkSaved(expected,options.saveDirectory,"caravan delivery");
             } else if (mission==Mission::Watch) {
                 key(SDLK_RIGHT);order({Order::Move,1,1,0});checkSaved(expected,options.saveDirectory,"outer watch");
                 CHECK(expected.unit(6)->activity==Activity::Active && expected.unit(5)->activity==Activity::Sentry);
-                key(SDLK_F9);std::this_thread::sleep_for(250ms);
+                key(SDLK_RIGHTBRACKET);std::this_thread::sleep_for(250ms);
                 key(SDLK_RIGHT);order({Order::Move,1,1,0});checkSaved(expected,options.saveDirectory,"close watch");
                 CHECK(expected.unit(5)->activity==Activity::Active && expected.unit(8)->activity==Activity::Sentry);
                 key(SDLK_RETURN);advance(expected);checkSaved(expected,options.saveDirectory,"Roman transport on watch");
@@ -131,7 +131,7 @@ void playMission(const Rules& rules,const Limits& limits,const std::string& reso
                 key(SDLK_TAB);key(SDLK_UP);order({Order::Move,2,0,-1});checkSaved(expected,options.saveDirectory,"settlers in Ostia");
             } else if (lookout) {
                 key(SDLK_UP);order({Order::Move,1,0,-1});checkSaved(expected,options.saveDirectory,"submarine sighting");
-                key(SDLK_F9);std::this_thread::sleep_for(250ms);
+                key(SDLK_RIGHTBRACKET);std::this_thread::sleep_for(250ms);
                 if (mission==Mission::Escape) for (int step=0;step<3;++step) {
                     key(SDLK_RIGHT);order({Order::Move,1,1,0});checkSaved(expected,options.saveDirectory,"eastern passage");
                 }
@@ -139,12 +139,12 @@ void playMission(const Rules& rules,const Limits& limits,const std::string& reso
                 constexpr auto loss=R"([{"key":"world.stack_destroyed","focus":{"x":32,"y":22},"arguments":[["item","transport"],["count","2"]]}])";
                 checkSaved(expected,options.saveDirectory,"fleet response",mission==Mission::Hold ? loss : nullptr);
                 if (mission==Mission::Hold) {
-                    key(SDLK_F9);std::this_thread::sleep_for(250ms);
+                    key(SDLK_RIGHTBRACKET);std::this_thread::sleep_for(250ms);
                     checkSaved(expected,options.saveDirectory,"restored transport and passenger loss",loss);
                 }
                 CHECK(mission==Mission::Escape ? expected.unit(2) && expected.unit(5)->followingReport : !expected.unit(1) && !expected.unit(2));
                 if (mission==Mission::Escape) {
-                    key(SDLK_F9);std::this_thread::sleep_for(250ms);
+                    key(SDLK_RIGHTBRACKET);std::this_thread::sleep_for(250ms);
                     if (expected.researchTarget().empty() && expected.research()>0) {
                         const auto offers=expected.researchChoices();CHECK(!offers.empty());
                         key(SDLK_RETURN);order({Order::Research,0,0,0,rules.technologies[offers.front()].id});
@@ -158,7 +158,7 @@ void playMission(const Rules& rules,const Limits& limits,const std::string& reso
                 for (int step=0;step<3;++step) key(SDLK_KP_9);
                 key(SDLK_UP);key(SDLK_RETURN);order({Order::GoTo,1,31,16});advance(expected);
                 checkSaved(expected,options.saveDirectory,"patrol crossing");
-                key(SDLK_F9);std::this_thread::sleep_for(250ms);
+                key(SDLK_RIGHTBRACKET);std::this_thread::sleep_for(250ms);
                 if (mission==Mission::UnloadKey) key(SDLK_u);
                 else {click(68,4);for (int row=0;row<4;++row) key(SDLK_DOWN);key(SDLK_RETURN);}
                 order({Order::Unload,1});checkSaved(expected,options.saveDirectory,"passenger ready");
@@ -181,7 +181,7 @@ void playMission(const Rules& rules,const Limits& limits,const std::string& reso
                 for (int i=0;i<5;++i) key(SDLK_RIGHT);
                 key(SDLK_RETURN);order({Order::AirStrike,1,25,20});
                 checkSaved(expected,options.saveDirectory,"bomber waiting after attack");
-                key(SDLK_F9);std::this_thread::sleep_for(250ms);
+                key(SDLK_RIGHTBRACKET);std::this_thread::sleep_for(250ms);
                 key(SDLK_g);for (int i=0;i<3;++i) key(SDLK_LEFT);
                 key(SDLK_RETURN);order({Order::GoTo,2,17,20});
                 checkSaved(expected,options.saveDirectory,"carrier under way");

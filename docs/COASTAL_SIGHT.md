@@ -6,7 +6,7 @@ A Roman transport carrying settlers is sailing east of Ur. The sea is charted. A
 .\firstdawn.exe --seed 1 --civilization romans --civilizations 3 --scenario-start tests/scenarios/coastal_lookout.json --save-dir save/coastal-lookout
 ```
 
-Press **Up** once. The transport enters the submarine's lookout at (32, 22). **F5** saves here and **F9** returns to this decision.
+Press **Up** once. The transport enters the submarine's lookout at (32, 22). The left bracket key saves here and the right bracket key returns to this decision.
 
 | From the sighting | Result with the stock rules and seed 1 |
 | --- | --- |
@@ -40,7 +40,7 @@ In a local 1280 × 720 capture with original art, an enemy submarine two squares
 .\firstdawn.exe --seed 1 --civilization romans --civilizations 3 --scenario-start tests/scenarios/sentry_watch.json --save-dir save/sentry-watch
 ```
 
-1. Press **Right** once. The Babylonian cruiser wakes two squares away. Its battleship and transport remain on sentry. **F5** and **F9** save and reload this position.
+1. Press **Right** once. The Babylonian cruiser wakes two squares away. Its battleship and transport remain on sentry. The left and right bracket keys save and reload this position.
 2. Press **Right** again. The battleship and transport wake. The settlers stay asleep aboard the transport. Rome and Babylon are at peace throughout the encounter.
 3. End the turn with **Enter**. The Babylonian watch alerts your transport. If the research list opens, choose an advance. Press **Tab** to select the transport, then **Up** to sail into Ostia with the settlers. The city's fortified militia keeps its orders.
 

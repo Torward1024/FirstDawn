@@ -35,4 +35,5 @@ private:
     scrp::SpriteId fontAtlas_;
     std::map<std::string, scrp::BitmapFont> fonts_;
 };
+std::string dosCaption(std::string value,int pixels,const MapArt* art,const std::string& font);
 }

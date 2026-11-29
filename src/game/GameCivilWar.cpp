@@ -91,6 +91,8 @@ void Game::readCivilWars(const scrp::JsonValue& root) {
 
 void Game::clearRivalSlot(int owner) {
     populationCensus_.erase(owner);
+    for (auto it=combatLosses_.lower_bound({owner,0});it!=combatLosses_.end() && it->first.first==owner;)
+        it=combatLosses_.erase(it);
     std::set<EntityId> removed;
     for (const auto& u:units_) if (u.owner==owner) removed.insert(u.id);
     removeUnits(std::move(removed));

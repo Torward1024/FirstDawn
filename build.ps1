@@ -51,6 +51,7 @@ $extra = @("-I$sdlInclude", "-L$sdlRoot\lib", '-lSDL2', '-static-libgcc', '-stat
 $game += Join-Path $root 'src\game\HallOfFame.cpp'
 $game += Join-Path $root 'src\game\CampaignReplay.cpp'
 $game += Join-Path $root 'src\game\ReportLayout.cpp'
+$game += Join-Path $root 'src\game\InformationReports.cpp'
 $game += Join-Path $root 'src\game\GameNavigation.cpp'
 $game += Join-Path $root 'src\game\GameSeaTransport.cpp'
 $game += Join-Path $root 'src\game\GameBarbarians.cpp'

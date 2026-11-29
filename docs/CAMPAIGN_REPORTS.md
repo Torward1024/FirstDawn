@@ -2,7 +2,7 @@
 
 Open **World → Civilization Score** or **World → PowerGraph** during a campaign.
 Click World or press F11 to open the menu. The arrow keys select a report.
-Enter, Space, Escape or a left click returns to play. F5 saves and F9 loads
+Enter, Space, Escape or a left click returns to play. The left bracket key saves and the right bracket key loads
 while either report is open. Reading a report preserves the budget and turn.
 
 At voluntary retirement the graph leads straight to the score. At conquest
@@ -61,7 +61,7 @@ On a half-pixel tie it advances along the shorter axis. The fixture includes
 22 raster comparisons across slopes and directions.
 Root `02C18..02C6E` orders the reports, replay, comparison and standings.
 The World menu dispatches the score at root `1D159..1D16A`. DOS labels it
-F9. FirstDawn retains its existing F9 quickload binding.
+F9. FirstDawn uses the same shortcut on the map.
 
 Overlay 0E builds the report header. Overlay 14 at `0C98..13A3` counts and
 draws the scored population, lays out wonders in two columns, tightens row

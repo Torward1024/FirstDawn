@@ -65,8 +65,8 @@ int main(){try{
             auto key=[](SDL_Keycode k){SDL_Event e{};e.type=SDL_KEYDOWN;e.key.keysym.sym=k;e.key.keysym.scancode=SDL_GetScancodeFromKey(k);SDL_PushEvent(&e);};
             auto pause=[](){std::this_thread::sleep_for(std::chrono::milliseconds(100));};
             if(mode=="cancel" || mode=="reject") {
-                key(SDLK_F10);pause();
-                for (int i=0;i<4;++i) key(SDLK_DOWN); // Luxury, Options, Save, Revolution.
+                key(SDLK_F12);pause();
+                for (int i=0;i<(expected.turn() ? 5 : 4);++i) key(SDLK_DOWN);
                 key(SDLK_RETURN);pause();
                 key(mode=="cancel" ? SDLK_ESCAPE : SDLK_RETURN);key(SDLK_RETURN);pause();
             }
@@ -78,7 +78,7 @@ int main(){try{
             const int ox=(config["window"]["width"].asInt()-320)/2,oy=(config["window"]["height"].asInt()-200)/2;
             auto click=[](int x,int y){SDL_Event e{};e.type=SDL_MOUSEBUTTONDOWN;e.button.button=SDL_BUTTON_LEFT;e.button.x=x;e.button.y=y;SDL_PushEvent(&e);};
             if(mode=="tax" || mode=="luxury" || mode=="rate_cancel" || mode=="rate_click") {
-                if(mode=="rate_click") {key(SDLK_F10);pause();key(SDLK_RETURN);}
+                if(mode=="rate_click") {key(SDLK_F12);pause();key(SDLK_RETURN);}
                 else key(mode=="luxury" ? SDLK_MINUS : SDLK_EQUALS);
                 pause();
                 if(mode=="rate_click") click(ox+106,oy+80+5+8*(1+2));
@@ -88,12 +88,12 @@ int main(){try{
                 }
             }
             if(mode=="mouse") {
-                click(12,6);pause();click(20,config["layout"]["top"].asInt()+68);pause();
+                click(12,6);pause();click(20,8+5+5*8);pause();
                 click(ox+72,oy+80+5+8*2);
             }
-            pause();key(SDLK_F5);pause();
-            if(mode=="waiting" || mode=="ready") {key(SDLK_F9);pause();}
-            key(SDLK_F5);pause();
+            pause();key(SDLK_LEFTBRACKET);pause();
+            if(mode=="waiting" || mode=="ready") {key(SDLK_RIGHTBRACKET);pause();}
+            key(SDLK_LEFTBRACKET);pause();
             SDL_Event quit{};quit.type=SDL_QUIT;SDL_PushEvent(&quit);
         });
         int result=1;try{result=firstdawn::play(options);}catch(const std::exception& e){error=e.what();}input.join();

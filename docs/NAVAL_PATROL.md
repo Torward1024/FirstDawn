@@ -17,7 +17,7 @@ Move the destination cursor three squares northeast and one north, then press
 Enter. The ship reaches (31, 16) by turn 11. Press U or choose **Orders → Unload**.
 Press Right to put the selected settlers ashore at (32, 16). End the turn,
 press Tab to select them again, then B and Enter to found the city with its
-suggested name. F5 saves the game and F9 restores it.
+suggested name. The left bracket key saves the game and the right bracket key restores it.
 [Scenario](../tests/scenarios/frontier_patrol.json)
 
 In the second encounter a rival sailing ship already has a settler and a

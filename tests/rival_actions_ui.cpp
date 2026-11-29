@@ -35,7 +35,7 @@ int main(){try{
             for(int i=0;i<100 && !SDL_WasInit(SDL_INIT_VIDEO);++i)std::this_thread::sleep_for(std::chrono::milliseconds(50));
             std::this_thread::sleep_for(std::chrono::milliseconds(500));
             auto key=[](SDL_Keycode k){SDL_Event e{};e.type=SDL_KEYDOWN;e.key.keysym.sym=k;e.key.keysym.scancode=SDL_GetScancodeFromKey(k);SDL_PushEvent(&e);};
-            key(SDLK_RETURN);key(SDLK_F5);
+            key(SDLK_RETURN);key(SDLK_LEFTBRACKET);
             if(mode=="visible"){key(SDLK_RETURN);key(SDLK_SPACE);}
             std::this_thread::sleep_for(std::chrono::milliseconds(2200));
             SDL_Event quit{};quit.type=SDL_QUIT;SDL_PushEvent(&quit);

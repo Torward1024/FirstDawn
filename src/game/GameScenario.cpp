@@ -54,6 +54,8 @@ void applySetup(Game& game,const J& setup,std::string& error) {
     const bool newTerrain=setup.contains("default_terrain") || setup.contains("terrain_rectangles");
     saved.object.erase(std::remove_if(saved.object.begin(),saved.object.end(),[&](const auto& p) {
         return (setup.contains("spaceship") && !setup.contains("player_spacecraft") && p.first=="player_spacecraft") ||
+               ((newTerrain || setup.contains("units") || setup.contains("cities")) && p.first=="land_claims") ||
+               (setup.contains("units") && p.first=="military_losses") ||
                (setup.contains("cities") && p.first=="population_census") || p.first=="campaign_history" || p.first=="power_history" || (setup.contains("cities") && p.first=="allocated_city_name_slots") ||
                ((newTerrain || setup.contains("cities") || setup.contains("huts")) && p.first=="reduced_hut_sites") ||
                ((newTerrain || setup.contains("units") || setup.contains("cities") || setup.contains("huts")) && p.first=="pending_tribe") ||

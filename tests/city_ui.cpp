@@ -143,7 +143,7 @@ int main() {
                     if (mode=="rename_mouse") click(width==320 ? 95 : ui.rename.x+3,width==320 ? 4 : ui.rename.y+3);else key(SDLK_r);
                     std::this_thread::sleep_for(std::chrono::milliseconds(70));
                     // Map/city input must remain blocked while editing, even over Exit.
-                    click(ui.exit.x+4,ui.exit.y+3);key(SDLK_SPACE);key(SDLK_F5);
+                    click(ui.exit.x+4,ui.exit.y+3);key(SDLK_SPACE);key(SDLK_LEFTBRACKET);
                     if (mode=="rename_mouse") {for (int i=0;i<4;++i) type("Long city name ");}
                     else if (mode=="rename_cancel") type("Discard me");
                     else if (mode=="rename_edit") {type(u8"\u0420\u0438\u043c");key(SDLK_BACKSPACE);type(u8"\u0433\u0430");}
@@ -151,7 +151,7 @@ int main() {
                     std::this_thread::sleep_for(std::chrono::milliseconds(70));
                     key(mode=="rename_cancel" ? SDLK_ESCAPE : SDLK_RETURN);
                 } else click(ui.info.x+6,ui.info.y+15);
-                click(ui.exit.x+4,ui.exit.y+3);key(SDLK_F5);SDL_Event quit{};quit.type=SDL_QUIT;SDL_PushEvent(&quit);
+                click(ui.exit.x+4,ui.exit.y+3);key(SDLK_LEFTBRACKET);SDL_Event quit{};quit.type=SDL_QUIT;SDL_PushEvent(&quit);
             });
             int result=1;try {result=play(options);} catch (const std::exception& e) {error=e.what();}
             input.join();if (result) throw std::runtime_error("City UI failed: "+mode+" "+error);

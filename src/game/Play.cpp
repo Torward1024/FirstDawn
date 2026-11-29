@@ -57,11 +57,11 @@ constexpr char memorialHeading[] = "In memory of my father";
 constexpr char memorialName[] = "Georgij Rudnitskij";
 constexpr const char* memorialLines[] = {"13.VII.1946 - 13.VII.2020", "Your love of Civilization", "started this journey.", "Thank you for every adventure."};
 constexpr char memorialHint[] = "Enter or Esc to return";
-enum class Action { North, South, West, East, NW, NE, SW, SE, Found, End, Skip, Next, Center, Save, Load, New, Quit, Sentry, Fortify, Continue, Road, Irrigate, Mine, Population, CleanPollution, Science, Rates, Tax, Luxury, GameMenu, WorldMenu, GoTo, ReturnToBase, Unload, Disband, Count };
+enum class Action { North, South, West, East, NW, NE, SW, SE, Found, End, Skip, Next, Center, Save, Load, New, Quit, Sentry, Fortify, Continue, Road, Irrigate, Mine, Population, CleanPollution, Science, Rates, Tax, Luxury, GameMenu, WorldMenu, GoTo, ReturnToBase, Unload, Disband, CityReport, MilitaryReport, IntelReport, AttitudeReport, TradeReport, Wonders, TopCities, Score, WorldMap, Count };
 constexpr std::array<std::pair<int,int>,8> keyDirections{{{0,-1},{0,1},{-1,0},{1,0},{-1,-1},{1,-1},{-1,1},{1,1}}};
 const char* actionName(Action value) {
     static const char* names[] = {"north", "south", "west", "east", "northwest", "northeast", "southwest", "southeast",
-                                  "found_city", "end_turn", "skip", "next_unit", "center", "save", "load", "new_game", "quit", "sentry", "fortify", "continue_turn", "road", "irrigate", "mine", "population", "clean_pollution", "science", "trade_rates", "tax_rate", "luxury_rate", "game_menu", "world_menu", "goto", "return_to_base", "unload", "disband"};
+                                  "found_city", "end_turn", "skip", "next_unit", "center", "save", "load", "new_game", "quit", "sentry", "fortify", "continue_turn", "road", "irrigate", "mine", "population", "clean_pollution", "science", "trade_rates", "tax_rate", "luxury_rate", "game_menu", "world_menu", "goto", "return_to_base", "unload", "disband", "city_status", "military_report", "intelligence_report", "attitude_report", "trade_report", "wonders", "top_cities", "civilization_score", "world_map"};
     return names[size_t(value)];
 }
 int dimension(const J& value, const char* field, int min, int max) {
@@ -237,12 +237,21 @@ int play(const PlayOptions& options) {
     bool ordersMenuOpen=false,pickingGoTo=false;
     int ordersRow=0;
     Order mapOrder=Order::GoTo;
-    std::vector<ReportPage> worldReports;
+    const std::array<ReportPage,6> advisorReports{{ReportPage::Cities,ReportPage::Military,ReportPage::Intelligence,
+        ReportPage::Attitude,ReportPage::Trade,ReportPage::Science}};
+    std::vector<ReportPage> worldReports{ReportPage::Wonders,ReportPage::TopCities};
     if (rules.civilizationScore.enabled) worldReports.push_back(ReportPage::Score);
-    if (rules.powerStandings.enabled && rules.generation.native) worldReports.push_back(ReportPage::Power);
+    worldReports.push_back(ReportPage::WorldMap);worldReports.push_back(ReportPage::Demographics);
     if (!rules.rivalShipLayout.empty()) worldReports.push_back(ReportPage::Spaceships);
-    auto openReport=[&](ReportPage page) {reportPage=page;paintedReport=ReportPage::Closed;};
-    auto worldRect=[&]() {return SDL_Rect{std::min(worldButton.x,width-144),top,144,int(worldReports.size())*12+8};};
+    if (rules.powerStandings.enabled && rules.generation.native) worldReports.push_back(ReportPage::Power);
+    auto canInspectShips=[&](){
+        if (std::any_of(game.unfittedParts().begin(),game.unfittedParts().end(),[](auto n){return n!=0;})) return true;
+        for (const auto& p:game.participants()) if (game.spacecraft(p.owner)) return true;
+        return false;
+    };
+    int reportSheet=0;
+    auto openReport=[&](ReportPage page) {reportPage=page;reportSheet=0;paintedReport=ReportPage::Closed;};
+
     enum class ReplayPage { Closed, Choose, Quick, Complete, Error };
     ReplayPage replayPage=ReplayPage::Closed;
     std::optional<ReplayMap> historicalMap;
@@ -307,6 +316,10 @@ int play(const PlayOptions& options) {
     display.gfx.configure(config["gfx"]); require(display.gfx.init(display.window.renderer(), width, height), SDL_GetError());
     if (resizeCanvas) SDL_SetWindowMinimumSize(display.window.window(),320*windowScale,200*windowScale);
     auto& gfx = display.gfx;
+    auto captureFrame=[&]() {
+        if (!options.capture.empty()) require(gfx.captureBmp(options.capture,&error),error);
+        if (options.onFrame) options.onFrame(gfx);
+    };
     std::unique_ptr<SDL_Texture,decltype(&SDL_DestroyTexture)> reportCanvas(nullptr,SDL_DestroyTexture);
     require(gfx.assets().loadRegistry(), "Missing sprite registry");
     MeetingArt meetingArt;
@@ -315,7 +328,10 @@ int play(const PlayOptions& options) {
     std::vector<uint32_t> oldScenery,newScenery;
     size_t revealedPixels=0;uint16_t dissolveState=1;
     MapArt art; const bool nativeAtlas = !options.diagnostic;
-    if (nativeAtlas) require(art.load(gfx, visuals, error), error);
+    if (nativeAtlas) {
+        require(art.load(gfx, visuals, error), error);
+        book.setArticleMeasure([&](const std::string& s){return art.textWidth(s,"setup");});
+    }
     auto label = [&](scrp::Gfx& target, int x, int y, const std::string& text,
                      SDL_Color color = SDL_Color{239, 232, 182, 255}, int length = 100, const std::string& role = "body") {
         if (nativeAtlas) require(art.drawText(target, x, y, text, color, std::min(width - x, length * 4), role), SDL_GetError());
@@ -386,8 +402,9 @@ int play(const PlayOptions& options) {
     int cityCursorX=0,cityCursorY=0;size_t cityChoice=0;
     bool naming = false, nameEdited = false, cityOpen = false, running = true, memorialOpen = false, unitPickerOpen = false, populationOpen = false;
     std::optional<Command> pendingInspection;
-    EntityId renameCity=0;
+    EntityId renameCity=0;bool findingCity=false;
     size_t nameCursor=0;
+    auto beginFind=[&](){findingCity=naming=true;renameCity=0;name.clear();nameCursor=0;nameEdited=true;SDL_StartTextInput();};
     auto openRename=[&]() {
         if (selectedCity>=game.cities().size() || game.cities()[selectedCity].owner) return;
         const auto& city=game.cities()[selectedCity];renameCity=city.id;name=city.name;
@@ -402,7 +419,7 @@ int play(const PlayOptions& options) {
     size_t governmentIndex=0;
     const std::array<const char*,10> gameMenuItems={"menu.tax","menu.luxury","menu.find","menu.options","menu.save","menu.revolution","","menu.retire","menu.quit","menu.replay"};
     const int gameMenuRows=replayStyle.menuAccess ? int(gameMenuItems.size()) : int(gameMenuItems.size())-1;
-    auto menuEnabled=[&](int row){return row==0 || row==1 || row==3 || row==4 || row==8 || (row==9 && replayStyle.menuAccess) || (row==7 && game.canRetire()) || (row==5 && rules.governmentTransition.enabled && !game.revolutionActive());};
+    auto menuEnabled=[&](int row){return row==0 || row==1 || row==2 || row==3 || (row==4 && game.turn()>0) || row==8 || (row==9 && replayStyle.menuAccess) || (row==7 && game.canRetire()) || (row==5 && rules.governmentTransition.enabled && !game.revolutionActive());};
     bool researchOpen=false,ratesOpen=false;size_t technologyIndex=0;std::vector<size_t> technologyChoices;int rateIndex=0,rateSelection=-1;
     bool purchaseOpen=false,purchaseConfirm=true;EntityId purchaseCity=0;PurchaseQuote purchaseQuote;
     std::string purchaseName;
@@ -471,9 +488,11 @@ int play(const PlayOptions& options) {
     else if (options.report=="ranking") {fameResult=campaignFame(game);showFame(false);}
     else if (options.report=="spaceship") endgame.open(EndgameView::Dock);
     else if (!options.report.empty()) {
-        const auto page=options.report=="science" ? ReportPage::Science : options.report=="power" ? ReportPage::Power : ReportPage::Score;
-        require(page==ReportPage::Science || std::find(worldReports.begin(),worldReports.end(),page)!=worldReports.end(),"Report unavailable under these rules");
-        openReport(page);
+        ReportPage page=ReportPage::Closed;
+        for (auto p:advisorReports) if (options.report==reportName(p)) page=p;
+        for (auto p:worldReports) if (options.report==reportName(p)) page=p;
+        if (options.report=="losses") page=ReportPage::Losses;
+        require(page!=ReportPage::Closed,"Report unavailable under these rules");openReport(page);
     }
     bool welcomeOpen=false,introOpen=false,tutorialOpen=false;
     std::vector<std::string> credits;
@@ -531,7 +550,7 @@ int play(const PlayOptions& options) {
             if (rules.technologies[technologyChoices[i]].id==game.researchTarget()) { technologyIndex=i;break; }
     };
     auto queueFirstScienceNote=[&]() {
-        firstScienceNote=game.researchPhasePaused() && !game.difficulty() && game.year()<0 &&
+        firstScienceNote=game.researchPhasePaused() && prefs.advice(game.difficulty()) && game.year()<0 &&
             game.researchAdvanceCount()<=1 && book.hasHelp("FIRSTCIV");
     };
     auto resumeResearchChoice=[&]() {
@@ -593,13 +612,16 @@ int play(const PlayOptions& options) {
     };
     auto discoveryArticle=[&](const std::string& id) {
         book.article(campaign,0,id,[&,id](){
-            if (id==campaignBindings["monarchy_notice"].asString() && !game.difficulty() && game.year()<0 && book.hasHelp("MONARCHY"))
+            if (id==campaignBindings["monarchy_notice"].asString() && prefs.advice(game.difficulty()) && game.year()<0 && book.hasHelp("MONARCHY"))
                 book.note(campaign,"MONARCHY");
         });
     };
     auto showCampaignNews=[&]() {
         if (campaign.open() || !discoveryId.empty() || campaignNews.empty()) return;
         const auto event=campaignNews.front();campaignNews.pop_front();currentReport=event;
+        if (event.key=="help.note" && !event.arguments.empty()) {
+            book.note(campaign,event.arguments[0].second,event.arguments.size()>1 ? event.arguments[1].second : game.tribeName());return;
+        }
         if (event.focus) {
             focusX=event.focus->first;focusY=event.focus->second;
             view.center(focusX,focusY);
@@ -699,6 +721,7 @@ int play(const PlayOptions& options) {
             return;
         }
         if (event.key=="world.palace_award") {
+            if (!prefs.on[CampaignPreferences::Palace]) return;
             auto displaySections=[&]() {
                 if (!currentReport) return;
                 currentReport->arguments.clear();campaignNews.push_front(*currentReport);
@@ -826,6 +849,10 @@ int play(const PlayOptions& options) {
             for (const auto& event:game.turnEvents()) if (newsEvent(event)) reports.push_back(event);
         return game.save(saves,file,error,reports);
     };
+    auto queueNote=[&](const std::string& topic,const std::string& subject={}) {
+        if (game.year()<0 && prefs.advice(game.difficulty()) && book.hasHelp(topic))
+            campaignNews.push_back({"help.note",{{"topic",topic},{"subject",subject}},{}});
+    };
     auto finishTurnUI=[&]() {
         if(game.turnPending() || game.audience().owner>=0) return;
         retirementWarning=!game.turnEvents().empty() && game.turnEvents().back().key=="retirement.warning";
@@ -843,7 +870,26 @@ int play(const PlayOptions& options) {
         for (const auto& e:game.turnEvents()) if (e.key=="notice.technology_discovered") {
             message=locale.text(e.key,translatedArguments(e.arguments));
         }
-        for (const auto& e:game.turnEvents()) if (newsEvent(e)) campaignNews.push_back(e);
+        for (const auto& event:game.turnEvents()) if (newsEvent(event)) {
+            campaignNews.push_back(event);
+            if (event.key=="notice.city_disorder") {
+                const auto name=std::find_if(event.arguments.begin(),event.arguments.end(),[](const auto& a){return a.first=="city";});
+                queueNote("DISORDER",name==event.arguments.end() ? "" : name->second);
+            }
+        }
+        if (game.year()<0 && prefs.advice(game.difficulty())) {
+            const auto& advice=campaignBindings["settler_advice"];
+            for (const auto& [key,topic]:{std::pair{"first_help_turns","HELP1"},std::pair{"second_help_turns","HELP2"}})
+                for (const auto& n:advice[key].array) if (uint64_t(n.asInt())==game.turn()) queueNote(topic);
+            if (const auto* u=game.unit(selected)) for (const auto& topic:game.settlerAdvice(*u,advice)) {
+                const City* nearest=nullptr;int gap=std::numeric_limits<int>::max();
+                for (const auto& c:game.cities()) if (!c.owner) {
+                    int dx=std::abs(c.x-u->x);int dist=std::max(std::min(dx,rules.width-dx),std::abs(c.y-u->y));
+                    if (dist<gap) {nearest=&c;gap=dist;}
+                }
+                queueNote(topic,nearest ? nearest->name : "");
+            }
+        }
         queueFirstScienceNote();showCampaignNews();
         if (retirementWarning) {
             message=locale.text("retirement.warning",game.turnEvents().back().arguments);
@@ -862,7 +908,11 @@ int play(const PlayOptions& options) {
     std::function<bool(Command)> order;
     int dossierOwner=-1;
     bool dossierFromOverview=false;
-    auto openIntelligence=[&](){openReport(ReportPage::Intelligence);};
+    auto openAdvisors=[&](){
+        std::vector<CampaignDialog::Row> rows;
+        for (auto page:advisorReports) rows.push_back({locale.text(std::string("menu.report.")+reportName(page)),[&,page](){openReport(page);}});
+        campaign.show(locale.text("menu.advisors"),std::move(rows));campaign.choiceAt={112,8};campaign.barMenu=true;
+    };
     auto dossier=[&](int owner) {
         if (owner<=0 || !game.embassyReport(owner)) return;
         dossierFromOverview=reportPage==ReportPage::Intelligence;
@@ -978,6 +1028,8 @@ int play(const PlayOptions& options) {
         const auto beforeTurn=game.turn();const auto beforeAudience=game.audience();
         const auto beforeEvents=game.turnEvents().size();
         const auto beforeWars=game.civilWars().size();
+        const auto playerUnits=[&](){return std::count_if(game.units().begin(),game.units().end(),[](const Unit& u){return !u.owner;});};
+        const auto previousUnits=playerUnits();
         std::string key;
         const bool accepted = game.apply(command, key);
         if (!accepted && key=="notice.senate_veto") {campaign.show(locale.text(key),{});campaign.messageAt={100,80};}
@@ -987,7 +1039,10 @@ int play(const PlayOptions& options) {
                 if (newsEvent(event))
                     campaignNews.push_back(event);
             }
+        if (accepted && game.turn() && playerUnits()>previousUnits && previousUnits<=1)
+            queueNote(previousUnits ? "FIRSTUNIT2" : "FIRSTUNIT1");
         if (accepted && game.civilWars().size()>beforeWars) {
+            queueNote("SCHISM");
             size_t remaining=game.civilWars().size()-beforeWars;
             auto first=game.turnEvents().end();
             while (remaining && first!=game.turnEvents().begin()) if ((--first)->key=="notice.civil_war") --remaining;
@@ -1036,7 +1091,7 @@ int play(const PlayOptions& options) {
             if (command.order == Order::FoundCity && key!="notice.joined_city") {
                 selectedCity = game.cities().size() - 1; const auto& city = game.cities().back();
                 focusX = city.x; focusY = city.y; cityCursor=CityCursor::None;cityMap.reset();roster.first=0;cityOpen = true;
-                if (!game.difficulty() && game.year()<0 &&
+                if (prefs.advice(game.difficulty()) && game.year()<0 &&
                     std::count_if(game.cities().begin(),game.cities().end(),[](const City& c){return c.owner==0;})==1)
                     book.note(campaign,"FIRSTPRODUCT");
                 if (prefs.on[CampaignPreferences::Animations]) {
@@ -1130,7 +1185,7 @@ int play(const PlayOptions& options) {
         shownEliminations=game.eliminations().size();
         selectedCity=std::numeric_limits<size_t>::max();focusX=rules.startX;focusY=rules.startY;
         naming=cityOpen=unitPickerOpen=memorialOpen=populationOpen=researchOpen=ratesOpen=purchaseOpen=buildingsOpen=saleOpen=productionOpen=productionHelpOpen=false;
-        rateSelection=-1;renameCity=0;audienceChoice=0;audienceGreeting=false;gameMenuOpen=revolutionConfirm=retirementWarning=false;governmentIndex=0;yearLimitIndex=0;
+        rateSelection=-1;findingCity=false;renameCity=0;audienceChoice=0;audienceGreeting=false;gameMenuOpen=revolutionConfirm=retirementWarning=false;governmentIndex=0;yearLimitIndex=0;
         startup.step=Startup::Step::Closed;setupMessage.clear();secret.clear();SDL_StopTextInput();
         sceneEventCity=0;constructionMode=0;riotTurn=UINT64_MAX;panoramaCanvas.reset();
         cityCursor=CityCursor::None;cityMap.reset();roster.first=0;cityBuildingFirst=cityUnitFirst=0;cityTab=0;draftRates=game.tradeRates();refreshArt();
@@ -1162,6 +1217,13 @@ int play(const PlayOptions& options) {
         if (!saved) std::cerr<<error<<'\n';
     };
     int lastManualSlot=0;
+    auto confirmExit=[&](bool retire) {
+        campaign.show(locale.text("info.confirm_quit"),{{locale.text("info.keep_playing")},{locale.text("info.yes_quit"),[&,retire](){
+            if (retire) order({Order::Retire});else running=false;
+            flushConfirmations();
+        }}});
+        campaign.choiceAt={100,80};
+    };
     auto fileSlots=[&](bool writing) {
         std::vector<CampaignDialog::Row> rows;
         for (int i=0;i<(writing ? 4 : 10);++i) {
@@ -1196,8 +1258,10 @@ int play(const PlayOptions& options) {
         std::vector<CampaignDialog::Row> rows;
         for (int i=0;i<CampaignPreferences::Count;++i) {
             const auto label=locale.text(std::string("options.")+CampaignPreferences::names[size_t(i)]);
-            rows.push_back({(prefs.on[size_t(i)] ? "[x] " : "[ ] ")+label,[&,i]() {
-                auto changed=prefs;changed.on[size_t(i)]=!changed.on[size_t(i)];
+            rows.push_back({((i==CampaignPreferences::Advice ? prefs.advice(game.difficulty()) : prefs.on[size_t(i)]) ? "[x] " : "[ ] ")+label,[&,i]() {
+                auto changed=prefs;
+                if (i==CampaignPreferences::Advice) {changed.on[size_t(i)]=prefs.advice(game.difficulty());changed.explicitAdvice=true;}
+                changed.on[size_t(i)]=!changed.on[size_t(i)];
                 if (changed.save(saves)) {
                     prefs=changed;turnFlow.setConfirmation(prefs.on[CampaignPreferences::EndTurn]);
                     book.setLongText(prefs.on[CampaignPreferences::PediaText]);
@@ -1218,7 +1282,7 @@ int play(const PlayOptions& options) {
             campaign.show(locale.text("options.choose_scale"),std::move(sizes),[&](){openPreferences(CampaignPreferences::Count);});
             campaign.selected=windowScale-1;
         }});
-        campaign.show(locale.text("menu.options"),std::move(rows));campaign.selected=selection;
+        campaign.show(locale.text("menu.options"),std::move(rows));campaign.choiceAt={24,16};campaign.selected=selection;
     };
     auto chooseStartup=[&]() {
         const auto previous=startup.step;
@@ -1449,7 +1513,7 @@ int play(const PlayOptions& options) {
             cache.image.palette=story.palette(base,caption->page,elapsed);
             require(gfx.assets().setIndexedImage(sprite,cache.image,-1,&error),error);cache.image.palette=base;
         }
-        require(gfx.drawRegionScreen(sprite,source,dest),SDL_GetError());
+        if (!gfx.drawRegionScreen(sprite,source,dest)) throw std::runtime_error(file+": "+SDL_GetError());
     };
     auto governmentFace=[&](int x,int y,const std::string& adviser) {
         const auto& spec=campaignBindings["science_face"];
@@ -1945,11 +2009,23 @@ int play(const PlayOptions& options) {
     auto fileDialog=[&](){return campaign.choiceAt[0]>=0 || campaign.title==locale.text("setup.load_file") || campaign.title==locale.text("setup.save_file");};
     auto fileMenu=[&](){
         ChoiceMenu menu;
-        std::istringstream heading(campaign.title);std::string line;
+        std::istringstream heading(campaign.barMenu ? "" : campaign.title);std::string line;
         while (std::getline(heading,line)) menu.heading.push_back(line);
         for (const auto& row:campaign.rows) {menu.items.push_back(row.text);menu.disabled.push_back(!row.enabled);}
         menu.layout(campaign.choiceAt[0]>=0 ? campaign.choiceAt[0] : 48,campaign.choiceAt[0]>=0 ? campaign.choiceAt[1] : campaign.title==locale.text("setup.save_file") ? 33 : 65,8,campaign.selected,false,
             [&](const auto& t){return textWidth(t,"body");});
+        return menu;
+    };
+    auto barLayout=[&](bool world) {
+        ChoiceMenu menu;
+        if (world) for (auto page:worldReports) {
+            menu.items.push_back(locale.text(std::string("menu.report.")+reportName(page)));
+            menu.disabled.push_back(page==ReportPage::Spaceships && !canInspectShips());
+        } else for (int i=0;i<gameMenuRows;++i) {
+            menu.items.push_back(*gameMenuItems[size_t(i)] ? locale.text(gameMenuItems[size_t(i)]) : "");
+            menu.disabled.push_back(!menuEnabled(i));
+        }
+        menu.layout(world ? 144 : 16,8,8,world ? worldRow : menuIndex,false,[&](const auto& t){return textWidth(t,"body");});
         return menu;
     };
     auto drawNewspaper=[&](SDL_Point o,const std::string& key,std::string title,std::string city) {
@@ -1990,7 +2066,91 @@ int play(const PlayOptions& options) {
         std::replace(title.begin(),title.end(),'^','\n');std::istringstream lines(title);
         std::string line;int y=40;while (std::getline(lines,line)) {label(gfx,o.x+16,o.y+y,line,ink,76,"newspaper_body");y+=16;}
     };
+    auto bookBounds=[&]() {
+        const int w=std::max(1,std::min(width,height*320/200)),h=std::max(1,w*200/320);
+        return SDL_Rect{(width-w)/2,(height-h)/2,w,h};
+    };
+    auto articleRowAt=[&](int y) {
+        int i=campaign.first,top=76;
+        while (i<int(campaign.rows.size()) && top+campaign.rows[size_t(i)].advance<=y)
+            top+=campaign.rows[size_t(i++)].advance;
+        return i;
+    };
+    auto drawBook=[&]() {
+        if (!reportCanvas) reportCanvas.reset(gfx.createTargetTexture(320,200));
+        require(bool(reportCanvas),SDL_GetError());gfx.beginTargetDraw(reportCanvas.get());
+        const bool list=campaign.book==CampaignDialog::Book::Index;
+        const auto white=screenColor(15),black=screenColor(0),paper=list ? screenColor(14) : SDL_Color{247,247,247,255};
+        gfx.fillRectScreen(0,0,320,200,paper);
+        auto centered=[&](int x,int y,const std::string& text,SDL_Color ink,const char* font) {
+            label(gfx,std::max(0,x-textWidth(text,font)/2),y,text,ink,80,font);
+        };
+        if (list) {
+            gfx.fillRectScreen(60,2,200,9,white);
+            centered(161,4,campaign.title,black,"body");centered(160,3,campaign.title,screenColor(10),"body");
+            label(gfx,286,4,locale.text("pedia.exit"),screenColor(12));
+            if (campaign.more) label(gfx,8,4,locale.text("pedia.more"),screenColor(12));
+            gfx.fillRectScreen(2,14,316,184,white);
+            for (int i=0;i<int(campaign.rows.size());++i) {
+                const int x=10+(i/26)*campaign.column,y=16+(i%26)*7;
+                if (i==campaign.selected) gfx.fillRectScreen(x-2,y-1,campaign.column-2,8,screenColor(10));
+                const auto name=dosCaption(campaign.rows[size_t(i)].text,campaign.column,nativeAtlas ? &art : nullptr,"body");
+                label(gfx,x,y,name,black,campaign.column/4+1,"body");
+            }
+        } else {
+            const auto& crop=campaign.crop;const int kind=campaign.section;
+            const int building=kind==1 ? rules.building(campaign.subject) : -1;
+            const bool wonder=building>=0 && rules.buildings[size_t(building)].category=="wonder";
+            const int titleX=kind==4 || kind==5 || wonder || !nativeAtlas ? 160 : kind==2 ? 224 : 204;
+            if (nativeAtlas && !campaign.image.empty() && crop[2]>0) {
+                const int cx=kind==0 ? 62 : kind==2 ? 88 : kind==3 ? 76 : 61;
+                const int cy=kind==1 ? 41 : kind==3 ? 46 : 42;
+                SDL_Rect src{crop[0],crop[1],std::min(crop[2],319-crop[0]),std::min(crop[3],199-crop[1])};
+                if (src.w/2>cx) {src.x+=src.w/2-cx;src.w=2*cx;}
+                if (src.w>0 && src.h>0)
+                    illustration(campaign.image,campaign.palette,src,{cx-src.w/2,cy-src.h/2,src.w,src.h});
+            }
+            auto title=campaign.title;
+            for (char& c:title) if (c>='a' && c<='z') c=char(c-'a'+'A');
+            centered(titleX,20,title,black,"discovery");
+            const auto* category=kind==0 ? "pedia.advance" : kind==2 ? "pedia.unit" : kind==3 ? "pedia.terrain_type" :
+                kind==4 ? "pedia.concept" : kind==5 ? "pedia.help" : "pedia.improvement";
+            if (wonder) category="pedia.wonder";
+            centered(titleX,36,locale.text(category),screenColor(7),"setup");
+            if (kind==0) {
+                const auto source=game.technologySource(0,campaign.subject);
+                if (source && game.knows(campaign.subject)) {
+                    std::string origin=locale.text("pedia.independent");
+                    if (*source==Game::GreatLibrary) origin=locale.text("pedia.great_library");
+                    else if (*source>0 && game.participant(*source)) origin=locale.text("pedia.taken",{{"nation",dataName("civilization."+game.participant(*source)->civilization,game.participant(*source)->civilization)}});
+                    centered(titleX,48,origin,screenColor(7),"setup");
+                }
+            }
+            if (kind==2 && nativeAtlas) {
+                const auto sprite=visuals.units.find(campaign.subject);
+                if (sprite!=visuals.units.end()) require(art.draw(gfx,sprite->second,216,48,16,{255,255,255,255},game.civilization()),SDL_GetError());
+            }
+            const int end=std::min(int(campaign.rows.size()),articleRowAt(184)+1);
+            int y=76;
+            for (int i=campaign.first;i<end;++i) {
+                const auto& row=campaign.rows[size_t(i)];
+                if (row.select && i==campaign.selected) gfx.fillRectScreen(11,y-1,296,8,screenColor(10));
+                if (nativeAtlas && !row.icon.empty()) {
+                    const auto unit=visuals.units.find(row.icon),improvement=visuals.buildingIcons.find(row.icon);
+                    if (unit!=visuals.units.end()) require(art.draw(gfx,unit->second,row.x-20,y-4,16,{255,255,255,255},game.civilization()),SDL_GetError());
+                    else if (improvement!=visuals.buildingIcons.end()) require(art.drawNative(gfx,improvement->second,row.x-20,y-2),SDL_GetError());
+                }
+                label(gfx,row.x,y,row.text,screenColor(row.ink),(318-row.x)/4,"setup");
+                y+=row.advance;
+            }
+            if (end<int(campaign.rows.size())) label(gfx,286,190,locale.text("pedia.more"),screenColor(12),10);
+        }
+        gfx.endTargetDraw();paintedReport=ReportPage::Closed;
+        const auto dest=bookBounds();gfx.fillRectScreen(0,0,width,height,screenColor(0));
+        require(SDL_RenderCopy(display.window.renderer(),reportCanvas.get(),nullptr,&dest)==0,SDL_GetError());
+    };
     auto drawCampaign=[&]() {
+        if (campaign.book!=CampaignDialog::Book::Closed) {drawBook();return;}
         if (campaign.newspaper && currentReport) {
             const auto o=setupOrigin();const bool cabinet=currentReport->key=="world.new_cabinet";
             std::string city;
@@ -2049,7 +2209,7 @@ int play(const PlayOptions& options) {
             for (int i=0;i<lines;++i) label(gfx,o.x+64,o.y+25+i*6,campaign.rows[size_t(i)].text,screenColor(15),64,"small");
             return;
         }
-        if (fileDialog()) {drawChoices(fileMenu(),campaign.selected,"body",true);return;}
+        if (fileDialog()) {drawChoices(fileMenu(),campaign.selected,"body",true,{},false,campaign.barMenu);return;}
         const auto r=campaignRect();nativeDialog(r);
         label(gfx,r.x+8,r.y+6,campaign.title,{255,255,255,255},(r.w-16)/4,"small");
         if (pictureHeight()) {
@@ -2147,7 +2307,7 @@ int play(const PlayOptions& options) {
         gfx.endTargetDraw();paintedReport=ReportPage::Closed;
         const int w=std::min(width,height*320/200),h=w*200/320;SDL_Rect dest{(width-w)/2,(height-h)/2,w,h};
         require(SDL_RenderCopy(display.window.renderer(),reportCanvas.get(),nullptr,&dest)==0,SDL_GetError());
-        if (!options.capture.empty()) require(gfx.captureBmp(options.capture,&error),error);
+        captureFrame();
         gfx.endFrame();
     };
     auto draw = [&]() {
@@ -2190,7 +2350,7 @@ int play(const PlayOptions& options) {
             if (endgame.page!=EndgameView::Closed) {drawEndgame();return;}
         }
         const auto o=setupOrigin();
-        auto finishScene=[&](){if (!options.capture.empty()) require(gfx.captureBmp(options.capture,&error),error);gfx.endFrame();};
+        auto finishScene=[&](){captureFrame();gfx.endFrame();};
         const City* scenery=nullptr;
         if (sceneEventCity) {
             const auto town=std::find_if(game.cities().begin(),game.cities().end(),[&](const City& c){return c.id==sceneEventCity;});
@@ -2415,7 +2575,7 @@ int play(const PlayOptions& options) {
         }
         if (historicalMap) {
             drawReplay(now);
-            if (!options.capture.empty()) require(gfx.captureBmp(options.capture,&error),error);
+            captureFrame();
             gfx.endFrame();return;
         }
         if (reportPage!=ReportPage::Closed && replayPage==ReplayPage::Closed) {
@@ -2423,13 +2583,13 @@ int play(const PlayOptions& options) {
             require(bool(reportCanvas),SDL_GetError());
             if (reportPage!=paintedReport) {
                 gfx.beginTargetDraw(reportCanvas.get());
-                paintCampaignReport(reportPage,game,replayStyle,locale,gfx,nativeAtlas ? &art : nullptr,visuals,[&](int x,int y){governmentFace(x,y,"science");},dossierOwner);
+                paintCampaignReport(reportPage,game,replayStyle,locale,gfx,nativeAtlas ? &art : nullptr,visuals,governmentFace,campaignBindings["information_reports"],reportSheet,dossierOwner);
                 gfx.endTargetDraw();paintedReport=reportPage;
             }
             const int w=std::min(width,height*320/200),h=w*200/320;
             SDL_Rect dest{(width-w)/2,(height-h)/2,w,h};
             require(SDL_RenderCopy(display.window.renderer(),reportCanvas.get(),nullptr,&dest)==0,SDL_GetError());
-            if (!options.capture.empty()) require(gfx.captureBmp(options.capture,&error),error);
+            captureFrame();
             gfx.endFrame();return;
         }
         if (famePage!=FamePage::Closed && replayPage==ReplayPage::Closed) {
@@ -2438,13 +2598,13 @@ int play(const PlayOptions& options) {
             paintedReport=ReportPage::Closed;
             const int w=std::min(width,height*320/200),h=w*200/320;SDL_Rect rect{(width-w)/2,(height-h)/2,w,h};
             require(SDL_RenderCopy(display.window.renderer(),reportCanvas.get(),nullptr,&rect)==0,SDL_GetError());
-            if (!options.capture.empty()) require(gfx.captureBmp(options.capture,&error),error);
+            captureFrame();
             gfx.endFrame();return;
         }
         if (startup.open()) {
             drawStartup();
             if (campaign.open()) drawCampaign();
-            if (!options.capture.empty()) require(gfx.captureBmp(options.capture,&error),error);
+            captureFrame();
             gfx.endFrame();return;
         }
         gfx.fillRectScreen(0,0,width,top,screenColor(0));
@@ -2664,15 +2824,7 @@ int play(const PlayOptions& options) {
                 else debugLabel(gfx,x,y,value,color,std::max(1,pixels/4));
             };
             auto cityLabel=[&](std::string value,int pixels) {
-                auto span=[&]() {return nativeAtlas ? art.textWidth(value,"small") : int(value.size())*4;};
-                // Civ abbreviates a final word with a period, retaining word boundaries.
-                while (!value.empty() && span()>pixels) {
-                    if (!scrp::Utf8::popBack(value)) break;
-                    auto prefix=value;scrp::Utf8::popBack(prefix);
-                    if (prefix.empty()) value.clear();
-                    else if (prefix.back()!=' ') value=prefix+".";
-                }
-                return value;
+                return dosCaption(std::move(value),pixels,nativeAtlas ? &art : nullptr,"small");
             };
             auto button=[&](const Rect& r,const std::string& value,bool active=false,bool enabled=true,bool attention=false) {
                 gfx.fillRectScreen(r.x,r.y,r.w,r.h,attention ? color("attention",{255,255,85,255}) : active ? white : blue);
@@ -2927,11 +3079,11 @@ int play(const PlayOptions& options) {
             text(ui.exit.x+17-exitWidth/2,ui.exit.y+2,exitText,31,exitInk);
         }
         if (naming) {
-            const int x=width/2-80,y=height/2-20;
+            const int x=width/2-(findingCity ? 96 : 80),y=height/2-20;
             auto color=[&](const char* role,SDL_Color fallback){return nativeAtlas ? art.paletteColor(visuals.cityColors.at(role)) : fallback;};
             const auto paper=color("edit_background",{255,255,255,255}),edge=color("edit_border",{85,255,255,255}),ink=color("edit_text",{0,0,0,255});
-            gfx.fillRectScreen(x,y,160,32,paper);gfx.drawRectScreen(x,y,160,32,edge);
-            label(gfx,x+8,y+2,locale.text("dialog.rename"),ink,36);
+            gfx.fillRectScreen(x,y,findingCity ? 224 : 160,32,paper);gfx.drawRectScreen(x,y,findingCity ? 224 : 160,32,edge);
+            label(gfx,x+8,y+2,locale.text(findingCity ? "info.find" : "dialog.rename"),ink,53);
             gfx.drawRectScreen(x+8,y+15,104,13,ink);
             const size_t cursor=std::min(nameCursor,name.size());size_t left=cursor;
             auto span=[&](std::string_view value) {return nativeAtlas ? art.textWidth(std::string(value),"body") : int(value.size())*4;};
@@ -3173,24 +3325,10 @@ int play(const PlayOptions& options) {
                 drawChoices(exchangeMenu(),audienceChoice,audience.offer=="advances" ? "body" : audienceFont(),!courtMenu,courtMenu ? "court" : "");
             } else drawChoices(audienceMenu(),audienceGreeting ? -1 : audienceChoice,audienceFont(),!nativeCourt,nativeCourt ? "court" : "");
         }
-        if (gameMenuOpen) {
-            const SDL_Rect r{4,top,144,gameMenuRows*12+8};nativeDialog(r);
-            for (int i=0;i<gameMenuRows;++i) {
-                if (!*gameMenuItems[size_t(i)]) continue;
-                if (i==menuIndex) gfx.fillRectScreen(r.x+4,r.y+4+i*12,r.w-8,12,{0,215,215,255});
-                label(gfx,r.x+8,r.y+5+i*12,locale.text(gameMenuItems[size_t(i)]),menuEnabled(i) ? SDL_Color{0,0,0,255} : SDL_Color{102,102,102,255},32,"small");
-            }
-        }
+        if (gameMenuOpen) drawChoices(barLayout(false),menuIndex,"body",true,{},false,true);
         if (endgame.page==EndgameView::Nations) drawChoices(shipMenu(),endgame.selection,"body",true);
         if (ordersMenuOpen) drawChoices(ordersLayout(),ordersRow,"body",true,{},false,true);
-        if (worldMenuOpen) {
-            const auto r=worldRect();nativeDialog(r);
-            for (size_t i=0;i<worldReports.size();++i) {
-                const int y=r.y+4+12*int(i);
-                if (int(i)==worldRow) gfx.fillRectScreen(r.x+4,y,r.w-8,12,{0,215,215,255});
-                label(gfx,r.x+8,y+1,locale.text(worldReports[i]==ReportPage::Spaceships ? "ship.menu" : worldReports[i]==ReportPage::Score ? "report.menu_score" : "report.menu_power"),{0,0,0,255},32,"small");
-            }
-        }
+        if (worldMenuOpen) drawChoices(barLayout(true),worldRow,"body",true,{},false,true);
         if (revolutionConfirm) drawChoices(governmentMenu(true),confirmIndex,"body",true);
         if (game.governmentChoice()) drawChoices(governmentMenu(false),int(governmentIndex),"body",true);
         auto drawFinalScore=[&](const SDL_Rect& r,int y) {
@@ -3254,7 +3392,7 @@ int play(const PlayOptions& options) {
         }
         if (replayPage!=ReplayPage::Closed) drawReplay(now);
         if (campaign.open()) drawCampaign();
-        if (!options.capture.empty()) require(gfx.captureBmp(options.capture, &error), error);
+        captureFrame();
         gfx.endFrame();
     };
     if (options.budget && !startup.open()) {researchOpen=false;ratesOpen=true;refreshBudget();}
@@ -3348,7 +3486,6 @@ int play(const PlayOptions& options) {
         }
         if (event.type==SDL_WINDOWEVENT && event.window.event==SDL_WINDOWEVENT_SIZE_CHANGED) { resize();draw();continue; }
         if ((motion.active(SDL_GetTicks64()) || replay.active()) && (event.type==SDL_KEYDOWN || event.type==SDL_MOUSEBUTTONDOWN)) {
-            if (event.type==SDL_KEYDOWN && !event.key.repeat && keys.isBound(Action::Quit,event.key.keysym.scancode)) break;
             if (replay.active() && event.type==SDL_KEYDOWN && (keys.isBound(Action::End,event.key.keysym.scancode) ||
                 keys.isBound(Action::Continue,event.key.keysym.scancode) || keys.isBound(Action::Skip,event.key.keysym.scancode))) continue;
             if (event.type!=SDL_KEYDOWN || !event.key.repeat) deferredInput.push_back({event,game.turn()});
@@ -3358,7 +3495,7 @@ int play(const PlayOptions& options) {
             (event.key.keysym.sym==SDLK_QUESTION || (event.key.keysym.sym==SDLK_SLASH && (event.key.keysym.mod&KMOD_SHIFT)));
         if (helpKey && productionOpen && !campaign.open() && !productionOptions.empty()) {openProductionHelp(productionOptions[productionIndex]);draw();continue;}
         if (helpKey && researchOpen && !campaign.open() && discoveryId.empty() && !welcomeOpen && !tutorialOpen) {scienceHelp();draw();continue;}
-        if (helpKey && !campaign.open() && !creatingWorld && !introOpen && !tutorialOpen && discoveryId.empty() && !welcomeOpen && !naming && replayPage==ReplayPage::Closed &&
+        if (helpKey && (cityOpen || startup.open()) && !campaign.open() && !creatingWorld && !introOpen && !tutorialOpen && discoveryId.empty() && !welcomeOpen && !naming && replayPage==ReplayPage::Closed &&
             famePage==FamePage::Closed && reportPage==ReportPage::Closed) {
             std::string topic;
             switch (startup.step) {
@@ -3391,12 +3528,46 @@ int play(const PlayOptions& options) {
         } else if (tutorialOpen) {
             if ((event.type==SDL_KEYDOWN && !event.key.repeat) || event.type==SDL_MOUSEBUTTONDOWN) {
                 tutorialOpen=false;
-                if (game.year()<0) book.note(campaign,"FIRSTMOVE");
+                if (game.year()<0 && prefs.advice(game.difficulty())) book.note(campaign,"FIRSTMOVE",dataName("civilization."+game.civilization(),game.civilization()));
             }
         } else if (campaign.newspaper || campaign.note || campaign.messageAt[0]>=0) {
             if ((event.type==SDL_KEYDOWN && !event.key.repeat) || event.type==SDL_MOUSEBUTTONDOWN) campaign.close();
+        } else if (campaign.book!=CampaignDialog::Book::Closed) {
+            const auto sym=event.type==SDL_KEYDOWN && !event.key.repeat ? event.key.keysym.sym : SDLK_UNKNOWN;
+            const bool click=event.type==SDL_MOUSEBUTTONDOWN, list=campaign.book==CampaignDialog::Book::Index;
+            const bool right=click && event.button.button==SDL_BUTTON_RIGHT;
+            const auto dest=bookBounds();
+            const int px=click ? (event.button.x-dest.x)*320/dest.w : -1,py=click ? (event.button.y-dest.y)*200/dest.h : -1;
+            const int articleRows=std::max(1,articleRowAt(184)+1-campaign.first);
+            auto next=[&](){auto action=campaign.more;if (action) action();else campaign.close();};
+            if (sym==SDLK_ESCAPE || sym==SDLK_x || right) campaign.close();
+            else if (list) {
+                const int size=int(campaign.rows.size());
+                if (sym==SDLK_m || (click && py>=0 && py<14 && px>=0 && px<55)) {if (campaign.more) next();}
+                else if (click && py>=0 && py<14 && px>=260 && px<320) campaign.close();
+                else if (click && px>=8 && px<318 && py>=15 && py<197) {
+                    const int row=(py-15)/7,col=(px-8)/campaign.column,i=26*col+row;
+                    if (row<26 && i<size) {campaign.selected=i;campaign.activate();}
+                } else if (sym==SDLK_RETURN || sym==SDLK_SPACE) campaign.activate();
+                else {
+                    int delta=sym==SDLK_LEFT ? -26 : sym==SDLK_RIGHT ? 26 : sym==SDLK_UP ? -1 : sym==SDLK_DOWN ? 1 : 0;
+                    if (event.type==SDL_MOUSEWHEEL) delta=-event.wheel.y;
+                    if (campaign.selected+delta>=0 && campaign.selected+delta<size) campaign.selected+=delta;
+                }
+            } else if (sym==SDLK_UP || sym==SDLK_DOWN || sym==SDLK_PAGEUP || sym==SDLK_PAGEDOWN || event.type==SDL_MOUSEWHEEL) {
+                const int delta=event.type==SDL_MOUSEWHEEL ? -event.wheel.y : sym==SDLK_DOWN ? 1 : sym==SDLK_UP ? -1 : sym==SDLK_PAGEUP ? -articleRows : articleRows;
+                campaign.move(delta,articleRows);
+            } else if (click || sym==SDLK_RETURN || sym==SDLK_SPACE) {
+                int i=campaign.selected;
+                if (click) i=px>=12 && px<310 && py>=76 && py<192 ? articleRowAt(py) : -1;
+                if (i>=0 && i<int(campaign.rows.size()) && campaign.rows[size_t(i)].select) {campaign.selected=i;campaign.activate();}
+                else if (campaign.first+articleRows<int(campaign.rows.size())) {
+                    campaign.first+=articleRows;campaign.selected=campaign.first;
+                } else next();
+            }
         } else if (campaign.open()) {
             const auto r=campaignRect();
+            if (campaign.note && ((event.type==SDL_KEYDOWN && !event.key.repeat) || event.type==SDL_MOUSEBUTTONDOWN)) {campaign.close();draw();continue;}
             if (event.type==SDL_KEYDOWN && !event.key.repeat) {
                 switch (event.key.keysym.sym) {
                 case SDLK_UP:campaign.move(-1,campaignRows());break;
@@ -3411,7 +3582,7 @@ int play(const PlayOptions& options) {
             else if (event.type==SDL_MOUSEBUTTONDOWN) {
                 if (event.button.button==SDL_BUTTON_RIGHT) campaign.close();
                 else if (event.button.button==SDL_BUTTON_LEFT && fileDialog()) {
-                    const auto o=setupOrigin();const int index=fileMenu().hit(event.button.x-o.x,event.button.y-o.y);
+                    const auto o=campaign.barMenu ? SDL_Point{0,0} : setupOrigin();const int index=fileMenu().hit(event.button.x-o.x,event.button.y-o.y);
                     if (index>=0) {campaign.selected=index;campaign.activate();}
                 }
                 else if (event.button.button==SDL_BUTTON_LEFT && event.button.x>=r.x+4 && event.button.x<r.x+r.w-4) {
@@ -3459,7 +3630,11 @@ int play(const PlayOptions& options) {
             } else if (reportPage==ReportPage::Dossier && (key || click)) {
                 openReport(dossierFromOverview ? ReportPage::Intelligence : ReportPage::Closed);flushConfirmations();
             }
-            else if (sym==SDLK_RETURN || sym==SDLK_SPACE || sym==SDLK_ESCAPE || click) {
+            else if (key || click) {
+                if (sym!=SDLK_ESCAPE && reportSheet+1<reportPageCount(reportPage,game)) {
+                    ++reportSheet;paintedReport=ReportPage::Closed;draw();continue;
+                }
+                if (reportPage==ReportPage::Military) {openReport(ReportPage::Losses);draw();continue;}
                 const bool afterGraph=endingGraph;
                 endingGraph=false;
                 openReport(afterGraph && rules.civilizationScore.enabled ? ReportPage::Score : ReportPage::Closed);
@@ -3622,20 +3797,16 @@ int play(const PlayOptions& options) {
             const bool key=event.type==SDL_KEYDOWN && !event.key.repeat;
             const auto sym=key ? event.key.keysym.sym : SDLK_UNKNOWN;
             const bool click=event.type==SDL_MOUSEBUTTONDOWN && event.button.button==SDL_BUTTON_LEFT;
-            const auto r=worldRect();
+            const auto menu=barLayout(true);
             if (key && keys.isBound(Action::Save,event.key.keysym.scancode)) saveSession();
             else if (key && keys.isBound(Action::Load,event.key.keysym.scancode)) loadSession();
-            else if (sym==SDLK_UP || sym==SDLK_DOWN) worldRow=(worldRow+int(worldReports.size())+(sym==SDLK_UP ? -1 : 1))%int(worldReports.size());
-            else if (sym==SDLK_RETURN || click) {
-                bool select=!click;
-                if (click && event.button.x>=r.x+4 && event.button.x<r.x+r.w-4 &&
-                    event.button.y>=r.y+4 && event.button.y<r.y+r.h-4) {
-                    worldRow=(event.button.y-r.y-4)/12;select=true;
-                }
-                if (select && size_t(worldRow)<worldReports.size()) {
-                    if (worldReports[size_t(worldRow)]==ReportPage::Spaceships) {
-                        endgame.inspect(game);
-                    } else openReport(worldReports[size_t(worldRow)]);
+            else if (sym==SDLK_UP || sym==SDLK_DOWN) {
+                do {worldRow=(worldRow+int(worldReports.size())+(sym==SDLK_UP ? -1 : 1))%int(worldReports.size());} while (menu.disabled[size_t(worldRow)]);
+            } else if (sym==SDLK_RETURN || click) {
+                const int row=click ? menu.hit(event.button.x,event.button.y) : worldRow;
+                if (row>=0 && !menu.disabled[size_t(row)]) {
+                    const auto page=worldReports[size_t(row)];
+                    if (page==ReportPage::Spaceships) endgame.inspect(game);else openReport(page);
                 }
                 worldMenuOpen=false;flushConfirmations();
             } else if (sym==SDLK_ESCAPE || (key && keys.isBound(Action::WorldMenu,event.key.keysym.scancode))) worldMenuOpen=false;
@@ -3652,11 +3823,11 @@ int play(const PlayOptions& options) {
                 if (!menuEnabled(menuIndex)) return;
                 gameMenuOpen=false;
                 if (menuIndex==0 || menuIndex==1) openRatePicker(menuIndex==0 ? 1 : 0);
+                else if (menuIndex==2) beginFind();
                 else if (menuIndex==3) openPreferences(0);
                 else if (menuIndex==4) fileSlots(true);
                 else if (menuIndex==5) {revolutionConfirm=true;confirmIndex=0;}
-                else if (menuIndex==7) {order({Order::Retire});flushConfirmations();}
-                else if (menuIndex==8) running=false;
+                else if (menuIndex==7 || menuIndex==8) confirmExit(menuIndex==7);
                 else if (menuIndex==9) {openReplay();flushConfirmations();}
             };
             if (event.type==SDL_KEYDOWN && !event.key.repeat) {
@@ -3685,7 +3856,7 @@ int play(const PlayOptions& options) {
                 } else if (revolutionConfirm) {
                     const auto o=setupOrigin();const int row=governmentMenu(true).hit(x-o.x,y-o.y);
                     if (row>=0) {confirmIndex=row;confirmRevolution();}
-                } else if (x>=4 && x<148 && y>=top+4 && y<top+4+12*gameMenuRows) {menuIndex=(y-top-4)/12;selectMenu();}
+                } else if (const int row=barLayout(false).hit(x,y);row>=0) {menuIndex=row;selectMenu();}
                 else gameMenuOpen=false;
             }
         } else if (game.audience().owner>=0) {
@@ -3836,6 +4007,7 @@ int play(const PlayOptions& options) {
                 while (at && (static_cast<unsigned char>(name[at])&0xc0)==0x80) --at;
                 return at;
             };
+            const auto inputLimit=findingCity ? std::optional<uint64_t>(16) : limits.cityNameBytes;
             if (event.type==SDL_TEXTINPUT) {
                 const std::string input=event.text.text;
                 for (size_t pos=0;pos<input.size();) {
@@ -3844,7 +4016,7 @@ int play(const PlayOptions& options) {
                     if (code<32 || code==127) continue;
                     const auto end=nextLetter(nameCursor);
                     const auto length=nameEdited ? name.size()-(end-nameCursor) : 0;
-                    if (!Limits::allows(limits.cityNameBytes,length+pos-start)) continue;
+                    if (!Limits::allows(inputLimit,length+pos-start)) continue;
                     if (!nameEdited) {name.clear();nameCursor=0;nameEdited=true;}
                     name.replace(nameCursor,nextLetter(nameCursor)-nameCursor,input,start,pos-start);nameCursor+=pos-start;
                 }
@@ -3856,7 +4028,7 @@ int play(const PlayOptions& options) {
                     case SDLK_HOME:nameCursor=0;nameEdited=true;break;
                     case SDLK_END:nameCursor=name.size();nameEdited=true;break;
                     case SDLK_INSERT:
-                        if (Limits::allows(limits.cityNameBytes,name.size()+1)) name.insert(nameCursor,1,' ');
+                        if (Limits::allows(inputLimit,name.size()+1)) name.insert(nameCursor,1,' ');
                         nameEdited=true;break;
                     case SDLK_DELETE:
                         if (nameCursor<name.size()) {name.erase(nameCursor,nextLetter(nameCursor)-nameCursor);
@@ -3868,7 +4040,8 @@ int play(const PlayOptions& options) {
                     default:break;
                 }
                 if (event.key.keysym.sym == SDLK_ESCAPE) {
-                    if (!renameCity) game.cancelCityNaming();
+                    if (!findingCity && !renameCity) game.cancelCityNaming();
+                    findingCity=false;
                     if (game.pendingTribe()) order({Order::Skip});
                     naming = false;renameCity=0;SDL_StopTextInput();
                 }
@@ -3876,7 +4049,11 @@ int play(const PlayOptions& options) {
             const bool accepted=(event.type==SDL_KEYDOWN && !event.key.repeat && event.key.keysym.sym==SDLK_RETURN) ||
                 (event.type==SDL_MOUSEBUTTONDOWN && event.button.button==SDL_BUTTON_LEFT &&
                  CityScreen::contains({width/2-80,height/2-20,160,32},event.button.x,event.button.y));
-            if (accepted && !name.empty() && order({renameCity ? Order::RenameCity : Order::FoundCity,0,0,0,name,renameCity})) {
+            if (accepted && findingCity) {
+                findingCity=naming=false;SDL_StopTextInput();
+                if (const auto* found=findKnownCity(game,name)) {focusX=found->x;focusY=found->y;view.center(focusX,focusY);}
+                else {campaign.show(locale.text("info.unknown_city"),{});campaign.messageAt={82,80};}
+            } else if (accepted && !name.empty() && order({renameCity ? Order::RenameCity : Order::FoundCity,0,0,0,name,renameCity})) {
                 naming=false;renameCity=0;SDL_StopTextInput();
             }
         } else if (unitPickerOpen) {
@@ -4145,6 +4322,22 @@ int play(const PlayOptions& options) {
             }
         } else if (event.type == SDL_KEYDOWN && !event.key.repeat) {
             const auto letter = event.key.keysym.sym;
+            if (event.key.keysym.mod&KMOD_ALT) {
+                switch (letter) {
+                case SDLK_g:gameMenuOpen=true;menuIndex=0;break;
+                case SDLK_o:openOrders();break;
+                case SDLK_a:openAdvisors();break;
+                case SDLK_w:worldMenuOpen=true;worldRow=0;break;
+                case SDLK_c:book.index(campaign);break;
+                case SDLK_q:confirmExit(false);break;
+                case SDLK_h:if (game.year()<0 && prefs.advice(game.difficulty())) book.commandHelp(campaign);break;
+                default:break;
+                }
+                draw();continue;
+            }
+            if (letter==SDLK_s && (event.key.keysym.mod&KMOD_SHIFT)) {if (game.turn()>0) fileSlots(true);draw();continue;}
+            if (letter==SDLK_SLASH || letter==SDLK_QUESTION) {beginFind();draw();continue;}
+
             if (letter >= SDLK_a && letter <= SDLK_z) {
                 secret += char(letter);
                 while (!secret.empty() && std::string(memorialTrigger).compare(0, secret.size(), secret) != 0) secret.erase(0, 1);
@@ -4174,6 +4367,11 @@ int play(const PlayOptions& options) {
                 else if (action == Action::Mine) order({Order::Mine});
                 else if (action == Action::CleanPollution) order({event.key.keysym.mod & KMOD_SHIFT ? Order::Pillage : Order::CleanPollution});
                 else if (action == Action::Population) populationOpen=true;
+                else if (action>=Action::CityReport && action<=Action::TradeReport) openReport(advisorReports[size_t(action)-size_t(Action::CityReport)]);
+                else if (action==Action::Wonders) openReport(ReportPage::Wonders);
+                else if (action==Action::TopCities) openReport(ReportPage::TopCities);
+                else if (action==Action::Score && rules.civilizationScore.enabled) openReport(ReportPage::Score);
+                else if (action==Action::WorldMap) openReport(ReportPage::WorldMap);
                 else if (action == Action::Science) openReport(ReportPage::Science);
                 else if (action == Action::GoTo) beginGoTo();
                 else if (action == Action::ReturnToBase) {
@@ -4196,7 +4394,7 @@ int play(const PlayOptions& options) {
                     loadSession();
                 } else if (action == Action::New) {
                     startup.begin(game,true);setupMessage.clear();
-                } else if (action == Action::Quit) running = false;
+                } else if (action == Action::Quit) confirmExit(false);
                 break;
             }
         } else if (event.type == SDL_MOUSEBUTTONDOWN) {
@@ -4204,7 +4402,7 @@ int play(const PlayOptions& options) {
             if (event.button.button==SDL_BUTTON_LEFT && ly>=0 && ly<top && lx>=worldButton.x && lx<worldButton.x+worldButton.w &&
                 !worldReports.empty()) {worldMenuOpen=true;worldRow=0;}
             else if (event.button.button==SDL_BUTTON_LEFT && ly>=0 && ly<top && lx>=ordersButton.x && lx<ordersButton.x+ordersButton.w) openOrders();
-            else if (event.button.button==SDL_BUTTON_LEFT && ly>=0 && ly<top && lx>=advisorButton.x && lx<advisorButton.x+advisorButton.w) openIntelligence();
+            else if (event.button.button==SDL_BUTTON_LEFT && ly>=0 && ly<top && lx>=advisorButton.x && lx<advisorButton.x+advisorButton.w) openAdvisors();
             else if (event.button.button==SDL_BUTTON_LEFT && ly>=0 && ly<top && lx>=pediaButton.x && lx<pediaButton.x+pediaButton.w) book.index(campaign);
             else if (event.button.button==SDL_BUTTON_LEFT && lx>=0 && lx<64 && ly>=0 && ly<top) {gameMenuOpen=true;menuIndex=0;}
             else if (view.area(lx, ly) == MapArea::Minimap && event.button.button == SDL_BUTTON_LEFT) {

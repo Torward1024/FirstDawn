@@ -16,7 +16,7 @@ bool Game::canTakeTechnology(const std::string& id) const {
     return index>=0 && nation!=foreignKnowledge_.end() && nation->second.count(id) &&
         !knows(id) && !rules_.technologies[size_t(index)].repeatable;
 }
-void Game::removeUnits(std::set<EntityId> lost) {
+void Game::removeUnits(std::set<EntityId> lost,bool reportBattle) {
     // A lost transport takes the land units in its ocean stack; carriers also
     // take aircraft. Another ship in that stack does not rescue passengers.
     for (const auto& ship:units_) if (lost.count(ship.id) && !rules_.terrains[size_t(tile(ship.x,ship.y)->terrain)].land) {
@@ -29,6 +29,10 @@ void Game::removeUnits(std::set<EntityId> lost) {
     for (auto& u:units_) if (u.transport && lost.count(u.transport)) {
         if (rules_.terrains[size_t(tile(u.x,u.y)->terrain)].land) u.transport=0;
         else lost.insert(u.id);
+    }
+    if (reportBattle) for (const auto& u:units_) if (lost.count(u.id)) {
+        auto& count=combatLosses_[{u.owner,u.type}];
+        count=add(count,1);
     }
     units_.erase(std::remove_if(units_.begin(),units_.end(),[&](const Unit& u){return lost.count(u.id)!=0;}),units_.end());
 }

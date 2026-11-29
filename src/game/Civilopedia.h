@@ -11,9 +11,11 @@ class Civilopedia {
 public:
     Civilopedia(const Rules&,const scrp::Localization&,const scrp::JsonValue& bindings);
     void index(CampaignDialog&);
+    void setArticleMeasure(std::function<int(const std::string&)> measure) {measure_=std::move(measure);}
     void setLongText(bool show) {longText_=show;}
+    void commandHelp(CampaignDialog&);
     bool hasHelp(const std::string& topic) const;
-    void note(CampaignDialog&,const std::string& topic);
+    void note(CampaignDialog&,const std::string& topic,const std::string& subject={});
     void help(CampaignDialog&,const std::string& topic={});
     void article(CampaignDialog&,int kind,const std::string& id,std::function<void()> back={});
 private:
@@ -22,8 +24,11 @@ private:
     const scrp::Localization& locale_;
     scrp::JsonValue bindings_;
     bool longText_=true;
+    std::function<int(const std::string&)> measure_=[](const std::string& s){return int(s.size())*4;};
     std::array<std::vector<Entry>,6> entries_;
     std::array<civ1::TextSections,6> texts_;
-    void category(CampaignDialog&,int kind);
+    void category(CampaignDialog&,int kind,int page=0,int cursor=0);
+    void showArticle(CampaignDialog&,int kind,const std::string& id,std::function<void()> back,bool facts);
+    std::string entryName(int kind,const Entry&) const;
 };
 }

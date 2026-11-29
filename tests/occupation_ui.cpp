@@ -164,24 +164,24 @@ int main(){try{
                         const int rows=(config["window"]["height"].asInt()-top-bottom)/tile;
                         keys({},true,side+(cols/2)*tile+tile/2,top+(rows/2)*tile+tile/2);
                     }
-                    keys({SDLK_F5});
+                    keys({SDLK_LEFTBRACKET});
                 } else if(voluntary || mode=="deadline_warning") {
                     if (!voluntary) {keys({SDLK_RETURN});keys({SDLK_RIGHT,SDLK_RETURN,SDLK_SPACE});}
                     if (voluntary) {
-                        keys({},true,198,4);keys({},true,202,config["layout"]["top"].asInt()+9);
-                        keys({SDLK_RIGHT,SDLK_ESCAPE});
-                        keys({SDLK_F11,SDLK_DOWN,SDLK_RETURN});
-                        keys({SDLK_RIGHT});keys({},true);
+                        keys({},true,198,4);keys({},true,166,8+5+2*8); // Civilization Score.
+                        keys({SDLK_ESCAPE});
+                        keys({SDLK_F11,SDLK_UP,SDLK_RETURN}); // PowerGraph.
+                        keys({},true);
                         // Enter the original appended Game menu row, play both speeds and export.
-                        keys({SDLK_F10,SDLK_UP,SDLK_RETURN});keys({SDLK_DOWN,SDLK_RETURN});keys({SDLK_ESCAPE});
+                        keys({SDLK_F12,SDLK_UP,SDLK_RETURN});keys({SDLK_DOWN,SDLK_RETURN});keys({SDLK_ESCAPE});
                         keys({SDLK_DOWN,SDLK_DOWN,SDLK_RETURN});keys({SDLK_ESCAPE});
                         keys({SDLK_UP,SDLK_RETURN});
                         wait([&](){return std::filesystem::exists(std::filesystem::path(options.saveDirectory)/"replay.txt");},"in-game replay export");
                     }
-                    keys({SDLK_F10,SDLK_UP,SDLK_UP,SDLK_UP,SDLK_RETURN,SDLK_RETURN,SDLK_F5});
+                    keys({SDLK_F12,SDLK_UP,SDLK_UP,SDLK_UP,SDLK_RETURN});keys({SDLK_DOWN,SDLK_RETURN});keys({SDLK_RETURN,SDLK_LEFTBRACKET});
                 } else if(deadline) {
-                    keys({SDLK_RETURN,SDLK_RETURN,SDLK_SPACE,SDLK_F5});saved(pendingDecision);
-                    keys({SDLK_F9});keys({SDLK_RIGHT,SDLK_F5});saved(pendingDecision);
+                    keys({SDLK_RETURN,SDLK_RETURN,SDLK_SPACE,SDLK_LEFTBRACKET});saved(pendingDecision);
+                    keys({SDLK_RIGHTBRACKET});keys({SDLK_RIGHT,SDLK_LEFTBRACKET});saved(pendingDecision);
                     keys({SDLK_RETURN}); // PowerGraph.
                     keys({SDLK_RETURN}); // Skip the historical replay.
                     keys({SDLK_RETURN}); // Leave the score sheet.
@@ -189,25 +189,25 @@ int main(){try{
                     if (mode=="deadline_continue_mouse") {
                         const int w=config["window"]["width"].asInt(),h=config["window"]["height"].asInt();
                         keys({},true,w/2,(h+132)/2-14);
-                        keys({SDLK_RETURN,SDLK_F5});
-                    } else keys({mode=="deadline_escape" ? SDLK_ESCAPE : SDLK_RETURN,SDLK_RETURN,SDLK_F5});
+                        keys({SDLK_RETURN,SDLK_LEFTBRACKET});
+                    } else keys({mode=="deadline_escape" ? SDLK_ESCAPE : SDLK_RETURN,SDLK_RETURN,SDLK_LEFTBRACKET});
                 } else if(conquest) {
-                    keys({SDLK_RIGHT,SDLK_F5});
+                    keys({SDLK_RIGHT,SDLK_LEFTBRACKET});
                     if(mode=="conquest_reward") {
                         saved(pendingDecision);
-                        keys({SDLK_F9});keys({SDLK_ESCAPE,SDLK_RETURN,SDLK_F5});
+                        keys({SDLK_RIGHTBRACKET});keys({SDLK_ESCAPE,SDLK_RETURN,SDLK_LEFTBRACKET});
                     }
                 } else if(civilWar) {
                     keys({mode=="civil_war_player" ? SDLK_RIGHT : SDLK_RETURN});
                     keys({},true); // Dismiss the civil war after movement or replay.
                     if(mode=="civil_war_player")keys({SDLK_RETURN}); // Exit the occupied city.
-                    keys({SDLK_F5});
-                } else if(mode=="defeat_saved") keys({SDLK_F5});
-                else if(mode=="visible" || mode=="instant_confirmations") keys({SDLK_RETURN,SDLK_RETURN,SDLK_SPACE,SDLK_F5});
-                else keys({SDLK_RETURN,SDLK_F5});
+                    keys({SDLK_LEFTBRACKET});
+                } else if(mode=="defeat_saved") keys({SDLK_LEFTBRACKET});
+                else if(mode=="visible" || mode=="instant_confirmations") keys({SDLK_RETURN,SDLK_RETURN,SDLK_SPACE,SDLK_LEFTBRACKET});
+                else keys({SDLK_RETURN,SDLK_LEFTBRACKET});
                 saved(wanted);
                 if (mode=="conquest_direct" || mode=="conquest_reward") {
-                    keys({SDLK_F9}); // Restore the completed campaign at its first newspaper.
+                    keys({SDLK_RIGHTBRACKET}); // Restore the completed campaign at its first newspaper.
                     keys({SDLK_RETURN}); // Dismiss the conquest newspaper.
                     keys({SDLK_RETURN}); // Advance the defeated-ruler gallery to the final banner.
                     keys({SDLK_RETURN}); // Dismiss the banner.
@@ -224,9 +224,9 @@ int main(){try{
                         "hall-of-fame/00000000000000000002/result.json");},"Hall of Fame clear and reinsert");
                     keys({},true);
                 }
-                if (mode=="conquest_direct") {keys({SDLK_F5});saved(wanted);}
-                else if(expected.gameOver()) {keys({SDLK_RETURN,SDLK_SPACE,SDLK_UP,SDLK_LEFT,SDLK_F5});saved(wanted);keys({SDLK_F3});keys({SDLK_ESCAPE});keys({SDLK_F5});saved(wanted);}
-                keys({SDLK_F9});keys({SDLK_F5});saved(wanted);
+                if (mode=="conquest_direct") {keys({SDLK_LEFTBRACKET});saved(wanted);}
+                else if(expected.gameOver()) {keys({SDLK_RETURN,SDLK_SPACE,SDLK_UP,SDLK_LEFT,SDLK_LEFTBRACKET});saved(wanted);keys({SDLK_n});keys({SDLK_ESCAPE});keys({SDLK_LEFTBRACKET});saved(wanted);}
+                keys({SDLK_RIGHTBRACKET});keys({SDLK_LEFTBRACKET});saved(wanted);
             } catch(const std::exception& e) {inputError=std::string(e.what())+"; last saved turn="+observedTurn;}
             SDL_Event quit{};quit.type=SDL_QUIT;SDL_PushEvent(&quit);
         });

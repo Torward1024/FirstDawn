@@ -51,13 +51,13 @@ int spaceflightUI() {
                 }
                 throw std::runtime_error(launched ? "World menu launch did not survive saving" : "Initial dock save failed");
             };
-            key(SDLK_F5);saved(false);
-            key(SDLK_F11);key(SDLK_DOWN);key(SDLK_DOWN);key(SDLK_RETURN);
+            key(SDLK_LEFTBRACKET);saved(false);
+            key(SDLK_F11);for (int i=0;i<5;++i) key(SDLK_DOWN);key(SDLK_RETURN);
             key(SDLK_RETURN); // Roman dock.
             key(SDLK_l);key(SDLK_ESCAPE); // Keep the hull after cancelling.
             key(SDLK_l);key(SDLK_DOWN);key(SDLK_RETURN);
-            key(SDLK_F5);saved(true);
-            key(SDLK_F9);key(SDLK_F5);saved(true);
+            key(SDLK_LEFTBRACKET);saved(true);
+            key(SDLK_RIGHTBRACKET);key(SDLK_LEFTBRACKET);saved(true);
         } catch (const std::exception& e) {failure=e.what();}
         SDL_Event e{};e.type=SDL_QUIT;SDL_PushEvent(&e);
     });

@@ -51,7 +51,7 @@ int main() {
                     else key(SDLK_y);
                     if (mode=="repeat") {key(SDLK_END);key(SDLK_RETURN);key(SDLK_y);key(SDLK_ESCAPE);}
                 }
-                key(SDLK_ESCAPE);key(SDLK_ESCAPE);key(SDLK_F5);
+                key(SDLK_ESCAPE);key(SDLK_ESCAPE);key(SDLK_LEFTBRACKET);
                 SDL_Event quit{};quit.type=SDL_QUIT;SDL_PushEvent(&quit);
             });
             int result=1;std::string failure;

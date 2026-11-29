@@ -1,11 +1,15 @@
 #pragma once
 #include <cstdint>
+#include <functional>
 #include <string>
+
+namespace scrp {class Gfx;}
 
 namespace firstdawn {
 struct PlayOptions {
     std::string base, resources, saveDirectory, script, capture, language, civilization;
     std::string leader, setupScreen, mapSize, saleBuilding, productionHelp, report, cityEvent;
+    std::function<void(scrp::Gfx&)> onFrame;
     int cityTab = 0;
     int difficulty = -1;
     int competition = -1;
