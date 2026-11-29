@@ -1,57 +1,22 @@
 #include "EndgameView.h"
+#include "PalaceView.h"
 #include <algorithm>
 #include <array>
 
 namespace firstdawn {
-namespace {
-void drawPalace(const Game& game,const scrp::JsonValue& art,const EndgameInk& ink) {
-    const auto& levels=game.palaceHeights();
-    const auto& styles=game.palaceStyles();
-    if (levels[10]>0) ink.picture(art["gardens"].at(levels[10]-1).str,{0,0,320,65},{0,135,320,65},false);
-    auto section=[&](int i,int tile,int x,int y) {
-        const int floor=levels[i],style=styles[i];
-        if (floor<0 || size_t(floor)>=art["floors"].size()) return;
-        const auto& r=art["cuts"].at(style==1 && tile>=3 ? tile+2 : tile);
-        SDL_Rect src{r.at(0).asInt(),r.at(1).asInt(),r.at(2).asInt(),99};
-        if (style!=1 || tile<3) {src.x+=(style&1)*160;src.y+=(style&2)*50;}
-        y+=floor+art["rows"].at(floor).at(style*5+tile).asInt();
-        ink.picture(art["floors"].at(floor).str,src,{x,y,src.w,src.h},true);
-    };
-    int x=16-(levels[2]<0 ? 24 : 0)+(styles[4]==1),left=0,right=7;
-    while (right>0 && levels[right]<0) --right;
-    for (int i=1;i<=7;++i) {
-        if (levels[i]<0) {x+=48;continue;}
-        if (i==4) {
-            if (styles[i]==1) --x;
-            section(i,0,x-2,36);x+=48-(styles[i]==1);
-        } else if (i<4 && (i==1 || levels[i-1]<0)) {
-            if (i==3) section(i,levels[i] ? 1 : 2,x+25,36);
-            if (styles[i]!=1 || i==3) section(i,3,x,36);
-            x+=25+(i==3 ? 24 : 0);left=i;
-        } else if (i>4 && (i==7 || levels[i+1]<0)) {
-            if (i==5) {section(i,1,x,36);x+=24;}
-            const int lift=styles[i]==1 && levels[i-1]>levels[i] ? levels[i-1]-levels[i]+1 : 0;
-            section(i,4,x-(styles[i]==1 ? 3 : 2),36+lift);x+=25;
-        } else {
-            if (left && left+1==i && styles[i]==styles[left]) section(left,3,x+7,34);
-            if (right-1==i && styles[i]==styles[right]) section(right,4,x+7,34);
-            section(i,levels[i-1]>levels[i] || i==5 || levels[i-2]<0 ? 1 : 2,x,36);
-            section(i,2,x+24,36);x+=48;
-        }
-    }
-    if (left && styles[left]==1 && left!=3)
-        section(left,3,48*left-36,36+levels[left+1]-levels[left]);
-    for (int side=0;side<2;++side) {
-        const int level=levels[9+2*side];
-        if (level>0) {
-            const int width=side ? 136 : 182;
-            ink.picture(art["brush"].at(2*(level-1)+side).str,{0,0,width,95},{side ? 184 : 0,level>1 ? 94 : 105,width,95},true);
-        }
-    }
-}
-}
 void EndgameView::open(Page next,int civ) {
     page=next;owner=civ;selection=0;started=SDL_GetTicks64();finalBanner=false;
+    dockSteps_=0;
+    if (!dockPage()) starsReady_=false;
+}
+void EndgameView::advanceDock(Game& game,uint64_t now) {
+    if (!dockPage()) return;
+    auto random=[&](int limit){return game.random(limit);};
+    if (!starsReady_) {stars_.start(random);starsReady_=true;}
+    if (page!=Dock) return;
+    const auto* ship=game.spacecraft(owner);
+    const auto target=1+ticks(now-started)/(ship && ship->launched ? 2 : 4);
+    while (dockSteps_<target) {stars_.step(random);++dockSteps_;}
 }
 std::vector<int> EndgameView::choices(const Game& game) const {
     std::vector<int> result;
@@ -145,8 +110,16 @@ void EndgameView::input(Game& game,SDL_Keycode key,bool click,int x,int y,const 
         game.year()==game.rules().retirement.finalYear(game.difficulty())) {open(Dynasty);return;}
     open(Closed);
 }
+const HistoryEvent* EndgameView::tribute(const Game& game,uint64_t elapsed) const {
+    if (page!=Conquerors || finalBanner) return nullptr;
+    auto index=elapsed/tributeDuration();
+    if (index>=14) return nullptr;
+    for (const auto& event:game.history().events)
+        if (event.kind==HistoryKind::Elimination && index--==0) return &event;
+    return nullptr;
+}
 void EndgameView::draw(const Game& game,const scrp::Localization& loc,const scrp::JsonValue& b,const EndgameInk& ink,
-                      int national,const ReplayStyle& calendar,const std::vector<std::string>& story,uint64_t elapsed) const {
+                      int national,const ReplayStyle& calendar,const std::vector<std::string>& story,uint64_t elapsed,bool tributeRevealed) const {
     ink.fill({0,0,320,200},0);
     const auto* player=game.participant(owner);
     const auto civ=player ? player->civilization : game.civilization();
@@ -157,34 +130,37 @@ void EndgameView::draw(const Game& game,const scrp::Localization& loc,const scrp
     auto full=[&](const char* key){image(key,{0,0,320,200},{0,0,320,200});};
     auto title=[&](int y,const std::string& text,int color=15){ink.text(160,y,text,color,true,"body");};
     if (scene()) {
+        const auto clock=ticks(elapsed);
         const auto textLine=[&](size_t n,const std::string& fallback){return n<story.size() ? story[n] : fallback;};
         if (page==Archaeology) {
-            full("defeat");const auto line=textLine(std::min<size_t>(elapsed/1800,story.empty() ? 0 : story.size()-1),loc.text("notice.game_over"));
+            full("defeat");const auto line=textLine(std::min<size_t>(archaeologyLine(story,clock),story.empty() ? 0 : story.size()-1),loc.text("notice.game_over"));
             ink.text(160,7,line,15,true,"discovery");ink.text(160,9,line,13,true,"discovery");ink.text(160,8,line,14,true,"discovery");
         } else if (page==Arrival) {
-            const int frame=std::min(319,int(std::min<uint64_t>(elapsed/40,319)));
+            const int frame=std::min(319,int(std::min<uint64_t>(clock/8,319)));
             const int shown=frame;ink.fill({0,0,320,200},236);
             if (shown) image("planet",{0,24,shown,176},{320-shown,12,shown,176});
             const int phase=(frame+1)%23;
             const int planetX=320-shown+135,visible=std::min(49,320-planetX);
             if (visible>0) image("rotation",{1+50*(phase%6),1+50*(phase/6),visible,49},{planetX,63,visible,49},true);
-            if ((frame&1) && frame>=21) ink.fill({frame/2-10,92,1,1},15);
+            if ((frame&1) && frame>=19) ink.fill({frame/2-9,92,1,1},15);
             const auto line=textLine(size_t(frame/22),"");
             ink.text(160,40,line,56,true,"discovery");ink.text(160,39,line,60,true,"discovery");
         } else if (page==Colony) {
             if (!owner) full("colony");
-            else {full("rival_colony");drawPalace(game,b["palace"],ink);}
-            const size_t n=std::min<size_t>(15+elapsed/1600,story.empty() ? 0 : story.size()-1);
+            else {full("rival_colony");drawPalace(game.palaceHeights(),game.palaceStyles(),b["palace"],ink);}
+            const size_t n=std::min<size_t>(15+clock/160,story.empty() ? 0 : story.size()-1);
             const auto line=textLine(n,loc.text("world.space_arrival",{{"civilization",adjective}}));
             ink.text(160,5,line,11,true,"discovery");ink.text(160,4,line,15,true,"discovery");
+            if (story.size()>15) ink.fill({280,32,1,1},clock<(story.size()-15)*160 && clock%160<80 ? 15 : 0);
         } else if (page==Conquerors) {
             full("conquest");
             std::vector<const HistoryEvent*> defeated;
             for (const auto& event:game.history().events)
                 if (event.kind==HistoryKind::Elimination && defeated.size()<14) defeated.push_back(&event);
-            const auto index=finalBanner ? defeated.size() : std::min(defeated.size(),size_t(elapsed/2400));
-            const bool shocked=elapsed%2400>=1200;
-            for (size_t i=0;i<index;++i) {
+            const auto index=finalBanner ? defeated.size() : std::min(defeated.size(),size_t(elapsed/tributeDuration()));
+            const bool shocked=elapsed%tributeDuration()>=milliseconds(240);
+            const size_t heads=std::min(defeated.size(),index+size_t(tributeRevealed));
+            for (size_t i=0;i<heads;++i) {
                 const auto& portrait=b["portraits"][defeated[i]->nation.c_str()];
                 if (portrait.type!=scrp::JsonValue::Type::Number) continue;
                 const int p=portrait.asInt(),k=int(i%7),place=(k&1 ? 6-k/2 : k/2)+7*int(i/7);
@@ -199,7 +175,7 @@ void EndgameView::draw(const Game& game,const scrp::Localization& loc,const scrp
             } else {
                 const auto& loss=*defeated[index];
                 const auto& portrait=b["portraits"][loss.nation.c_str()];
-                if (portrait.type==scrp::JsonValue::Type::Number) {
+                if (!tributeRevealed && portrait.type==scrp::JsonValue::Type::Number) {
                     const auto& pose=b["rulers"].at(size_t(portrait.asInt()));
                     const auto& sheet=pose.at(0).str;
                     ink.picture(sheet,{181,67,139,133},{90,0,139,133},true);
@@ -219,16 +195,15 @@ void EndgameView::draw(const Game& game,const scrp::Localization& loc,const scrp
         title(100,loc.text("ship.eta",{{"year",ship && ship->arrival ? std::to_string(*ship->arrival) : ""}}));return;
     }
     if (page!=Nations) {
+        for (size_t i=0;i<stars_.positions.size();++i) {
+            const auto& p=stars_.positions[i];
+            if (starsReady_) ink.fill({p.x,p.y,1,1},i%4==0 ? 7 : i%4==1 ? 3 : 8);
+        }
         ink.fill({0,0,320,8},national);ink.fill({240,8,80,192},national);
         ink.fill({0,8,1,192},national);ink.fill({0,199,241,1},national);
         size_t initial=1;
         while (initial<adjective.size() && (static_cast<unsigned char>(adjective[initial])&0xc0)==0x80) ++initial;
         title(1,loc.text("ship.title",{{"nation",adjective},{"initial",adjective.substr(0,initial)},{"leader",leader}}),0);
-        for (int i=0;i<20;++i) {
-            const int rate=i%4==0 ? 4 : i%4==1 ? 2 : 1;
-            const uint64_t travel=uint64_t(37*i+3)+elapsed*rate/65;
-            ink.fill({1+int(travel%238),8+int((53*i+travel/238*29)%191),1,1},i%4==0 ? 7 : i%4==1 ? 3 : 8);
-        }
         auto blitPart=[&](int type,int x,int y) {
             const auto& a=b["tiles"].at(size_t(type));SDL_Rect r{a.at(0).asInt(),a.at(1).asInt(),a.at(2).asInt(),a.at(3).asInt()};
             ink.picture(shipArt.str,r,{x,y,r.w,r.h},true);

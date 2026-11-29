@@ -217,20 +217,28 @@ bool Game::diplomaticAudience(const Command& command,std::string& message) {
         *this=std::move(next);message="notice.audience_received";return true;
     }
     if (audience_.offer=="exchange" || audience_.offer=="advances") {
-        if (command.name=="leave" || command.name=="decline") {
+        if (audience_.offer=="exchange" && (command.name=="leave" || command.name=="decline")) {
             prepareMeeting(false);message="notice.audience_received";return true;
         }
         if (audience_.offer=="exchange" && command.name=="trade") {
+            const int payment=exchangeAdvance(audience_.owner,0,true);
+            audience_.exchangePayment=payment>=0 ? rules_.technologies[size_t(payment)].id : std::string{};
             audience_.offer="advances";message="diplomacy.choose_advance";return true;
+        }
+        if (audience_.offer=="advances" && command.name=="acknowledge" && audience_.paymentNotice()) {
+            discover(*audience_.exchangePayment,audience_.owner,0);
+            audience_.exchangePayment=std::string{};
+            message="diplomacy.choose_advance";return true;
         }
         const int index=rules_.technology(command.name);
         const auto choices=audienceAdvances();
         if (audience_.offer!="advances" || index<0 || std::find(choices.begin(),choices.end(),index)==choices.end())
             return fail("notice.invalid_audience_choice");
         const int partner=audience_.owner;
-        const int payment=exchangeAdvance(partner,0,true);
+        const int payment=audience_.exchangePayment ? rules_.technology(*audience_.exchangePayment) : exchangeAdvance(partner,0,true);
         if (payment>=0) discover(rules_.technologies[size_t(payment)].id,partner,0);
         discover(command.name,0,partner);
+        audience_.exchangePayment.reset();
         prepareMeeting();message="notice.advance_exchanged";return true;
     }
     if(command.name=="leave" && audience_.received && (audience_.offer=="peace" || audience_.offer=="tribute"))
@@ -248,7 +256,8 @@ bool Game::diplomaticAudience(const Command& command,std::string& message) {
 std::vector<int> Game::audienceAdvances() const {
     std::vector<int> result;
     if (audience_.owner<0) return result;
-    for (int i:rules_.research.offerOrder) {
+    for (auto slot=rules_.research.offerOrder.rbegin();slot!=rules_.research.offerOrder.rend();++slot) {
+        const int i=*slot;
         if (i<0) continue;
         const auto& t=rules_.technologies[size_t(i)];
         if (!t.repeatable && !knows(t.id) && knows(t.id,audience_.owner)) result.push_back(i);
@@ -313,7 +322,7 @@ void Game::prepareMeeting(bool exchanges,bool checkAllies) {
     auto assessment=assessMeeting(rules_.peaceMeeting,context);
     if (campaignCouncil() && participant(owner) && !context.dominantHuman && !audience_.waiveTribute) {
         const auto& nation=rules_.civilizations.at(size_t(rules_.civilization(participant(owner)->civilization)));
-        int pressure=(context.grudge ? -2 : 0)-nation.traits[0]-(context.humanPower<context.rivalPower);
+        int pressure=(context.grudge ? -2 : 0)-leaderTraits(nation)[0]-(context.humanPower<context.rivalPower);
         for (const auto& third:participants_) if (third.owner && third.owner!=owner && !eliminated(third.owner) &&
             hasContact(owner,third.owner) && !atPeace(owner,third.owner)) {
             const auto force=uint64_t(militaryPower(third.owner));

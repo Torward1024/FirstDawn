@@ -18,6 +18,7 @@ class Generator {
     const int w,h;
     uint32_t state;
     std::vector<int> map;
+    std::vector<bool> alternateRivers;
     const int ocean, hills, mountains, forest, plains, grassland, tundra, arctic, desert, swamp, jungle, river;
     size_t index(int x,int y) const {return size_t(y)*size_t(w)+size_t(x);}
     bool inside(int x,int y) const {return x>=0 && x<w && y>=0 && y<h;}
@@ -139,17 +140,21 @@ class Generator {
             int x,y;
             do {x=random(w);y=random(h);} while (get(x,y)!=hills);
             const auto backup=map;
+            std::vector<size_t> bends;
             const int startX=x,startY=y;
             int direction=random(4)*2, length=0, next;
             bool coast=false;
             do {
                 put(x,y,river);coast=false;
                 for (int d=1;d<=8;d+=2) if (get(x+dx[d],y+dy[d])==ocean) coast=true;
+                const int incoming=direction^4;
                 direction=(direction+2*(random(2)-(length&1)))&7;
+                if (incoming>direction) bends.push_back(index(x,y));
                 x+=dx[direction+1];y+=dy[direction+1];next=get(x,y);++length;
             } while (!coast && next!=mountains && next!=ocean && next!=river && inside(x,y));
             if ((coast || next==river) && length>=config.riverMinimumLength) {
                 ++created;
+                for (const auto cell:bends) alternateRivers[cell]=true;
                 for (int d=1;d<=21;++d)
                     if (get(startX+dx[d],startY+dy[d])==forest) put(startX+dx[d],startY+dy[d],jungle);
             } else map=backup;
@@ -158,13 +163,15 @@ class Generator {
 public:
     Generator(const Rules& r,uint32_t seed,WorldSettings s):
         rules(r),config(r.generation),settings(s),w(r.width),h(r.height),state(seed),
-        map(size_t(w)*size_t(h),0),ocean(r.terrain("ocean")),hills(r.terrain("hills")),
+        map(size_t(w)*size_t(h),0),alternateRivers(map.size()),ocean(r.terrain("ocean")),hills(r.terrain("hills")),
         mountains(r.terrain("mountains")),forest(r.terrain("forest")),plains(r.terrain("plains")),
         grassland(r.terrain("grassland")),tundra(r.terrain("tundra")),arctic(r.terrain("arctic")),
         desert(r.terrain("desert")),swamp(r.terrain("swamp")),jungle(r.terrain("jungle")),river(r.terrain("river")) {}
     GeneratedWorld run() {
         land();temperature();climate();erosion();rivers();
-        return {std::move(map),state,-1,-1,{},{},{}};
+        GeneratedWorld result;
+        result.terrain=std::move(map);result.randomState=state;result.alternateRivers=std::move(alternateRivers);
+        return result;
     }
 };
 
@@ -189,6 +196,8 @@ GeneratedWorld loadEarth(const Rules& rules,uint32_t seed) {
         const auto color=pic.image.pixels[size_t(y)*pic.image.width+x];
         if (color>=terrain.size() || terrain[color]<0) throw std::runtime_error("Unknown Earth terrain color in "+file);
         result.terrain.push_back(terrain[color]);
+        const int flagY=y+3*rules.height;
+        result.alternateRivers.push_back(flagY<pic.image.height && (pic.image.pixels[size_t(flagY)*pic.image.width+x]&8));
     }
     for (const auto& slot:rules.competition.slots) for (const auto& civ:slot) {
         const auto& start=binding["starts"][civ.c_str()];

@@ -60,7 +60,7 @@ void click(int x,int y) {
     SDL_Event e{};e.type=SDL_MOUSEBUTTONDOWN;e.button.button=SDL_BUTTON_LEFT;e.button.x=x;e.button.y=y;deliver(e);
 }
 }
-int informationUI(bool licensed) {
+int informationUI(bool licensed,bool keyboard) {
     SDL_SetMainReady();SDL_setenv("SDL_VIDEODRIVER","dummy",1);SDL_setenv("SDL_AUDIODRIVER","dummy",1);
     scrp::Vfs::mountDir(".");scrp::Vfs::mountDir("assets");if (licensed) scrp::Vfs::mountDir("Source_Resources");
     const auto run=std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
@@ -79,7 +79,7 @@ int informationUI(bool licensed) {
       "units":[{"id":1,"type":"phalanx","x":4,"y":8}],
       "cities":[{"id":10,"name":"Rome","production":"militia","x":4,"y":8,"population":3,"buildings":["palace","pyramids"]}]},"commands":[]})";
     firstdawn::PlayOptions o;o.base=fs::current_path().u8string();o.diagnostic=!licensed;o.resources=licensed ? "Source_Resources" : "unavailable-originals";
-    o.saveDirectory=saves.u8string();o.script=scene.u8string();o.scenarioStart=true;o.civilization="romans";o.difficulty=0;
+    o.keyboardOnly=keyboard;o.saveDirectory=saves.u8string();o.script=scene.u8string();o.scenarioStart=true;o.civilization="romans";o.difficulty=0;
     std::mutex frameMutex;
     std::condition_variable frameReady;
     std::string requested="initial",completed,frameError;
@@ -113,6 +113,30 @@ int informationUI(bool licensed) {
                 }
                 return h;
             };
+            if (keyboard) {
+                key(SDLK_TAB);
+                const auto focus=snap("keyboard-focus");
+                key(SDLK_RIGHT);snap("keyboard-east");key(SDLK_LEFT);
+                key(SDLK_RETURN);
+                if (snap("keyboard-city")==focus) throw std::runtime_error("Enter did not inspect the city under the cursor");
+                key(SDLK_ESCAPE);key(SDLK_TAB);
+                key(SDLK_t);snap("bare-terrain");key(SDLK_RETURN);
+                key(SDLK_v,KMOD_ALT);snap("sound-off");key(SDLK_RETURN);
+                key(SDLK_r,KMOD_ALT);snap("leaders");key(SDLK_RETURN);
+                key(SDLK_LEFTBRACKET);
+                for (int i=0;i<60 && !fs::exists(saves/"first-city.json");++i) std::this_thread::sleep_for(25ms);
+                auto read=[&](const char* name){
+                    scrp::JsonValue result;std::ifstream file(saves/name);
+                    if (!scrp::Json::parse(std::string(std::istreambuf_iterator<char>(file),{}),result))
+                        throw std::runtime_error(std::string("Missing keyboard replay file ")+name);
+                    return result;
+                };
+                const auto saved=read("first-city.json");
+                if (saved["units"].at(0)["x"].asInt()!=4 || saved["units"].at(0)["y"].asInt()!=8 ||
+                    saved["leader_traits"].size()!=14 || read("preferences.json")["sound"].boolean)
+                    throw std::runtime_error("Keyboard cursor, leaders or sound shortcut changed the wrong state");
+                SDL_Event quit{};quit.type=SDL_QUIT;SDL_PushEvent(&quit);return;
+            }
             const char* names[]={"cities","military","intelligence","attitude","trade","science","wonders","top","score","map"};
             std::set<uint32_t> frames;uint32_t military=0;
             for (int i=0;i<10;++i) {

@@ -93,7 +93,7 @@ if ($Test) {
     exit 0
 }
 
-Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\CityDisplay.cpp'; Join-Path $root 'src\game\EndgameView.cpp'; Join-Path $root 'src\game\ReportView.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'src\game\MeetingArt.cpp'; Join-Path $root 'src\game\Civilopedia.cpp'; Join-Path $root 'src\main.cpp')) 'firstdawn.exe' $extra $root
+Compile ($core + $civ + $game + $presentation + @(Join-Path $root 'src\game\Play.cpp'; Join-Path $root 'src\game\CityDisplay.cpp'; Join-Path $root 'src\game\EndgameView.cpp'; Join-Path $root 'src\game\PalaceView.cpp'; Join-Path $root 'src\game\ReportView.cpp'; Join-Path $root 'src\game\MapArt.cpp'; Join-Path $root 'src\game\MeetingArt.cpp'; Join-Path $root 'src\game\Civilopedia.cpp'; Join-Path $root 'src\main.cpp')) 'firstdawn.exe' $extra $root
 foreach ($dll in @('SDL2.dll', 'libwinpthread-1.dll')) {
     $sourceDll = Join-Path $sdlRoot "bin\$dll"
     if (-not (Test-Path $sourceDll)) { $sourceDll = Join-Path $toolchainBin $dll }

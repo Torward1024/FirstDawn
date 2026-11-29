@@ -11,8 +11,10 @@ struct UnitMotion {
     int dx = 0, dy = 0;
     bool active(uint64_t now) const { return unit && duration && now - started < duration; }
     scrp::Vec2 offset(uint64_t now, int tileSize) const {
-        const float progress = duration ? std::min(1.f, float(now - started) / duration) : 1.f;
-        return scrp::lerp({-float(dx) * tileSize, -float(dy) * tileSize}, {}, progress);
+        const auto elapsed=now-started;
+        const int frame=duration && elapsed<duration ? int(elapsed*17/duration) : 16;
+        const float remaining=float(16-frame)*tileSize/16;
+        return {-dx*remaining,-dy*remaining};
     }
 };
 } // namespace firstdawn

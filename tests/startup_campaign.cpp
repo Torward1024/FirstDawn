@@ -116,8 +116,17 @@ void presentation() {
     CHECK(story.at(0)->page==0 && story.at(3199)->text=="Short caption" && story.at(3200)->text!="Short caption");
     CHECK(story.at(5600)->page==1 && !story.at(10400));
     auto palette=scrp::diagnosticPalette();for (size_t i=0;i<256;++i) palette[i].r=uint8_t(i);
-    const auto next=story.palette(palette,0,100);
-    CHECK(next[0].r==0 && next[146].r!=146 && next[153].r==153 && palette[146].r==146);
+    CHECK(story.palette(palette,0,233)[146].r==146);
+    const auto next=story.palette(palette,0,234);
+    auto colony=palette;
+    cycleDosPalette(colony,41,47,300,43);
+    CHECK(colony[41].r==41);
+    cycleDosPalette(colony,41,47,300,44);
+    CHECK(colony[41].r==47 && colony[42].r==41);
+    auto wide=palette;
+    cycleDosPalette(wide,57,79,20,20);
+    CHECK(wide[57].r==72 && wide[73].r==73 && wide[79].r==79);
+    CHECK(next[0].r==0 && next[146].r==152 && next[153].r==153 && palette[146].r==146);
 }
 void researchPhase(const Rules& rules,const Limits& limits) {
     std::ifstream in("tests/scenarios/first_research.json");J script;

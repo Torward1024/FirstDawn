@@ -93,6 +93,11 @@ bool loadViewerConfig(ViewerConfig& config, std::string& error) {
     return true;
 }
 
+bool saveMapPage(const std::string& name) {
+    auto file=std::filesystem::u8path(name).filename().u8string();
+    std::transform(file.begin(),file.end(),file.begin(),[](unsigned char c){return char(std::toupper(c));});
+    return file.size()==10 && file.compare(0,5,"CIVIL")==0 && file[5]>='0' && file[5]<='9' && file.compare(6,4,".MAP")==0;
+}
 bool loadImage(const std::string& name, const ViewerConfig& config, PicImage& out,
                std::string& paletteSource, std::string& error) {
     auto palette = scrp::diagnosticPalette();
@@ -116,7 +121,8 @@ bool loadImage(const std::string& name, const ViewerConfig& config, PicImage& ou
     std::vector<uint8_t> bytes;
     if (!scrp::Vfs::read(name, bytes)) { error = "Missing image: " + name; return false; }
     if (!decodePic(bytes, palette, out, error)) { error = name + ": " + error; return false; }
-    if (out.packedPixels) paletteSource = "standard EGA";
+    if (saveMapPage(name)) paletteSource="save map data (gallery visualization)";
+    else if (out.packedPixels) paletteSource = "standard EGA";
     else if (out.embeddedPalette) paletteSource = "embedded M0";
     return true;
 }

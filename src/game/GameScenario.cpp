@@ -59,7 +59,7 @@ void applySetup(Game& game,const J& setup,std::string& error) {
                (setup.contains("cities") && p.first=="population_census") || p.first=="campaign_history" || p.first=="power_history" || (setup.contains("cities") && p.first=="allocated_city_name_slots") ||
                ((newTerrain || setup.contains("cities") || setup.contains("huts")) && p.first=="reduced_hut_sites") ||
                ((newTerrain || setup.contains("units") || setup.contains("cities") || setup.contains("huts")) && p.first=="pending_tribe") ||
-               (newTerrain && (p.first=="land_route_field" || p.first=="tribal_huts")) ||
+               (newTerrain && (p.first=="land_route_field" || p.first=="tribal_huts" || p.first=="river_bends")) ||
                ((newTerrain || setup.contains("tiles")) && p.first=="replacement_sites");
     }),saved.object.end());
     auto& tiles=field(saved,"tiles");

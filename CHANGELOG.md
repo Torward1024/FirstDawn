@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [0.80.0] - 2026-11-29
+
+- Restore VGA coastlines, river bends, map layers, owner colors, city walls, nine font sets and both original pointers.
+- Restore DOS option marks, keyboard map inspection, map panning, saved scale and volume, and localizable campaign and Civilopedia text.
+- Play the original PC speaker cues in game and import AdLib, Tandy and Roland sequences from a licensed installation.
+- Restore the palace award, architectural previews, garden upgrades and graphical section selection. Match the native palace palette on the announcement and section picker.
+- Preserve text above a diplomatic response highlight, use the DOS spacing of the final glyph, and advance from a signed treaty directly to further negotiations.
+- Restore both court selectors, the technology payment notice, descending advance order and ten-interrupt greeting cadence. Save and resume during either side of the exchange.
+- Restore title palette cycles, map and city animation clocks, conquest portraits and dissolves, ship stars and ending caption intervals. [Presentation comparisons](docs/PRESENTATION.md)
+
 ## [0.79.0] - 2026-11-29
 
 - Restore the six advisor shortcuts, military losses, empire trade, attitude and city reports.

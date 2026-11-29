@@ -50,6 +50,12 @@ When an exact unsigned count is supplied, `{count}` is filled automatically.
 Plural messages require an `other` form. The first matching plural rule selects
 a form; if that form is absent, the message's `other` form is used.
 
+## Civilopedia and story text
+
+Use `pedia.<group>.<id>.text` for an article narrative, `pedia.<group>.<id>.facts` for its data lines and `pedia.help.<topic>.text` for a command note. A caret starts a new line. A note can retain `$US` for the civilization name. Regional catalogues can override a single passage. When the configured catalogues omit it, FirstDawn reads the mounted DOS text.
+
+The opening uses `story.INIT` and page keys `story.creation.N`. The ending passages use the corresponding KING.TXT section name under `story.`, including SPACE and SPACE2. Art, scene timing and game rules are independent of these messages.
+
 ## Integer plural rules
 
 Each rule names a `form` and contains conditions that must all match. Each condition

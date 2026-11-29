@@ -1,4 +1,5 @@
 #include "MeetingArt.h"
+#include "DosPalette.h"
 #include "core/civ1/Resources.h"
 #include "scrp/Vfs.h"
 #include <algorithm>
@@ -11,7 +12,7 @@ SDL_Color MeetingArt::color(int index) const {
 bool MeetingArt::highlight(scrp::Gfx& gfx,const SDL_Rect& source,int x,int y) const {
     return selection_.valid() && gfx.drawRegionScreen(selection_,source,{x,y,source.w,source.h});
 }
-void MeetingArt::close() {cue_.clear();tick_=0;step_=speech_=hold_=0;expression_=-1;eyes_=-1;mouth_=0;}
+void MeetingArt::close() {cue_.clear();tick_=UINT64_MAX;step_=speech_=hold_=0;expression_=-1;eyes_=-1;mouth_=0;}
 int MeetingArt::roll(int limit) {
     dice_=dice_*214013u+2531011u;
     return int(((dice_>>16)&32767)*unsigned(limit)>>15);
@@ -107,12 +108,14 @@ bool MeetingArt::draw(scrp::Gfx& gfx,const MeetingVisual& v,const std::string& c
     const auto& r=v.portrait;
     if (!blit(portraitId,r.x,r.y,r.w,r.h,90,0)) return false;
     if (animated) {
-        if (cue_!=performance.cue || !tick_) {
-            cue_=performance.cue;speech_=12;tick_=performance.time;
+        const auto now=dosTimerTicks(performance.time);
+        if (cue_!=performance.cue || tick_>now) {
+            cue_=performance.cue;speech_=12;tick_=now;
             advance(performance);
         }
-        if (performance.time>tick_ && performance.time-tick_>3000) tick_=performance.time-3000;
-        while (performance.time>=tick_ && performance.time-tick_>=167) {tick_+=167;advance(performance);}
+        // Overlay 6 waits ten timer interrupts after painting each expression.
+        if (now-tick_>180) tick_=now-180;
+        while (now-tick_>=10) {tick_+=10;advance(performance);}
         for (int i=0;expression_>=0 && i<guards;++i) {
             const int k=(performance.slot+i)&3;const auto& offset=court->second.offsets[size_t(k)];
             if (!blit(councilId,161+29*expression_,25*k+1,28,24,positions[i]+offset[0],34+offset[1])) return false;

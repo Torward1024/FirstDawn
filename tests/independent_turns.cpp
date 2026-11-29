@@ -69,6 +69,11 @@ void humanTrade(const Rules& rules,const Limits& limits,J script) {
     CHECK(g.audience().offer=="advances" && g.audienceAdvances().size()==1);
     restore(copy,g.snapshot());std::string error;
     const auto before=encoded(copy.snapshot());CHECK(!copy.apply({Order::Audience,0,2,0,"flight"},error) && encoded(copy.snapshot())==before);
+    CHECK(copy.audience().paymentNotice() && *copy.audience().exchangePayment=="pottery");
+    order(copy,{Order::Audience,0,2,0,"acknowledge"});
+    CHECK(copy.knows("pottery",2) && !copy.knows("writing") && !copy.audience().paymentNotice());
+    restore(copy,copy.snapshot());
+    CHECK(!copy.apply({Order::Audience,0,2,0,"acknowledge"},error) && !copy.apply({Order::Audience,0,2,0,"leave"},error));
     order(copy,{Order::Audience,0,2,0,"writing"});CHECK(copy.knows("writing") && copy.knows("pottery",2));
     CHECK(copy.audience().offer!="exchange" && !copy.knows("writing",3));
 }

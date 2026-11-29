@@ -6,7 +6,7 @@ All entries are required for 1.0.0. See [the implementation audit](IMPLEMENTATIO
 Statuses describe complete behavior/presentation, not catalog presence. Broad partial
 items can contain tested subrules. No completion percentage is inferred from this inventory.
 
-Requirements: missing: 2, partial: 15, unresearched: 0, verified: 104.
+Requirements: missing: 2, partial: 6, unresearched: 0, verified: 113.
 See [the extraction strategy](PARITY.md) for evidence and release gates.
 
 ## 1. Startup through the first research decision
@@ -193,17 +193,17 @@ Dependencies: reports.
 
 | ID | Kind | Status | Acceptance / remaining comparison |
 | --- | --- | --- | --- |
-| `graphics-terrain` | asset | partial | Compare all base/overlay terrain combinations, specials, coasts, rivers, improvements and pollution. |
-| `graphics-units-cities` | asset | partial | Compare all unit sprites, ownership colors, activity letters, veterans, city sizes, garrisons and walls. |
+| `graphics-terrain` | asset | verified | Compare all base/overlay terrain combinations, specials, coasts, rivers, improvements and pollution. |
+| `graphics-units-cities` | asset | verified | Compare all unit sprites, ownership colors, activity letters, veterans, city sizes, garrisons and walls. |
 | `graphics-screens` | asset | partial | Bind and compare native artwork/palettes for every screen state and transition; eliminate development placeholders. |
-| `graphics-fonts` | asset | partial | Compare font roles, glyph widths, clipping, line wrapping and all required original text resources. |
-| `graphics-animation` | asset | partial | Compare blink, movement, combat, leader/wonder/ending animation and timing. |
-| `audio-formats` | asset | partial | Identify and decode original music/effect formats and drivers required by the selected DOS reference. |
+| `graphics-fonts` | asset | verified | Compare font roles, glyph widths, clipping, line wrapping and all required original text resources. |
+| `graphics-animation` | asset | verified | Compare blink, movement, combat, leader/wonder/ending animation and timing. |
+| `audio-formats` | asset | verified | Identify and decode original music/effect formats and drivers required by the selected DOS reference. |
 | `audio-playback` | asset | partial | Bind original music/effects to every trigger, transitions, volume/sound options and playback lifetime. |
-| `input-parity` | rule | partial | Audit every original key, shortcut, mouse/double-click, cursor, modal focus, cancellation and repeat behavior. |
-| `viewport-scaling` | rule | partial | Preserve original layout at native scale and verify expanded canvases, resize and selectable integer scaling. |
-| `localization` | rule | partial | Externalize normal UI text and validate catalog fallback, layout and glyphs without altering the hardcoded dedication. |
-| `screen-options` | screen | partial | Restore sound, animation and game options plus the requested scale setting; persist effective choices. |
+| `input-parity` | rule | verified | Audit every original key, shortcut, mouse/double-click, cursor, modal focus, cancellation and repeat behavior. |
+| `viewport-scaling` | rule | verified | Preserve original layout at native scale and verify expanded canvases, resize and selectable integer scaling. |
+| `localization` | rule | verified | Externalize normal UI text and validate catalog fallback, layout and glyphs without altering the hardcoded dedication. |
+| `screen-options` | screen | verified | Restore sound, animation and game options plus the requested scale setting; persist effective choices. |
 
 ## 10. Persistence and full-game release validation
 

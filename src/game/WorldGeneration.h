@@ -30,6 +30,7 @@ struct GeneratedWorld {
     WorldSites sites{};
     std::map<std::string,std::array<int,2>> historicalStarts{};
     uint64_t firstHistorianTurn=0;
+    std::vector<bool> alternateRivers{};
 };
 struct StartingPackage {
     int owner=0, score=0, settlers=1;

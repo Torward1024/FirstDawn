@@ -111,7 +111,7 @@ bool Game::favorsWar(int judge,int other,const std::vector<size_t>& regions) con
         }
     }
     const auto ratio=rules_.rivalCouncil.warRatio;
-    return !confrontsCity || attack*ratio/resistance>=wars-civ.traits[0]+ratio;
+    return !confrontsCity || attack*ratio/resistance>=wars-leaderTraits(civ)[0]+ratio;
 }
 
 void Game::setRivalAccord(int first,int second,bool peace) {

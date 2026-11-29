@@ -109,7 +109,7 @@ int main() {
         menu.back();CHECK(menu.step==Startup::Step::Civilization && menu.selected==5);
         menu.back();CHECK(menu.step==Startup::Step::Competition && menu.selected==4);
         Visuals visuals;CHECK(visuals.load(rules,error));
-        CHECK(visuals.civilizationAtlases.size()==14);
+        CHECK(visuals.civilizationAtlases.size()==rules.civilizations.size()+1 && visuals.civilizationAtlases.count("barbarians"));
         for (const auto& civ:rules.civilizations) {
             CHECK(visuals.selectCivilization(civ.id));
             CHECK(visuals.civilizationAtlases.at(civ.id).count("civ1_units")==1);

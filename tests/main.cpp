@@ -120,7 +120,7 @@ void fontTests() {
     const auto before = font.image.pixels;
     CHECK(!civ::decodeFont(bytes,1,font,error)); CHECK(font.image.pixels == before);
     for (size_t n = 0; n < bytes.size(); ++n) CHECK(!civ::decodeFont(std::vector<uint8_t>(bytes.begin(),bytes.begin()+n),0,font,error));
-    auto wide = bytes; wide[4] = 9; CHECK(civ::decodeFont(wide,0,font,error)); CHECK(font.glyphs[65].width == 8);
+    auto wide = bytes; wide[4] = 9; CHECK(civ::decodeFont(wide,0,font,error)); CHECK(font.glyphs[65].width == 8 && font.glyphs[65].advance==10);
     auto spaced = bytes; spaced[11] = 2; CHECK(civ::decodeFont(spaced,0,font,error)); CHECK(font.glyphs[66].advance == 4);
     auto bad = bytes; bad[2] = 5; CHECK(!civ::decodeFont(bad,0,font,error));
     bad = bytes; bad[7] = 0; CHECK(!civ::decodeFont(bad,0,font,error));

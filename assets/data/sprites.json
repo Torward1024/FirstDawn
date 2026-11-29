@@ -1,4 +1,7 @@
 {
+  "civ1_units_barbarians": {"file":"SP257.PIC","frame":[16,16],"columns":20,"pivot":[0,0]},
+  "civ1_city_barbarians": {"file":"SP257.PIC","frame":[16,16],"columns":20,"pivot":[0,0]},
+  "civ1_torch": {"file":"TORCH.PIC","frame":[13,14],"columns":1,"pivot":[0,0],"fallback":"#000000"},
   "discovery_icon": {"file":"ICONPG1.PIC","frame":[320,200],"columns":1,"pivot":[0,0],"fallback":"#000000"},
   "ending_detail": {"file":"PLANET2.PIC","frame":[320,200],"columns":1,"pivot":[0,0],"fallback":"#000000"},
   "campaign_picture": {"file":"BIRTH0.PIC","frame":[320,200],"columns":1,"pivot":[0,0],"fallback":"#000000"},

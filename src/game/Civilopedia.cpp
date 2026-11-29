@@ -59,12 +59,19 @@ void Civilopedia::commandHelp(CampaignDialog& dialog) {
     note(dialog,"HELP1");
     dialog.back=[this,&dialog](){note(dialog,"HELP2");};
 }
-bool Civilopedia::hasHelp(const std::string& topic) const {return texts_[5].count(lookupKey(topic))!=0;}
+std::string Civilopedia::passage(int kind,const std::string& id,const std::string& section,bool facts) const {
+    const char* groups[]={"technology","building","unit","terrain","concept","help"};
+    const std::string key=std::string("pedia.")+groups[kind]+"."+id+(facts ? ".facts" : ".text");
+    const auto translated=locale_.text(key);
+    if (translated!=key) return translated;
+    const auto found=texts_[kind].find(lookupKey(section)+(facts ? "2" : ""));
+    return found==texts_[kind].end() ? std::string{} : found->second;
+}
+bool Civilopedia::hasHelp(const std::string& topic) const {return !passage(5,topic,topic).empty();}
 void Civilopedia::note(CampaignDialog& dialog,const std::string& topic,const std::string& subject) {
-    const auto found=texts_[5].find(lookupKey(topic));
-    if (found==texts_[5].end()) return;
+    auto body=passage(5,topic,topic);
+    if (body.empty()) return;
     std::vector<CampaignDialog::Row> rows;
-    std::string body=found->second;
     for (auto at=body.find("$US");at!=std::string::npos;at=body.find("$US",at+subject.size())) body.replace(at,3,subject);
     std::replace(body.begin(),body.end(),'^','\n');
     std::istringstream lines(body);std::string line;
@@ -76,7 +83,7 @@ void Civilopedia::note(CampaignDialog& dialog,const std::string& topic,const std
     dialog.note=true;
 }
 void Civilopedia::help(CampaignDialog& dialog,const std::string& topic) {
-    if (topic.empty() || !texts_[5].count(lookupKey(topic))) category(dialog,5);
+    if (topic.empty() || !hasHelp(topic)) category(dialog,5);
     else article(dialog,5,topic,[](){});
 }
 void Civilopedia::category(CampaignDialog& dialog,int kind,int page,int cursor) {
@@ -117,10 +124,10 @@ void Civilopedia::showArticle(CampaignDialog& dialog,int kind,const std::string&
     const auto entry=std::find_if(entries.begin(),entries.end(),[&](const Entry& e){return e.id==id;});
     if (entry==entries.end()) return;
     std::vector<CampaignDialog::Row> rows;
-    const auto key=lookupKey(entry->name);
-    const bool reading=!facts && (longText_ || kind==5) && texts_[kind].count(key);
-    const auto body=texts_[kind].find(reading ? key : key+"2");
-    if ((reading || kind) && body!=texts_[kind].end()) paragraphs(rows,body->second,reading ? 296 : 288,measure_);
+    auto body=passage(kind,id,entry->name);
+    const bool reading=!facts && (longText_ || kind==5) && !body.empty();
+    if (!reading) body=passage(kind,id,entry->name,true);
+    if ((reading || kind) && !body.empty()) paragraphs(rows,body,reading ? 296 : 288,measure_);
     if (!reading) rows.push_back({""});
     auto link=[&](int group,const std::string& target,std::string relation,int x,const std::string& partner={}) {
         const auto& items=entries_[group];

@@ -110,6 +110,20 @@ int main() {
             float logicalX=0,logicalY=0;SDL_RenderWindowToLogical(renderer,physicalX,physicalY,&logicalX,&logicalY);
             check(firstdawn::CityScreen::contains(city.exit,int(logicalX),int(logicalY)),"City wheel position was scaled twice");
         }
+        for (int scale=1;scale<=8;++scale) {
+            const int w=320*scale+scale-1,h=200*scale+scale/2;
+            SDL_SetWindowSize(window,w,h);SDL_PumpEvents();
+            if (!gfx.init(renderer,w/scale,h/scale)) throw std::runtime_error(SDL_GetError());
+            float sx,sy;SDL_RenderGetScale(renderer,&sx,&sy);
+            check(sx==scale && sy==scale,"Odd window changed the integer art scale");
+            firstdawn::CityScreen city(w/scale,h/scale);
+            for (const auto& region:{city.map,city.change,city.exit,city.tab(2)}) {
+                int x,y;float lx,ly;
+                SDL_RenderLogicalToWindow(renderer,float(region.x+1),float(region.y+1),&x,&y);
+                SDL_RenderWindowToLogical(renderer,x,y,&lx,&ly);
+                check(firstdawn::CityScreen::contains(region,int(lx),int(ly)),"Scaled city region missed");
+            }
+        }
         gfx.shutdown();SDL_DestroyRenderer(renderer);renderer=nullptr;SDL_DestroyWindow(window);window=nullptr;SDL_Quit();
         std::cout<<"SDL input: "<<checks<<" checks passed\n";return 0;
     } catch (const std::exception& error) {

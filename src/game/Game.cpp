@@ -1303,6 +1303,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
     powerHistory_.clear();
     eliminations_.clear();replacements_.clear();civilWars_.clear();replacementSites_=generated ? generated->sites : WorldSites{};
     pendingElimination_={};discoveryOrigins_.clear();technologySources_.clear();
+    leaderTraits_.clear();
     randomCounter_=generated ? (rules_.startingBonuses.enabled ? bonuses.randomState : generated->randomState) : seed;
     year_=rules_.startingYear;researchCatchup_=0;
     const auto& starting=rules_.civilizations[size_t(rules_.civilization(civ))].starting;
@@ -1328,7 +1329,10 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
     }
     tiles_.assign(size_t(rules_.width) * rules_.height, {});
     if (generated) {
-        for (size_t i=0;i<tiles_.size();++i) tiles_[i].terrain=generated->terrain[i];
+        for (size_t i=0;i<tiles_.size();++i) {
+            tiles_[i].terrain=generated->terrain[i];
+            tiles_[i].alternateRiver=i<generated->alternateRivers.size() && generated->alternateRivers[i];
+        }
     } else {
     scrp::Rng rng(seed);
     const auto& generator = rules_.source["generator"];
@@ -2212,6 +2216,14 @@ scrp::JsonValue Game::snapshot() const {
     if (mapMeridian_) put(root,"capital_meridian",num(*mapMeridian_));
     put(root,"capital",scrp::Json::uint64Value(capital_));put(root,"future_technologies",scrp::Json::uint64Value(futureTechnologies_));
     put(root,"free_advances",scrp::Json::uint64Value(freeAdvances_));
+    if (!leaderTraits_.empty()) {
+        J leaders;leaders.type=J::Type::Object;
+        for (const auto& entry:leaderTraits_) {
+            auto traits=array();for (int value:entry.second) traits.array.push_back(num(value));
+            leaders.object.emplace_back(entry.first,std::move(traits));
+        }
+        put(root,"leader_traits",std::move(leaders));
+    }
     put(root,"random_state",num(double(randomCounter_)));put(root,"research_catchup",num(researchCatchup_));
     if (climatePressure_ || warmingEvents_) {
         put(root,"climate_pressure",num(climatePressure_));put(root,"warming_events",scrp::Json::uint64Value(warmingEvents_));
@@ -2388,6 +2400,7 @@ scrp::JsonValue Game::snapshot() const {
     if (audience_.owner>=0) {
         auto pending=object();put(pending,"owner",num(audience_.owner));put(pending,"received",boolean(audience_.received));
         if (audience_.diplomatVisit) put(pending,"diplomat_visit",boolean(true));
+        if (audience_.exchangePayment) put(pending,"exchange_payment",text(*audience_.exchangePayment));
         if (audience_.offer=="cancel_pact" && audience_.pactDemand) put(pending,"pact_demand",boolean(true));
         if (audience_.waiveTribute) put(pending,"waive_tribute",boolean(*audience_.waiveTribute));
         if(!audience_.offer.empty()) put(pending,"offer",text(audience_.offer));
@@ -2441,7 +2454,11 @@ scrp::JsonValue Game::snapshot() const {
             node.array.push_back(num(t.lastSeenImprovements));
         tiles.array.push_back(std::move(node));
     }
-    put(root, "tiles", std::move(tiles)); auto units = array();
+    put(root, "tiles", std::move(tiles));
+    auto bends=array();
+    for (size_t i=0;i<tiles_.size();++i) if (tiles_[i].alternateRiver) bends.array.push_back(num(i));
+    if (!bends.array.empty()) put(root,"river_bends",std::move(bends));
+    auto units = array();
     if (!huts_.empty()) {
         auto huts=array();for (size_t i:huts_) huts.array.push_back(scrp::Json::uint64Value(i));
         put(root,"tribal_huts",std::move(huts));
@@ -3138,6 +3155,33 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             }
             next.tiles_.push_back(saved);
         }
+        if (root.contains("leader_traits")) {
+            const auto& saved=root["leader_traits"];
+            if (!saved.isObject()) throw std::runtime_error("Invalid saved leader traits");
+            for (const auto& entry:saved.object) {
+                if (rules_.civilization(entry.first)<0 || !entry.second.isArray() || entry.second.size()!=3)
+                    throw std::runtime_error("Invalid saved leader");
+                std::array<int,3> traits{};
+                for (size_t i=0;i<traits.size();++i) {
+                    const auto& n=entry.second.at(i);
+                    const int value=n.asInt(2);
+                    if (n.type!=J::Type::Number || value!=n.number || value < -1 || value>1)
+                        throw std::runtime_error("Invalid saved leader trait");
+                    traits[i]=value;
+                }
+                next.leaderTraits_.emplace(entry.first,traits);
+            }
+        }
+        if (root.contains("river_bends")) {
+            const auto& bends=root["river_bends"];
+            if (!bends.isArray()) throw std::runtime_error("Invalid saved river bends");
+            for (const auto& cell:bends.array) {
+                uint64_t i=0;
+                if (!scrp::Json::readUInt64(cell,i) || i>=next.tiles_.size() || next.tiles_[size_t(i)].alternateRiver)
+                    throw std::runtime_error("Invalid saved river bend");
+                next.tiles_[size_t(i)].alternateRiver=true;
+            }
+        }
         if (root.contains("tribal_huts")) {
             const auto& sites=root["tribal_huts"];
             if (!sites.isArray()) throw std::runtime_error("Invalid tribal hut list");
@@ -3788,7 +3832,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             const auto& pending=root["audience"];std::set<std::string> fields;
             if (!pending.isObject()) throw std::runtime_error("Invalid saved audience");
             for (const auto& field:pending.object)
-                if ((field.first!="owner" && field.first!="received" && field.first!="offer" && field.first!="target" && field.first!="gold" && field.first!="waive_tribute" && field.first!="diplomat_visit" && field.first!="pact_demand") || !fields.insert(field.first).second)
+                if ((field.first!="owner" && field.first!="received" && field.first!="offer" && field.first!="target" && field.first!="gold" && field.first!="waive_tribute" && field.first!="diplomat_visit" && field.first!="pact_demand" && field.first!="exchange_payment") || !fields.insert(field.first).second)
                     throw std::runtime_error("Unknown or duplicate saved audience field");
             if (!rules_.diplomacy.enabled || pending["received"].type!=J::Type::Bool) throw std::runtime_error("Invalid saved audience");
             next.audience_={integer(pending,"owner",1,int(rules_.civilizations.size())-1),pending["received"].boolean};
@@ -3832,6 +3876,13 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 throw std::runtime_error("Invalid saved diplomatic concession");
             const bool existing=offer=="existing";
             const bool trading=next.audience_.offer=="exchange" || next.audience_.offer=="advances";
+            if (pending.contains("exchange_payment")) {
+                const auto& payment=pending["exchange_payment"];
+                if (offer!="advances" || payment.type!=J::Type::String || (!payment.str.empty() &&
+                    (rules_.technology(payment.str)<0 || !next.knows(payment.str) || next.knows(payment.str,next.audience_.owner))))
+                    throw std::runtime_error("Invalid saved diplomatic exchange payment");
+                next.audience_.exchangePayment=payment.str;
+            }
             if (trading && (!next.rules_.rivalCouncil.enabled || next.audienceAdvances().empty()))
                 throw std::runtime_error("Unavailable saved technology exchange");
             const auto history=next.contacts_.find(next.audience_.owner);

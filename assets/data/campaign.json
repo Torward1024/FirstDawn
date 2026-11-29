@@ -8,13 +8,15 @@
     "colony": "SPACEST.PIC",
     "rival_colony": "SAD.PIC",
     "conquest": "SLAM1.PIC",
+    "conquest_palette": "SLAM1.PAL",
+    "conquest_ruler_colors": [64,80],
     "conquered_heads": "SLAM2.PIC",
     "advert": "ADSCREEN.PIC",
     "tiles": [[0,16,16,16],[16,16,16,16],[32,16,16,16],[256,48,32,16],[0,80,16,16],[192,96,32,32],[224,96,32,32],[288,96,32,32],[0,96,32,32],[256,96,32,32]],
     "portraits": {"romans":10,"babylonians":7,"germans":12,"egyptians":1,"americans":4,"greeks":13,"indians":2,"russians":8,"zulus":3,"french":11,"aztecs":9,"chinese":6,"english":0,"mongols":5},
-    "rulers": [["KING00.PIC",133,29],["KING01.PIC",139,29],["KING02.PIC",133,33],["KING03.PIC",131,29],["KING04.PIC",128,20],["KING05.PIC",130,46],["KING06.PIC",127,32],["KING07.PIC",128,37],["KING08.PIC",130,26],["KING09.PIC",124,35],["KING10.PIC",130,22],["KING11.PIC",124,42],["KING12.PIC",128,22],["KING13.PIC",131,19]],
+    "rulers": [["KING00.PIC",133,29,"KING00.PAL"],["KING01.PIC",139,29,"KING01.PAL"],["KING02.PIC",133,33,"KING02.PAL"],["KING03.PIC",131,29,"KING03.PAL"],["KING04.PIC",128,20,"KING04.PAL"],["KING05.PIC",130,46,"KING05.PAL"],["KING06.PIC",127,32,"KING06.PAL"],["KING07.PIC",128,37,"KING07.PAL"],["KING08.PIC",130,26,"KING08.PAL"],["KING09.PIC",124,35,"KING09.PAL"],["KING10.PIC",130,22,"KING10.PAL"],["KING11.PIC",124,42,"KING11.PAL"],["KING12.PIC",128,22,"KING12.PAL"],["KING13.PIC",131,19,"KING13.PAL"]],
     "dock_cycles": [[208,223,30],[192,207,11],[224,239,20],[144,159,8],[128,129,150]],
-    "palace": {"cuts":[[0,1,52],[53,1,24],[78,1,24],[103,1,28],[132,1,27],[160,101,35],[196,101,35]],"rows":[[1,1,1,1,1,0,0,0,0,0,0,0,0,0,0],[1,0,0,2,2,1,0,0,1,1,1,0,0,2,2],[1,0,0,2,2,1,0,0,1,1,1,0,0,2,2],[1,3,3,2,2,1,0,0,1,1,1,0,0,2,2],[1,3,3,2,2,1,0,0,1,1,1,0,0,2,2]],"floors":["CASTLE0.PIC","CASTLE1.PIC","CASTLE2.PIC","CASTLE3.PIC","CASTLE4.PIC"],"gardens":["CBACKS1.PIC","CBACKS2.PIC","CBACKS3.PIC"],"brush":["CBRUSH0.PIC","CBRUSH1.PIC","CBRUSH2.PIC","CBRUSH3.PIC","CBRUSH4.PIC","CBRUSH5.PIC"]},
+    "palace": {"background":"CBACK.PIC","cuts":[[0,1,52],[53,1,24],[78,1,24],[103,1,28],[132,1,27],[160,101,35],[196,101,35]],"rows":[[1,1,1,1,1,0,0,0,0,0,0,0,0,0,0],[1,0,0,2,2,1,0,0,1,1,1,0,0,2,2],[1,0,0,2,2,1,0,0,1,1,1,0,0,2,2],[1,3,3,2,2,1,0,0,1,1,1,0,0,2,2],[1,3,3,2,2,1,0,0,1,1,1,0,0,2,2]],"floors":["CASTLE0.PIC","CASTLE1.PIC","CASTLE2.PIC","CASTLE3.PIC","CASTLE4.PIC"],"gardens":["CBACKS1.PIC","CBACKS2.PIC","CBACKS3.PIC"],"brush":["CBRUSH0.PIC","CBRUSH1.PIC","CBRUSH2.PIC","CBRUSH3.PIC","CBRUSH4.PIC","CBRUSH5.PIC","CBRUSH5.PIC"]},
     "colony_cycles": [[16,31,15],[32,34,100],[35,40,42],[41,47,300],[48,53,60],[54,63,37]]
   },
   "information_reports": {
@@ -39,7 +41,8 @@
     "world.hut_gold":["",100,80],"world.hut_raiders":["",100,80],"world.hut_mercenaries":["",100,80],
     "world.hut_scrolls":["",100,80],"world.hut_town":["",100,80],"world.barbarian_ransom":["",80,80]
   },
-  "event_sounds":{"notice.city_disorder":36,"notice.city_government_falls":36,"notice.meltdown":36,"world.nuclear_test":36,
+  "scene_sounds": {"title": 3, "creation": 4, "hall": 34, "blocked": 37, "barbarian_motif": 36},
+  "event_sounds":{"notice.city_starvation":36,"notice.city_settler_starvation":36,"notice.city_starved":36,"notice.city_disorder":36,"notice.city_government_falls":36,"notice.meltdown":36,"world.nuclear_test":36,
     "notice.city_festival":34,"notice.city_festival_ended":35},
   "construction_sound":44,
   "cabinet":[
@@ -77,6 +80,7 @@
   "selection_atlas": "civ1_menu_selection",
   "monarchy_notice": "monarchy",
   "intro": {
+    "logo": "LOGO.PIC", "cycles": [[146,152,14],[224,239,14,3463]],
     "credits": "CREDITS.TXT", "panorama": ["BIRTH0.PIC", "BIRTH1.PIC"],
     "credit_cues": [[10, 0], [50, -1], [70, 1], [120, 2], [160, -1], [170, 3], [190, 4], [210, 5], [230, 6], [250, 7], [270, 8], [290, 9], [310, 10], [330, 11], [350, 12], [370, -1], [384, 13], [404, 14], [436, -1], [450, 15], [470, 16], [490, 17], [510, 18], [530, 19], [550, 20], [570, 21], [590, 22], [610, 23], [630, -1]]
   },

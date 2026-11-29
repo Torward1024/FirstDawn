@@ -142,12 +142,12 @@
     ]
   },
   "selection": {
-    "blink_half_period_ms": 500
+    "blink_half_period_ms": 167
   },
   "combat_audio": {"driver":"ISOUND.CVL","commands":[38,39,40,41,43,42]},
   "animation": {
-    "unit_move_ms": 180,
-    "production_blink_half_period_ms": 550,
+    "unit_move_ms": 283,
+    "production_blink_half_period_ms": 167,
     "battle_ms": 900
   },
   "turn_flow": {

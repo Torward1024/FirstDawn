@@ -20,6 +20,8 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
+In **0.80.0**, I can play with the original VGA terrain, city and unit layers, hear the DOS speaker or my own imported sound bank, and resize the map while keeping the original city layout. [Presentation and sound setup](docs/PRESENTATION.md)
+
 In **0.79.0**, I can open the six original advisors with F1–F6, compare civilizations in Demographics and look up any of the 169 distinct Civilopedia index names. [Report controls and original comparisons](docs/INFORMATION_REPORTS.md)
 
 In **0.78.0**, I can build a ship in my cities, launch it from the World menu and race rivals to Alpha Centauri. I can finish at the landing or keep playing with the recorded score. [Play the two space scenarios](docs/SPACEFLIGHT.md)
@@ -271,7 +273,7 @@ The later rival, occupation and diplomatic comparisons are in the [implementatio
 - Shift+P pillages one improvement layer and spends the remaining movement:
   irrigation/mining, then railroad, then road. Eligibility and priority are JSON.
 - The default window is 1280x720 at 2x pixel scale. Resizing reveals more map tiles
-  while retaining that scale; changing scale through a settings screen is pending.
+  while retaining that scale. Game → Options offers integer scales from 1× through 8×.
 - Active selected units blink and slide between tiles. Sleep/fortify orders persist;
   sentries use faded icons and fortified units have thick borders. Map unit lists
   and city garrison icons wake units. Minimap navigation respects UI boundaries.
@@ -309,7 +311,7 @@ turn-by-turn DOS parity.
 Terrain stages, polar belts, site scores and isolated first-civilization placement
 match local original-code traces. Starts use existing land without a forced clearing.
 Rival allocation and geographic compensation also match isolated native traces.
-Open areas include presentation and audio, playable DOS-save import and complete campaign comparisons. Starting advances
+Open areas include whole-screen transitions, rendered Roland audio, playable DOS-save import and complete campaign comparisons. Starting advances
 depend on geography and rival positions. They unlock prerequisites without raising
 the discovery counter; schema-3 saves retain this distinction and load older games.
 The city uses a native-size canvas for its four views. The Game and World menus and six advisors have original-game comparisons.

@@ -24,9 +24,16 @@ bool decodeFont(const std::vector<uint8_t>& bytes, size_t index, FontImage& out,
     next.image.palette[0] = {0, 0, 0, 0}; next.image.palette[1] = {255, 255, 255, 255};
     for (size_t c = 0; c < chars; ++c) {
         // Some shipped/localized sets declare widths beyond their stored row bits.
-        const int width = std::min<int>(bytes[offset - 8 - chars + c], cellWidth);
+        const int advanceWidth=bytes[offset-8-chars+c];
+        int width=std::min(advanceWidth,cellWidth);
+        // The transparent VGA text routine includes the spacing column of the final glyph.
+        const int limit=std::min(advanceWidth+next.spacingX,cellWidth);
+        for (int y=0;y<next.height;++y) for (int x=width;x<limit;++x) {
+            const auto bits=bytes[offset+size_t(y)*rowBytes+c*stride+x/8];
+            if (bits & (0x80u>>(x%8))) width=x+1;
+        }
         const int gx = int(c % 16) * cellWidth, gy = int(c / 16) * next.height;
-        next.glyphs[next.first + c] = {gx, gy, width, width + next.spacingX};
+        next.glyphs[next.first + c] = {gx, gy, width, advanceWidth + next.spacingX};
         for (int y = 0; y < next.height; ++y) for (int x = 0; x < width; ++x) {
             const auto bits = bytes[offset + size_t(y) * rowBytes + c * stride + x / 8];
             next.image.pixels[size_t(gy + y) * next.image.width + gx + x] = (bits & (0x80u >> (x % 8))) ? 1 : 0;

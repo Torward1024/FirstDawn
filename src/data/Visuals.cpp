@@ -95,6 +95,11 @@ bool Visuals::parse(const J& root, const Rules& rules, std::string& error) {
         if (!root.isObject() || number(root["schema_version"]) != 1) throw std::runtime_error("Unsupported visual schema");
         next.civilization = string(root["civilization"]);
         if (!root["civilization_colors"].isObject()) throw std::runtime_error("Missing civilization colors");
+        if (root["civilization_colors"].contains("barbarians")) {
+            const auto& color=root["civilization_colors"]["barbarians"];
+            if (!color.isArray() || color.size()!=2) throw std::runtime_error("Invalid barbarian palette pair");
+            next.civilizationColors["barbarians"]={number(color.at(0),255),number(color.at(1),255)};
+        }
         for (const auto& c:rules.civilizations) {
             const auto& color=root["civilization_colors"][c.id.c_str()];
             if (!color.isArray() || color.size()!=2) throw std::runtime_error("Missing civilization palette pair: "+c.id);
@@ -138,6 +143,7 @@ bool Visuals::parse(const J& root, const Rules& rules, std::string& error) {
             if (!frames.isArray() || frames.size()!=28) throw std::runtime_error("Expected 28 blast frames");
             for (const auto& frame:frames.array) next.nuclearFrames.push_back(layer(frame));
         }
+        if (root.contains("normal_cursor")) next.normalCursor=layer(root["normal_cursor"]);
         if (root.contains("goto_cursor")) next.targetCursor=layer(root["goto_cursor"]);
         if (root.contains("dialog_pattern")) next.dialogPattern=layer(root["dialog_pattern"]);
         if (root.contains("city_screen")) {
@@ -171,6 +177,11 @@ bool Visuals::parse(const J& root, const Rules& rules, std::string& error) {
             if (!node["variants"].isArray() || (node["variants"].size() != 0 && node["variants"].size() != 16)) throw std::runtime_error("Terrain requires zero or sixteen variants");
             if (node["variants"].size()) v.atlas = atlas(node["atlas"]);
             for (const auto& n : node["variants"].array) v.variants.push_back(rect(n));
+            if (node.contains("alternate_variants")) {
+                const auto& variants=node["alternate_variants"];
+                if (!variants.isArray() || variants.size()!=16) throw std::runtime_error("Expected sixteen alternate terrain variants");
+                for (const auto& n:variants.array) v.alternateVariants.push_back(rect(n));
+            }
             if (node.contains("resource")) v.resource=layer(node["resource"]);
             if (node.contains("shield_mark")) v.shieldMark=layer(node["shield_mark"]);
             next.terrains.emplace(t.id, std::move(v));
@@ -199,6 +210,7 @@ bool Visuals::parse(const J& root, const Rules& rules, std::string& error) {
         if (!improvements["railroad"].isArray() || improvements["railroad"].size()!=8) throw std::runtime_error("Railroad requires eight directional layers");
         for (size_t i=0;i<8;++i) next.improvements.railroads[i]=layer(improvements["railroad"].at(i));
         next.improvements.fortress=layer(improvements["fortress"]);
+        if (improvements.contains("pollution_sprite")) next.improvements.pollutionSprite=layer(improvements["pollution_sprite"]);
         if (improvements.contains("hut")) next.improvements.hut=layer(improvements["hut"]);
         const auto& rail=improvements["isolated_railroad"];
         const auto railDot=rect(rail["destination"]);
@@ -215,6 +227,12 @@ bool Visuals::parse(const J& root, const Rules& rules, std::string& error) {
             if (!color.isArray() || color.size() != 3) throw std::runtime_error("Invalid unit activity color");
             auto& destination = std::string(name) == "sentry_tint" ? next.unitActivity.sentryTint : next.unitActivity.fortifyColor;
             for (size_t i=0;i<3;++i) destination[i] = number(color.at(i),255);
+        }
+        if (activity.contains("fortified")) next.unitActivity.fortified=layer(activity["fortified"]);
+        if (activity.contains("sentry_indices")) {
+            const auto& indices=activity["sentry_indices"];
+            if (!indices.isArray() || indices.size()!=3) throw std::runtime_error("Invalid sentry palette indices");
+            for (size_t i=0;i<3;++i) next.unitActivity.sentryIndices[i]=number(indices.at(i),255);
         }
         next.unitActivity.fortifyThickness = number(activity["fortify_thickness"],8);
         if (!next.unitActivity.fortifyThickness) throw std::runtime_error("Empty unit fortification border");
@@ -267,7 +285,7 @@ bool Visuals::parse(const J& root, const Rules& rules, std::string& error) {
             if (!root["civilization_atlases"].isObject()) throw std::runtime_error("Invalid civilization atlas bindings");
             std::set<std::string> destinations;
             for (const auto& nation:root["civilization_atlases"].object) {
-                if (rules.civilization(nation.first)<0 || !nation.second.isObject())
+                if (!next.civilizationColors.count(nation.first) || !nation.second.isObject())
                     throw std::runtime_error("Invalid civilization atlas owner");
                 for (const auto& binding:nation.second.object) {
                     const auto base=std::find_if(next.atlases.begin(),next.atlases.end(),[&](const auto& a){return a.id==binding.first;});
@@ -288,35 +306,44 @@ bool Visuals::selectCivilization(const std::string& id) {
     if (civilizationBaseBackground.empty()) civilizationBaseBackground=city.background;
     city.background=civilizationBaseBackground;
     for (auto& atlas:atlases) {
+        if (atlas.id=="civ1_units") {
+            auto remap=[&](int from,int to) {
+                for (auto& pair:atlas.remap) if (pair.first==from) {pair.second=to;return;}
+                atlas.remap.emplace_back(from,to);
+            };
+            remap(15,light==15 ? 11 : 15);
+            remap(7,light==7 ? 3 : 7);
+        }
         if (atlas.id=="civ1_units") for (auto& remap:atlas.remap) {
             if (remap.first==10) remap.second=light;
             if (remap.first==2) remap.second=dark;
         }
         if (atlas.id=="civ1_city") for (auto& remap:atlas.remap) if (remap.first==5) remap.second=dark;
     }
-    for (auto& layer:city.background) {
+    for (size_t i=1;i<city.background.size();++i) {
+        auto& layer=city.background[i];
         if (layer.palette==15) layer.palette=light;
         else if (layer.palette==7) layer.palette=dark;
     }
     return true;
 }
 bool Visuals::load(const Rules& rules, std::string& error) { J root; return scrp::loadConfig("data/visuals.json", root, &error) && parse(root, rules, error); }
-std::vector<SpriteLayer> Visuals::tileLayers(const std::string& terrain, const std::array<std::string, 8>& neighbors) const {
+std::vector<SpriteLayer> Visuals::tileLayers(const std::string& terrain, const std::array<std::string, 8>& neighbors,bool alternate) const {
     const auto& v = terrains.at(terrain); auto layers = v.base;
     unsigned mask = 0;
     if (!v.variants.empty()) {
         for (size_t i = 0; i < 4; ++i) if (includes(v.connects, neighbors[i])) mask |= 1u << i;
-        const auto& r = v.variants[mask]; if (r.w) layers.push_back({v.atlas, r, {}});
+        const auto& r = (alternate && !v.alternateVariants.empty() ? v.alternateVariants : v.variants)[mask]; if (r.w) layers.push_back({v.atlas, r, {}});
     }
     if (terrain == waterTerrain) {
         mask = 0;
         for (size_t i = 0; i < 8; ++i) if (!neighbors[i].empty() && neighbors[i] != waterTerrain) mask |= 1u << i;
-        bool corner = false;
-        for (const auto& c : corners) if ((mask & c.required) == c.required && !(mask & c.forbidden)) { layers.push_back(c.layer); corner = true; break; }
+
         for (const auto& q : quadrants) {
             unsigned index = 0; for (size_t i = 0; i < 3; ++i) if (mask & q.bits[i]) index |= 1u << i;
-            if ((!corner || index == 4) && q.variants[index].w) layers.push_back({coastAtlas, q.variants[index], q.destination});
+            if (q.variants[index].w) layers.push_back({coastAtlas, q.variants[index], q.destination});
         }
+        for (const auto& c : corners) if ((mask & c.required) == c.required && !(mask & c.forbidden)) { layers.push_back(c.layer);break; }
         for (size_t i = 0; i < 4; ++i) if (includes(rivers, neighbors[i])) layers.push_back(riverMouths[i]);
     }
     return layers;
@@ -325,6 +352,9 @@ std::vector<SpriteLayer> Visuals::allLayers() const {
     std::vector<SpriteLayer> layers{city.icon, city.walls};
     layers.insert(layers.end(),combatFrames.begin(),combatFrames.end());
     layers.insert(layers.end(),nuclearFrames.begin(),nuclearFrames.end());
+    if (!normalCursor.atlas.empty()) layers.push_back(normalCursor);
+    if (unitActivity.fortified) layers.push_back(*unitActivity.fortified);
+    if (improvements.pollutionSprite) layers.push_back(*improvements.pollutionSprite);
     if (!targetCursor.atlas.empty()) layers.push_back(targetCursor);
     if (!dialogPattern.atlas.empty()) layers.push_back(dialogPattern);
     if (!cityPattern.atlas.empty()) layers.push_back(cityPattern);
@@ -341,7 +371,8 @@ std::vector<SpriteLayer> Visuals::allLayers() const {
     for (const auto& u : units) layers.push_back(u.second);
     for (const auto& entry:terrains) {
         const auto& t=entry.second;layers.insert(layers.end(),t.base.begin(),t.base.end());
-        for (const auto& r:t.variants) if (r.w) layers.push_back({t.atlas,r,{}});
+        for (const auto* variants:{&t.variants,&t.alternateVariants})
+            for (const auto& r:*variants) if (r.w) layers.push_back({t.atlas,r,{}});
         if (t.resource) layers.push_back(*t.resource);
         if (t.shieldMark) layers.push_back(*t.shieldMark);
     }

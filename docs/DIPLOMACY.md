@@ -8,6 +8,8 @@ An emissary can interrupt a move or a rival turn. Yes opens the audience, No sen
 
 Regional forces, power rankings, personality, past hostilities, nuclear forces, third parties, government, and the two treasuries affect the conversation. The player can trade or concede advances, exchange money, sign or break peace, receive a gift, answer demands about a third party and hire the ruler to fight another nation. The Senate can overrule the refusal of a peace offer. Paying a demand, signing and ending a meeting are separate decisions. Saved proceedings preserve charges, agreements and the interrupted turn. [Political decisions and council comparisons](INDEPENDENT_TURNS.md)
 
+During a technology exchange the ruler names the advance being taken. Press Enter, Space or Escape, or click to acknowledge the payment, then choose a discovery from the list at court. The entries follow descending DOS technology slots. Saving during the payment or the selection resumes that stage. The target list for a joint war also appears at court. [VGA and input comparisons](PRESENTATION.md)
+
 Each ruler uses the font selected by the DOS audience. Speech starts at column 36 on the lower court backdrop, and the choice highlight remaps the stone colors beneath it.
 
 The supported DOS audience has no map-exchange offer or separately timed ceasefire. A pre-existing alliance flag appears as ALLIED in the intelligence overview and clears when peace ends. The ordinary peace signature sets the peace bit. A paid invitation to fight a third party transfers the price and closes the audience. These distinctions follow the executed treaty handlers and the choices available in the DOS audience.

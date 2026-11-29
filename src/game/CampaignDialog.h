@@ -9,7 +9,7 @@ namespace firstdawn {
 // State of a DOS-style campaign message or list, including its return action.
 struct CampaignDialog {
     struct Row {std::string text;std::function<void()> select{};bool enabled=true;
-        int x=12,ink=1;std::string icon{};int advance=8;};
+        int x=12,ink=1;std::string icon{};int advance=8;bool marked=false;};
     std::string title;
     std::vector<Row> rows;
     std::function<void()> back;

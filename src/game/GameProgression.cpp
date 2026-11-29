@@ -81,6 +81,18 @@ void Game::clampMovement() {
     // Losing a wonder must not leave saved allowances above their current cap.
     for (auto& u:units_) u.moves=std::min(u.moves,unitMovement(u));
 }
+const std::array<int,3>& Game::leaderTraits(const CivilizationRule& civ) const {
+    const auto found=leaderTraits_.find(civ.id);
+    return found==leaderTraits_.end() ? civ.traits : found->second;
+}
+void Game::randomizeLeaders() {
+    // The two unused tribe slots also consume their three DOS random draws.
+    leaderTraits_.clear();
+    for (size_t bank=0;bank<2;++bank) for (size_t slot=0;slot<=rules_.competition.slots.size();++slot) {
+        const std::array<int,3> values={random(3)-1,random(3)-1,random(3)-1};
+        if (slot && bank<rules_.competition.slots[slot-1].size()) leaderTraits_[rules_.competition.slots[slot-1][bank]]=values;
+    }
+}
 int Game::random(int max) {
     if (max<=0) throw std::runtime_error("Invalid random range");
     // CIV.EXE uses the Microsoft runtime's 32-bit stream and scaled 15-bit output.

@@ -145,13 +145,14 @@ void measures(const Rules& rules,const Limits& limits,const J& binding,const J& 
     CHECK(!game.combatLosses(0,rules.unit("militia")) && game.tile(10,10)->landClaim==0);
 }
 }
-int informationUI(bool licensed);
+int informationUI(bool licensed,bool keyboard);
 int main(int argc,char** argv) {try {
     if (argc==2) {
         const bool licensed=std::string(argv[1])=="--licensed-ui";
-        CHECK(licensed || std::string(argv[1])=="--ui");
+        const bool keyboard=std::string(argv[1])=="--keyboard";
+        CHECK(licensed || keyboard || std::string(argv[1])=="--ui");
         if (licensed) licensedCatalog();
-        return informationUI(licensed);
+        return informationUI(licensed,keyboard);
     }
     CHECK(scrp::Vfs::mountDir("assets"));Rules rules;Limits limits;std::string error;
     CHECK(rules.load(error) && limits.load(error));

@@ -11,6 +11,7 @@ std::vector<uint16_t> speakerPeriods(const std::vector<uint8_t>& file,int comman
     if (word(header+46)!=100 || word(header+48)<5 || byte(dispatch+21)!=0x2e ||
         byte(dispatch+22)!=0xff || byte(dispatch+23)!=0x97) throw std::runtime_error("Unknown IBM sound dispatcher");
     const size_t entry=code+word(code+word(dispatch+24)+2u*unsigned(command));
+    if (command==4 && byte(entry)==0xc3) return {}; // World creation leaves the IBM speaker idle.
     // The threat entry calls the driver first. Both four-variant cues then
     // index a code-segment table using the low bits of the driver clock.
     const size_t select=command==33 && byte(entry)==0xe8 ? entry+3 : entry;

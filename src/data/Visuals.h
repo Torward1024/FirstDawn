@@ -22,7 +22,7 @@ struct TerrainVisual {
     std::optional<SpriteLayer> resource,shieldMark;
     std::vector<SpriteLayer> base;
     std::string atlas;
-    std::vector<Rect> variants;
+    std::vector<Rect> variants,alternateVariants;
     std::vector<std::string> connects;
 };
 struct CoastQuadrant {
@@ -41,6 +41,8 @@ struct CityVisual {
 };
 struct UnitActivityVisual {
     std::array<int,3> sentryTint{144,144,144}, fortifyColor{0,0,0};
+    std::optional<SpriteLayer> fortified;
+    std::array<int,3> sentryIndices{5,8,7};
     int fortifyThickness = 2;
 };
 struct ImprovementVisual {
@@ -49,7 +51,7 @@ struct ImprovementVisual {
     std::array<SpriteLayer,8> railroads;
     FlatLayer isolatedRoad, isolatedRailroad;
     SpriteLayer irrigation, mine, fortress;
-    std::optional<SpriteLayer> hut;
+    std::optional<SpriteLayer> hut,pollutionSprite;
 };
 struct MeetingVisual {
     bool enabled=false;
@@ -68,7 +70,7 @@ struct Visuals {
     SpriteLayer cityPattern;
     PanoramaVisual panorama;
     std::vector<SpriteLayer> combatFrames,nuclearFrames;
-    SpriteLayer targetCursor;
+    SpriteLayer normalCursor,targetCursor;
     std::vector<SpriteLayer> fogEdges;
     bool cityRenameButton=false;
     std::map<std::string,SpriteLayer> cityResources, buildingIcons;
@@ -99,7 +101,7 @@ struct Visuals {
     bool parse(const scrp::JsonValue& root, const Rules& rules, std::string& error);
     bool load(const Rules& rules, std::string& error);
     // Neighbor order: N, E, S, W, NE, SE, SW, NW; empty means undiscovered/outside.
-    std::vector<SpriteLayer> tileLayers(const std::string& terrain, const std::array<std::string, 8>& neighbors) const;
+    std::vector<SpriteLayer> tileLayers(const std::string& terrain, const std::array<std::string, 8>& neighbors,bool alternate=false) const;
     std::vector<SpriteLayer> allLayers() const;
 };
 } // namespace firstdawn

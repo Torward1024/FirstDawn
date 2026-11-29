@@ -46,12 +46,14 @@ int run(int argc, char** argv) {
                       << "  --leader NAME     Set a new game's leader name\n"
                       << "  --earth           Start on the licensed historical Earth map\n"
                       << "  --map-size ID     Select a JSON map size preset (original/large/huge)\n"
+                      << "  --frame-tick N    Select a DOS timer tick for a title or endgame smoke capture\n"
                       << "  --setup-screen ID Inspect a startup or world configuration screen\n"
                       << "  --report ID       Open a campaign report for the current position\n"
                       << "  --script FILE     Execute a JSON command scenario\n"
                       << "  --scenario-start FILE  Play a scenario before its first command\n"
                       << "  --simulate FILE   Verify a scenario without SDL or original assets\n"
                       << "  --diagnostic      Use placeholder graphics for independent testing\n"
+                      << "  --keyboard-only   Use the DOS keyboard map cursor (Tab, arrows, Enter)\n"
                       << "  --reveal-map      Development map preview\n"
                       << "  --tile-catalog    Inspect original terrain layers and map sprites\n"
                       << "  --budget          Open the trade rates and budget preview\n"
@@ -73,8 +75,8 @@ int run(int argc, char** argv) {
                       << "  --smoke-test      Render once and exit\n"
                       << "Play: arrows/keypad move, B found city, R road, I agriculture, M mining/forest,\n"
                       << "      G GoTo or air strike, H return aircraft to base, P clean pollution,\n"
-                      << "      F1 population, F2 trade rates, F6 research,\n"
-                      << "      Space skip/continue, Enter end turn, F5/F9 save/load.\n"
+                      << "      F1 city status, F2 military, F6 research,\n"
+                      << "      Space skip/continue, Enter end turn, [/] quick save/load.\n"
                       << "Gallery: Left/Right, Home/End, Escape to exit.\n";
             return 0;
         }
@@ -84,6 +86,7 @@ int run(int argc, char** argv) {
         else if (arg == "--game") gallery = false;
         else if (arg == "--earth") play.earth = true;
         else if (arg == "--diagnostic") play.diagnostic = true;
+        else if (arg == "--keyboard-only") play.keyboardOnly = true;
         else if (arg == "--reveal-map") play.reveal = true;
         else if (arg == "--tile-catalog") play.catalog = true;
         else if (arg == "--budget") play.budget = true;
@@ -94,7 +97,7 @@ int run(int argc, char** argv) {
         else if (arg == "--smoke-test") smoke = true;
         else if (arg == "--resources" || arg == "--assets" || arg == "--mod" || arg == "--image" || arg == "--export" ||
                  arg == "--city-event" || arg == "--city-tab" || arg == "--production-help" || arg == "--sale" || arg == "--script" || arg == "--simulate" || arg == "--scenario-start" || arg == "--capture" || arg == "--seed" || arg == "--save-dir" || arg == "--language" || arg=="--civilization" ||
-                  arg=="--difficulty" || arg=="--civilizations" || arg=="--leader" || arg=="--setup-screen" || arg=="--map-size" || arg=="--report") {
+                  arg=="--difficulty" || arg=="--civilizations" || arg=="--leader" || arg=="--frame-tick" || arg=="--setup-screen" || arg=="--map-size" || arg=="--report") {
             if (++i == argc) { std::cerr << "Missing value for " << arg << '\n'; return 2; }
             if (arg == "--resources") resourceDir = argv[i];
             if (arg == "--assets") assetsDir = argv[i];
@@ -138,6 +141,11 @@ int run(int argc, char** argv) {
                     std::cerr<<"Invalid difficulty\n";return 2;
                 }
             }
+            if (arg=="--frame-tick") {
+                const std::string value=argv[i];
+                const auto result=std::from_chars(value.data(),value.data()+value.size(),play.presentationTick);
+                if (result.ec!=std::errc{} || result.ptr!=value.data()+value.size()) {std::cerr<<"Invalid frame tick\n";return 2;}
+            }
             if (arg == "--seed") {
                 explicitSeed=true;
                 const std::string value = argv[i];
@@ -166,34 +174,48 @@ int run(int argc, char** argv) {
     if (names.empty()) { std::cerr << "No PIC/MAP images in resources\n"; return 1; }
     if (list) { for (const auto& name : names) std::cout << name << '\n'; return 0; }
     if (verify) {
-        int good = 0, bad = 0, palettes = 0, fallback = 0, fonts = 0;
+        int good = 0, bad = 0, palettes = 0, fallback = 0, fonts = 0, saveMaps = 0;
         for (const auto& name : names) {
             civ::PicImage image; std::string source;
             if (civ::loadImage(name, config, image, source, error)) {
                 ++good;
+                if (civ::saveMapPage(name)) {
+                    ++saveMaps;
+                    if (image.image.width!=320 || image.image.height!=200) {++bad;std::cerr<<name<<": invalid DOS save page dimensions\n";}
+                }
                 if (source.find("fallback") != std::string::npos || source == "diagnostic") ++fallback;
             } else { ++bad; std::cerr << error << '\n'; }
         }
         for (const auto& name : scrp::Vfs::list()) {
-            if (fs::u8path(name).extension() != ".PAL") continue;
+            auto ext=fs::u8path(name).extension().u8string();
+            std::transform(ext.begin(),ext.end(),ext.begin(),[](unsigned char c){return char(std::toupper(c));});
+            if (ext!=".PAL") continue;
             std::vector<uint8_t> bytes; auto palette = scrp::diagnosticPalette();
             if (scrp::Vfs::read(name, bytes) && civ::decodePalette(bytes, palette, error)) ++palettes;
             else { ++bad; std::cerr << name << ": " << error << '\n'; }
         }
         std::vector<uint8_t> fontBytes;
-        if (scrp::Vfs::read("FONTS.CV",fontBytes)) {
+        if (scrp::Vfs::read("FONTS.CV",fontBytes) && fontBytes.size()>=2 && (fontBytes[0] || fontBytes[1])) {
             const size_t count = fontBytes.size() < 2 ? 1 : size_t(fontBytes[0]) | size_t(fontBytes[1]) << 8;
             for (size_t i = 0; i < count; ++i) { civ::FontImage font;
                 if (civ::decodeFont(fontBytes,i,font,error)) ++fonts; else { ++bad; std::cerr << "FONTS.CV: " << error << '\n'; }
             }
-        }
-        int sounds=0,meetingSounds=0,eventSounds=0;
+        } else {++bad;std::cerr<<"Missing or empty FONTS.CV\n";}
+        int sounds=0,meetingSounds=0,eventSounds=0,programs=0;
         scrp::JsonValue gameConfig;
         if (!scrp::Json::parseAsset("data/game.json",gameConfig,&error)) {std::cerr<<error<<'\n';return 1;}
         const auto& audio=gameConfig["combat_audio"];
         std::vector<uint8_t> driver;
         if (scrp::Vfs::read(audio["driver"].asString(),driver)) {
             try {
+                for (int cue=3;cue<=44;++cue) {
+                    const int variants=(cue==33 || cue==36) ? 4 : 1;
+                    for (int variation=0;variation<variants;++variation) {
+                        const auto periods=civ::speakerPeriods(driver,cue,variation);
+                        if (periods.empty()!=(cue==4)) throw std::runtime_error("Unexpected empty or sounding IBM program");
+                        ++programs;
+                    }
+                }
                 for (const auto& cmd:audio["commands"].array)
                     if (!civ::speakerPeriods(driver,cmd.asInt()).empty()) ++sounds;
                 scrp::JsonValue campaign;
@@ -205,12 +227,14 @@ int run(int argc, char** argv) {
                 for (const auto& entry:campaign["event_sounds"].object) eventCommands.insert(entry.second.asInt());
                 for (int cue:eventCommands) if (!civ::speakerPeriods(driver,cue).empty()) ++eventSounds;
             } catch (const std::exception& e) {++bad;std::cerr<<e.what()<<'\n';}
-        }
+        } else {++bad;std::cerr<<"Missing DOS sound driver\n";}
+        std::cout<<"Verified IBM driver programs and variants: "<<programs<<".\n";
         std::cout<<"Decoded city and global event cues: "<<eventSounds<<".\n";
         std::cout<<"Decoded diplomatic cues: "<<meetingSounds<<".\n";
         std::cout<<"Decoded combat cues: "<<sounds<<".\n";
         std::cout << "Decoded " << good << '/' << names.size() << " images; " << palettes
                   << " palettes; " << bad << " errors.\n"
+                  << "Save map data pages: " << saveMaps << ".\n"
                   << "Decoded font sets: " << fonts << ".\n"
                   << "Images with unverified inherited palette: " << fallback << ".\n";
         return bad ? 1 : 0;

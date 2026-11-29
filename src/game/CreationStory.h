@@ -1,5 +1,5 @@
 #pragma once
-#include "scrp/IndexedImage.h"
+#include "DosPalette.h"
 #include "scrp/Json.h"
 #include <algorithm>
 #include <stdexcept>
@@ -19,7 +19,7 @@ struct CreationStory {
             throw std::runtime_error("Invalid creation story bindings");
         uint64_t tick=0;
         for (size_t page=0;page<pages.size();++page) {
-            pageStarts.push_back(tick*5);
+            pageStarts.push_back(tick);
             cycles.emplace_back();
             for (const auto& row:ranges.at(page).array) {
                 const int a=row.at(0).asInt(),b=row.at(1).asInt(),rate=row.at(2).asInt();
@@ -36,20 +36,17 @@ struct CreationStory {
         }
     }
     const Caption* at(uint64_t ms) const {
-        const auto tick=ms/1000*60+ms%1000*60/1000;
+        const auto tick=dosTimerTicks(ms);
         auto it=std::upper_bound(captions.begin(),captions.end(),tick,
             [](uint64_t t,const Caption& c){return t<c.end;});
         return it==captions.end() ? nullptr : &*it;
     }
     scrp::Palette palette(const scrp::Palette& original,size_t page,uint64_t ms) const {
         auto result=original;
-        const auto clock=ms/1000*300+ms%1000*300/1000;
+        const auto clock=dosTimerTicks(ms);
         const auto elapsed=clock-std::min(clock,pageStarts.at(page));
-        for (const auto& range:cycles.at(page)) {
-            const int length=range.last-range.first+1;
-            const auto phase=elapsed/uint64_t(range.period)%uint64_t(length);
-            std::rotate(result.begin()+range.first,result.begin()+range.first+int(phase),result.begin()+range.last+1);
-        }
+        for (const auto& range:cycles.at(page))
+            cycleDosPalette(result,range.first,range.last,range.period,elapsed);
         return result;
     }
 };

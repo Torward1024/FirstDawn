@@ -13,6 +13,7 @@ struct ViewerConfig {
 bool loadViewerConfig(ViewerConfig& config, std::string& error);
 bool loadImage(const std::string& name, const ViewerConfig& config, PicImage& out,
                std::string& paletteSource, std::string& error);
+bool saveMapPage(const std::string& name);
 std::vector<std::string> imageNames();
 using TextSections=std::map<std::string,std::string>;
 TextSections decodeTextSections(const std::vector<uint8_t>& file);

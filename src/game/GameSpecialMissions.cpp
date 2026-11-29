@@ -21,7 +21,7 @@ std::optional<EmbassyReport> Game::embassyReport(int owner) const {
     if (!p) return std::nullopt;
     const auto& nation=rules_.civilizations.at(size_t(rules_.civilization(p->civilization)));
     EmbassyReport report;
-    report.civilization=nation.id;report.leader=owner ? nation.leader : leader_;report.traits=nation.traits;
+    report.civilization=nation.id;report.leader=owner ? nation.leader : leader_;report.traits=leaderTraits(nation);
     report.government=government(owner);report.treasury=money(owner);
     const City* capital=nullptr;
     for (const auto& c:cities_) if (c.owner==owner && cityEffect(c,"capital") &&

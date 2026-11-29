@@ -56,14 +56,14 @@ int main() {
         CHECK(river.size() == 2 && river.back().source.x == 80);
         neighbors = {}; const auto openWater = visuals.tileLayers("ocean",neighbors);
         neighbors[0] = "grassland"; const auto shore = visuals.tileLayers("ocean",neighbors);
-        CHECK(openWater.size() == 1 && shore.size() == 3);
+        CHECK(openWater.size() == 5 && shore.size() == 5);
         CHECK(shore[1].destination.w == 8 && shore[2].destination.x == 8);
-        neighbors = {}; neighbors[1] = neighbors[2] = neighbors[7] = "grassland";
+        neighbors = {}; neighbors[1] = neighbors[2] = neighbors[5] = "grassland";
         const auto oppositeCorner = visuals.tileLayers("ocean",neighbors);
-        CHECK(oppositeCorner.size() == 3 && oppositeCorner[1].source.x == 224 && oppositeCorner[2].source.x == 32);
+        CHECK(oppositeCorner.size() == 6 && oppositeCorner.back().source.x == 224);
         neighbors = {}; neighbors[0] = "river";
         const auto mouth = visuals.tileLayers("ocean",neighbors);
-        CHECK(mouth.size() == 4 && mouth.back().source.x == 128);
+        CHECK(mouth.size() == 6 && mouth.back().source.x == 128);
         J visualJson; CHECK(scrp::Json::parseAsset("data/visuals.json",visualJson,&error));
         J mapping; CHECK(scrp::Json::parse(R"({"1046":65})",mapping));
         field(field(visualJson,"fonts"),"body").object.emplace_back("codepoints",mapping);
@@ -72,7 +72,7 @@ int main() {
         CHECK(!visuals.parse(visualJson,rules,error)); CHECK(visuals.fonts.at("body").codepoints.at(1046) == 65);
         CHECK(scrp::Json::parseAsset("data/visuals.json",visualJson,&error));
         field(field(field(visualJson,"terrains"),"hills"),"atlas").str = "missing";
-        CHECK(!visuals.parse(visualJson,rules,error)); CHECK(visuals.tileLayers("ocean",{}).size() == 1);
+        CHECK(!visuals.parse(visualJson,rules,error)); CHECK(visuals.tileLayers("ocean",{}).size() == 5);
         CHECK(!limits.units && !limits.cities && !limits.mapWidth && !limits.population && !limits.money && !limits.turns);
         Game game(rules, limits), identical(rules, limits); game.newGame(77); identical.newGame(77);
         CHECK(encoded(game.snapshot()) == encoded(identical.snapshot()));

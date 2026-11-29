@@ -21,7 +21,7 @@ private:
     std::string cached_,cue_;
     scrp::Palette palette_{};
     scrp::SpriteId selection_;
-    uint64_t tick_=0;
+    uint64_t tick_=UINT64_MAX;
     uint32_t dice_=1;
     int step_=0,speech_=0,hold_=0,eyes_=-1,mouth_=0,expression_=-1;
     void advance(const MeetingPerformance&);

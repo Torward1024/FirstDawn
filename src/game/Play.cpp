@@ -4,6 +4,7 @@
 #include "HallOfFame.h"
 #include "ReportView.h"
 #include "EndgameView.h"
+#include "PalaceView.h"
 #include "MapArt.h"
 #include "MeetingArt.h"
 #include "TerrainView.h"
@@ -92,6 +93,7 @@ struct Display {
 }
 
 int play(const PlayOptions& options) {
+    bool showMap=options.reveal;
     std::string error;
     Rules defaults; Limits limits;
     require(defaults.load(error), error); require(limits.load(error), error);
@@ -141,12 +143,14 @@ int play(const PlayOptions& options) {
     const unsigned blinkMs = unsigned(dimension(config["selection"], "blink_half_period_ms", 50, 10000));
     const unsigned moveMs = unsigned(dimension(config["animation"], "unit_move_ms", 0, 10000));
     const unsigned battleMs=config["animation"].contains("battle_ms") ? unsigned(dimension(config["animation"],"battle_ms",0,10000)) : 360;
-    CombatAudio battleAudio;
+    DosAudio battleAudio;
+    DosAudio::Ticket audienceVoice=0,sceneVoice=0;
+    std::string soundScene;
     int soundingOwner=-1;
     std::string soundingCue;
     const auto& combatAudio=config["combat_audio"];
     const unsigned productionBlinkMs=config["animation"].contains("production_blink_half_period_ms") ?
-        unsigned(dimension(config["animation"],"production_blink_half_period_ms",50,10000)) : 550;
+        unsigned(dimension(config["animation"],"production_blink_half_period_ms",50,10000)) : 167;
     MapView view{width, height, sidebar, top, bottom, tileSize, miniHeight, rules.width, rules.height, rules.wrapX};
     Visuals visuals; require(visuals.load(rules, error), error);
     require(visuals.selectCivilization(game.civilization()),"Missing selected civilization visuals");
@@ -171,6 +175,7 @@ int play(const PlayOptions& options) {
     if (!prefs.load(saves,error)) std::cerr<<error<<'\n';
     turnFlow.setConfirmation(prefs.on[CampaignPreferences::EndTurn]);
     windowScale=prefs.scale;
+    battleAudio.volume(prefs.volume);
     const auto slot = config["save"]["slot"].asString(); require(!saves.path(slot).empty(), "Invalid save slot");
     const FameRules fameRules(config["hall_of_fame"]);
     HallOfFame hall(saves,fameRules);
@@ -185,7 +190,6 @@ int play(const PlayOptions& options) {
     ReportPage reportPage=ReportPage::Closed,paintedReport=ReportPage::Closed;
     bool endingGraph=false,worldMenuOpen=false;
     int worldRow=0;EndgameView endgame;bool endingSceneSeen=false,advertSeen=false,leaveAfterAd=false;
-    uint64_t lastSceneSound=UINT64_MAX;
     SDL_Rect worldButton{},ordersButton{},advisorButton{},pediaButton{};
     CampaignDialog campaign;
     J campaignBindings;require(scrp::loadConfig("data/campaign.json",campaignBindings,&error),error);
@@ -202,6 +206,11 @@ int play(const PlayOptions& options) {
     if (scrp::Vfs::read(campaignBindings["welcome_file"].asString(),storyFile)) {
         royalMessages=civ1::decodeTextSections(storyFile);
         const auto found=royalMessages.find("INIT");if (found!=royalMessages.end()) welcomeTemplate=found->second;
+    }
+    for (size_t i=0;i<story.captions.size();++i) {
+        const auto key="story.creation."+std::to_string(i);
+        const auto caption=locale.text(key);
+        if (caption!=key) story.captions[i].text=caption;
     }
     bool creatingWorld=false;
     uint64_t storyTick=0;
@@ -302,7 +311,7 @@ int play(const PlayOptions& options) {
     };
 
     Video video; Display display;
-    std::unique_ptr<SDL_Cursor,decltype(&SDL_FreeCursor)> goToCursor(nullptr,SDL_FreeCursor);
+    std::unique_ptr<SDL_Cursor,decltype(&SDL_FreeCursor)> goToCursor(nullptr,SDL_FreeCursor),normalCursor(nullptr,SDL_FreeCursor);
     if (options.smoke) {
         auto set = [](J& object, const char* name, J::Type type, bool value) {
             for (auto& field : object.object) if (field.first == name) { field.second.type = type; field.second.boolean = value; return; }
@@ -324,9 +333,14 @@ int play(const PlayOptions& options) {
     require(gfx.assets().loadRegistry(), "Missing sprite registry");
     MeetingArt meetingArt;
     std::unique_ptr<SDL_Texture,decltype(&SDL_DestroyTexture)> panoramaCanvas(nullptr,SDL_DestroyTexture),processionCanvas(nullptr,SDL_DestroyTexture);
-    std::unique_ptr<SDL_Texture,decltype(&SDL_DestroyTexture)> dissolveFrame(nullptr,SDL_DestroyTexture);
-    std::vector<uint32_t> oldScenery,newScenery;
-    size_t revealedPixels=0;uint16_t dissolveState=1;
+    VgaDissolve cityDissolve,tributeDissolve,palaceDissolve;
+    enum class PalaceStage {Notice,Sections,Styles,Reveal};
+    PalaceStage palaceStage=PalaceStage::Notice;
+    int palaceSection=0;
+    uint64_t palaceStart=0,palaceRevision=0,paintedPalace=UINT64_MAX;
+    std::unique_ptr<SDL_Texture,decltype(&SDL_DestroyTexture)> palaceCanvas(nullptr,SDL_DestroyTexture);
+    PalaceSections priorHeights{},priorStyles{};
+    uint64_t tributeStart=0,tributeIndex=UINT64_MAX;
     MapArt art; const bool nativeAtlas = !options.diagnostic;
     if (nativeAtlas) {
         require(art.load(gfx, visuals, error), error);
@@ -370,23 +384,36 @@ int play(const PlayOptions& options) {
     };
     std::string message = locale.text(game.audience().owner>=0 ? "notice.audience_requested" : game.endingNotice()), name;
     int focusX = rules.startX, focusY = rules.startY;
+    bool keyboardMap=false;
+    constexpr Uint32 keyboardPointer=UINT32_MAX-1;
+    auto updateCursor=[&]() {
+        SDL_ShowCursor(options.keyboardOnly ? SDL_DISABLE : SDL_ENABLE);
+        normalCursor.reset(nativeAtlas ? art.cursor(false,windowScale) : nullptr);
+        goToCursor.reset(nativeAtlas ? art.cursor(true,windowScale) : SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_CROSSHAIR));
+        auto* cursor=pickingGoTo ? goToCursor.get() : normalCursor.get();
+        SDL_SetCursor(cursor ? cursor : SDL_GetDefaultCursor());
+    };
+    updateCursor();
     auto beginGoTo=[&](Order selectedOrder=Order::GoTo){
         const auto* unit=game.unit(selected);
         if (!unit || !playerCanSelect(*unit) || unit->activity!=Activity::Active || !unit->moves) {
             message=locale.text("notice.no_movement");return;
         }
         pickingGoTo=true;mapOrder=selectedOrder;focusX=unit->x;focusY=unit->y;
-        goToCursor.reset(nativeAtlas ? art.targetCursor(windowScale) : SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_CROSSHAIR));
         if (goToCursor) SDL_SetCursor(goToCursor.get());
         message=locale.text(mapOrder==Order::AirStrike ? "notice.air_pick" : "notice.goto_pick");
     };
-    auto endGoToPick=[&](){pickingGoTo=false;if (goToCursor) SDL_SetCursor(SDL_GetDefaultCursor());};
+    auto endGoToPick=[&](){pickingGoTo=false;SDL_SetCursor(normalCursor ? normalCursor.get() : SDL_GetDefaultCursor());};
     int& cameraX = view.x; int& cameraY = view.y;
     uint64_t blinkStart = SDL_GetTicks64();
     UnitMotion motion;
     WorldReplay replay;bool pendingTurnUI=false;size_t replayShown=std::numeric_limits<size_t>::max();
     struct QueuedInput { SDL_Event event; uint64_t turn; };
     std::deque<QueuedInput> deferredInput;
+    bool bareTerrain=false,awaitingRevealKey=false;
+    EntityId heldUnit=0;
+    uint64_t heldTurn=0;
+    SDL_Scancode heldDirection=SDL_SCANCODE_UNKNOWN;
     std::deque<TurnEvent> civilWarNotices;
     for (const auto& event:game.turnEvents()) if (event.key=="notice.civil_war") civilWarNotices.push_back(event);
     size_t shownEliminations=game.eliminations().size();
@@ -412,6 +439,7 @@ int play(const PlayOptions& options) {
     };
     int audienceChoice=0,greetingVariant=0;
     bool audienceGreeting=false;
+    auto courtTime=[&](){return options.courtTimeMs.value_or(SDL_GetTicks64());};
     bool gameMenuOpen=false,revolutionConfirm=false;
     bool retirementWarning=!game.turnEvents().empty() && game.turnEvents().back().key=="retirement.warning" &&
         (!game.gameOver() || game.outcome()==GameOutcome::Conquest);
@@ -487,6 +515,8 @@ int play(const PlayOptions& options) {
     if (options.report=="fame") showFame(true);
     else if (options.report=="ranking") {fameResult=campaignFame(game);showFame(false);}
     else if (options.report=="spaceship") endgame.open(EndgameView::Dock);
+    else if (options.report=="conquerors") endgame.open(EndgameView::Conquerors);
+    else if (options.report=="palace") campaignNews.push_back({"world.palace_award",{{"phase","complete"}},std::nullopt});
     else if (!options.report.empty()) {
         ReportPage page=ReportPage::Closed;
         for (auto p:advisorReports) if (options.report==reportName(p)) page=p;
@@ -637,9 +667,6 @@ int play(const PlayOptions& options) {
             selectedCity=size_t(town-game.cities().data());
             cityCursor=CityCursor::None;cityMap.reset();roster.first=0;cityTab=0;cityBuildingFirst=cityUnitFirst=0;cityOpen=true;
         };
-        const auto& eventSound=campaignBindings["event_sounds"][event.key.c_str()];
-        if (eventSound.type==J::Type::Number && nativeAtlas && prefs.on[CampaignPreferences::Sound])
-            battleAudio.play(combatAudio["driver"].str,eventSound.asInt(),int((SDL_GetTicks64()/17)%4));
         if (event.key=="world.space_arrival") return;
         if (event.key=="world.rival_launch") {
             for (const auto& p:game.participants())
@@ -650,14 +677,10 @@ int play(const PlayOptions& options) {
         }
         if (event.key=="world.wonder_lost") {reviewCity();return;}
         if (event.key=="world.rival_wonder") {
-            std::string item,nation;
+            std::string item;
             for (const auto& arg:event.arguments) {
                 if (arg.first=="item") item=arg.second;
-                if (arg.first=="nation") nation=arg.second;
             }
-            const auto& music=campaignBindings["audience_music"][nation.c_str()];
-            if (nativeAtlas && prefs.on[CampaignPreferences::Sound] && music.isArray() && music.size()==2)
-                battleAudio.play(combatAudio["driver"].str,music.at(0).asInt());
             campaign.show(title,{},[&,item](){if (!item.empty()) book.article(campaign,6,item,[](){});});
             campaign.messageAt={100,80};
             const auto* city=event.focus ? game.cityAt(event.focus->first,event.focus->second) : nullptr;
@@ -721,30 +744,55 @@ int play(const PlayOptions& options) {
             return;
         }
         if (event.key=="world.palace_award") {
-            if (!prefs.on[CampaignPreferences::Palace]) return;
+            if (!prefs.on[CampaignPreferences::Palace] && options.report!="palace") return;
+            ++palaceRevision;
             auto displaySections=[&]() {
                 if (!currentReport) return;
-                currentReport->arguments.clear();campaignNews.push_front(*currentReport);
+                currentReport->arguments={{"phase","sections"}};
+                campaignNews.push_front(*currentReport);
             };
-            auto displayStyles=[&,displaySections](int section) {
+            auto complete=[&](int section,int style) {
+                priorHeights=game.palaceHeights();priorStyles=game.palaceStyles();
+                if (!game.extendPalace(section,style) || !nativeAtlas) return;
+                ++palaceRevision;palaceStage=PalaceStage::Reveal;palaceStart=SDL_GetTicks64();palaceDissolve.reset();
+                currentReport->arguments={{"phase","complete"}};
+                campaign.show(locale.text("world.palace_award"),{});
+            };
+            auto displayStyles=[&,displaySections,complete](int section) {
+                ++palaceRevision;palaceStage=PalaceStage::Styles;palaceSection=section;
                 currentReport->arguments={{"section",std::to_string(section)}};
                 std::vector<CampaignDialog::Row> styles;
                 for (int style=0;style<3;++style) styles.push_back({locale.text("palace.style",{{"number",std::to_string(style+1)}}),
-                    [&,section,style](){game.extendPalace(section,style);}});
+                    [section,style,complete](){complete(section,style);}});
                 campaign.show(locale.text("palace.choose_style"),std::move(styles),displaySections);
             };
-            for (int section=1;section<=7;++section) if (game.canExtendPalace(section) &&
-                std::any_of(event.arguments.begin(),event.arguments.end(),[&](const auto& arg){
-                    return arg.first=="section" && arg.second==std::to_string(section);
-                })) {displayStyles(section);return;}
+            if (nativeAtlas && event.arguments.empty()) {
+                palaceStage=PalaceStage::Notice;
+                auto notice=locale.text("palace.notice");
+                if (notice=="palace.notice") {
+                    const auto text=royalMessages.find("PALACE");
+                    notice=text!=royalMessages.end() ? text->second : title;
+                }
+                campaign.show(notice,{},displaySections);return;
+            }
+            for (const auto& [key,value]:event.arguments) {
+                if (key=="phase" && value=="complete") {
+                    palaceStage=PalaceStage::Reveal;palaceDissolve.reset();palaceStart=0;
+                    campaign.show(title,{});return;
+                }
+                if (key=="section") {
+                    for (int i=1;i<=7;++i) if (game.canExtendPalace(i) && value==std::to_string(i)) {displayStyles(i);return;}
+                }
+            }
+            palaceStage=PalaceStage::Sections;
             std::vector<CampaignDialog::Row> sections;
             for (int i=1;i<12;++i) if (game.canExtendPalace(i)) {
                 if (i>=9) sections.push_back({locale.text("palace.grounds",{{"letter",std::string(1,char('A'+i-9))}}),
-                    [&,i](){game.extendPalace(i,0);}});
+                    [complete,i](){complete(i,0);}});
                 else sections.push_back({locale.text("palace.section",{{"number",std::to_string(i)}}),
                     [i,displayStyles](){displayStyles(i);}});
             }
-            if (!sections.empty()) {campaign.show(title,std::move(sections),displaySections);return;}
+            if (!sections.empty()) {campaign.show(locale.text("palace.choose_section"),std::move(sections),displaySections);return;}
         }
         if (event.key=="world.historian") {
             std::string author,category;
@@ -1032,6 +1080,8 @@ int play(const PlayOptions& options) {
         const auto previousUnits=playerUnits();
         std::string key;
         const bool accepted = game.apply(command, key);
+        if (!accepted && key=="notice.zone_of_control" && nativeAtlas && prefs.on[CampaignPreferences::Sound])
+            battleAudio.play(combatAudio["driver"].str,campaignBindings["scene_sounds"]["blocked"].asInt());
         if (!accepted && key=="notice.senate_veto") {campaign.show(locale.text(key),{});campaign.messageAt={100,80};}
         if (accepted && command.order!=Order::EndTurn && !wasSciencePaused && !wasPending && game.turn()==beforeTurn)
             for (size_t i=beforeEvents;i<game.turnEvents().size();++i) {
@@ -1067,12 +1117,12 @@ int play(const PlayOptions& options) {
             const bool resumedTravel=!wasPending && !game.worldActions().empty() &&
                 ((beforeAudience.owner>=0 && game.audience().owner<0) || (hadGovernmentChoice && !game.governmentChoice()));
             if ((airMove || key.rfind("notice.battle_",0)==0 || key=="world.nuclear_strike" || key=="notice.air_fuel_lost" || command.order==Order::GoTo || command.order==Order::AirStrike || command.order==Order::ReturnToBase || resumedTravel) && prefs.on[CampaignPreferences::Animations] && !options.smoke) {
-                replay.begin(game,SDL_GetTicks64(),moveMs,battleMs,options.reveal);
+                replay.begin(game,SDL_GetTicks64(),moveMs,battleMs,showMap);
                 replayShown=std::numeric_limits<size_t>::max();
             }
             if (key=="notice.audience_requested" || command.order==Order::Audience || command.order==Order::Peace) audienceChoice=0;
             if (!beforeAudience.received && game.audience().received && nativeAtlas && visuals.meeting.enabled) {
-                audienceGreeting=true;greetingVariant=int((SDL_GetTicks64()/17)%4);
+                audienceGreeting=true;greetingVariant=int((courtTime()/17)%4);
             }
             if (!game.audience().received) audienceGreeting=false;
             bool moving = false;
@@ -1109,7 +1159,7 @@ int play(const PlayOptions& options) {
             blinkStart = SDL_GetTicks64();
             if (command.order==Order::EndTurn || (wasSciencePaused && command.order==Order::Research) || (wasPending && (game.turn()!=beforeTurn || game.audience().owner!=beforeAudience.owner))) {
                 if (!options.smoke && prefs.on[CampaignPreferences::Animations] && prefs.on[CampaignPreferences::EnemyMoves])
-                    replay.begin(game,SDL_GetTicks64(),moveMs,battleMs,options.reveal);
+                    replay.begin(game,SDL_GetTicks64(),moveMs,battleMs,showMap);
                 replayShown=std::numeric_limits<size_t>::max();pendingTurnUI=replay.active();
                 if (!pendingTurnUI) finishTurnUI();
             } else if (game.gameOver() && game.turn()!=beforeTurn) finishTurnUI();
@@ -1178,10 +1228,10 @@ int play(const PlayOptions& options) {
     auto resetSessionView=[&]() {
         openReport(ReportPage::Closed);endingGraph=false;worldMenuOpen=ordersMenuOpen=false;endGoToPick();
         replayPage=ReplayPage::Closed;historicalMap.reset();
-        endgame.open(EndgameView::Closed);endingSceneSeen=advertSeen=leaveAfterAd=false;lastSceneSound=UINT64_MAX;
+        endgame.open(EndgameView::Closed);endingSceneSeen=advertSeen=leaveAfterAd=false;battleAudio.stop();soundScene.clear();
         famePage=FamePage::Closed;fameAttempted=false;fameResult.reset();fameSlot.reset();
         view.worldWidth=rules.width;view.worldHeight=rules.height;
-        campaign={};campaignNews.clear();currentReport.reset();discoveryId.clear();introOpen=tutorialOpen=welcomeOpen=false;creatingWorld=false;motion={};replay={};pendingTurnUI=false;deferredInput.clear();civilWarNotices.clear();turnFlow.reset();selected=nextPlayerUnit(game.units(),0,false);
+        campaign={};campaignNews.clear();currentReport.reset();discoveryId.clear();introOpen=tutorialOpen=welcomeOpen=false;creatingWorld=false;motion={};replay={};pendingTurnUI=false;deferredInput.clear();bareTerrain=awaitingRevealKey=keyboardMap=false;heldDirection=SDL_SCANCODE_UNKNOWN;civilWarNotices.clear();turnFlow.reset();selected=nextPlayerUnit(game.units(),0,false);
         shownEliminations=game.eliminations().size();
         selectedCity=std::numeric_limits<size_t>::max();focusX=rules.startX;focusY=rules.startY;
         naming=cityOpen=unitPickerOpen=memorialOpen=populationOpen=researchOpen=ratesOpen=purchaseOpen=buildingsOpen=saleOpen=productionOpen=productionHelpOpen=false;
@@ -1258,29 +1308,44 @@ int play(const PlayOptions& options) {
         std::vector<CampaignDialog::Row> rows;
         for (int i=0;i<CampaignPreferences::Count;++i) {
             const auto label=locale.text(std::string("options.")+CampaignPreferences::names[size_t(i)]);
-            rows.push_back({((i==CampaignPreferences::Advice ? prefs.advice(game.difficulty()) : prefs.on[size_t(i)]) ? "[x] " : "[ ] ")+label,[&,i]() {
+            rows.push_back({label,[&,i]() {
                 auto changed=prefs;
                 if (i==CampaignPreferences::Advice) {changed.on[size_t(i)]=prefs.advice(game.difficulty());changed.explicitAdvice=true;}
                 changed.on[size_t(i)]=!changed.on[size_t(i)];
                 if (changed.save(saves)) {
-                    prefs=changed;turnFlow.setConfirmation(prefs.on[CampaignPreferences::EndTurn]);
+                    prefs=changed;
+                    if (!prefs.on[CampaignPreferences::Sound]) battleAudio.stop();
+                    turnFlow.setConfirmation(prefs.on[CampaignPreferences::EndTurn]);
                     book.setLongText(prefs.on[CampaignPreferences::PediaText]);
                 } else message=locale.text("notice.save_failed");
                 openPreferences(i);
             }});
+            rows.back().marked=i==CampaignPreferences::Advice ? prefs.advice(game.difficulty()) : prefs.on[size_t(i)];
         }
         if (resizeCanvas) rows.push_back({locale.text("options.scale",{{"scale",std::to_string(windowScale)}}),[&]() {
             std::vector<CampaignDialog::Row> sizes;
             for (int i=1;i<=8;++i) sizes.push_back({std::to_string(i)+"x",[&,i]() {
                 auto changed=prefs;changed.scale=i;
                 if (changed.save(saves)) {
-                    prefs=changed;windowScale=i;
+                    prefs=changed;windowScale=i;updateCursor();
                     SDL_SetWindowMinimumSize(display.window.window(),320*i,200*i);resize();
                 } else message=locale.text("notice.save_failed");
                 openPreferences(CampaignPreferences::Count);
             }});
             campaign.show(locale.text("options.choose_scale"),std::move(sizes),[&](){openPreferences(CampaignPreferences::Count);});
             campaign.selected=windowScale-1;
+        }});
+        const int volumeRow=int(rows.size());
+        rows.push_back({locale.text("options.volume",{{"percent",std::to_string(prefs.volume)}}),[&,volumeRow]() {
+            std::vector<CampaignDialog::Row> levels;
+            for (int i=0;i<=100;i+=10) levels.push_back({locale.text("options.percent",{{"percent",std::to_string(i)}}),[&,volumeRow,i]() {
+                auto changed=prefs;changed.volume=i;
+                if (changed.save(saves)) {prefs=changed;battleAudio.volume(i);}
+                else message=locale.text("notice.save_failed");
+                openPreferences(volumeRow);
+            }});
+            campaign.show(locale.text("options.choose_volume"),std::move(levels),[&,volumeRow](){openPreferences(volumeRow);});
+            campaign.selected=(prefs.volume+5)/10;
         }});
         campaign.show(locale.text("menu.options"),std::move(rows));campaign.choiceAt={24,16};campaign.selected=selection;
     };
@@ -1347,6 +1412,7 @@ int play(const PlayOptions& options) {
         cityMap=CityMapView(cityScreen.map.x,cityScreen.map.y,80,80,16,rules.economy.radius);
         roster.slots=cityScreen.citizenSlots();
     };
+    resize();
     auto pickerFirst = [&]() { return pickerIndex < pickerRows ? size_t(0) : pickerIndex-pickerRows+1; };
     auto activatePicked = [&]() {
         if (pickerIndex < pickerUnits.size()) {
@@ -1356,11 +1422,22 @@ int play(const PlayOptions& options) {
         }
         if (pickerUnits.size()==1) unitPickerOpen=false;
     };
-    auto unitIcon = [&](const Unit& unit,int x,int y,int size) {
+    auto unitIcon = [&](const Unit& unit,int x,int y,int size,bool map=false,bool stack=false) {
+        if (!map) {++x;++y;}
+        const bool working=unit.activity==Activity::Working;
+        std::string marker;
+        if (unit.activity==Activity::Fortifying) marker=locale.text("work.fortress.marker");
+        if (unit.owner==0 && unit.goTo) marker=locale.text("order.goto_marker");
+        if (working) marker=locale.text(std::string("work.")+workName(unit.work)+".marker");
+
         const auto* participant=game.participant(unit.owner);
-        if (nativeAtlas) require(art.drawUnit(gfx,visuals.units.at(rules.units[unit.type].id),visuals.unitActivity,
-            unit.activity==Activity::Sentry,unit.activity==Activity::Fortified,x,y,size,
-            participant ? participant->civilization : std::string{}),SDL_GetError());
+        if (nativeAtlas) {
+            const auto& sprite=visuals.units.at(rules.units[unit.type].id);
+            const auto owner=participant ? participant->civilization : unit.owner==game.barbarianOwner() ? "barbarians" : game.civilization();
+            if (stack) require(art.draw(gfx,sprite,x+1,y+1,size,{255,255,255,255},owner),SDL_GetError());
+            require(art.drawUnit(gfx,sprite,visuals.unitActivity,unit.activity==Activity::Sentry,
+                unit.activity==Activity::Fortified,x,y,size,owner,marker,working,participant && participant->slot==1 ? 9 : 15),SDL_GetError());
+        }
         else {
             const auto& c=visuals.unitActivity.sentryTint;
             const SDL_Color color=unit.activity==Activity::Sentry ? SDL_Color{Uint8(c[0]),Uint8(c[1]),Uint8(c[2]),255} : SDL_Color{246,246,215,255};
@@ -1371,22 +1448,23 @@ int play(const PlayOptions& options) {
                 for(int n=0;n<thickness && size-2*n>0;++n) gfx.drawRectScreen(x+n,y+n,size-2*n,size-2*n,{Uint8(border[0]),Uint8(border[1]),Uint8(border[2]),255});
             }
         }
-        if (unit.activity==Activity::Working) {
-            const auto marker=locale.text(std::string("work.")+workName(unit.work)+".marker");
-            const int markerWidth=nativeAtlas ? art.textWidth(marker,"small") : scrp::MicroFont::textWidth(marker.c_str());
-            gfx.fillRectScreen(x+1,y+1,std::min(size-2,markerWidth+2),8,{0,0,0,255});
-            label(gfx,x+2,y+2,marker,{255,255,255,255},3,"small");
+        if (!nativeAtlas && !marker.empty()) {
+            const SDL_Color ink{255,255,255,255};
+            const int left=x+size*4/16,top=y+size*7/16;
+            label(gfx,left,top+1,marker,{0,0,0,255},4,"small");
+            label(gfx,left,top,marker,ink,4,"small");
+            if (working) gfx.drawRectScreen(x-1,y-1,size,size,nativeAtlas ? art.paletteColor(7) : SDL_Color{140,140,140,255});
         }
     };
     auto drawTerrain = [&](int wx,int wy,int x,int y,int size,SDL_Color tint) {
-        const bool reveal=options.reveal || !game.campaignTurns();
+        const bool reveal=showMap || !game.campaignTurns();
         const auto cell=game.tile(wx,wy)->asSeen(reveal);unsigned connections=0,rails=0;
         const auto& t=rules.terrains[size_t(cell.terrain)];const auto& visual=visuals.terrains.at(t.id);
         if (nativeAtlas) {
-            const auto layers=visuals.tileLayers(t.id,terrainNeighbors(game,wx,wy));
+            const auto layers=visuals.tileLayers(t.id,terrainNeighbors(game,wx,wy),cell.alternateRiver);
             for (size_t i=0;i<layers.size();++i) {
                 require(art.draw(gfx,layers[i],x,y,size,tint),SDL_GetError());
-                if (i+1==visual.base.size() && cell.irrigation && t.land && !game.cityAt(wx,wy))
+                if (i+1==visual.base.size() && !bareTerrain && cell.irrigation && t.land && !game.cityAt(wx,wy))
                     require(art.draw(gfx,visuals.improvements.irrigation,x,y,size,tint),SDL_GetError());
             }
         } else gfx.fillRectScreen(x,y,size,size,{Uint8(t.color[0]*tint.r/255),Uint8(t.color[1]*tint.g/255),Uint8(t.color[2]*tint.b/255),255});
@@ -1396,7 +1474,7 @@ int play(const PlayOptions& options) {
         }
         static const int dx[]={0,1,0,-1,1,1,-1,-1},dy[]={-1,0,1,0,-1,1,1,-1};
         if (cell.road) for (size_t i=0;i<8;++i) if (const auto* adjacent=game.tile(game.wrap(int64_t(wx)+dx[i]),wy+dy[i]))
-            if (adjacent->asSeen(reveal).road && (adjacent->explored || options.reveal)) {
+            if (adjacent->asSeen(reveal).road && (adjacent->explored || showMap)) {
                 connections|=1u<<i;
                 if ((cell.railroad || game.cityAt(wx,wy)) && (adjacent->asSeen(reveal).railroad || game.cityAt(game.wrap(int64_t(wx)+dx[i]),wy+dy[i]))) rails|=1u<<i;
             }
@@ -1405,14 +1483,14 @@ int play(const PlayOptions& options) {
                 require(art.draw(gfx,*visual.shieldMark,x,y,size,tint),SDL_GetError());
             const auto* deposit=game.tileResource(wx,wy);
             const auto* sprite=deposit && !deposit->id.empty() && visual.resource ? &*visual.resource : nullptr;
-            require(art.drawImprovements(gfx,visuals.improvements,cell.road,cell.mine,cell.pollution,
+            require(art.drawImprovements(gfx,visuals.improvements,cell.road,!bareTerrain && cell.mine,cell.pollution,
                 cell.railroad,cell.fortress,game.hasHut(wx,wy),connections,rails,sprite,x,y,size,tint),SDL_GetError());
         }
         else {
             if (game.hasHut(wx,wy)) gfx.fillRectScreen(x+size/4,y+size/2,size/2,size/3,{164,104,48,255});
             if (cell.irrigation) gfx.drawRectScreen(x+1,y+1,size-2,size-2,{67,161,194,255});
             if (cell.fortress) gfx.drawRectScreen(x,y,size-1,size-1,{210,210,210,255});
-            if (cell.mine) gfx.fillRectScreen(x+size/3,y+size/3,std::max(1,size/3),std::max(1,size/3),{108,83,57,255});
+            if (!bareTerrain && cell.mine) gfx.fillRectScreen(x+size/3,y+size/3,std::max(1,size/3),std::max(1,size/3),{108,83,57,255});
             if (cell.road) {
                 const int cx=x+size/2,cy=y+size/2;const SDL_Color color{134,104,63,255};
                 if (!connections) gfx.fillRectScreen(cx,cy,2,2,cell.railroad ? SDL_Color{0,0,0,255} : color);
@@ -1469,9 +1547,13 @@ int play(const PlayOptions& options) {
     auto setupFooter=[&](){return height-setupOrigin().y>=setupHeight+12 ? setupHeight+3 : setupHeight-11;};
     struct ScenePicture {std::string key;scrp::IndexedImage image;scrp::Palette displayed{};};
     std::map<std::string,ScenePicture> scenePictures;
+    auto loadPalette=[&](const std::string& name,scrp::Palette& target) {
+        std::vector<uint8_t> data;
+        return scrp::Vfs::read(name,data) && civ1::decodePalette(data,target,error);
+    };
     auto illustration=[&](const std::string& file,const std::string& palette,SDL_Rect source,SDL_Rect dest,
                           std::string spriteName="campaign_picture",const std::string& overlayPalette=std::string{},
-                          const CreationStory::Caption* caption=nullptr,int transparent=-1,const scrp::JsonValue* cycles=nullptr) {
+                          const CreationStory::Caption* caption=nullptr,int transparent=-1,const scrp::JsonValue* cycles=nullptr,uint64_t cycleTick=0) {
         if (!nativeAtlas || file.empty()) return;
         const auto sprite=gfx.assets().find(spriteName);
         auto& cache=scenePictures[spriteName];
@@ -1479,11 +1561,11 @@ int play(const PlayOptions& options) {
         if (cache.key!=key) {
             civ1::ViewerConfig viewer;civ1::PicImage image;std::string provenance;
             if (!civ1::loadViewerConfig(viewer,error) || !civ1::loadImage(file,viewer,image,provenance,error)) return;
-            auto loadPalette=[&](const std::string& name,scrp::Palette& target) {
-                std::vector<uint8_t> data;
-                return scrp::Vfs::read(name,data) && civ1::decodePalette(data,target,error);
-            };
-            if (!palette.empty() && !loadPalette(palette,image.image.palette)) return;
+            if (!palette.empty()) {
+                const auto saved=setupPalettes.find(palette);
+                if (saved!=setupPalettes.end()) image.image.palette=saved->second;
+                else if (!loadPalette(palette,image.image.palette)) return;
+            }
             if (!overlayPalette.empty()) {
                 auto original=image.image.palette;
                 if (!loadPalette(overlayPalette,original)) return;
@@ -1494,12 +1576,10 @@ int play(const PlayOptions& options) {
         }
         if (cycles) {
             auto palette=cache.image.palette;
-            const auto tick=(SDL_GetTicks64()-endgame.started)*300/1000;
             for (const auto& range:cycles->array) {
-                const int first=range.at(0).asInt(),last=range.at(1).asInt(),rate=range.at(2).asInt();
-                if (first<0 || last>=256 || last<=first || rate<1 || rate>300) continue;
-                const int phase=int(tick/(300/rate)%uint64_t(last-first+1));
-                std::rotate(palette.begin()+first,palette.begin()+first+phase,palette.begin()+last+1);
+                const int start=range.size()>3 ? range.at(3).asInt() : 0;
+                if (start>=0 && cycleTick>=uint64_t(start))
+                    cycleDosPalette(palette,range.at(0).asInt(),range.at(1).asInt(),range.at(2).asInt(),cycleTick-uint64_t(start));
             }
             if (!std::equal(palette.begin(),palette.end(),cache.displayed.begin(),[](const auto& a,const auto& b){return a.r==b.r && a.g==b.g && a.b==b.b && a.a==b.a;})) {
                 cache.displayed=palette;cache.image.palette.swap(palette);
@@ -1531,6 +1611,7 @@ int play(const PlayOptions& options) {
         const auto viewDialog=visuals.panorama.atlases.find("dialog");
         const bool hillPalette=panorama && nativeAtlas && viewDialog!=visuals.panorama.atlases.end();
         const bool court=scene=="court";
+        const bool palace=absolute && !scene.empty() && scene==campaignBindings["endgame"]["palace"]["background"].asString();
         const auto color=[&](int index){return court ? meetingArt.color(index) : hillPalette ? art.paletteColor(index,true) : sceneColor(scene,index);};
         const bool adviser=scene=="foreign" || scene=="science" || scene=="domestic" || scene=="military" || scene=="travelers";
         const int left=adviser ? x-42 : x,topEdge=adviser ? y-8 : y;
@@ -1545,7 +1626,12 @@ int play(const PlayOptions& options) {
                     auto part=base;part.source={src.x+sx,src.y+sy,pw,ph};
                     if (hillPalette) part.atlas=viewDialog->second;
                     else if (selectedRow) part.atlas=campaignBindings["selection_atlas"].asString();
-                    require(art.drawNative(gfx,part,px+dx,py+dy),SDL_GetError());dx+=pw;
+                    if (palace) {
+                        const auto sheet=gfx.assets().find(part.atlas);
+                        require(sheet.valid(),"Missing palace dialog pattern");
+                        illustration(gfx.assets().def(sheet).file,scene,{part.source.x,part.source.y,pw,ph},{px+dx,py+dy,pw,ph});
+                    } else require(art.drawNative(gfx,part,px+dx,py+dy),SDL_GetError());
+                    dx+=pw;
                 }
                 dy+=ph;
             }
@@ -1566,6 +1652,15 @@ int play(const PlayOptions& options) {
             label(gfx,x+5,y-4,title,color(15),100,face);
             gfx.fillRectScreen(x+5,y+3,textWidth(title,face)+1,1,color(11));
         }
+        auto highlightRow=[&](int rowIndex) {
+            const SDL_Rect row{menu.x+3,menu.rowY(rowIndex)-1,menu.w-4,menu.line};
+            const int px=o.x+row.x,py=o.y+row.y;
+            if (!court || !meetingArt.highlight(gfx,row,px,py))
+                gfx.fillRectScreen(px,py,row.w,row.h,color(11));
+            if (framed && scene!="main") pattern(px,py,row.w,row.h,true);
+        };
+        // The VGA highlight remaps the backdrop and preserves ink from the preceding line.
+        if (court && selected>=menu.first && selected<menu.first+menu.visible) highlightRow(selected);
         for (size_t i=0;i<menu.heading.size();++i) {
             const int lineY=y+5+int(i)*menu.line;
             if (panorama) label(gfx,x+5,lineY+1,menu.heading[i],color(0),100,face);
@@ -1573,13 +1668,8 @@ int play(const PlayOptions& options) {
         }
         for (int i=menu.first;i<menu.first+menu.visible;++i) {
             const int top=o.y+menu.rowY(i);
-            if (i==selected) {
-                const SDL_Rect row{menu.x+3,menu.rowY(i)-1,menu.w-4,menu.line};
-                if (!court || !meetingArt.highlight(gfx,row,x+3,top-1))
-                    gfx.fillRectScreen(x+3,top-1,menu.w-4,menu.line,color(11));
-                if (framed && scene!="main") pattern(x+3,top-1,menu.w-4,menu.line,true);
-            }
-            label(gfx,x+5,top," "+menu.items[size_t(i)],color(!menu.disabled.empty() && menu.disabled[size_t(i)] ? (court ? 3 : 8) : 0),100,face);
+            if (!court && i==selected) highlightRow(i);
+            label(gfx,x+5,top,(size_t(i)<menu.marked.size() && menu.marked[size_t(i)] ? "^" : " ")+menu.items[size_t(i)],color(!menu.disabled.empty() && menu.disabled[size_t(i)] ? (court ? 3 : 8) : 0),100,face);
         }
         if (menu.help) label(gfx,o.x+menu.x+menu.w-75,
             o.y+menu.y+menu.h-5,menu.helpText,screenColor(10),100,"small");
@@ -1718,9 +1808,8 @@ int play(const PlayOptions& options) {
     auto exchangeMenu=[&]() {
         ChoiceMenu menu;
         const auto choices=courtOptions();
-        const bool court=game.audience().offer!="advances";
-        const auto face=court ? audienceFont() : std::string("body");
-        if (court) {
+        const auto face=audienceFont();
+        if (game.audience().offer!="advances") {
             if (game.audience().offer=="terms" && locale.language()=="en") {
                 const auto lines=royalMessages.find(campaignBindings["audience_sections"]["terms"].str);
                 if (lines!=royalMessages.end()) {
@@ -1736,14 +1825,23 @@ int play(const PlayOptions& options) {
                 for (const auto& option:choices) menu.items.push_back(locale.text(option.second));
             }
             for (const auto& option:choices) menu.disabled.push_back(option.first.empty());
+        } else if (game.audience().paymentNotice()) {
+            const auto& id=*game.audience().exchangePayment;
+            splitSpeech(menu,locale.text("diplomacy.exchange_payment",{{"nation",audiencePeople()},
+                {"technology",dataName("technology."+id,rules.technologies.at(size_t(rules.technology(id))).name)}}));
         } else {
             menu.heading={locale.text("diplomacy.choose_advance")};
             for (int i:game.audienceAdvances()) {
                 const auto& tech=rules.technologies[size_t(i)];menu.items.push_back(dataName("technology."+tech.id,tech.name));
             }
         }
-        menu.layout(court ? 36 : 80,court ? 139 : 40,8,audienceChoice,false,[&](const auto& t){return textWidth(t,face);});
+        menu.layout(36,139,8,audienceChoice,false,[&](const auto& t){return textWidth(t,face);});
         return menu;
+    };
+    auto audienceMessage=[&]() {
+        const auto& a=game.audience();
+        return meetingScene() && !audienceGreeting &&
+            (a.offer=="signed" || a.offer=="senate" || a.offer=="refused" || a.offer=="provoked");
     };
     auto audienceMenu=[&]() {
         ChoiceMenu menu;
@@ -1796,7 +1894,7 @@ int play(const PlayOptions& options) {
                     if (line.find_first_not_of(' ')!=std::string::npos) menu.heading.push_back(line);
                 }
             }
-            if (menu.items.empty()) {
+            if (menu.items.empty() && !audienceMessage()) {
                 if (game.audienceCanNegotiate()) menu.items={locale.text("peace.continue"),locale.text("peace.further_terms")};
                 else if (bargain) menu.items={locale.text("peace.reject"),locale.text("peace.accept")};
                 else menu.items={locale.text("peace.continue")};
@@ -2011,7 +2109,7 @@ int play(const PlayOptions& options) {
         ChoiceMenu menu;
         std::istringstream heading(campaign.barMenu ? "" : campaign.title);std::string line;
         while (std::getline(heading,line)) menu.heading.push_back(line);
-        for (const auto& row:campaign.rows) {menu.items.push_back(row.text);menu.disabled.push_back(!row.enabled);}
+        for (const auto& row:campaign.rows) {menu.items.push_back(row.text);menu.disabled.push_back(!row.enabled);menu.marked.push_back(row.marked);}
         menu.layout(campaign.choiceAt[0]>=0 ? campaign.choiceAt[0] : 48,campaign.choiceAt[0]>=0 ? campaign.choiceAt[1] : campaign.title==locale.text("setup.save_file") ? 33 : 65,8,campaign.selected,false,
             [&](const auto& t){return textWidth(t,"body");});
         return menu;
@@ -2149,6 +2247,59 @@ int play(const PlayOptions& options) {
         const auto dest=bookBounds();gfx.fillRectScreen(0,0,width,height,screenColor(0));
         require(SDL_RenderCopy(display.window.renderer(),reportCanvas.get(),nullptr,&dest)==0,SDL_GetError());
     };
+    auto palaceOpen=[&]() {return nativeAtlas && currentReport && currentReport->key=="world.palace_award" && campaign.open();};
+    auto drawPalaceAward=[&]() {
+        const auto& spec=campaignBindings["endgame"]["palace"];
+        const auto scene=spec["background"].asString();
+        if (!setupPalettes.count(scene)) {
+            scrp::Palette palette{};require(loadPalette(scene,palette),error);setupPalettes[scene]=palette;
+        }
+        if (!palaceCanvas) palaceCanvas.reset(gfx.createTargetTexture(320,200));
+        require(bool(palaceCanvas),SDL_GetError());
+        const auto bounds=bookBounds();
+        auto present=[&](){require(SDL_RenderCopy(gfx.raw(),palaceCanvas.get(),nullptr,&bounds)==0,SDL_GetError());};
+        if (paintedPalace==palaceRevision) {present();return;}
+        gfx.beginTargetDraw(palaceCanvas.get());
+        EndgameInk ink{
+            [&](SDL_Rect r,int c){gfx.fillRectScreen(r.x,r.y,r.w,r.h,sceneColor(scene,c));},
+            {},
+            [&](int x,int y,const std::string& text,int c,bool center,const char* face){
+                label(gfx,center ? x-textWidth(text,face)/2 : x,y,text,sceneColor(scene,c),100,face);
+            },
+            [&](const std::string& file,SDL_Rect src,SDL_Rect dst,bool mask){
+                illustration(file,scene,src,dst,mask ? "ending_detail" : "campaign_picture","",nullptr,mask ? 0 : -1);
+            }};
+        auto backdrop=[&](const PalaceSections& heights,const PalaceSections& styles) {
+            ink.picture(scene,{0,0,320,200},{0,0,320,200},false);
+            drawPalace(heights,styles,spec,ink);
+        };
+        const auto elapsed=SDL_GetTicks64()-palaceStart;
+        if (palaceStage==PalaceStage::Reveal && palaceStart && elapsed<VgaDissolve::durationMs(20)) {
+            if (!palaceDissolve.active()) {
+                backdrop(priorHeights,priorStyles);palaceDissolve.before(gfx.raw());
+                backdrop(game.palaceHeights(),game.palaceStyles());palaceDissolve.after(gfx.raw());
+            }
+            const auto count=elapsed*64000/VgaDissolve::durationMs(20);
+            require(SDL_RenderCopy(gfx.raw(),palaceDissolve.frame(gfx.raw(),size_t(count)),nullptr,nullptr)==0,SDL_GetError());
+        } else {
+            paintedPalace=palaceRevision;
+            backdrop(game.palaceHeights(),game.palaceStyles());
+            if (palaceStage==PalaceStage::Styles) drawPalaceStyles(game,palaceSection,campaign.title,spec,ink);
+            else if (palaceStage!=PalaceStage::Reveal) {
+                const bool notice=palaceStage==PalaceStage::Notice;
+                ChoiceMenu menu;splitSpeech(menu,campaign.title);
+                menu.layout(notice ? 20 : 40,16,8,0,false,[&](const auto& t){return textWidth(t,"body");});
+                drawChoices(menu,-1,"body",true,scene,false,true);
+                if (!notice) for (int i=1;i<12;++i) if (game.canExtendPalace(i)) {
+                    const bool wing=i<9;
+                    const auto mark=wing ? std::to_string(i) : std::string(1,char('A'+i-9));
+                    const int x=wing ? 48*i-36 : 120*(i-9)+40,y=wing ? 144 : 160;
+                    ink.text(x,y+1,mark,0,false,"body");ink.text(x,y,mark,14,false,"body");
+                }
+            }
+        }
+        gfx.endTargetDraw();present();
+    };
     auto drawCampaign=[&]() {
         if (campaign.book!=CampaignDialog::Book::Closed) {drawBook();return;}
         if (campaign.newspaper && currentReport) {
@@ -2234,8 +2385,12 @@ int play(const PlayOptions& options) {
     auto endingStory=[&]() {
         std::vector<std::string> lines;
         const char* section=endgame.page==EndgameView::Archaeology ? "ARCH" : endgame.owner ? "SPACE2" : "SPACE";
-        const auto script=royalMessages.find(section);if (script==royalMessages.end() || locale.language()!="en") return lines;
-        auto tale=script->second;
+        const auto key=std::string("story.")+section;
+        auto tale=locale.text(key);
+        if (tale==key) {
+            const auto script=royalMessages.find(section);if (script==royalMessages.end()) return lines;
+            tale=script->second;
+        }
         const auto* p=game.participant(endgame.owner);const auto* ship=game.spacecraft(endgame.owner);
         const auto nation=p ? p->civilization : game.civilization();
         auto title=locale.text("report.title."+game.government())+" "+game.leader();
@@ -2264,13 +2419,42 @@ int play(const PlayOptions& options) {
         if (!reportCanvas) reportCanvas.reset(gfx.createTargetTexture(320,200));
         require(bool(reportCanvas),SDL_GetError());gfx.beginTargetDraw(reportCanvas.get());
         const auto& binding=campaignBindings["endgame"];
+        const auto elapsed=options.smoke ? EndgameView::milliseconds(options.presentationTick) : SDL_GetTicks64()-endgame.started;
         const char* background=endgame.page==EndgameView::Archaeology ? "defeat" :
             endgame.page==EndgameView::Arrival ? "planet" : endgame.page==EndgameView::Colony ?
-            (endgame.owner ? "rival_colony" : "colony") : endgame.page==EndgameView::Conquerors ? "conquest" : nullptr;
+            (endgame.owner ? "rival_colony" : "colony") : endgame.page==EndgameView::Conquerors ? "conquest" :
+            (endgame.page==EndgameView::Dock || endgame.page==EndgameView::Confirm || endgame.page==EndgameView::Fittings) ? "dock" : nullptr;
         std::string scene;
         if (background && nativeAtlas) {
             scene=binding[background].str;
-            if (!setupPalettes.count(scene)) {
+            if (endgame.page==EndgameView::Conquerors && binding["conquest_palette"].type==J::Type::String) {
+                const auto* loss=endgame.tribute(game,elapsed);
+                if (!loss) {
+                    for (const auto& event:game.history().events)
+                        if (event.kind==HistoryKind::Elimination) loss=&event;
+                }
+                std::string portraitPalette;
+                if (loss) {
+                    const auto& id=binding["portraits"][loss->nation.c_str()];
+                    if (id.type==J::Type::Number) {
+                        const auto& ruler=binding["rulers"].at(size_t(id.asInt()));
+                        if (ruler.size()>3) portraitPalette=ruler.at(3).str;
+                    }
+                }
+                scene=binding["conquest_palette"].str+"|"+portraitPalette;
+                if (!setupPalettes.count(scene)) {
+                    scrp::Palette palette{};
+                    require(loadPalette(binding["conquest_palette"].str,palette),error);
+                    if (!portraitPalette.empty()) {
+                        auto ruler=palette;require(loadPalette(portraitPalette,ruler),error);
+                        const auto& range=binding["conquest_ruler_colors"];
+                        const int first=range.at(0).asInt(),count=range.at(1).asInt();
+                        require(first>=0 && first<=255 && count>0 && count<=256-first,"Invalid conquest portrait palette range");
+                        std::copy_n(ruler.begin()+first,count,palette.begin()+first);
+                    }
+                    setupPalettes[scene]=palette;
+                }
+            } else if (!setupPalettes.count(scene)) {
                 civ1::ViewerConfig viewer;civ1::PicImage picture;std::string source;
                 if (civ1::loadViewerConfig(viewer,error) && civ1::loadImage(scene,viewer,picture,source,error))
                     setupPalettes[scene]=picture.image.palette;
@@ -2286,13 +2470,28 @@ int play(const PlayOptions& options) {
                 if (nativeAtlas) {
                     const auto* cycles=file==binding["dock"].str ? &binding["dock_cycles"] :
                         file==binding["colony"].str ? &binding["colony_cycles"] : nullptr;
-                    illustration(file,"",from,to,mask || file==binding["conquered_heads"].str ? "ending_detail" : "campaign_picture","",nullptr,mask ? 0 : -1,cycles);
+                    illustration(file,endgame.page==EndgameView::Conquerors ? scene : "",from,to,mask || file==binding["conquered_heads"].str ? "ending_detail" : "campaign_picture","",nullptr,mask ? 0 : -1,cycles,
+                        dosTimerTicks(elapsed));
                 }
                 else if (file==binding["dock"].str) gfx.fillRectScreen(to.x,to.y,to.w,to.h,screenColor(8+from.x/16%8));
             }};
+        endgame.advanceDock(game,endgame.started+elapsed);
         const auto* p=game.participant(endgame.owner);
         const auto color=visuals.civilizationColors.find(p ? p->civilization : game.civilization());
-        endgame.draw(game,locale,binding,ink,color==visuals.civilizationColors.end() ? 15 : color->second[0],replayStyle,sceneStory,SDL_GetTicks64()-endgame.started);
+        auto drawPage=[&](bool revealed) {
+            endgame.draw(game,locale,binding,ink,color==visuals.civilizationColors.end() ? 15 : color->second[0],replayStyle,sceneStory,elapsed,revealed);
+        };
+        const auto phase=elapsed%EndgameView::tributeDuration();
+        if (phase>=EndgameView::milliseconds(300) && endgame.tribute(game,elapsed)) {
+            const auto index=elapsed/EndgameView::tributeDuration();
+            if (tributeStart!=endgame.started || tributeIndex!=index) {
+                drawPage(false);tributeDissolve.before(gfx.raw());
+                drawPage(true);tributeDissolve.after(gfx.raw());
+                tributeStart=endgame.started;tributeIndex=index;
+            }
+            const auto count=(phase-EndgameView::milliseconds(300))*64000/VgaDissolve::durationMs(30);
+            require(SDL_RenderCopy(gfx.raw(),tributeDissolve.frame(gfx.raw(),size_t(count)),nullptr,nullptr)==0,SDL_GetError());
+        } else drawPage(false);
         if (endgame.page==EndgameView::Confirm || endgame.page==EndgameView::Fittings)
             drawChoices(shipMenu(),endgame.selection,"body",true,{},false,true);
         if (endgame.page==EndgameView::ConquestNews || endgame.page==EndgameView::ArrivalNews || endgame.page==EndgameView::Dynasty) {
@@ -2310,6 +2509,61 @@ int play(const PlayOptions& options) {
         captureFrame();
         gfx.endFrame();
     };
+    auto syncSceneMusic=[&]() {
+        const auto& nation=campaignBindings["audience_music"][game.civilization().c_str()];
+        const auto& cues=campaignBindings["scene_sounds"];
+        std::string scene;
+        int command=0;
+        if (nativeAtlas && prefs.on[CampaignPreferences::Sound]) {
+            if (endgame.scene()) {
+                const auto& audio=campaignBindings["endgame"]["sounds"];
+                scene="ending"+std::to_string(endgame.page)+"/"+std::to_string(endgame.owner);
+                if (endgame.page==EndgameView::Arrival) command=audio["arrival"].asInt();
+                if (endgame.page==EndgameView::Colony && !endgame.owner) command=audio["colony"].asInt();
+                if (endgame.page==EndgameView::Archaeology) {
+                    const auto ticks=EndgameView::ticks(SDL_GetTicks64()-endgame.started);
+                    if (!sceneStory.empty() && EndgameView::archaeologyLine(sceneStory,ticks)==sceneStory.size()) {
+                        scene+="/motif";command=nation.at(0).asInt();
+                    } else command=audio["defeat"].asInt();
+                }
+                if (endgame.page==EndgameView::Dynasty) command=nation.at(1).asInt();
+                if (endgame.page==EndgameView::Conquerors) {
+                    const auto elapsed=SDL_GetTicks64()-endgame.started;
+                    if (const auto* loss=endgame.tribute(game,elapsed)) {
+                        const auto phase=elapsed%EndgameView::tributeDuration();
+                        scene+="/"+loss->nation;
+                        if (phase<EndgameView::milliseconds(240)) command=campaignBindings["audience_music"][loss->nation.c_str()].at(1).asInt();
+                        else if (phase<EndgameView::milliseconds(300)) scene+="/quiet";
+                        else {scene+="/victor";command=nation.at(1).asInt();}
+                    } else {scene+="/final";command=nation.at(1).asInt();}
+                }
+            } else if (famePage==FamePage::Table) {scene="hall";command=cues["hall"].asInt();}
+            else if (replayPage==ReplayPage::Complete || replayPage==ReplayPage::Quick || (endingGraph && reportPage==ReportPage::Power)) {
+                scene="replay"+std::to_string(int(replayPage));command=nation.at(1).asInt();
+            } else if (introOpen || (startup.step==Startup::Step::Main && startup.open() && !startup.resume)) {
+                scene="title";command=cues["title"].asInt();
+            } else if (creatingWorld) {scene="creation";command=cues["creation"].asInt();}
+            else if (welcomeOpen) {scene="welcome";command=nation.at(1).asInt();}
+            else if (!discoveryId.empty()) {scene="discovery/"+discoveryId;command=nation.at(0).asInt();}
+            else if (currentReport && (campaign.open() || sceneEventCity)) {
+                scene=currentReport->key+"/"+campaign.title;
+                if (currentReport->key=="world.palace_award") {scene="palace";command=nation.at(1).asInt();}
+                else if (currentReport->key=="world.occupation") {
+                    for (const auto& arg:currentReport->arguments) if (arg.first=="civilization") {
+                        const auto& music=campaignBindings["audience_music"][arg.second.c_str()];
+                        command=music.isArray() ? music.at(0).asInt() : cues["barbarian_motif"].asInt();
+                    }
+                } else if (currentReport->key=="world.rival_wonder") {
+                    for (const auto& value:currentReport->arguments) if (value.first=="nation")
+                        command=campaignBindings["audience_music"][value.second.c_str()].at(0).asInt();
+                } else command=campaignBindings["event_sounds"][currentReport->key.c_str()].asInt();
+            } else if (game.conquestChoice()) {scene="capture";command=nation.at(0).asInt();}
+        }
+        if (scene==soundScene) return;
+        if (sceneVoice) battleAudio.stop(sceneVoice);
+        soundScene=std::move(scene);
+        sceneVoice=command ? battleAudio.play(combatAudio["driver"].str,command,int((SDL_GetTicks64()/17)%4)) : 0;
+    };
     auto draw = [&]() {
         if (!endingSceneSeen && !startup.open() && famePage==FamePage::Closed && reportPage==ReportPage::Closed && endgame.page==EndgameView::Closed &&
             !replay.active() && !pendingTurnUI && civilWarNotices.empty() && (game.gameOver() || game.awaitingYearLimitChoice())) {
@@ -2323,32 +2577,22 @@ int play(const PlayOptions& options) {
             !startup.open() && famePage==FamePage::Closed && reportPage==ReportPage::Closed && replayPage==ReplayPage::Closed) {
             advertSeen=true;endgame.open(EndgameView::Advertisement);
         }
+        syncSceneMusic();
         if (endgame.page!=EndgameView::Closed && endgame.page!=EndgameView::Nations) {
             const auto elapsed=SDL_GetTicks64()-endgame.started;
-            if (endgame.page==EndgameView::Arrival && elapsed>=12800) endgame.open(EndgameView::Colony,endgame.owner);
+            if (endgame.page==EndgameView::Arrival && EndgameView::ticks(elapsed)>=320*8) endgame.open(EndgameView::Colony,endgame.owner);
             if (storyStarted!=endgame.started || storyPage!=endgame.page) {
                 storyStarted=endgame.started;storyPage=endgame.page;
                 sceneStory.clear();
                 if (storyPage==EndgameView::Archaeology || storyPage==EndgameView::Arrival || storyPage==EndgameView::Colony)
                     sceneStory=endingStory();
             }
-            if (endgame.page==EndgameView::Colony && !sceneStory.empty() &&
-                SDL_GetTicks64()-endgame.started>=1600*std::max<size_t>(1,sceneStory.size()>15 ? sceneStory.size()-15 : 1))
-                endgame.open(EndgameView::ArrivalNews,endgame.owner);
-            if (endgame.page==EndgameView::Archaeology && !sceneStory.empty() && elapsed>=1800*sceneStory.size()+1000)
+            if (endgame.page==EndgameView::Archaeology && !sceneStory.empty() && EndgameView::ticks(elapsed)>=300 && EndgameView::archaeologyLine(sceneStory,EndgameView::ticks(elapsed)-300)==sceneStory.size())
                 endgame.open(EndgameView::Closed);
-            if (endgame.scene() && lastSceneSound!=endgame.started && nativeAtlas && prefs.on[CampaignPreferences::Sound]) {
-                lastSceneSound=endgame.started;
-                const auto& audio=campaignBindings["endgame"]["sounds"];
-                const int cue=endgame.page==EndgameView::Arrival ? audio["arrival"].asInt() :
-                    endgame.page==EndgameView::Colony && !endgame.owner ? audio["colony"].asInt() :
-                    endgame.page==EndgameView::Archaeology ? audio["defeat"].asInt() :
-                    endgame.page==EndgameView::Conquerors || endgame.page==EndgameView::Dynasty ?
-                    campaignBindings["audience_music"][game.civilization().c_str()].at(1).asInt() : 0;
-                if (cue) battleAudio.play(combatAudio["driver"].str,cue);
-            }
+            syncSceneMusic();
             if (endgame.page!=EndgameView::Closed) {drawEndgame();return;}
         }
+        if (palaceOpen()) {gfx.beginFrame(screenColor(0));drawPalaceAward();captureFrame();gfx.endFrame();return;}
         const auto o=setupOrigin();
         auto finishScene=[&](){captureFrame();gfx.endFrame();};
         const City* scenery=nullptr;
@@ -2360,43 +2604,33 @@ int play(const PlayOptions& options) {
             const auto* viewArt=nativeAtlas && !visuals.panorama.atlases.empty() ? &art : nullptr;
             gfx.beginFrame(screenColor(0));
             const bool founding=sceneEventCity && constructionMode==-3;
-            const auto elapsed=options.smoke && sceneEventCity ? uint64_t(founding ? 7000 : 2000) : SDL_GetTicks64()-processionStart;
+            constexpr auto reveal=EndgameView::milliseconds(60);
+            constexpr auto dissolveMs=VgaDissolve::durationMs(10);
+            const auto elapsed=options.smoke && sceneEventCity ? uint64_t(founding ? 7000 : reveal+dissolveMs) : SDL_GetTicks64()-processionStart;
             const auto animationFrame=elapsed*60/10000;
-            if (!panoramaCanvas || (sceneEventCity && constructionMode>0 && !constructionRevealed && elapsed>=1000)) {
+            if (!panoramaCanvas || (sceneEventCity && constructionMode>0 && !constructionRevealed && elapsed>=reveal)) {
                 const bool hadScenery=bool(panoramaCanvas);
                 if (!panoramaCanvas) panoramaCanvas.reset(SDL_CreateTexture(gfx.raw(),SDL_PIXELFORMAT_RGBA8888,SDL_TEXTUREACCESS_TARGET,320,200));
                 require(panoramaCanvas!=nullptr && SDL_SetRenderTarget(gfx.raw(),panoramaCanvas.get())==0,SDL_GetError());
                 SDL_RenderSetScale(gfx.raw(),1,1);SDL_RenderSetViewport(gfx.raw(),nullptr);
-                const bool dissolve=sceneEventCity && constructionMode>0 && hadScenery && elapsed>=1000 && elapsed<2000;
-                oldScenery.clear();newScenery.clear();revealedPixels=0;dissolveState=1;
-                if (dissolve) {
-                    oldScenery.resize(320*200);
-                    require(SDL_RenderReadPixels(gfx.raw(),nullptr,SDL_PIXELFORMAT_RGBA8888,oldScenery.data(),320*4)==0,SDL_GetError());
-                }
+                const bool dissolve=sceneEventCity && constructionMode>0 && hadScenery && elapsed>=reveal && elapsed<reveal+dissolveMs;
+                cityDissolve.reset();
+                if (dissolve) cityDissolve.before(gfx.raw());
                 const auto year=game.year();
                 const auto date=locale.text("panel.year",{{"year",std::to_string(year<0 ? -year : year)},{"era",locale.text(year<0 ? "era.bc" : "era.ad")}});
-                constructionRevealed=sceneEventCity && constructionMode>0 && elapsed>=1000;
+                constructionRevealed=sceneEventCity && constructionMode>0 && elapsed>=reveal;
                 drawCityPanorama(gfx,game,*scenery,visuals.panorama,viewArt,date,!sceneEventCity,
                     sceneEventCity && !constructionRevealed ? constructionMode : -1);
                 if (dissolve) {
                     if (nativeAtlas && prefs.on[CampaignPreferences::Sound])
                         battleAudio.play(combatAudio["driver"].str,campaignBindings["construction_sound"].asInt());
-                    newScenery.resize(oldScenery.size());
-                    require(SDL_RenderReadPixels(gfx.raw(),nullptr,SDL_PIXELFORMAT_RGBA8888,newScenery.data(),320*4)==0,SDL_GetError());
-                    if (!dissolveFrame) dissolveFrame.reset(SDL_CreateTexture(gfx.raw(),SDL_PIXELFORMAT_RGBA8888,SDL_TEXTUREACCESS_STREAMING,320,200));
-                    require(dissolveFrame!=nullptr,SDL_GetError());
+                    cityDissolve.after(gfx.raw());
                 }
                 require(SDL_SetRenderTarget(gfx.raw(),nullptr)==0,SDL_GetError());
             }
             SDL_Texture* frame=panoramaCanvas.get();
-            if (!oldScenery.empty() && elapsed<2000) {
-                const size_t count=size_t(elapsed-1000)*64;
-                while (revealedPixels<count) {
-                    const auto index=nextPanoramaPixel(dissolveState);oldScenery[index]=newScenery[index];++revealedPixels;
-                }
-                require(SDL_UpdateTexture(dissolveFrame.get(),nullptr,oldScenery.data(),320*4)==0,SDL_GetError());
-                frame=dissolveFrame.get();
-            }
+            if (cityDissolve.active() && elapsed>=reveal && elapsed<reveal+dissolveMs)
+                frame=cityDissolve.frame(gfx.raw(),size_t((elapsed-reveal)*64000/dissolveMs));
             if (sceneEventCity) {
                 if (!processionCanvas) processionCanvas.reset(SDL_CreateTexture(gfx.raw(),SDL_PIXELFORMAT_RGBA8888,SDL_TEXTUREACCESS_TARGET,320,200));
                 require(processionCanvas!=nullptr && SDL_SetRenderTarget(gfx.raw(),processionCanvas.get())==0,SDL_GetError());
@@ -2423,29 +2657,30 @@ int play(const PlayOptions& options) {
         if (introOpen) {
             gfx.beginFrame(screenColor(0));
             const auto& intro=campaignBindings["intro"];
-            const uint64_t ticks=(SDL_GetTicks64()-introStart)*60/1000;
-            const int position=int(std::min<uint64_t>(640,ticks*4/21));
+            loadSetupArt("main");
+            const uint64_t ticks=options.smoke ? options.presentationTick : dosTimerTicks(SDL_GetTicks64()-introStart);
+            const int position=int(std::min<uint64_t>(639,ticks*4/21));
             const int scroll=position%320;const auto& pages=intro["panorama"];
             auto strip=[&](int page,int left,int w,int dest) {
                 if (w<=0) return;
-                illustration(pages.at(size_t(page)).asString(),{}, {left,0,w,176},{o.x+dest,o.y+12,w,176},
-                    page ? "discovery_icon" : "campaign_picture");
+                illustration(pages.at(size_t(page)).asString(),intro["logo"].str, {left,0,w,176},{o.x+dest,o.y+12,w,176},
+                    page ? "discovery_icon" : "campaign_picture","",nullptr,-1,&intro["cycles"],ticks);
             };
             if (position<320) strip(0,0,scroll,320-scroll);
-            else if (position<640) {strip(0,scroll,320-scroll,0);strip(1,0,scroll,320-scroll);}
-            else strip(1,0,320,0);
+            else {strip(0,scroll,320-scroll,0);strip(1,0,scroll,320-scroll);}
             int credit=-1;
             for (const auto& cue:intro["credit_cues"].array) {
                 if (cue.at(0).asInt()>position) break;
                 credit=cue.at(1).asInt();
             }
             if (credit>=0 && size_t(credit)<credits.size()) {
-                const auto& text=credits[size_t(credit)];const int left=o.x+(320-textWidth(text,"credit"))/2;
-                for (int i=0;i<3;++i) label(gfx,left,o.y+76+6+i,text,screenColor(i==0 ? 252 : i==1 ? 248 : 250),100,"credit");
+                const auto& text=credits[size_t(credit)];const int left=o.x+160-textWidth(text,"credit")/2;
+                for (const auto& [y,ink]:{std::pair{84,252},std::pair{82,248},std::pair{83,250}})
+                    label(gfx,left,o.y+y,text,sceneColor("main",ink),100,"credit");
             }
             if (ticks>=3463) {
-                const int w=int(std::min<uint64_t>(320,(ticks-3463)*4));
-                if (w) setupImage("main",{0,64,w,80},{o.x,o.y+64,w,80});
+                const int w=int(std::min<uint64_t>(320,(ticks-3463+1)*4));
+                if (w) illustration(intro["logo"].str,"",{0,64,w,80},{o.x,o.y+64,w,80},"ending_detail","",nullptr,0,&intro["cycles"],ticks);
                 if (ticks>=4043) introOpen=false;
             }
             finishScene();return;
@@ -2477,7 +2712,8 @@ int play(const PlayOptions& options) {
             const auto& civ=rules.civilizations[size_t(rules.civilization(game.civilization()))];
             const auto tribe=dataName("civilization."+civ.id,civ.name);
             ChoiceMenu menu;
-            auto body=welcomeTemplate;
+            auto body=locale.text("story.INIT");
+            if (body=="story.INIT") body=welcomeTemplate;
             auto replace=[&](const std::string& key,const std::string& value) {
                 size_t pos=0;while ((pos=body.find(key,pos))!=std::string::npos) {body.replace(pos,key.size(),value);pos+=value.size();}
             };
@@ -2532,7 +2768,7 @@ int play(const PlayOptions& options) {
         const uint64_t now=SDL_GetTicks64();
         if (game.audience().owner<0) {
             meetingArt.close();
-            if (soundingOwner>=0) {battleAudio.stop();soundingOwner=-1;soundingCue.clear();}
+            if (soundingOwner>=0) {if (audienceVoice) battleAudio.stop(audienceVoice);soundingOwner=-1;soundingCue.clear();}
         }
         replay.advance(now);
         if (const auto* action=replay.current();action && replay.index()!=replayShown) {
@@ -2631,14 +2867,14 @@ int play(const PlayOptions& options) {
         for (int my = 0; my < miniHeight; ++my) for (int mx = 0; mx < sidebar; ++mx) {
             const auto [wx,wy]=view.miniWorld(mx,top+my);
             const auto* tile=game.tile(wx,wy);
-            if (tile && (tile->explored || options.reveal)) {
+            if (tile && (tile->explored || showMap)) {
                 const auto& t=rules.terrains[size_t(tile->terrain)];
-                const auto& pen=options.reveal ? campaignBindings["minimap_pens"][t.id.c_str()] : campaignBindings["minimap_pens"][t.land ? "seen_land" : "seen_water"];
+                const auto& pen=showMap ? campaignBindings["minimap_pens"][t.id.c_str()] : campaignBindings["minimap_pens"][t.land ? "seen_land" : "seen_water"];
                 const SDL_Color color=pen.isNull() ? SDL_Color{Uint8(t.color[0]),Uint8(t.color[1]),Uint8(t.color[2]),255} : screenColor(pen.asInt());
                 gfx.fillRectScreen(mx,top+my,1,1,color);
             }
         }
-        for (const auto& town:mapCities) if (cityKnownOnMap(town,game.tile(town.x,town.y),options.reveal)) {
+        for (const auto& town:mapCities) if (cityKnownOnMap(town,game.tile(town.x,town.y),showMap)) {
             const auto [px,py]=view.miniPixel(town.x,town.y);
             const auto* p=game.participant(town.owner);
             const auto color=visuals.civilizationColors.find(p ? p->civilization : "barbarians");
@@ -2714,18 +2950,36 @@ int play(const PlayOptions& options) {
                     if (*feature) writeLine("("+locale.text(feature)+")");
             }
         }
+        const auto foreignSprites=game.foreignMapUnits(mapUnits,mapCities,0,showMap);
+        std::map<std::pair<int,int>,size_t> occupied;
+        std::map<std::pair<int,int>,EntityId> topUnits;
+        std::set<std::pair<int,int>> sleeping;
+        for (const auto& unit:mapUnits) {
+            if (unit.transport) continue;
+            const auto cell=std::make_pair(unit.x,unit.y);
+            ++occupied[cell];
+            if (unit.owner && !foreignSprites.count(unit.id) && !(replay.active() && replay.participant(unit.id))) continue;
+            if (!topUnits.count(cell) || unit.id==selected) {
+                topUnits[cell]=unit.id;
+                if (unit.activity==Activity::Sentry) sleeping.insert(cell);else sleeping.erase(cell);
+            }
+        }
+        SpriteLayer disorder=visuals.unhappyCitizens.front();
+        disorder.destination={5,2,disorder.source.w,disorder.source.h};
         for (int row = 0; row < rows; ++row) for (int col = 0; col < cols; ++col) {
             const int wx = game.wrap(int64_t(cameraX) + col), wy = cameraY + row;
             const auto* tile = game.tile(wx, wy);
-            if (!tile || (!tile->explored && !options.reveal)) continue;
+            if (!tile || (!tile->explored && !showMap)) continue;
             const int x = sidebar + col * tileSize, y = top + row * tileSize;
-            const SDL_Color tint = game.campaignTurns() || tile->visible || options.reveal ? SDL_Color{255, 255, 255, 255} : SDL_Color{Uint8(visuals.unexploredTint[0]), Uint8(visuals.unexploredTint[1]), Uint8(visuals.unexploredTint[2]), 255};
+            const SDL_Color tint = game.campaignTurns() || tile->visible || showMap ? SDL_Color{255, 255, 255, 255} : SDL_Color{Uint8(visuals.unexploredTint[0]), Uint8(visuals.unexploredTint[1]), Uint8(visuals.unexploredTint[2]), 255};
+            art.sentryGround(!bareTerrain && sleeping.count({wx,wy}) && !mapCityAt(wx,wy));
             drawTerrain(wx,wy,x,y,tileSize,tint);
-            if (const auto* city = mapCityAt(wx, wy); city && cityKnownOnMap(*city,tile,options.reveal)) {
-                const auto size=city->owner && !options.reveal ? city->lastSeenPopulation.value_or(city->population) : city->population;
+            art.sentryGround(false);
+            if (const auto* city = mapCityAt(wx, wy); !bareTerrain && city && cityKnownOnMap(*city,tile,showMap)) {
+                const auto size=city->owner && !showMap ? city->lastSeenPopulation.value_or(city->population) : city->population;
                 const auto* participant=game.participant(city->owner);
-                if (nativeAtlas) require(art.drawCity(gfx, visuals.city, size, city->walls, (replay.active() ? replay.hasGarrison(*city) : game.hasGarrison(*city)), x, y, tileSize,
-                    participant ? participant->civilization : std::string{}), SDL_GetError());
+                if (nativeAtlas) require(art.drawCity(gfx, visuals.city, size, city->walls, occupied.count({wx,wy})!=0, x, y, tileSize,
+                    participant ? participant->civilization : city->owner==game.barbarianOwner() ? "barbarians" : game.civilization(),false,city->disorderTurns ? &disorder : nullptr), SDL_GetError());
                 else gfx.fillRectScreen(x + 3, y + 3, std::max(1, tileSize - 6), std::max(1, tileSize - 6), {225, 220, 153, 255});
                 if (!nativeAtlas) label(gfx, x, y + tileSize - 5, std::to_string(size), {255, 255, 255, 255});
             }
@@ -2734,11 +2988,10 @@ int play(const PlayOptions& options) {
         const SDL_Rect mapClip{sidebar,top,cols*tileSize,rows*tileSize};
         SDL_RenderSetClipRect(gfx.raw(),&mapClip);
         const auto* active=game.unit(selected);
-        const auto foreignSprites=game.foreignMapUnits(mapUnits,mapCities,0,options.reveal);
         for (const auto& unit:mapUnits) {
-            if (unit.transport) continue;
+            if (bareTerrain || unit.transport || topUnits[{unit.x,unit.y}]!=unit.id) continue;
             if (unit.owner && !foreignSprites.count(unit.id) && !(replay.active() && replay.participant(unit.id))) continue;
-            if (mapCityAt(unit.x,unit.y) && unit.activity!=Activity::Active) continue;
+            if (mapCityAt(unit.x,unit.y) && (unit.id!=selected || unit.activity!=Activity::Active)) continue;
             if (active && active->x==unit.x && active->y==unit.y && active->activity==Activity::Active && unit.id!=selected) continue;
             const bool moving=paintMotion.unit==unit.id && paintMotion.active(now);
             if (replay.battleTick(now)>=0 && replay.battleTick(now)<22 && replay.current()->actor==unit.id) continue;
@@ -2752,17 +3005,15 @@ int play(const PlayOptions& options) {
             const int64_t py=int64_t(top)+int64_t(unit.y-cameraY)*tileSize+int(std::lround(offset.y));
             if (px+tileSize<=sidebar || px>=sidebar+cols*tileSize || py+tileSize<=top || py>=top+rows*tileSize) continue;
             const int x=int(px),y=int(py);
-            unitIcon(unit,x,y,tileSize);
-            if (unit.id==selected && unit.activity==Activity::Active)
-                gfx.drawRectScreen(x,y,tileSize,tileSize,unit.moves ? SDL_Color{255,255,255,255} : SDL_Color{118,118,118,255});
+            unitIcon(unit,x+(moving ? 1 : 0),y+(moving ? 1 : 0),tileSize,true,!moving && occupied.at({unit.x,unit.y})>1);
         }
-        if (pickingGoTo && view.contains(focusX,focusY))
+        if ((pickingGoTo || keyboardMap) && view.contains(focusX,focusY))
             gfx.drawRectScreen(sidebar+view.wrap(int64_t(focusX)-cameraX)*tileSize,top+(focusY-cameraY)*tileSize,
                                tileSize,tileSize,{255,255,0,255});
         SDL_RenderSetClipRect(gfx.raw(),nullptr);
         SDL_RenderSetClipRect(gfx.raw(),&mapClip);
         for (const auto& city : mapCities) {
-            if (!cityKnownOnMap(city,game.tile(city.x,city.y),options.reveal)) continue;
+            if (bareTerrain || !cityKnownOnMap(city,game.tile(city.x,city.y),showMap)) continue;
             int64_t col = int64_t(city.x) - cameraX;
             if (rules.wrapX) col = (col % rules.width + rules.width) % rules.width;
             const int row = city.y - cameraY;
@@ -2911,17 +3162,17 @@ int play(const PlayOptions& options) {
                 const int wx=game.wrap(int64_t(city.x)+offset.first);const int64_t mapY=int64_t(city.y)+offset.second;
                 if (mapY<0 || mapY>=rules.height) continue;
                 const int wy=int(mapY),x=ui.map.x+column*16,y=ui.map.y+row*16;const auto* tile=game.tile(wx,wy);if (!tile) continue;
-                if (!game.exploredBy(city.owner,wx,wy) && !options.reveal) continue;
+                if (!game.exploredBy(city.owner,wx,wy) && !showMap) continue;
                 drawTerrain(wx,wy,x,y,16,{255,255,255,255});
-                if (nativeAtlas && !options.reveal) {
+                if (nativeAtlas && !showMap) {
                     constexpr int dx[]={0,1,0,-1},dy[]={-1,0,1,0};
                     for (size_t edge=0;edge<visuals.fogEdges.size();++edge)
                         if (!game.exploredBy(city.owner,game.wrap(int64_t(wx)+dx[edge]),wy+dy[edge]))
                             require(art.draw(gfx,visuals.fogEdges[edge],x,y,16),SDL_GetError());
                 }
-                if (const auto* town=game.cityAt(wx,wy);town && nativeAtlas && (town->owner==city.owner || town->lastSeenPopulation.value_or(0) || options.reveal)) {
+                if (const auto* town=game.cityAt(wx,wy);town && nativeAtlas && (town->owner==city.owner || town->lastSeenPopulation.value_or(0) || showMap)) {
                     const auto* nation=game.participant(town->owner);
-                    const auto size=town->owner==city.owner || options.reveal ? town->population : *town->lastSeenPopulation;
+                    const auto size=town->owner==city.owner || showMap ? town->population : *town->lastSeenPopulation;
                     require(art.drawCity(gfx,visuals.city,size,town->walls,!cityRoster(*town,true).empty(),x,y,16,nation ? nation->civilization : std::string{},true),SDL_GetError());
                 }
                 const bool worked=centerTile || std::find(output.worked.begin(),output.worked.end(),std::make_pair(wx,wy))!=output.worked.end();
@@ -3051,7 +3302,7 @@ int play(const PlayOptions& options) {
                 }
                 SDL_RenderSetClipRect(gfx.raw(),nullptr);
             } else {
-                drawCityOverview(gfx,game,city,ui.info,nativeAtlas ? &art : nullptr,options.reveal);
+                drawCityOverview(gfx,game,city,ui.info,nativeAtlas ? &art : nullptr,showMap);
             }
             const auto* product=rules.product(city.production);
             const int type=rules.unit(city.production);
@@ -3304,9 +3555,9 @@ int play(const PlayOptions& options) {
             if (player && nativeAtlas && prefs.on[CampaignPreferences::Sound] && (soundingOwner!=audience.owner || soundingCue!=cue)) {
                 const auto& music=campaignBindings["audience_music"][player->civilization.c_str()];
                 if (music.isArray() && music.size()==2) {
-                    if (!audience.received || audienceGreeting || (soundingOwner!=audience.owner && audience.received)) battleAudio.play(combatAudio["driver"].str,music.at(audience.received ? 1 : 0).asInt());
+                    if (!audience.received || audienceGreeting || (soundingOwner!=audience.owner && audience.received)) audienceVoice=battleAudio.play(combatAudio["driver"].str,music.at(audience.received ? 1 : 0).asInt());
                     else if (cue=="provoked" || cue=="refused" || cue=="demand_advance" || cue=="tribute" || (cue=="cancel_pact" && audience.pactDemand))
-                        battleAudio.play(combatAudio["driver"].str,campaignBindings["audience_threat"].asInt(),int((SDL_GetTicks64()/17)%4));
+                        audienceVoice=battleAudio.play(combatAudio["driver"].str,campaignBindings["audience_threat"].asInt(),int((SDL_GetTicks64()/17)%4));
                 }
                 soundingOwner=audience.owner;soundingCue=cue;
             }
@@ -3317,12 +3568,11 @@ int play(const PlayOptions& options) {
                 require(meetingArt.draw(gfx,visuals.meeting,player->civilization,game.government(audience.owner),
                     game.knows(visuals.meeting.modernTechnology,audience.owner),x,y,error,
                     {player->slot,game.powerRanking(audience.owner),tone,
-                     audience.offer=="refused" || audience.offer=="provoked",SDL_GetTicks64(),audienceGreeting ? "greeting" : audience.offer}),error);
+                     audience.offer=="refused" || audience.offer=="provoked",courtTime(),audienceGreeting ? "greeting" : audience.offer}),error);
                 if (!nativeCourt) nativeDialog({x,y+128,320,72});
             }
             if (!audienceGreeting && (audience.offer=="advances" || audience.offer=="terms" || audience.offer=="partners")) {
-                const bool courtMenu=nativeCourt && audience.offer!="advances";
-                drawChoices(exchangeMenu(),audienceChoice,audience.offer=="advances" ? "body" : audienceFont(),!courtMenu,courtMenu ? "court" : "");
+                drawChoices(exchangeMenu(),audience.paymentNotice() ? -1 : audienceChoice,audienceFont(),!nativeCourt,nativeCourt ? "court" : "");
             } else drawChoices(audienceMenu(),audienceGreeting ? -1 : audienceChoice,audienceFont(),!nativeCourt,nativeCourt ? "court" : "");
         }
         if (gameMenuOpen) drawChoices(barLayout(false),menuIndex,"body",true,{},false,true);
@@ -3405,6 +3655,7 @@ int play(const PlayOptions& options) {
             require(rules.product(options.productionHelp)!=nullptr,"Unknown production help product");openProductionHelp(options.productionHelp);
         }
     }
+    if (options.report=="palace") showCampaignNews();
     if (options.purchase && !startup.open()) {
         const auto city=std::find_if(game.cities().begin(),game.cities().end(),[](const City& c){return !c.owner;});
         require(city!=game.cities().end(),"Purchase preview requires a player city");
@@ -3460,8 +3711,16 @@ int play(const PlayOptions& options) {
                  keys.isBound(Action::Skip,event.key.keysym.scancode))) continue;
         } else if (!SDL_WaitEventTimeout(&event, (motion.active(SDL_GetTicks64()) || replay.active()) ? 16 : int(std::min(blinkMs,50u)))) { draw(); continue; }
         if (event.type == SDL_QUIT) break;
+        if (options.keyboardOnly && (event.type==SDL_MOUSEMOTION || event.type==SDL_MOUSEWHEEL ||
+            ((event.type==SDL_MOUSEBUTTONDOWN || event.type==SDL_MOUSEBUTTONUP) && event.button.which!=keyboardPointer))) continue;
+        if (event.type==SDL_KEYUP && event.key.keysym.scancode==heldDirection) heldDirection=SDL_SCANCODE_UNKNOWN;
+        if (event.type==SDL_WINDOWEVENT && event.window.event==SDL_WINDOWEVENT_FOCUS_LOST) heldDirection=SDL_SCANCODE_UNKNOWN;
+        if (event.type==SDL_WINDOWEVENT && event.window.event==SDL_WINDOWEVENT_SIZE_CHANGED) {resize();draw();continue;}
+        if (bareTerrain) {
+            if ((event.type==SDL_KEYDOWN && !event.key.repeat) || event.type==SDL_MOUSEBUTTONDOWN) bareTerrain=false;
+            draw();continue;
+        }
         if (endgame.page!=EndgameView::Closed) {
-            if (event.type==SDL_WINDOWEVENT && event.window.event==SDL_WINDOWEVENT_SIZE_CHANGED) resize();
             if (event.type==SDL_KEYDOWN && !event.key.repeat && keys.isBound(Action::Save,event.key.keysym.scancode)) saveSession();
             else if (event.type==SDL_KEYDOWN && !event.key.repeat && keys.isBound(Action::Load,event.key.keysym.scancode)) loadSession();
             else if ((event.type==SDL_KEYDOWN && !event.key.repeat) || (event.type==SDL_MOUSEBUTTONDOWN && event.button.button==SDL_BUTTON_LEFT)) {
@@ -3484,7 +3743,6 @@ int play(const PlayOptions& options) {
         if (cityOpen && cityTab==3 && (event.type==SDL_MOUSEBUTTONDOWN || (event.type==SDL_KEYDOWN && !event.key.repeat))) {
             cityTab=0;panoramaCanvas.reset();draw();continue;
         }
-        if (event.type==SDL_WINDOWEVENT && event.window.event==SDL_WINDOWEVENT_SIZE_CHANGED) { resize();draw();continue; }
         if ((motion.active(SDL_GetTicks64()) || replay.active()) && (event.type==SDL_KEYDOWN || event.type==SDL_MOUSEBUTTONDOWN)) {
             if (replay.active() && event.type==SDL_KEYDOWN && (keys.isBound(Action::End,event.key.keysym.scancode) ||
                 keys.isBound(Action::Continue,event.key.keysym.scancode) || keys.isBound(Action::Skip,event.key.keysym.scancode))) continue;
@@ -3564,6 +3822,37 @@ int play(const PlayOptions& options) {
                 else if (campaign.first+articleRows<int(campaign.rows.size())) {
                     campaign.first+=articleRows;campaign.selected=campaign.first;
                 } else next();
+            }
+        } else if (palaceOpen()) {
+            const bool click=event.type==SDL_MOUSEBUTTONDOWN && event.button.button==SDL_BUTTON_LEFT;
+            const bool key=event.type==SDL_KEYDOWN && !event.key.repeat;
+            if (key || click) {
+                const auto bounds=bookBounds();
+                const SDL_Point point{click ? event.button.x : 0,click ? event.button.y : 0};
+                if (click && !SDL_PointInRect(&point,&bounds)) continue;
+                const int x=(point.x-bounds.x)*320/bounds.w,y=(point.y-bounds.y)*200/bounds.h;
+                const auto symbol=key ? event.key.keysym.sym : SDLK_UNKNOWN;
+                if (palaceStage==PalaceStage::Notice || palaceStage==PalaceStage::Reveal) campaign.close();
+                else if (symbol==SDLK_ESCAPE) campaign.close();
+                else if (symbol==SDLK_RETURN || symbol==SDLK_KP_ENTER) campaign.activate();
+                else if (symbol==SDLK_UP || symbol==SDLK_LEFT) campaign.move(-1,12);
+                else if (symbol==SDLK_DOWN || symbol==SDLK_RIGHT) campaign.move(1,12);
+                else if (palaceStage==PalaceStage::Styles) {
+                    const int style=click ? x/107 : int(symbol)-SDLK_1;
+                    if (style>=0 && style<3) {campaign.selected=style;campaign.activate();}
+                } else {
+                    int target=click ? (y<154 ? (x+12)/48+1 : x/107+9) :
+                        symbol>=SDLK_a && symbol<=SDLK_c ? int(symbol)-SDLK_a+9 : int(symbol)-SDLK_0;
+                    if (target>=1 && target<=7) {
+                        const auto& h=game.palaceHeights();
+                        while (target<4 && h[target]<0 && h[target+1]<=0) ++target;
+                        while (target>4 && h[target]<0 && h[target-1]<=0) --target;
+                    }
+                    int row=0;
+                    for (int i=1;i<12;++i) if (game.canExtendPalace(i)) {
+                        if (i==target) {campaign.selected=row;campaign.activate();break;}++row;
+                    }
+                }
             }
         } else if (campaign.open()) {
             const auto r=campaignRect();
@@ -3873,6 +4162,20 @@ int play(const PlayOptions& options) {
                     },nullptr);
                 }
             };
+            if (game.audience().paymentNotice() && !audienceGreeting) {
+                const bool click=event.type==SDL_MOUSEBUTTONDOWN && event.button.button==SDL_BUTTON_LEFT;
+                if (click || (event.type==SDL_KEYDOWN && !event.key.repeat && (key==SDLK_RETURN || key==SDLK_SPACE || key==SDLK_ESCAPE))) {
+                    order({Order::Audience,0,game.audience().owner,0,"acknowledge"});flushConfirmations();draw();continue;
+                }
+                if (event.type==SDL_KEYDOWN && !keys.isBound(Action::Save,event.key.keysym.scancode) &&
+                    !keys.isBound(Action::Load,event.key.keysym.scancode) && !keys.isBound(Action::Quit,event.key.keysym.scancode)) continue;
+            }
+            if (audienceMessage()) {
+                const bool click=event.type==SDL_MOUSEBUTTONDOWN && event.button.button==SDL_BUTTON_LEFT;
+                if (click || key==SDLK_RETURN || key==SDLK_SPACE || key==SDLK_ESCAPE) {
+                    answer(key!=SDLK_ESCAPE && game.audienceCanNegotiate());draw();continue;
+                }
+            }
             auto selectMeeting=[&](int index) {
                 if (!game.audience().received && index==2) {audienceChoice=0;dossier(game.audience().owner);}
                 else if (!game.audience().received) answer(index==0);
@@ -3900,13 +4203,12 @@ int play(const PlayOptions& options) {
                         const int step=key==SDLK_UP ? -1 : 1;
                         for (int n=audienceChoice+step;n>=0 && n<int(choices.size());n+=step)
                             if (!choices[size_t(n)].first.empty()) {audienceChoice=n;break;}
-                    } else if (key==SDLK_RETURN && audienceChoice<int(choices.size()) && !choices[size_t(audienceChoice)].first.empty())
+                    } else if ((key==SDLK_RETURN || key==SDLK_SPACE) && audienceChoice<int(choices.size()) && !choices[size_t(audienceChoice)].first.empty())
                         order({Order::Audience,0,game.audience().owner,0,choices[size_t(audienceChoice)].first});
                 } else if (game.audience().offer=="advances") {
                     const auto options=game.audienceAdvances();
-                    if (key==SDLK_ESCAPE) answer(false);
-                    else if (key==SDLK_UP || key==SDLK_DOWN) audienceChoice=std::clamp(audienceChoice+(key==SDLK_UP ? -1 : 1),0,int(options.size())-1);
-                    else if (key==SDLK_RETURN) order({Order::Audience,0,game.audience().owner,0,rules.technologies[size_t(options.at(size_t(audienceChoice)))].id});
+                    if (key==SDLK_UP || key==SDLK_DOWN) audienceChoice=std::clamp(audienceChoice+(key==SDLK_UP ? -1 : 1),0,int(options.size())-1);
+                    else if (key==SDLK_RETURN || key==SDLK_SPACE) order({Order::Audience,0,game.audience().owner,0,rules.technologies[size_t(options.at(size_t(audienceChoice)))].id});
                 } else if (key==SDLK_ESCAPE) answer(false);
                 else if (key==SDLK_RETURN || key==SDLK_SPACE) selectMeeting(audienceChoice);
                 else if ((!game.audience().received || proposal) && (key==SDLK_UP || key==SDLK_DOWN)) {
@@ -4320,7 +4622,10 @@ int play(const PlayOptions& options) {
                     else cityMap.scroll(-event.wheel.x,-event.wheel.y);
                 }
             }
-        } else if (event.type == SDL_KEYDOWN && !event.key.repeat) {
+        } else if (event.type==SDL_KEYDOWN) {
+            if (!keyboardMap && event.key.repeat && (event.key.keysym.scancode!=heldDirection || heldDirection==SDL_SCANCODE_UNKNOWN ||
+                selected!=heldUnit || game.turn()!=heldTurn)) continue;
+            if (!event.key.repeat) heldDirection=SDL_SCANCODE_UNKNOWN;
             const auto letter = event.key.keysym.sym;
             if (event.key.keysym.mod&KMOD_ALT) {
                 switch (letter) {
@@ -4330,11 +4635,66 @@ int play(const PlayOptions& options) {
                 case SDLK_w:worldMenuOpen=true;worldRow=0;break;
                 case SDLK_c:book.index(campaign);break;
                 case SDLK_q:confirmExit(false);break;
-                case SDLK_h:if (game.year()<0 && prefs.advice(game.difficulty())) book.commandHelp(campaign);break;
+                case SDLK_h:book.commandHelp(campaign);break;
+                case SDLK_m:updateCursor();break;
+                case SDLK_r:game.randomizeLeaders();campaign.show(locale.text("notice.leaders_randomized"),{});break;
+                case SDLK_v:{
+                    auto changed=prefs;changed.on[CampaignPreferences::Sound]=!changed.on[CampaignPreferences::Sound];
+                    if (changed.save(saves)) {
+                        prefs=changed;if (!prefs.on[CampaignPreferences::Sound]) battleAudio.stop();
+                        campaign.show(locale.text(prefs.on[CampaignPreferences::Sound] ? "options.sound_on" : "options.sound_off"),{});
+                    } else message=locale.text("notice.save_failed");
+                    break;
+                }
                 default:break;
                 }
                 draw();continue;
             }
+            if (awaitingRevealKey) {
+                awaitingRevealKey=false;
+                if (letter==SDLK_CARET || (letter==SDLK_6 && (event.key.keysym.mod&KMOD_SHIFT))) showMap=!showMap;
+                draw();continue;
+            }
+            if (letter==SDLK_PERCENT || (letter==SDLK_5 && (event.key.keysym.mod&KMOD_SHIFT))) {
+                awaitingRevealKey=true;continue;
+            }
+            if (event.key.keysym.mod&KMOD_NUM) {
+                const std::array<SDL_Keycode,8> pan={SDLK_KP_8,SDLK_KP_2,SDLK_KP_4,SDLK_KP_6,SDLK_KP_7,SDLK_KP_9,SDLK_KP_1,SDLK_KP_3};
+                const auto direction=std::find(pan.begin(),pan.end(),letter);
+                if (direction!=pan.end()) {
+                    const auto delta=keyDirections[size_t(direction-pan.begin())];
+                    focusX=view.wrap(view.x+view.columns()/2+delta.first*4);
+                    focusY=std::clamp(view.y+view.rows()/2+delta.second*4,0,rules.height-1);
+                    view.center(focusX,focusY);draw();continue;
+                }
+            }
+            if (options.keyboardOnly && (letter==SDLK_TAB || (keyboardMap && letter==SDLK_ESCAPE))) {
+                if (!event.key.repeat) {
+                    if (!keyboardMap) {
+                        const auto* active=game.unit(selected);
+                        focusX=active && view.contains(active->x,active->y) ? active->x : view.wrap(view.x+view.columns()/2);
+                        focusY=active && view.contains(active->x,active->y) ? active->y : std::min(rules.height-1,view.y+view.rows()/2);
+                    }
+                    keyboardMap=!keyboardMap;
+                }
+                draw();continue;
+            }
+            if (keyboardMap) {
+                if ((letter==SDLK_RETURN || letter==SDLK_KP_ENTER) && !event.key.repeat) {
+                    SDL_Event click{};click.type=SDL_MOUSEBUTTONDOWN;click.button.button=SDL_BUTTON_LEFT;
+                    click.button.which=keyboardPointer;click.button.clicks=1;
+                    click.button.x=sidebar+view.wrap(int64_t(focusX)-view.x)*tileSize+tileSize/2;
+                    click.button.y=top+(focusY-view.y)*tileSize+tileSize/2;
+                    deferredInput.push_back({click,game.turn()});
+                } else for (size_t i=0;i<keyDirections.size();++i) if (keys.isBound(Action(i),event.key.keysym.scancode)) {
+                    focusX=view.wrap(int64_t(focusX)+keyDirections[i].first);
+                    focusY=std::clamp(focusY+keyDirections[i].second,0,rules.height-1);
+                    if (!view.contains(focusX,focusY)) view.center(focusX,focusY);
+                    break;
+                }
+                draw();continue;
+            }
+            if (letter==SDLK_t) {bareTerrain=true;draw();continue;}
             if (letter==SDLK_s && (event.key.keysym.mod&KMOD_SHIFT)) {if (game.turn()>0) fileSlots(true);draw();continue;}
             if (letter==SDLK_SLASH || letter==SDLK_QUESTION) {beginFind();draw();continue;}
 
@@ -4350,6 +4710,7 @@ int play(const PlayOptions& options) {
             for (size_t i = 0; i < size_t(Action::Count); ++i) {
                 const auto action = Action(i); if (!keys.isBound(action, key)) continue;
                 if (i < 8) {
+                    heldUnit=selected;heldTurn=game.turn();heldDirection=key;
                     const auto [dx,dy]=keyDirections[i];
                     order({Order::Move,0,dx,dy});
                 } else if (action == Action::Found) {
@@ -4414,13 +4775,13 @@ int play(const PlayOptions& options) {
                 const auto* clicked = game.tile(wx, wy);
                 if (!clicked) continue;
                 if (event.button.button == SDL_BUTTON_RIGHT) {
-                    if (!clicked->explored && !options.reveal) continue;
+                    if (!clicked->explored && !showMap) continue;
                     if (const auto* unit = game.unit(selected)) {
                         int dx = wx - unit->x; if (rules.wrapX && dx > rules.width / 2) dx -= rules.width; if (rules.wrapX && dx < -rules.width / 2) dx += rules.width;
                         order({Order::Move, 0, dx, wy - unit->y, {}});
                     }
                 } else if (event.button.button == SDL_BUTTON_LEFT) {
-                    if (const auto* city=game.cityAt(wx,wy); city && cityKnownOnMap(*city,clicked,options.reveal)) {
+                    if (const auto* city=game.cityAt(wx,wy); city && cityKnownOnMap(*city,clicked,showMap)) {
                         if (city->owner==0) {
                             for (size_t i=0;i<game.cities().size();++i) if (game.cities()[i].id==city->id) { selectedCity=i;cityCursor=CityCursor::None;cityMap.reset();roster.first=0;cityOpen=true;break; }
                         } else if (event.button.clicks>=2) order({Order::Audience,0,city->owner,0,"request"});
@@ -4429,7 +4790,7 @@ int play(const PlayOptions& options) {
                     }
                     pickerUnits.clear();std::vector<const Unit*> stack;
                     const Unit* foreign=nullptr;
-                    const auto foreignSprites=game.foreignMapUnits(game.units(),game.cities(),0,options.reveal);
+                    const auto foreignSprites=game.foreignMapUnits(game.units(),game.cities(),0,showMap);
                     for (const auto& unit:game.units()) if (unit.x==wx && unit.y==wy) {
                         if (playerCanSelect(unit)) stack.push_back(&unit);
                         else if (foreignSprites.count(unit.id)) foreign=&unit;

@@ -11,10 +11,12 @@
 
 using namespace firstdawn;
 namespace fs=std::filesystem;
-int main() {
+int main(int argc,char** argv) {
     using namespace std::chrono_literals;
     try {
-        SDL_SetMainReady();SDL_setenv("SDL_VIDEODRIVER","dummy",1);
+        const bool licensed=argc==2;
+        SDL_SetMainReady();SDL_setenv("SDL_VIDEODRIVER","dummy",1);SDL_setenv("SDL_AUDIODRIVER","dummy",1);
+        if (licensed && !scrp::Vfs::mountDir(argv[1])) throw std::runtime_error("Missing licensed installation");
         const auto dir=(fs::current_path()/"build"/("turn-news-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count())));
         fs::create_directories(dir);
         Rules rules;Limits limits;std::string error;
@@ -26,9 +28,10 @@ int main() {
         const std::string slot="first-city.json";
         std::vector<TurnEvent> reports={{"world.pirates_land",{{"city","North"}},std::make_pair(20,11)},
             {"world.barbarian_ransom",{{"gold","100"}},std::make_pair(6,4)},{"world.palace_award",{}}};
+        if (licensed) reports.erase(reports.begin(),reports.end()-1);
         if (!source.save(saves,slot,error,reports)) throw std::runtime_error(error);
-        PlayOptions options;options.base=fs::current_path().string();options.resources="missing-originals";
-        options.diagnostic=true;options.seed=1;options.difficulty=2;options.civilization="romans";options.competition=3;
+        PlayOptions options;options.base=fs::current_path().string();options.resources=licensed ? argv[1] : "missing-originals";
+        options.diagnostic=!licensed;options.seed=1;options.difficulty=2;options.civilization="romans";options.competition=3;
         options.script="tests/fixtures/independent_turns.json";options.scenarioStart=true;options.saveDirectory=fs::relative(dir,fs::current_path()).string();
         std::string failure,playError;std::atomic<bool> stopped{false};
         std::thread input([&] {
@@ -47,7 +50,7 @@ int main() {
                         Game copy(rules,limits);std::vector<TurnEvent> pending;std::string detail;
                         if (!copy.load(saves,slot,detail,&pending)) continue;
                         if (pending.size()!=count || (count && (pending.front().key!=reports[reports.size()-count].key ||
-                            pending.front().focus!=reports[reports.size()-count].focus))) throw std::runtime_error("Incorrect unread reports after saving");
+                            pending.front().focus!=reports[reports.size()-count].focus))) throw std::runtime_error("Unread reports after saving: expected "+std::to_string(count)+", got "+std::to_string(pending.size()));
                         if (chooseStyle && pending.front().arguments!=std::vector<std::pair<std::string,std::string>>{{"section","3"}})
                             throw std::runtime_error("Palace style choice was lost");
                         if (!count && copy.palaceSprite(3)!=std::make_optional(std::make_pair(1,0)))
@@ -56,13 +59,23 @@ int main() {
                     }
                     throw std::runtime_error("Timed out saving a campaign report");
                 };
-                key(SDLK_RIGHTBRACKET);std::this_thread::sleep_for(250ms);checkpoint(3);
-                key(SDLK_RETURN);std::this_thread::sleep_for(200ms);checkpoint(2);
-                key(SDLK_RIGHTBRACKET);std::this_thread::sleep_for(200ms);checkpoint(2);
-                key(SDLK_RETURN);std::this_thread::sleep_for(200ms);checkpoint(1);
-                key(SDLK_RETURN);std::this_thread::sleep_for(200ms);checkpoint(1,true);
-                key(SDLK_RIGHTBRACKET);std::this_thread::sleep_for(200ms);checkpoint(1,true);
-                key(SDLK_DOWN);key(SDLK_RETURN);std::this_thread::sleep_for(200ms);checkpoint(0);
+                if (licensed) {
+                    key(SDLK_RIGHTBRACKET);std::this_thread::sleep_for(250ms);checkpoint(1);
+                    key(SDLK_RETURN);std::this_thread::sleep_for(100ms);
+                    key(SDLK_3);std::this_thread::sleep_for(150ms);checkpoint(1,true);
+                    key(SDLK_RIGHTBRACKET);std::this_thread::sleep_for(200ms);checkpoint(1,true);
+                    key(SDLK_2);std::this_thread::sleep_for(150ms);checkpoint(1);
+                    key(SDLK_RIGHTBRACKET);std::this_thread::sleep_for(200ms);checkpoint(1);
+                    key(SDLK_RETURN);std::this_thread::sleep_for(150ms);checkpoint(0);
+                } else {
+                    key(SDLK_RIGHTBRACKET);std::this_thread::sleep_for(250ms);checkpoint(3);
+                    key(SDLK_RETURN);std::this_thread::sleep_for(200ms);checkpoint(2);
+                    key(SDLK_RIGHTBRACKET);std::this_thread::sleep_for(200ms);checkpoint(2);
+                    key(SDLK_RETURN);std::this_thread::sleep_for(200ms);checkpoint(1);
+                    key(SDLK_RETURN);std::this_thread::sleep_for(200ms);checkpoint(1,true);
+                    key(SDLK_RIGHTBRACKET);std::this_thread::sleep_for(200ms);checkpoint(1,true);
+                    key(SDLK_DOWN);key(SDLK_RETURN);std::this_thread::sleep_for(200ms);checkpoint(0);
+                }
             } catch (const std::exception& e) {failure=e.what();}
             SDL_Event e{};e.type=SDL_QUIT;SDL_PushEvent(&e);
         });

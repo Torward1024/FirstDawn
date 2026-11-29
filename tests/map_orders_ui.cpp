@@ -25,17 +25,20 @@ void checkSaved(const Game& expected,const std::string& directory,const char* st
     std::error_code fileError;
     auto lastRead=std::filesystem::last_write_time(path,fileError);
     key(SDLK_LEFTBRACKET);
-    for (int attempt=0;attempt<60;++attempt) {
+    const auto start=std::chrono::steady_clock::now();
+    auto retry=start+600ms;
+    while (std::chrono::steady_clock::now()<start+12s) {
         std::this_thread::sleep_for(100ms);
-        if (attempt==5 || attempt==15 || attempt==30) key(SDLK_LEFTBRACKET);
+        const auto now=std::chrono::steady_clock::now();
+        if (now>=retry) {key(SDLK_LEFTBRACKET);retry=now+1s;}
         // Wait for atomic publication before opening the file. A Windows reader can block replacement.
         const auto written=std::filesystem::last_write_time(path,fileError);
         if (fileError || written==lastRead) continue;
-        lastRead=written;
         std::string bytes;
         {std::ifstream file(path);if (file) bytes.assign(std::istreambuf_iterator<char>(file),{});}
         J saved;
         if (scrp::Json::parse(bytes,saved)) {
+            lastRead=written;
             auto& payload=saved.contains("payload") ? field(saved,"payload") : saved;
             erase(payload,"fame_id"); // Save metadata is outside the model snapshot.
             const bool reportMatches=!unread || (payload.contains("unread_reports") && encode(payload["unread_reports"])==expectedReport);

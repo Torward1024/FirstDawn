@@ -1,10 +1,10 @@
 # Implementation audit, updated 2026-11-29
 
-FirstDawn **0.79.0** has **104 verified, 15 partial, 2 missing and 0 unresearched** requirements. The inventory covers 121 original-game contracts, 47 commands, 173 catalog entries, 52 effect keys and 24 native modules.
+FirstDawn **0.80.0** has **113 verified, 6 partial, 2 missing and 0 unresearched** requirements. The inventory covers 121 original-game contracts, 47 commands, 173 catalog entries, 52 effect keys and 24 native modules.
 
-The first eight roadmap sections have comparison records. The information package covers all five contracts. The licensed DOS executable supplies the order of 169 distinct index entries, three Top 5 rankings and thirteen demographic values and ranks. All three 320×200 index frames match the original VGA rendering. [Information reports and Civilopedia](INFORMATION_REPORTS.md)
+Nine of the eleven presentation requirements are verified. Ten whole title frames, twenty-five conquest frames, 33 palace and award frames and the Roman launch dock match the DOS renderer. Eighteen diplomatic speech and selection screens, four full greetings and 44 successive animation frames also match. SDL replays follow a treaty signature, selection of a third-party target and a technology exchange. The DOS routines supply map-layer, unit, city, glyph, clipping, clock and star-motion results. The licensed audio checks cover 48 IBM PIT traces and 49 sequences for each of AdLib, Tandy and Roland. SDL output was recorded for the IBM speaker, AdLib and Tandy. Complete composited transition coverage and an MT-32 rendering comparison remain open. [Presentation comparisons](PRESENTATION.md)
 
-All 151 Windows tests passed in 171 seconds with two local test processes. The Release resource check decoded 116 images, 38 palettes and nine font sets with zero errors. Ten inherited palettes remain in the presentation audit. The model and SDL replays exercise the advisor shortcuts, reports, index pages, article navigation, options and quit confirmation. The next section contains eleven graphics, input and audio requirements. The two missing contracts are playable DOS-save import and full-campaign comparisons.
+The Windows suite passed all 154 tests in 341.32 seconds. Eleven additional local checks passed with the DOS installation, sound-bank exports and SDL recordings. The release executable also matched ten title frames, twenty-five conquest frames and five palace layouts against the native compositor.
 
 The [roadmap](ROADMAP.md) owns delivery priorities. The [requirement inventory](parity.json) supplies the counts and the [generated comparison index](PARITY_STATUS.md).
 
@@ -15,6 +15,7 @@ remains partial. Each row records the evidence and remaining scope at the time o
 
 | Delivered slice | Evidence | Broader work still open |
 | --- | --- | --- |
+| VGA graphics, input and audio (0.80) | 4,048 terrain cases, 1,384 unit samples, 384 city samples, nine fonts, 116 images and five audio drivers. [Playable features and checks](PRESENTATION.md) | The return from exchanged technology through its discovery report, full frames for several advisors and rendered MT-32 playback. |
 | Advisors, reports and Civilopedia (0.79) | Six advisors, World reports, all six indexes, the Game menu and contextual help. [Information screen comparisons](INFORMATION_REPORTS.md) | Detailed presentation, input and audio comparisons continue in the next package. |
 | Spaceships and every ending (0.78) | City delivery through a saved space victory, competing arrivals, loss of a palace, retirement, original scene and score comparisons. [Spaceflight](SPACEFLIGHT.md) | All eight requirements have comparisons. Full campaigns and remaining audio drivers are tracked separately. |
 | Governments, wonders and global events (0.77) | The DOS comparisons cover 1,144 budget choices and cancellations, 168 wonder lookups, 225 pollution calculations, ten cabinets and seven speaker streams. [Governments and global events](GOVERNMENTS.md) | All 12 requirements have comparisons. |
@@ -75,7 +76,7 @@ remains partial. Each row records the evidence and remaining scope at the time o
 | Governments, wonders and global events | 12 | 0 | 0 | 0 |
 | Spaceships and every ending | 8 | 0 | 0 | 0 |
 | Advisors, reports and Civilopedia | 5 | 0 | 0 | 0 |
-| Close graphics, input and audio comparisons | 0 | 11 | 0 | 0 |
+| Close graphics, input and audio comparisons | 9 | 2 | 0 | 0 |
 | Persistence and full-game release validation | 0 | 4 | 2 | 0 |
 
 The inventory tracks 47 commands. Home, disband, retirement, year-limit decisions, research choices, purchases, wonder assistance, embassy, investigation and sabotage have comparisons. Embarkation and unloading have cargo, landing and SDL comparisons. All six fitting choices and launch have DOS comparisons, including a World-menu flight and a saved arrival.

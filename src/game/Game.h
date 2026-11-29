@@ -23,6 +23,7 @@ struct Tile {
     bool railroad = false, fortress = false;
     uint8_t lastSeenImprovements=0;
     int landClaim=-1;
+    bool alternateRiver=false;
     uint8_t improvementFlags() const {
         return uint8_t(road | (irrigation<<1) | (mine<<2) | (pollution<<3) | (railroad<<4) | (fortress<<5));
     }
@@ -199,6 +200,9 @@ struct EmbassyReport {
     std::vector<std::string> advances;
 };
 struct Audience { int owner=-1; bool received=false; std::string offer{};uint64_t gold=0;int target=-1;std::optional<bool> waiveTribute{};bool diplomatVisit=false,pactDemand=false;
+    // Older saved exchanges determine the outgoing advance at selection time.
+    std::optional<std::string> exchangePayment{};
+    bool paymentNotice() const {return exchangePayment && !exchangePayment->empty();}
     bool terms() const {
         return target>=0 || offer=="exchange" || offer=="demand_advance" || offer=="gift_advance" ||
             offer=="gift_cash" || offer=="surrender";
@@ -211,6 +215,9 @@ class Game {
 public:
     explicit Game(Rules rules, Limits limits = {}) : rules_(std::move(rules)), limits_(std::move(limits)) {}
     const Rules& rules() const { return rules_; }
+    void randomizeLeaders();
+    int random(int max); // The spacecraft display also advances the DOS campaign random stream.
+    const std::array<int,3>& leaderTraits(const CivilizationRule&) const;
     const std::string& fameId() const { return fameId_; }
     const CampaignHistory& history() const {return history_;}
     ReplayMap makeReplayMap(const ReplayStyle& style) const {return ReplayMap(*this,style,replacementSites_.region);}
@@ -380,6 +387,7 @@ public:
     bool scenario(const scrp::JsonValue& script, std::string& error, bool setupOnly=false);
 private:
     Rules rules_;
+    std::map<std::string,std::array<int,3>> leaderTraits_;
     Limits limits_;
     uint64_t turn_ = 0, money_ = 0, research_ = 0;
     GameOutcome outcome_=GameOutcome::Ongoing;
@@ -676,7 +684,6 @@ private:
     void destroyCity(EntityId city);
     void removeUnits(std::set<EntityId> lost,bool reportBattle=false);
     std::map<std::pair<int,int>,uint64_t> combatLosses_;
-    int random(int max);
     bool sameContinent(const City& a,const City& b) const;
     bool worldKnows(const std::string& id) const;
     void workStep(Unit& unit,bool recordEvent = true);
