@@ -37,7 +37,7 @@ To repeat the licensed comparison, install Unicorn and Pillow for the Python int
 python tools/check_dos_campaigns.py D:\Games\Dos\Civ build/cmake/firstdawn_dos_save_tests.exe --game .\firstdawn.exe --file-ui build/cmake/firstdawn_startup_ui_tests.exe
 ```
 
-To compare disk saves at every command in the registered campaign scenarios, run `python tools/check_campaign_saves.py build/cmake --resources D:/Games/Dos/Civ`. Each command runs twice, once with continuous state and once in a fresh instance loaded from disk. The licensed profile adds both historical Earth games. Together the 72 replays compare 326 orders and 72 final saves. Add `--full-game` for the 487-turn Roman campaign, including 503 on-disk decision boundaries and the final defeat.
+To compare disk saves at every command in the registered campaign scenarios, run `python tools/check_campaign_saves.py build/cmake --resources D:/Games/Dos/Civ`. Each command runs twice, once with continuous state and once in a fresh instance loaded from disk. The licensed profile adds both historical Earth games. Together the 72 replays compare 326 orders and 72 final saves. Add `--full-game` for the 305-turn Roman campaign, including 316 on-disk decision boundaries and the final defeat.
 
 To replay orders from an original save, combine `--dos-slot` with `--simulate` and a command-only scenario. Fixtures may also assert the resulting game outcome. `tests/scenarios/dos_retirement.json` exercises this path.
 
