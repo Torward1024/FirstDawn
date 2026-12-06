@@ -17,8 +17,11 @@ The population row shows happy, content and unhappy workers and specialists.
 Resource rows show food, shields, trade and luxury/tax/science allocations. The
 worked-area preview includes terrain, improvements, the city and resource layers.
 Unexplored cells retain the panel background. The food box changes its icon pitch
-with population; Granary draws a divider beneath stored food. Production storage
-compresses horizontally for expensive projects. Drawing remains bounded when
+with population. Resizing an open city spreads the food and production icons
+across their new storage areas at the configured sprite scale. The Granary
+divider follows the middle of the food box. A cheap unit occupies fewer rows
+than a wonder, and expensive projects can fit several shields per icon width.
+Drawing remains bounded when
 JSON settings permit counters larger than the original display could represent.
 
 Owned wonders precede ordinary improvements in the staggered list. Clicking a
@@ -99,7 +102,12 @@ coordinates, production changes, cancelled purchases, building sales and paging,
 workers, specialists, tabs and garrison activation. Storage geometry and extreme
 counter cases are checked without loading original resources.
 Layout checks include wide/tall windows, panel bounds and fixed sprite/button
-sizes. SDL resize tests verify clicks and wheel positions at the moved controls
+sizes. A rendering test resizes the same open city horizontally and vertically,
+then shrinks it back to 320x200. It checks the positions and pixel counts of
+100 food icons and 39 shields at each size. A separate comparison with the
+original artwork toggles the Granary at 320x200, 640x360 and 1001x701. At both
+1x and 2x, the changed food pixels occupy just the divider's center row.
+SDL resize tests also verify clicks and wheel positions at the moved controls
 without changing the configured game scale.
 Rename replays cover mouse/keyboard opening, confirmation, cancellation, empty
 input, Unicode Backspace, long names, blocked underlying controls and saved names

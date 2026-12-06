@@ -251,7 +251,7 @@ void Game::advanceUnits() {
     for (auto& u:units_) {
         if (u.owner!=0) continue;
         u.triremeChecked=false;
-        if (u.activity==Activity::Fortifying) {u.activity=Activity::Fortified;u.moves=0;}
+        if (u.activity==Activity::Fortifying) finishFortification(u);
         else u.moves=unitMovement(u);
     }
 }

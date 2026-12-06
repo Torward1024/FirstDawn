@@ -1,6 +1,6 @@
 # Restoring the complete original game
 
-The current development version is 0.81.0. The [implementation audit](IMPLEMENTATION_STATUS.md) lists each package and the [generated inventory](PARITY_STATUS.md) lists every acceptance contract.
+The current development version is 0.81.1. The [implementation audit](IMPLEMENTATION_STATUS.md) lists each package and the [generated inventory](PARITY_STATUS.md) lists every acceptance contract.
 
 My target for 1.0.0 is the full original Civilization: rules, opponents, every
 screen, graphics, input, sound and complete games. Feature priorities determine
@@ -82,7 +82,7 @@ remaining comparisons and shared input/audio gaps; it is not permission to defer
 all original interfaces until gameplay is finished. Every package must produce a
 playable path with state persistence, not disconnected placeholder controls.
 
-The remaining work includes complete diplomatic and advisor frames, DOS campaign state and AI decisions, saved dialogs, native branch classification and recorded playthroughs through each ending. The reference audio boundary for Roland is the MIDI stream emitted by the shipped driver. [DOS campaign evidence](DOS_CAMPAIGNS.md)
+The remaining work includes the diplomatic return from discovery and additional advisor states, DOS campaign state and AI decisions, saved dialogs, native branch classification and recorded playthroughs through each ending. The reference audio boundary for Roland is the MIDI stream emitted by the shipped driver. [DOS campaign evidence](DOS_CAMPAIGNS.md)
 
 ## Commands and private exports
 

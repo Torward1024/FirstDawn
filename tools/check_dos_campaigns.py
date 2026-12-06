@@ -6,6 +6,7 @@ Only local temporary saves and numeric observations are produced.
 import argparse
 import hashlib
 import json
+import os
 import re
 import struct
 import subprocess
@@ -17,6 +18,7 @@ from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_CS, UC_X
                                UC_X86_REG_ES, UC_X86_REG_IP, UC_X86_REG_SP, UC_X86_REG_SS)
 
 from read_civ1_tables import SUPPORTED_SHA256, unpack_exepack
+from check_dos_reference import report_frame_digest
 
 
 DATA = 0x60000
@@ -253,6 +255,12 @@ def compare(image, modules, sve, imported, calendar):
     for reg, val in [(UC_X86_REG_CS, CODE//16),(UC_X86_REG_DS, DATA//16),(UC_X86_REG_SS, DATA//16)]:
         cpu.reg_write(reg, val)
     fields = native_load(cpu, modules[11], sve)
+    # The root dispatcher resumes the human input phase before accepting Retire or F9.
+    cpu.mem_write(0x258c, image[0x258c:0x2597])
+    cpu.reg_write(UC_X86_REG_CS, 0)
+    cpu.emu_start(0x258c, 0x2597, count=8)
+    if cpu.reg_read(UC_X86_REG_IP) != 0x2597 or word(cpu, fields[0x93ba]) != int(imported["peace_turns"]):
+        raise ValueError("The resumed DOS peace clock differs")
     events = native_history(cpu, modules[9], fields)
     rows = imported["campaign_history"]["events"]
     kinds = {1:"found",2:"war",3:"peace",5:"discovery",6:"first_unit",8:"government",
@@ -284,11 +292,24 @@ def compare(image, modules, sve, imported, calendar):
     return len(fields), len(events), retirement_turn(cpu,image)
 
 
+def compare_report_frames(game, installation, slot, frames):
+    with tempfile.TemporaryDirectory(prefix="dos-reports-", dir="build") as name:
+        directory = Path(name).resolve().relative_to(Path.cwd())
+        for report, expected in frames.items():
+            capture = directory / (report + ".bmp")
+            subprocess.run([str(game.resolve()), "--resources", str(installation.resolve()), "--dos-slot", str(slot),
+                            "--report", report, "--smoke-test", "--capture", str(capture), "--save-dir", str(directory)],
+                           env=dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy"), check=True)
+            if report_frame_digest(capture) != expected:
+                raise ValueError(f"Complete {report} screen differs in slot {slot}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("installation", type=Path)
     parser.add_argument("test_program", type=Path)
     parser.add_argument("--game", type=Path, help="Replay the retirement order in the built game at every checkpoint")
+    parser.add_argument("--file-ui", type=Path, help="Compare the original file screens using firstdawn_startup_ui_tests and the recorded slots")
     args = parser.parse_args()
     raw = (args.installation/"CIV.EXE").read_bytes()
     if hashlib.sha256(raw).hexdigest() != SUPPORTED_SHA256:
@@ -296,13 +317,16 @@ def main():
     image, modules = unpack_exepack(raw), overlays(raw)
     calendar = json.loads(Path("assets/data/game.json").read_text(encoding="utf8"))["historical_replay"]
     inventory = json.loads(Path("docs/parity.json").read_text(encoding="utf8"))
+    reference = json.loads(Path("tests/fixtures/dos_reference.json").read_text(encoding="utf8"))
+    scores = {row["sve_sha256"]: row for row in reference["campaign_scores"]}
     anchors = check_module_anchors(image, modules, inventory["native_modules"])
     print(f"{anchors} confirmed overlay references")
     total = count = 0
     saves, imported = {}, {}
-    with tempfile.TemporaryDirectory() as name:
-        subprocess.run([str(args.test_program.resolve()),str(args.installation.resolve()),name],check=True)
-        for file in sorted(Path(name).glob("slot-*.json")):
+    with tempfile.TemporaryDirectory(prefix="dos-campaigns-", dir="build") as temporary:
+        name = Path(temporary).resolve().relative_to(Path.cwd())
+        subprocess.run([str(args.test_program.resolve()),str(args.installation.resolve()),str(name)],check=True)
+        for file in sorted(name.glob("slot-*.json")):
             slot = int(file.stem.split("-")[1])
             saved = json.loads(file.read_text(encoding="utf8"))
             saved = saved.get("payload",saved)
@@ -313,17 +337,36 @@ def main():
                 outcome = subprocess.run([str(args.game.resolve()),"--resources",str(args.installation.resolve()),
                     "--dos-slot",str(slot),"--simulate","tests/scenarios/dos_retirement.json","--save-dir",name],
                     check=True,capture_output=True,text=True)
-                match = re.search(r"Simulation passed: turn (\d+), .*?, retired score (\d+)",outcome.stdout)
+                match = re.search(r"Simulation passed: turn (\d+), .*?, retired score (\d+), rating (\d+)%",outcome.stdout)
                 if not match or int(match[1])!=retired:
                     raise ValueError(f"FirstDawn and DOS disagree at retirement in slot {slot}: {outcome.stdout}")
+                score = scores.get(hashlib.sha256(saves[slot]).hexdigest())
+                if score and hashlib.sha256((args.installation/f"CIVIL{slot}.MAP").read_bytes()).hexdigest() == score["map_sha256"]:
+                    if tuple(map(int, match.groups())) != (score["turn"], score["points"], score["rating"]):
+                        raise ValueError(f"Recorded retirement score differs in slot {slot}: {outcome.stdout}")
+                    compare_report_frames(args.game, args.installation, slot, score["report_frames"])
+                    print(f"Slot {slot}: {score['points']} points, {score['rating']}% and "
+                          f"{len(score['report_frames'])} complete 64,000-pixel reports matched")
             print(f"Slot {slot}: {buffers} native transfers, {events} replay entries, retirement on turn {retired}")
             count += 1
             total += events
     if not count:
         raise ValueError("No supported campaign pairs")
     compare_slot_menus(image, modules[11], saves, imported)
+    if args.file_ui:
+        fixture = reference["file_screens"]
+        state_set = b"".join(saves[i] for i in sorted(saves))
+        if hashlib.sha256(state_set).hexdigest() != fixture["slots_sha256"]:
+            raise ValueError("File screen comparison requires the recorded ten DOS checkpoints")
+        with tempfile.TemporaryDirectory(prefix="dos-file-screens-", dir="build") as directory:
+            subprocess.run([str(args.file_ui.resolve()), str(args.installation.resolve()), directory], check=True)
+            for name, expected in fixture["frames"].items():
+                if report_frame_digest(Path(directory) / (name + ".bmp")) != expected:
+                    raise ValueError(f"Complete DOS file screen differs: {name}")
+        print(f"{len(fixture['frames'])} complete DOS file screens matched")
     if args.game:
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory(prefix="dos-new-games-", dir="build") as temporary:
+            directory = Path(temporary).resolve().relative_to(Path.cwd())
             campaigns = [("romans", 25616, 2, 7, "earth_rome_retirement"), ("russians", 26258, 4, 3, "earth_russian_defeat")]
             for tribe, seed, difficulty, count_civs, replay in campaigns:
                 subprocess.run([str(args.game.resolve()), "--resources", str(args.installation.resolve()),

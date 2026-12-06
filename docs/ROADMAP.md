@@ -7,7 +7,7 @@ not the fraction of the original game restored.
 
 ## Baseline and progress
 
-Version **0.81.0** imports and continues original DOS campaigns through the ordinary Load Game menu. Ten DOS checkpoints have transfer and replay comparisons. Two fresh Earth games follow Roman retirement on Prince and Russian defeat on Emperor from the title. The Roman game matches all seven capitals and the final score. The presentation package now has ten verified contracts. [DOS campaigns](DOS_CAMPAIGNS.md) and [presentation comparisons](PRESENTATION.md)
+Version **0.81.1** imports and continues original DOS campaigns through the ordinary Load Game menu. Ten DOS checkpoints have transfer and replay comparisons. Two fresh Earth games follow Roman retirement on Prince and Russian defeat on Emperor from the title. The Roman game matches all seven capitals and the final score. The two Russian checkpoints match all 64,000 score pixels. The six advisors and the military losses screen also match at the 1170 checkpoint. Twelve original file screens cover the load list, both save borders, missing media and write errors. The presentation package now has ten verified contracts. [DOS campaigns](DOS_CAMPAIGNS.md) and [presentation comparisons](PRESENTATION.md)
 
 Version **0.79.0** completes the five information contracts. The campaign map now leads to all six advisors, World reports, the complete Civilopedia and contextual command help. [Information screens and DOS comparisons](INFORMATION_REPORTS.md)
 
@@ -29,7 +29,7 @@ The 2026-11-06 audit remains the baseline for the full scope.
 validation. [parity.json](parity.json) owns requirement statuses;
 [PARITY_STATUS.md](PARITY_STATUS.md) is the complete generated list of 121 contracts.
 
-The inventory has **115 verified, 6 partial, 0 missing and 0 unresearched** requirements. The new comparisons cover starts, research choices, the calendar, city income and purchases, diplomacy, sea travel, control, climate and retirement.
+The inventory has **116 verified, 5 partial, 0 missing and 0 unresearched** requirements. The new comparisons cover starts, research choices, the calendar, city income and purchases, diplomacy, sea travel, control, climate and retirement.
 
 | Area | Available in the current build | Still required for original parity |
 | --- | --- | --- |
@@ -63,8 +63,8 @@ presentation stage closes comparisons instead of postponing all graphics.
 | F. City and global rules | Completed through 0.77, including wonder competition, city pollution and disaster reports. | `technology-effects`, `wonder-effects`, `world-events` |
 | G. Every information path | Game and World, the six advisors, Civilopedia and Help have comparisons in 0.79. Device and presentation options continue in graphics, input and audio. | `screen-main`, `screen-discovery`, `screen-game-menu`, `screen-advisors`, `screen-world-menu`, `screen-civilopedia`, `screen-options` |
 | H. Endings | Completed in 0.78, including the physical ship, launch, simultaneous arrivals, colony score, original ending displays, replay and Hall of Fame. | `spaceship-assembly`, `spaceship-launch`, `victory`, `score`, `screen-ending`, `screen-score` |
-| I. Presentation and audio | Ten contracts verified. Complete the outstanding diplomatic and advisor full-frame comparisons. Roland is compared at the original driver output. | `graphics-screens` |
-| J. Compatibility and 1.0 gate | Installation coverage is verified. Continue DOS AI-state import, saved dialogs, native branch classification and full campaigns. | `original-saves`, `save-state`, `screen-save-load`, `native-semantic-map`, `full-games` |
+| I. Presentation and audio | Ten contracts verified. Compare the return from a diplomatic exchange and the outstanding advisor states. Roland is compared at the original driver output. | `graphics-screens` |
+| J. Compatibility and 1.0 gate | Installation coverage and the file menu are verified. Continue DOS AI-state import, pending campaign decisions, native branch classification and full campaigns. | `original-saves`, `save-state`, `native-semantic-map`, `full-games` |
 
 ## Active delivery queue
 
@@ -108,7 +108,7 @@ Version 0.72 adds historical Earth, the full setup sequence, the science advisor
 
 Version 0.73 closes independent civilizations and rival turns. Rival spacecraft production, fit and launch now contribute to the separate endgame contracts. [Independent turns](INDEPENDENT_TURNS.md)
 
-The first eight packages are complete. Six contracts remain partial across the last two packages. All 47 orders, 173 catalog entries and 52 effect keys now link to their owning comparisons.
+The first eight packages are complete. Five contracts remain partial across the last two packages. All 47 orders, 173 catalog entries and 52 effect keys now link to their owning comparisons.
 
 | Order | Priority | Next playable milestone | Acceptance / unresolved work |
 | --- | --- | --- | --- |

@@ -17,6 +17,38 @@
     "CIVIL1.SVE": "322dedb36958bb1b7414152baba0538f9a8fe1589716d24e0a1299b6919e0bcb",
     "CIVIL1.MAP": "62304784a8bfed75540b8eaae5ce57954bf65588eeac697866b2ef6e2edfcc32"
   },
+  "file_screens": {
+    "slots_sha256": "5e784fb1772abfee7612cdd71ef94c8b2ed4e1cfd51f7288f2ff1374c67466f7",
+    "frames": {
+      "load-drive": "76385e91bc455a2d8ab820597f98722536f4dd43bd7463b6f239469acf84bd40",
+      "load-error": "aabad9c5338388c2ce1dca6594b04c0bd512e826738b565acff62031cb793658",
+      "load-slots": "e8c63b3e56d040ccf06d648e56857d826a37a37eb44ef898af1c63efe0124825",
+      "save-drive": "eed6bae7fd76a435b3b1142a40ccf3cb7d6a9375239cf51ac1d5e3b6a914310c",
+      "save-slots": "227801b05817fd68a00ae7ea2cfe3f24720ef76dcf9a5cd79311bd1819d90d57",
+      "save-receipt": "e67a4222c32ac5a7f050dfc243fe23481bef75bd05c23ef4f28a3624600275ae",
+      "save-drive-second": "9f1406ab5304d2bb5473c53e48ca04e88e730eaadbe6ded54996be6be0ff6827",
+      "save-slots-second": "11e31c8e94579cdaaec4fdb355fa9b9ee43941a58c768d98c5596efab641f048",
+      "save-receipt-second": "c9e005931f0588b01b3cf180687e7b4e2e7331adf0c58da51cd348ce8aff58ed",
+      "absent-slots": "969486c2468ee470421d592561ca12faf26dcfc78965f641d3b0bb403b324c57",
+      "absent-error": "4fbe46dff5e4258c1120347fcdeb50e138607c6e2b0644128a05fa5e91c5f847",
+      "absent-receipt": "c0a833eec97974832a58a7d07beabb2368efce36bcb9dd6cc678ca596adcad46"
+    }
+  },
+  "campaign_scores": [
+    {"sve_sha256":"353d50b9e1be5c778a53dff6aeb075464746a87dd5e1da6acfbfdf85cd4943c1","map_sha256":"f4c6876558134b2f8469c8f11dd554666fcadb7a52dcf24799ce915a2300b23b","turn":432,"points":731,"rating":14,
+      "report_frames":{"score":"d0397ec73cd2d6c4932f62fc05c4291c78999924919322e8651e983f04892eb4"}},
+    {"sve_sha256":"322dedb36958bb1b7414152baba0538f9a8fe1589716d24e0a1299b6919e0bcb","map_sha256":"62304784a8bfed75540b8eaae5ce57954bf65588eeac697866b2ef6e2edfcc32","turn":267,"points":366,"rating":36,
+      "report_frames":{
+        "city_status":"093295fbc7313a1f7cd9fdbd7e9b7b6fbf8f4e0bd4fba8f8d498e55abb7e0c2a",
+        "military":"f4e1569d19c62285f21aced478d9e9c6b98e6be7c12b83f892805bf10bc90685",
+        "losses":"4f909cf34b6ad9a7c11e9f926306b415f7fa932ad35b70eee22fcd11bc611ba7",
+        "intelligence":"5d475d5ee4cf975d1574463545ca636607d9abade22ff78bb3fc524dd7e472c1",
+        "attitude":"34cfe71f1458def94ad89a75866402e75faf1652379d3d7f18498e7e359ed8e2",
+        "trade":"a3f3b636b55a745dbee32fd173d9821db1d65ddfa777cc8d7b4e5eff875e60e5",
+        "science":"7885a870e43e93cec3b02181170e7229a0bbe30f6dfda2daca44a78756ed0158",
+        "score":"4c0ee9c823b4d166472ef479c5fd76b7d00157cbb6ed4b58f9e5f412124b4677"
+      }}
+  ],
   "city_slot": 5,
   "slot": {"turn":267,"player":1,"year":1170,"difficulty":4,"city":"Tenochtitlan","x":66,"y":20,"population":13,"city_owner":1},
   "science_report_rgb_sha256": "346ce43470adc6de0b70e2f9560ccaf9d5a79f775ecfe69d6842c1e675c4729b",

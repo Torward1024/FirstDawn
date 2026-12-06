@@ -114,7 +114,11 @@ void drawIntelligence(const Game& game,const ReplayStyle& style,const scrp::Loca
             ink.text(160,y,facts,color);
             int number=0;
             for (const auto& [other,peace]:report->relations) {
-                ink.text(16+96*(number%3),y+8+(number/3)*8,nation(other)+": "+locale.text(game.allied(owner,other) ? "intelligence.allied" : peace ? "intelligence.peace_short" : "intelligence.war_short"),7,false,false,95);
+                const int x=16+96*(number%3),line=y+8+(number/3)*8;
+                const auto label=nation(other)+":";
+                const int nameWidth=std::min(95,ink.textWidth(label));
+                ink.text(x,line,label,7,false,false,95);
+                ink.text(x+nameWidth,line," "+locale.text(game.allied(owner,other) ? "intelligence.allied" : peace ? "intelligence.peace_short" : "intelligence.war_short"),peace ? 15 : 12,false,false,95-nameWidth);
                 ++number;
             }
             if (owner) {
@@ -202,7 +206,7 @@ std::string number(uint64_t n) {
 void citizens(const City& c,const CityOutput& o,const Visuals& v,const ReportInk& ink,int x,int y,int width) {
     const uint64_t workers=o.worked.size(),content=workers-o.happy-o.unhappy;
     const uint64_t n=std::min<uint64_t>(width,c.population);
-    const int step=std::min(8,width/int(std::max<uint64_t>(1,n)));
+    const int step=std::min(7,width/int(std::max<uint64_t>(1,n)));
     for (uint64_t j=0;j<n;++j) {
         const SpriteLayer* face;
         if (j<o.happy) face=&v.happyCitizens[size_t(j%2)];
@@ -212,12 +216,17 @@ void citizens(const City& c,const CityOutput& o,const Visuals& v,const ReportInk
             const auto at=c.specialistRoles.find(j-workers);
             face=&v.specialists[size_t(at==c.specialistRoles.end() ? Specialist::Entertainer : at->second)];
         }
-        ink.icon(*face,x+int(j)*step,y,15);
+        const int gap=(j>=o.happy ? 2 : 0)+(j>=o.happy+content && content ? 2 : 0)+(j>=workers ? 4 : 0);
+        ink.icon(*face,x+int(j)*step+gap,y,15);
     }
 }
 void buildingIcon(const Visuals& v,const ReportInk& ink,const std::string& id,int x,int y) {
     const auto it=v.buildingIcons.find(id);
-    if (it!=v.buildingIcons.end()) ink.icon(it->second,x,y,14);
+    if (it!=v.buildingIcons.end()) {
+        const auto& icon=it->second;
+        ink.gfx.fillRectScreen(x,y,icon.source.w,icon.source.h,ink.color(0));
+        ink.icon(icon,x,y,14);
+    }
 }
 
 void drawDomestic(ReportPage page,int sheet,const Game& game,const scrp::Localization& loc,const ReportInk& ink,
@@ -230,7 +239,7 @@ void drawDomestic(ReportPage page,int sheet,const Game& game,const scrp::Localiz
     int y=trade ? 40 : 32;
     for (size_t i=size_t(sheet*rows);i<std::min(slots.size(),size_t((sheet+1)*rows));++i) {
         const auto& c=game.cities()[slots[i]];const auto& o=output[slots[i]];
-        ink.text(mood || trade ? 16 : 8,y,c.name+(mood ? ":" : ""),15,trade,false,trade ? 62 : 70);
+        ink.text(mood || trade ? 16 : 8,y,trade ? dosCaption(c.name,62,ink.art,"body") : c.name+(mood ? ":" : ""),15,trade,false,trade ? 62 : 70);
         if (mood) {
             citizens(c,o,visuals,ink,80+int(i%2)*4,y-3,124);
             int x=212;ink.gfx.fillRectScreen(x,y-1,90,10,ink.color(11));
@@ -238,10 +247,10 @@ void drawDomestic(ReportPage page,int sheet,const Game& game,const scrp::Localiz
                 buildingIcon(visuals,ink,id.str,x,y-1);x+=18;
             }
         } else if (trade) {
-            ink.text(80,y,o.disorder ? loc.text("info.disorder") :
-                std::to_string(o.luxuries)+"\\/"+std::to_string(o.taxes)+"$/"+std::to_string(o.science)+"~",10);
+            ink.text(80,y," "+(o.disorder ? loc.text("info.disorder") :
+                std::to_string(o.luxuries)+"\\/"+std::to_string(o.taxes)+"$/"+std::to_string(o.science)+"~"),10);
         } else {
-            ink.text(80,y,std::to_string(c.population)+"-"+std::to_string(o.food)+"{ "+std::to_string(o.shields)+"| "+std::to_string(o.trade)+"}");
+            ink.text(80,y,std::to_string(c.population)+"-"+std::to_string(o.food)+"{ "+std::to_string(o.grossShields)+"| "+std::to_string(o.trade)+"}");
             if (const auto* p=game.rules().product(c.production)) {
                 const bool unit=game.rules().unit(p->id)>=0;
                 auto name=localized(loc,(unit ? "unit." : "building.")+p->id,p->name);
@@ -291,8 +300,8 @@ void drawMilitary(bool losses,int sheet,const Game& game,const ReplayStyle& styl
                   const ReportInk& ink,const Visuals& v) {
     reportHeader(game,loc,ink,losses ? "info.losses" : "info.military",losses ? 4 : 1);
     const auto& types=game.rules().units;
-    std::vector<int> active(types.size()),building(types.size());
-    for (const auto& u:game.units()) if (!u.owner) ++active[size_t(u.type)];
+    const auto active=game.reportedActiveForces();
+    std::vector<int> building(types.size());
     for (const auto& c:game.cities()) if (!c.owner) {
         const int type=game.rules().unit(c.production);if (type>=0) ++building[size_t(type)];
     }
@@ -305,7 +314,7 @@ void drawMilitary(bool losses,int sheet,const Game& game,const ReplayStyle& styl
         if (losses) {
             if (u.ability=="caravan" || (!game.combatLosses(0,int(i)) && !game.combatLosses(game.barbarianOwner(),int(i)) &&
                 std::none_of(nations.begin(),nations.end(),[&](auto p){return game.combatLosses(p->owner,int(i));}))) continue;
-        } else if (!active[i] && !building[i]) continue;
+        } else if (active[i]<=0 && !building[i]) continue;
         if (row++/rows!=sheet) continue;
         ink.gfx.drawLineScreen(36,y-(losses ? 1 : 2),319,y-(losses ? 1 : 2),ink.color(losses ? 8 : 9));
         const auto sprite=v.units.find(u.id);
@@ -324,12 +333,12 @@ void drawMilitary(bool losses,int sheet,const Game& game,const ReplayStyle& styl
                 ink.text(104+28*(p->slot-(human && p->slot>human->slot)),y,std::to_string(n),ownerColor(game,style,p->owner));
         } else {
             ink.text(112,y,"("+std::to_string(u.attack)+"/"+std::to_string(u.defense)+"/"+std::to_string(u.movement/3)+")",11);
-            if (active[i]) ink.text(168,y,loc.text("info.active",{{"n",std::to_string(active[i])}}));
+            if (active[i]>0) ink.text(168,y,loc.text("info.active",{{"n",std::to_string(active[i])}}));
             if (building[i]) ink.text(232,y,loc.text("info.in_production",{{"n",std::to_string(building[i])}}),11);
         }
         y+=losses ? 7 : 9;
     }
-    if (losses) ink.gfx.drawRectScreen(100,25,18,y-25,ink.color(ownerColor(game,style,0)));
+    if (losses) ink.gfx.drawRectScreen(100,25,19,y-24,ink.color(ownerColor(game,style,0)));
 }
 void drawWorldCities(ReportPage page,int sheet,const Game& game,const ReplayStyle& style,const scrp::Localization& loc,
                      const ReportInk& ink,const Visuals& v) {
@@ -470,7 +479,7 @@ void drawScore(const Game& game,const scrp::Localization& locale,const ReportInk
     section(layout.achievementsY,"report.achievements",score.wonders*p.wonderPoints);
     for (const auto& w:layout.wonders) {
         const auto& building=rules.buildings.at(w.building);
-        if (const auto i=visuals.buildingIcons.find(building.id);i!=visuals.buildingIcons.end()) ink.icon(i->second,w.x,w.y,14);
+        buildingIcon(visuals,ink,building.id,w.x,w.y);
         ink.text(w.x+20,w.y+2,localized(locale,"building."+building.id,building.name),11,false,false,131);
     }
     if (layout.moreWonders) ink.text(298,layout.totalY-10,"...");
@@ -480,7 +489,7 @@ void drawScore(const Game& game,const scrp::Localization& locale,const ReportInk
     if (score.pollution) bonuses=bonus("report.pollution",score.pollution*p.pollutionPenalty)+"   ";
     if (score.peaceTurns) bonuses+=bonus("report.peace",score.peaceBonus(p))+" ";
     if (score.future) bonuses+=bonus("report.future",score.future*p.futurePoints);
-    if (!bonuses.empty()) ink.text(16,layout.bonusesY,bonuses,15,true);
+    if (!bonuses.empty() && layout.bonusesY) ink.text(16,layout.bonusesY,bonuses,15,true);
     ink.text(16,layout.totalY,locale.text("report.total",{{"points",std::to_string(total)}}),15,true);
     ink.gfx.fillRectScreen(35,192,250,7,ink.color(8));
     const int length=int(std::min<uint64_t>(250,total/4));
@@ -500,7 +509,8 @@ int reportPageCount(ReportPage page,const Game& game) {
     } else if (page==ReportPage::Military || page==ReportPage::Losses) {
         std::set<int> types;
         if (page==ReportPage::Military) {
-            for (const auto& u:game.units()) if (!u.owner) types.insert(u.type);
+            const auto active=game.reportedActiveForces();
+            for (size_t i=0;i<active.size();++i) if (active[i]>0) types.insert(int(i));
             for (const auto& c:game.cities()) if (!c.owner) {const int i=game.rules().unit(c.production);if (i>=0) types.insert(i);}
             rows=18;
         } else {

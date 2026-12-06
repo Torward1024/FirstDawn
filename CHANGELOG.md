@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [0.81.1] - 2026-12-06
+
+- Resume the DOS peace clock on the saved AD date. Opening the Russian campaign of 1882 and retiring awards the original 731 points and 14% rating.
+- Restore the defenders stored in both city garrison slots and preserve the military advisor's signed field counts. A veteran called out of reserve joins the field tally.
+- Match all six advisors, military losses and F9 in the 1170 AD Russian campaign, including its 366-point, 36% retirement.
+- Match the crowded score report. The native spacing keeps twenty wonder thumbnails and the total visible when the bonus line has no room.
+- Reflow stored food and production shields when the city window grows or shrinks. The Granary divider tracks the middle of the food box.
+- Restore the DOS drive prompt, both save borders, file lists, write confirmations and disk errors. AD saves retain their leader and year in the list. Loading a DOS slot returns to the map even when a city has an old completed order.
+
 ## [0.81.0] - 2026-11-29
 
 - Match new historical Earth games through voluntary retirement and defeat. Rival settlers found their turn-zero capitals on the historical squares. Command replays without setup overrides use the normal campaign turn order.

@@ -20,7 +20,7 @@ exact engine commit recorded in `scrp.lock.json`.
 
 ## Current state
 
-In **0.81.0**, I can open the original DOS saves from the title menu and continue them in FirstDawn. The original installation supplies the graphics, fonts, music drivers and campaign files. [Playing DOS campaigns](docs/DOS_CAMPAIGNS.md)
+In **0.81.1**, I can open the original DOS saves from the title menu and continue them in FirstDawn. The original installation supplies the graphics, fonts, music drivers and campaign files. [Playing DOS campaigns](docs/DOS_CAMPAIGNS.md)
 
 In **0.79.0**, I can open the six original advisors with F1–F6, compare civilizations in Demographics and look up any of the 169 distinct Civilopedia index names. [Report controls and original comparisons](docs/INFORMATION_REPORTS.md)
 

@@ -686,7 +686,27 @@ void Game::improveCityTile(int x,int y) {
     }
 }
 void Game::cancelWork(Unit& u) {
-    u.work=Work::None;u.workRemaining=0;u.workTerrain=-1;u.activity=Activity::Active;
+    u.work=Work::None;u.workRemaining=0;u.workTerrain=-1;u.activity=Activity::Active;u.cityReserve=false;
+}
+void Game::finishFortification(Unit& unit) {
+    unit.activity=Activity::Fortified;
+    unit.moves=0;
+    const auto* home=cityAt(unit.x,unit.y);
+    if (!home || unit.home!=home->id) return;
+    const auto foreignNeighbor=[&](const auto& object) {
+        return object.owner!=unit.owner && mapDistance(unit.x,unit.y,object.x,object.y)<=1;
+    };
+    if (std::any_of(units_.begin(),units_.end(),foreignNeighbor) ||
+        std::any_of(cities_.begin(),cities_.end(),foreignNeighbor)) return;
+    std::vector<Unit*> defenders;
+    int stored=0;
+    for (auto& other:units_) {
+        if (other.home!=home->id || other.x!=unit.x || other.y!=unit.y || other.activity!=Activity::Fortified) continue;
+        if (other.cityReserve) ++stored;
+        else defenders.push_back(&other);
+    }
+    std::sort(defenders.begin(),defenders.end(),[](const Unit* a,const Unit* b){return a->rosterSlot<b->rosterSlot;});
+    for (size_t i=1;i<defenders.size() && stored<2;++i,++stored) defenders[i]->cityReserve=true;
 }
 std::string Game::workTechnology(Work kind,int terrain) const {
     if (kind==Work::Railroad) return rules_.improvements.railroadTechnology;
@@ -806,6 +826,13 @@ std::vector<size_t> Game::researchChoices() const {
     for (auto it=rules_.research.offerOrder.rbegin();it!=rules_.research.offerOrder.rend();++it)
         if (*it>=0 && canTakeTechnology(rules_.technologies[size_t(*it)].id)) result.push_back(size_t(*it));
     return result;
+}
+std::vector<int64_t> Game::reportedActiveForces() const {
+    std::vector<int64_t> totals(rules_.units.size());
+    for (const auto& unit:units_) if (!unit.owner && !(unit.cityReserve && unit.activity==Activity::Fortified))
+        ++totals[size_t(unit.type)];
+    for (const auto& [type,adjustment]:dosForceAdjustment_) totals[size_t(type)]+=adjustment;
+    return totals;
 }
 uint64_t Game::researchAdvanceCount(int owner) const {
     uint64_t count=owner && eliminated(owner) && rules_.replacementKnowledge.enabled ? rules_.replacementKnowledge.initialCount : rules_.research.initialCount;
@@ -1292,7 +1319,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
     huts_.clear();reducedHutSites_.clear();pendingTribe_=0;
     rivalMissionRequests_.clear();
     landSectors_.reset();councilRegions_.reset();landRouteField_={};
-    foreignTreasuries_.clear();foreignEconomies_.clear();foreignResearch_.clear();dosResearchAdjustment_.clear();dosTribeFlags_.reset();conquestOwner_=-1;
+    foreignTreasuries_.clear();foreignEconomies_.clear();foreignResearch_.clear();dosResearchAdjustment_.clear();dosForceAdjustment_.clear();dosTribeFlags_.reset();conquestOwner_=-1;
     if (rules_.financePolicy.initialEnabled) for (const auto& player:participants_) if (player.owner) {
         const auto finance=startingFinances(rules_,level,false,player.civilization);
         foreignTreasuries_[player.owner]=finance.money;
@@ -1777,7 +1804,7 @@ bool Game::apply(const Command& command, std::string& message) {
         try {
             // Count the outgoing AD turn before rival actions. A later battle in
             // this same round must still clear the bonus before the final score.
-            if (next.rules_.civilizationScore.enabled && next.year_>0 && !next.humanDefeatReady()) ++next.peaceTurns_;
+            if (next.rules_.civilizationScore.enabled && next.year_>0 && !next.humanDefeatReady()) next.peaceTurns_=add(next.peaceTurns_,1);
             next.serviceAircraft(0);
             next.continueTurn();
         } catch(const TreasuryLimitError&) {return fail("notice.money_limit");}
@@ -2273,6 +2300,12 @@ scrp::JsonValue Game::snapshot() const {
     }
     auto wonders=array();for (const auto& id:builtWonders_) wonders.array.push_back(text(id));put(root,"built_wonders",std::move(wonders));
     if (dosTribeFlags_) put(root,"dos_tribe_flags",num(*dosTribeFlags_));
+    if (!dosForceAdjustment_.empty()) {
+        auto counts=object();
+        for (const auto& [type,adjustment]:dosForceAdjustment_)
+            put(counts,rules_.units[size_t(type)].id.c_str(),num(adjustment));
+        put(root,"dos_force_adjustments",std::move(counts));
+    }
     if (!dosResearchAdjustment_.empty()) {
         auto entries=array();
         for (const auto& [owner,adjustment]:dosResearchAdjustment_) {
@@ -2482,6 +2515,7 @@ scrp::JsonValue Game::snapshot() const {
         auto node = object(); put(node, "id", scrp::Json::uint64Value(u.id)); put(node, "type", text(rules_.units[u.type].id));
         put(node,"roster_slot",scrp::Json::uint64Value(u.rosterSlot));
         if (u.stackOrder) put(node,"stack_order",scrp::Json::uint64Value(u.stackOrder));
+        if (u.cityReserve && u.activity==Activity::Fortified) put(node,"city_reserve",num(1));
         put(node, "x", num(u.x)); put(node, "y", num(u.y)); put(node, "moves", num(u.moves));
         put(node,"veteran",num(u.veteran ? 1 : 0));put(node,"fuel",num(u.fuel));put(node,"owner",num(u.owner));put(node,"transport",scrp::Json::uint64Value(u.transport));
         if (u.settlementHeading>=0) put(node,"settlement_heading",num(u.settlementHeading));
@@ -2590,6 +2624,14 @@ scrp::JsonValue Game::snapshot() const {
     }
     return root;
 }
+std::optional<int64_t> Game::savedYear(const scrp::JsonValue& value) {
+    if (value.type==J::Type::Number && value.number>=INT32_MIN && value.number<0 && std::floor(value.number)==value.number)
+        return int64_t(value.number);
+    uint64_t year=0;
+    if (scrp::Json::readUInt64(value,year) && year && year<=INT64_MAX) return int64_t(year);
+    return {};
+}
+
 bool Game::restore(const scrp::JsonValue& root, std::string& error) {
     try {
         Game next(rules_, limits_);
@@ -2991,10 +3033,9 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             next.overthrowDelay_=extra && transition["overthrow"].boolean;
         }
         if (root.contains("year")) {
-            const auto& year=root["year"];
-            if (year.type==J::Type::Number && year.number<0) next.year_=integer(root,"year",INT32_MIN,-1);
-            else {uint64_t n;if (!scrp::Json::readUInt64(year,n) || n>INT64_MAX) throw std::runtime_error("Invalid saved year");next.year_=int64_t(n);}
-            if (!next.year_) throw std::runtime_error("Invalid saved year zero");
+            const auto year=savedYear(root["year"]);
+            if (!year) throw std::runtime_error("Invalid saved year");
+            next.year_=*year;
         }
         if (root.contains("random_state")) {uint64_t n;if (!scrp::Json::readUInt64(root["random_state"],n) || n>UINT32_MAX) throw std::runtime_error("Invalid saved random state");next.randomCounter_=n;}
         if (root.contains("research_catchup")) next.researchCatchup_=integer(root,"research_catchup",0,6);
@@ -3049,6 +3090,17 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                         rules_.technologies[size_t(tech)].repeatable || !initial.insert(id.str).second)
                         throw std::runtime_error("Invalid starting technology");
                 }
+            }
+        }
+        if (root.contains("dos_force_adjustments")) {
+            const auto& counts=root["dos_force_adjustments"];
+            if (!counts.isObject()) throw std::runtime_error("Invalid DOS force counters");
+            for (const auto& entry:counts.object) {
+                const int type=rules_.unit(entry.first);
+                // A signed DOS word minus at most 127 field units and two reserves in each of 128 cities.
+                const int adjustment=integer(counts,entry.first.c_str(),-32768-127-2*128,32767);
+                if (type<0 || !adjustment || !next.dosForceAdjustment_.emplace(type,adjustment).second)
+                    throw std::runtime_error("Invalid DOS force counter");
             }
         }
         if (root.contains("dos_discovery_counts")) {
@@ -3239,6 +3291,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             if (activity != "active" && activity != "sentry" && activity != "fortified" && activity!="fortifying" && activity!="working") throw std::runtime_error("Invalid saved unit activity");
             u.activity = activity == "sentry" ? Activity::Sentry : activity == "fortified" ? Activity::Fortified : activity=="fortifying" ? Activity::Fortifying : activity=="working" ? Activity::Working : Activity::Active;
             u.moves = integer(node, "moves", 0, INT32_MAX);
+            if (node.contains("city_reserve")) u.cityReserve=integer(node,"city_reserve",0,1)!=0;
             if (node.contains("veteran")) u.veteran=integer(node,"veteran",0,1)!=0;
             u.fuel=node.contains("fuel") ? integer(node,"fuel",0,rules_.units[size_t(u.type)].fuel) : rules_.units[size_t(u.type)].fuel;
             if (node.contains("owner")) u.owner=integer(node,"owner",0,next.barbarianOwner());
@@ -3505,6 +3558,11 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         std::map<std::pair<int,int>,int> occupied;
         for (const auto& c:next.cities_) occupied.emplace(std::make_pair(c.x,c.y),c.owner);
         for (const auto& u : next.units_) {
+            if (u.cityReserve) {
+                const auto* home=next.cityAt(u.x,u.y);
+                if (u.activity!=Activity::Fortified || !home || home->id!=u.home)
+                    throw std::runtime_error("Invalid saved city reserve");
+            }
             if (u.home && std::none_of(next.cities_.begin(),next.cities_.end(),[&](const City& c){return c.id==u.home && c.owner==u.owner;}))
                 throw std::runtime_error("Unknown or foreign saved home city");
             const auto positionOwner=occupied.emplace(std::make_pair(u.x,u.y),u.owner);
@@ -4127,9 +4185,14 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         }
         const auto& scoreRules=rules_.civilizationScore;
         const bool hadScoringRules=root["rules"].contains("civilization_score");
+        auto validPeaceDuration=[&](uint64_t count,uint64_t turn,bool pending) {
+            // Repeated DOS loads can advance the saved 16-bit peace clock without advancing the turn.
+            const uint64_t allowance=(next.dosTribeFlags_ ? uint64_t(UINT16_MAX) : 0)+(pending ? 1 : 0);
+            return count<=turn || count-turn<=allowance;
+        };
         if (root.contains("peace_turns")) {
             if (!scoreRules.enabled || !scrp::Json::readUInt64(root["peace_turns"],next.peaceTurns_) ||
-                (next.peaceTurns_>next.turn_ && (!next.turnPending() || next.peaceTurns_-next.turn_!=1)))
+                !validPeaceDuration(next.peaceTurns_,next.turn_,next.turnPending()))
                 throw std::runtime_error("Invalid saved peace duration");
         } else if (scoreRules.enabled && hadScoringRules) throw std::runtime_error("Missing saved peace duration");
         const bool ordinaryResult=next.yearLimitTurn_.has_value() || next.spaceArrival_.has_value() || next.outcome_==GameOutcome::Retired;
@@ -4144,7 +4207,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                     !scrp::Json::readUInt64(value["citizens"],s.citizens) || !scrp::Json::readUInt64(value["wonders"],s.wonders) ||
                     !scrp::Json::readUInt64(value["pollution"],s.pollution) || !scrp::Json::readUInt64(value["future"],s.future) ||
                     !scrp::Json::readUInt64(value["peace_turns"],s.peaceTurns) || !scrp::Json::readUInt64(value["ship_population"],s.shipPopulation) ||
-                    s.peaceTurns>next.yearLimitTurn_.value_or(next.turn_) || s.pollution>next.tiles_.size() || s.wonders>rules_.buildings.size())
+                    !validPeaceDuration(s.peaceTurns,next.yearLimitTurn_.value_or(next.turn_),false) || s.pollution>next.tiles_.size() || s.wonders>rules_.buildings.size())
                     throw std::runtime_error("Invalid saved civilization score");
                 s.shipSuccess=unsigned(integer(value,"ship_success",0,100));
                 (void)civilizationRating(s.total(scoreRules),next.difficulty_,scoreRules);

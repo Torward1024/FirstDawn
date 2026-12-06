@@ -5,6 +5,24 @@
 #include <limits>
 
 namespace firstdawn {
+// The box and the distance between icons follow the panel. Each native icon
+// still occupies eight pixels, with a one-pixel inset from the background.
+struct CityStockArea {
+    Rect box;
+    int nativeWidth, nativeHeight;
+
+    CityStockArea(Rect available,int fullWidth,int fullHeight,int usedWidth,int usedHeight)
+        : box{available.x,available.y,available.w*usedWidth/fullWidth,available.h*usedHeight/fullHeight},
+          nativeWidth(usedWidth),nativeHeight(usedHeight) {}
+
+    std::pair<int,int> icon(int nativeX,int nativeY) const {
+        auto offset=[](int position,int native,int length) {
+            return position*(length-9)/std::max(1,native-9);
+        };
+        return {box.x+1+offset(nativeX,nativeWidth,box.w),box.y+1+offset(nativeY,nativeHeight,box.h)};
+    }
+};
+
 // Preserve native artwork sizes; extra window space expands the city panels.
 struct CityScreen {
     Rect population, resources, supported, mapFrame, map, buildings, food, info, production;
@@ -41,6 +59,15 @@ struct CityScreen {
     Rect buildingLabel(size_t row) const {return {buildings.x+42,buildings.y+3+int(row)*6,buildings.w-43,6};}
     Rect buildingMore() const {return {buildings.x+buildings.w-31,buildings.y+buildings.h-10,29,9};}
     static size_t pageFirst(size_t first,size_t count,size_t slots) {return std::min(first,count>slots ? count-slots : 0);}
+    CityStockArea foodStore(int width,int height) const {
+        return {{food.x+1,food.y+9,food.w-2,food.h-10},89,82,width,height};
+    }
+    CityStockArea shieldStore(int width,int height) const {
+        const int top=production.y+17;
+        // The last native row sits behind the footer. Give the buttons their own
+        // space as soon as the taller window can accommodate all ten rows.
+        return {{production.x+1,top,production.w-1,std::max(81,exit.y-top-1)},88,81,width,height};
+    }
 };
 // Original storage geometry, with bounded drawing for extended counters.
 struct CityFoodStore {
@@ -54,6 +81,7 @@ struct CityFoodStore {
         rows=int(std::min<uint64_t>(wanted,1+73/rowStep));
     }
     int width() const {return (columns-1)*step+9;}
+    int height() const {return std::min(82,std::max(rows*rowStep+2,(rows-1)*rowStep+9));}
     size_t visible() const {return size_t(columns)*size_t(rows);}
 };
 struct CityShieldStore {

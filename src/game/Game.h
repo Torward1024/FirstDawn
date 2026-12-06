@@ -71,6 +71,7 @@ struct Unit {
     bool fuelCharged=false; // The exhausted aircraft has paid for this turn aloft.
     uint64_t stackOrder=0; // Circular order within this owner's square; the lowest roster slot leads.
     bool triremeChecked=false;
+    bool cityReserve=false;
     void clearLandDestination() { landTargetX=landTargetY=landTargetOwner=-1;landFieldTarget=portTarget=false; }
 };
 struct City {
@@ -352,6 +353,7 @@ public:
     std::optional<EmbassyReport> embassyReport(int owner) const;
     CityOutput cityOutput(EntityId id, bool economy = true) const;
     std::vector<CityOutput> reportCityOutputs() const {return cityOutputs();}
+    std::vector<int64_t> reportedActiveForces() const;
     CityOutput inspectCityOutput(EntityId id);
     const std::vector<TurnEvent>& turnEvents() const { return turnEvents_; }
     const std::vector<WorldAction>& worldActions() const { return worldActions_; }
@@ -383,6 +385,7 @@ public:
     void cancelCityNaming(int owner=0);
     bool festivalGrowth(const City& city,uint64_t food,uint64_t consumption) const;
     scrp::JsonValue snapshot() const;
+    static std::optional<int64_t> savedYear(const scrp::JsonValue& value);
     bool restore(const scrp::JsonValue& value, std::string& error);
     bool save(const scrp::SaveStore& store, const std::string& name, std::string& error,const std::vector<TurnEvent>& news={},SavedCourtView court={}) const;
     bool load(const scrp::SaveStore& store, const std::string& name, std::string& error,std::vector<TurnEvent>* news=nullptr,SavedCourtView* court=nullptr);
@@ -482,6 +485,7 @@ private:
     std::map<int,ResearchState> foreignResearch_;
     // DOS records a discovery count without identifying every turn-zero grant.
     std::map<int,int> dosResearchAdjustment_;
+    std::map<int,int> dosForceAdjustment_;
     std::optional<int> dosTribeFlags_;
     struct EconomyState { std::string government; std::array<int,3> rates; bool unrest=false; };
     // Missing entries use JSON starting policies, never the human's current state.
@@ -695,6 +699,7 @@ private:
     bool worldKnows(const std::string& id) const;
     void workStep(Unit& unit,bool recordEvent = true);
     void cancelWork(Unit& unit);
+    void finishFortification(Unit& unit);
     void improveCityTile(int x,int y);
     bool workable(const City& city,int x,int y) const;
     void normalizeWorkers();

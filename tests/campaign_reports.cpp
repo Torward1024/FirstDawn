@@ -95,6 +95,10 @@ void scoreCases(const CivilizationScoreRules& rules,const J& fixture) {
             CHECK(a.building==size_t(b.at(0).asInt()) && a.x==b.at(1).asInt() && a.y==b.at(2).asInt());
         }
     }
+    ScoreDetails crowded;crowded.cities.push_back({1,{100,80,0,0},{}});crowded.wonders.resize(20);
+    const auto full=scoreLayout(crowded,false,true);
+    CHECK(full.portraits.size()==180 && full.wonders.size()==20 && !full.moreCitizens && !full.moreWonders);
+    CHECK(full.achievementsY==84 && !full.bonusesY && full.totalY==184);
     ScoreDetails large;large.cities.push_back({1,{0,0,0,UINT64_MAX},{}});
     const auto clipped=scoreLayout(large,true,true);
     CHECK(clipped.moreCitizens && clipped.totalY<186 && clipped.portraits.size()<7000);

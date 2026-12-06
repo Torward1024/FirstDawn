@@ -50,6 +50,8 @@ slots and ship records. City mood and display services were supplied to the
 native score routine. Campaign tests separately exercise actual city happiness,
 combat, deadline ordering, saved results, pollution, ship dates and ownership.
 
+An 1882 Russian retirement with twenty wonders, eight future advances and two peaceful turns reproduces the complete DOS score report, including its hidden bonus line and 731-point total. [Recorded campaign](DOS_CAMPAIGNS.md#a-late-game-retirement)
+
 Schema-3 saves store the live peace duration and the first result's components.
 Older saves start counting peace when loaded. An older save paused at the
 deadline or voluntarily retired can use its surviving world state. An older

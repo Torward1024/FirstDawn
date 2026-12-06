@@ -12,6 +12,19 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def report_frame_digest(capture):
+    from PIL import Image
+    with Image.open(capture) as source:
+        width, height = source.size
+        fitted_width = min(width, height * 320 // 200)
+        fitted_height = fitted_width * 200 // 320
+        if fitted_width < 320:
+            raise ValueError("Report capture is smaller than the DOS canvas")
+        x, y = (width - fitted_width) // 2, (height - fitted_height) // 2
+        frame = source.crop((x, y, x + fitted_width, y + fitted_height)).convert("RGB")
+        return digest(frame.resize((320, 200), Image.Resampling.NEAREST).tobytes())
+
+
 def saved_city(data, slot):
     if len(data) != 37856 or not 0 <= slot < 128:
         raise ValueError("Expected the supported 37,856-byte SVE and a valid city slot")
@@ -88,17 +101,7 @@ def check(folder, capture=None, slot_files=None, science_report=None, map_frame=
                 raise ValueError(f"Reference pixel mismatch in {crop}")
         result["screen"] = "Tenochtitlan HAPPY"
     if science_report:
-        from PIL import Image
-        with Image.open(science_report) as source:
-            image = source.convert("RGB")
-        width, height = image.size
-        fitted_width = min(width, height * 320 // 200)
-        fitted_height = fitted_width * 200 // 320
-        if fitted_width < 320:
-            raise ValueError("Science report capture is smaller than the DOS canvas")
-        x, y = (width - fitted_width) // 2, (height - fitted_height) // 2
-        frame = image.crop((x, y, x + fitted_width, y + fitted_height))
-        if digest(frame.resize((320, 200), Image.Resampling.NEAREST).tobytes()) != reference["science_report_rgb_sha256"]:
+        if report_frame_digest(science_report) != reference["science_report_rgb_sha256"]:
             raise ValueError("Science Report differs from the DOS RGB frame")
         result["science_report"] = "Rome, 3940 BC, Alphabet, 64000 matching RGB pixels"
     if map_frame:

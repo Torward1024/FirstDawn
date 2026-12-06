@@ -1,6 +1,7 @@
 #define SDL_MAIN_HANDLED
 #include "game/Play.h"
 #include "game/CityScreen.h"
+#include "scrp/Gfx.h"
 #include "scrp/Json.h"
 #include "scrp/Vfs.h"
 #include <SDL.h>
@@ -60,6 +61,50 @@ void compareOverview(const std::string& directory) {
     }
     if (checksum!=2389633168u) throw std::runtime_error("City MAP differs from the DOS reference");
 }
+void resizeStockpiles(const std::filesystem::path& directory) {
+    using namespace firstdawn;
+    PlayOptions opt;opt.base=std::filesystem::current_path().u8string();opt.resources="unavailable-originals";
+    opt.diagnostic=opt.city=true;opt.saveDirectory=directory.u8string();opt.script=(directory/"city.json").u8string();
+    auto scenario=read("tests/scenarios/sale_preview.json");
+    auto& city=field(field(scenario,"setup"),"cities").array.front();
+    field(city,"population")=scrp::Json::uint64Value(9);
+    city.object.emplace_back("food",scrp::Json::uint64Value(100));
+    city.object.emplace_back("shields",scrp::Json::uint64Value(39));
+    write(opt.script,scenario);
+    auto config=read("assets/data/game.json");auto& window=field(config,"window");
+    field(window,"width").number=320;field(window,"height").number=200;field(window,"scale").number=1;
+    write(directory/"mod"/"data"/"game.json",config);scrp::Vfs::unmountAll();
+    if (!scrp::Vfs::mountDir("assets") || !scrp::Vfs::mountDir((directory/"mod").u8string()))
+        throw std::runtime_error("Cannot mount city resize fixture");
+
+    // Read both icon grids from the same open city while changing one axis at a time.
+    const std::vector<std::pair<int,int>> sizes={{320,200},{641,200},{641,369},{320,369},{320,200}};
+    size_t frame=0;const auto start=std::chrono::steady_clock::now();
+    opt.onFrame=[&](scrp::Gfx& gfx) {
+        if (std::chrono::steady_clock::now()-start>std::chrono::seconds(10)) throw std::runtime_error("Missing city resize frame");
+        if (frame==sizes.size() || std::make_pair(gfx.width(),gfx.height())!=sizes[frame]) return;
+        const CityScreen ui(gfx.width(),gfx.height());
+        auto checkIcons=[&](SDL_Rect region,int count,int nativeBottom) {
+            std::vector<uint32_t> pixels(size_t(region.w)*region.h);
+            if (SDL_RenderReadPixels(gfx.raw(),&region,SDL_PIXELFORMAT_ARGB8888,pixels.data(),region.w*4))
+                throw std::runtime_error(SDL_GetError());
+            int right=-1,bottom=-1,ink=0;
+            for (int y=0;y<region.h;++y) for (int x=0;x<region.w;++x)
+                if ((pixels[size_t(y)*region.w+x]&0xffffffu)==0xffffffu) {
+                    ++ink;right=std::max(right,x);bottom=std::max(bottom,y);
+                }
+            // The diagnostic resource glyph is a hollow 6x6 square (20 pixels).
+            if (ink!=count*20 || (gfx.width()==320 ? right!=77 : right<145) ||
+                (gfx.height()==200 ? bottom!=nativeBottom : bottom<nativeBottom*3/2))
+                throw std::runtime_error("City stock icons did not reflow at "+std::to_string(gfx.width())+"x"+std::to_string(gfx.height()));
+        };
+        checkIcons({ui.food.x+2,ui.food.y+10,ui.food.w-3,ui.food.h-11},100,77);
+        checkIcons({ui.production.x+2,ui.production.y+18,ui.production.w-2,ui.exit.y-ui.production.y-18},39,29);
+        if (++frame<sizes.size()) SDL_SetWindowSize(SDL_RenderGetWindow(gfx.raw()),sizes[frame].first,sizes[frame].second);
+        else {SDL_Event quit{};quit.type=SDL_QUIT;SDL_PushEvent(&quit);}
+    };
+    if (play(opt) || frame!=sizes.size()) throw std::runtime_error("Incomplete city stock resize sequence");
+}
 int main() {
     try {
         using namespace firstdawn;
@@ -89,6 +134,7 @@ int main() {
         SDL_SetMainReady();SDL_setenv("SDL_VIDEODRIVER","dummy",1);
         const auto run=std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
         compareOverview("build/city-map-"+run);
+        resizeStockpiles("build/city-stock-"+run);
         for (const int width:{320,640,1001}) for (const std::string mode:{"production","buy_cancel","sale","worker","auto","specialist","tabs","garrison","garrison_key","worker_key","specialist_key","sale_key","automatic_build","buildings_page","rename_mouse","rename_key","rename_cancel","rename_edit","rename_empty","happy","happy_specialists","happy_knowledge"}) {
             const int height=width==320 ? 200 : width==640 ? 360 : 701;
             scrp::Vfs::unmountAll();if (!scrp::Vfs::mountDir("assets")) throw std::runtime_error("Missing test assets");
@@ -170,6 +216,6 @@ int main() {
                 mode=="rename_edit" ? u8"\u0420\u0438\u0433\u0430" : mode=="rename_empty" ? "Athens" : expected.cities().front().name;
             if (city["name"].str!=wantedName) throw std::runtime_error("Unexpected saved city name: "+mode);
         }
-        scrp::Vfs::unmountAll();std::cout<<"City UI: responsive layout checks and 66 input replays passed\n";return 0;
+        scrp::Vfs::unmountAll();std::cout<<"City UI: five stock resize frames and 66 input replays passed\n";return 0;
     } catch (const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}
 }

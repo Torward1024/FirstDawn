@@ -296,14 +296,14 @@ void DosCampaignReader::armies() {
             u.goTo.reset();
         }
     }
-    for (int city=0;city<citySlots;++city) if (towns[city] && (byte(0x1508 + 28*city+6)&4)) {
+    for (int city=0;city<citySlots;++city) if (towns[city]) {
         const City& c=*towns[city];
         for (int j=0;j<2;++j) {
             int stored=byte(0x1508 + 28*city+26+j);
             if (stored==255) continue;
             check((stored&~64)<28,"invalid city reserve type");
             Unit u;u.id=++g.nextId_;u.type=units[stored&~64];u.x=c.x;u.y=c.y;u.owner=c.owner;u.home=c.id;
-            u.veteran=stored&64;u.activity=Activity::Fortified;g.addUnit(std::move(u));
+            u.veteran=stored&64;u.activity=Activity::Fortified;u.cityReserve=true;g.addUnit(std::move(u));
         }
     }
     for (auto& p:g.participants_) if (!p.x && !p.y) {
@@ -361,7 +361,10 @@ void DosCampaignReader::spaceAndPower() {
         // Garden and brush entries retain a preview coordinate in the DOS style word.
         g.palaceStyles_[i]=i>=1 && i<=7 && g.palaceHeights_[i]>0 ? integer(0x91a0 + 2*i) : 0;
     }
-    g.palaceAwards_=word(0x93b8);g.peaceTurns_=word(0x93ba);
+    g.palaceAwards_=word(0x93b8);
+    // Loading re-enters the human turn before the map accepts input. Its AD
+    // peace tick runs once even though the calendar stays on the saved year.
+    g.peaceTurns_=uint16_t(word(0x93ba)+(header.year>0));
     g.climatePressure_=word(0x8aa0);g.warmingEvents_=word(0x8aa2);g.nextHistorianTurn_=word(0x8bc0);
 }
 
@@ -438,6 +441,13 @@ void DosCampaignReader::read() {
     // The file saves the map seed, but not the C library random stream. DOS resumes with a fresh stream.
     g.randomCounter_=header.seed;g.campaignTurns_=true;g.nextId_=0;
     players();world();cities();armies();diplomacy();spaceAndPower();replay();
+    // The military advisor reads signed running totals, even when the historical roster has drifted.
+    const auto roster=g.reportedActiveForces();
+    for (int t=0;t<28;++t) {
+        const int adjustment=integer(0x158+2*(28*header.human+t))-int(roster[size_t(units[t])]);
+        if (adjustment) g.dosForceAdjustment_[units[t]]=adjustment;
+    }
+    for (auto& u:g.units_) if (!u.owner && u.activity==Activity::Fortifying && u.moves>0) g.finishFortification(u);
     ++g.nextId_;
     for (auto& c:g.cities_) if (!c.owner) c.inheritedProduction=!g.canProduce(c.id,c.production);
     auto& sites=g.replacementSites_;

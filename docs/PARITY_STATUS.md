@@ -6,7 +6,7 @@ All entries are required for 1.0.0. See [the implementation audit](IMPLEMENTATIO
 Statuses describe complete behavior/presentation, not catalog presence. Broad partial
 items can contain tested subrules. No completion percentage is inferred from this inventory.
 
-Requirements: missing: 0, partial: 6, unresearched: 0, verified: 115.
+Requirements: missing: 0, partial: 5, unresearched: 0, verified: 116.
 See [the extraction strategy](PARITY.md) for evidence and release gates.
 
 ## 1. Startup through the first research decision
@@ -218,7 +218,7 @@ Dependencies: endgame, presentation.
 | `resource-coverage` | compatibility | verified | Verify every required PIC/PAL/CVL/font/text resource association; resolve inherited palettes and unsupported formats. |
 | `native-semantic-map` | compatibility | partial | Classify all root/overlay regions and map every reachable gameplay/UI branch to a requirement or justified non-game code. |
 | `full-games` | compatibility | partial | Compare complete games across difficulties, civilizations, government paths and all endings with recorded DOS evidence. |
-| `screen-save-load` | screen | partial | Restore original save/load file selection, metadata, errors, cancellation and pending-dialog restoration. |
+| `screen-save-load` | screen | verified | Restore original save/load file selection, metadata, errors, cancellation and pending-dialog restoration. |
 
 ## Declared commands
 

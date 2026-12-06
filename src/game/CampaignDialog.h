@@ -19,6 +19,8 @@ struct CampaignDialog {
     bool note=false,errorNote=false,textOnly=false,newspaper=false,barMenu=false;
     enum class Book { Closed, Index, Reading, Facts };
     Book book=Book::Closed;
+    enum class FilePage { Closed, Drive, Slots, Sources, WriteError, Receipt, Error };
+    FilePage filePage=FilePage::Closed;
     int column=0,section=-1;
     std::string subject;
     std::function<void()> more;
@@ -27,7 +29,7 @@ struct CampaignDialog {
     bool open() const {return !title.empty();}
     void show(std::string heading,std::vector<Row> content,std::function<void()> onBack={}) {
         title=std::move(heading);rows=std::move(content);back=std::move(onBack);selected=first=0;
-        book=Book::Closed;column=0;section=-1;subject.clear();more={};
+        book=Book::Closed;filePage=FilePage::Closed;column=0;section=-1;subject.clear();more={};
         note=errorNote=textOnly=newspaper=barMenu=false;messageAdvisor.clear();messageAt=choiceAt={-1,-1};image.clear();palette.clear();crop={};
     }
     void move(int delta,int visible) {

@@ -17,18 +17,19 @@ The original writes the map seed to disk. It does not serialize the runtime rand
 
 The licensed check executes the transfer dispatcher in overlay 11 and the replay dispatcher and calendar in overlay 9 of the fingerprinted executable. It supplies private save bytes at the native file I/O boundary and skips the replay drawing services. The DOS program itself decides how many bytes to consume and how to advance the replay cursor for each record.
 
-- Ten checkpoints across two campaigns cover turns 1 through 432, 6 to 45 cities and up to 161 units. Counts include packed city reserves.
+- Ten checkpoints across two campaigns cover turns 1 through 432, 6 to 45 cities and up to 172 units. Counts include packed city reserves.
 - All 81 transfers consume exactly 37,856 bytes in each slot. FirstDawn and the native replay agree on the sequence and dates of 1,234 entries across the checkpoints. City coordinates and census records are also compared.
 - The original log can append an event with an earlier date than its predecessor. FirstDawn preserves its recorded order. A subsequent FirstDawn event follows the native prefix.
-- Each imported campaign is saved, reloaded and advanced through one full round from both copies. The resulting game snapshots agree.
-- From each checkpoint the same Retire order reaches the ending on the same turn in the DOS menu/owner dispatcher and the FirstDawn executable. This checks voluntary retirement on real campaigns.
+- Each imported campaign is advanced through two rounds. Across the ten checkpoints, restoring the serialized state before each of 24 commands gives the same reply and game state as uninterrupted play. In the two recorded Earth games, saving to disk and reopening before each of seven player commands reproduces retirement and defeat, including the campaign's Hall of Fame identity.
+- From each checkpoint the same Retire order reaches the ending on the same turn in the DOS menu/owner dispatcher and the FirstDawn executable. The native owner dispatcher also supplies the peace counter when control returns to the player.
 - The original Load and Save choosers supply ten and four rows respectively. The comparison checks their coordinates, metadata, all five ruler titles and empty slots. The first two difficulties display Chief and Lord in the file menu.
+- Twelve 320×200 DOSBox frames cover the drive and slot menus, both save borders, missing media and the complete success and failure receipts. The 1882 checkpoint returns to the map with its historical construction orders intact. Its local JSON copy still shows the leader, tribe and AD date when the slot list opens again.
 - The portable test suite constructs its own state files and compressed MAP pages, including a missing city on the companion page. SDL input covers opening either source when both use the same slot.
 
-To repeat the licensed comparison, install Unicorn for the Python interpreter running the check and build the C++ tests first.
+To repeat the licensed comparison, install Unicorn and Pillow for the Python interpreter running the check and build the C++ tests first.
 
 ```powershell
-python tools/check_dos_campaigns.py D:\Games\Dos\Civ build/cmake/firstdawn_dos_save_tests.exe --game .\firstdawn.exe
+python tools/check_dos_campaigns.py D:\Games\Dos\Civ build/cmake/firstdawn_dos_save_tests.exe --game .\firstdawn.exe --file-ui build/cmake/firstdawn_startup_ui_tests.exe
 ```
 
 To replay orders from an original save, combine `--dos-slot` with `--simulate` and a command-only scenario. Fixtures may also assert the resulting game outcome. `tests/scenarios/dos_retirement.json` exercises this path.
@@ -40,6 +41,12 @@ The comparison uses temporary saves. Only the parser, numeric observations and s
 The English installation identifies itself as version 475.01 at startup. In DOSBox 0.74-3 I selected VGA, mouse and keyboard, Earth, Prince, seven civilizations, the Romans and Caesar. I founded Rome on the settlers' starting square, accepted the name, left the city screen and retired after the first turn. The PowerGraph, score and Hall of Fame appeared in sequence. The DOS save records map seed 25616.
 
 The [command replay](../tests/scenarios/earth_rome_retirement.json) starts a fresh game with these settings. It checks all seven capitals and their original owners and coordinates, zero surviving field units, one coin in the Roman treasury, retirement on turn one, one point and a rating of zero. DOS reported 10,000 Romans in 3980 BC. Its settler branch at `0x17238..0x1728E` gives the current square quality 15 on the first Earth turn before the usual founding checks. Two rivals would otherwise move on this map. In a second DOS session I selected Earth, Emperor, three civilizations and the Russians. I skipped the settlers' first turn, saved on turn one and disbanded the only unit with Shift+D. DOS showed the archaeology ending. The save records map seed 26258, one settler, no Russian cities, zero gold and the Zulu and French capitals. The [Russian command replay](../tests/scenarios/earth_russian_defeat.json) repeats the skip, disband and automatic turn transition. The two surviving cities and their owners match the original checkpoint. Complete conquest, retirement by date and spaceflight playthroughs still need paired inputs.
+
+## A late-game retirement
+
+In a separate DOSBox session I loaded the Russian Republic in 1882 AD, opened F9, saved it again without advancing the turn and then retired. The original save held one peaceful turn. The new save held two, both on turn 432. The score report showed 285 citizen points, 400 wonder points and a total of 731. The final historical ranking showed 14%. The reference includes the complete 320 by 200 score screen. Only the checksums and observed values are stored in Git.
+
+In 1170 AD the Russian monarchy on Emperor retired with 366 points and a 36% rating. The six advisors, the military losses sheet and F9 each match the complete DOSBox frame. The military report uses the saved signed field tallies. On resuming this position, a veteran Musketeer finishes fortifying and a second defender enters the city reserve. The original field tally falls from six to five with both defenders still present in the city. The loader also restores the nine defenders already packed at this checkpoint. Activating a reserve returns it to the field tally.
 
 ## Installation coverage
 

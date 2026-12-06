@@ -40,10 +40,15 @@ ScoreLayout scoreLayout(const ScoreDetails& details,bool ship,bool bonuses) {
     const int footer=16+10+(ship ? 10 : 0)+(bonuses ? 10 : 0);
     const int wonderCount=int(std::min<size_t>(details.wonders.size(),2*((185-26-footer)/8)));
     const int wonderRows=(wonderCount+1)/2;
+    auto totalLine=[&](int portraitRows,int pitch) {
+        const int y=26+portraitRows*pitch+16+wonderRows*std::max(8,pitch+2)+10+(ship ? 10 : 0);
+        return y+(bonuses && y<184 ? 10 : 0);
+    };
     int step=8;
-    while (step>1 && 26+rows*step+footer+wonderRows*std::max(8,step+2)>=186) --step;
+    while (step>1 && totalLine(rows,step)>=186) --step;
     const int wonderStep=std::max(8,step+2);
-    const int visibleRows=std::min(rows,(185-26-footer-wonderRows*wonderStep)/step);
+    int visibleRows=rows;
+    while (visibleRows>0 && totalLine(visibleRows,step)>=186) --visibleRows;
     const size_t limit=size_t(std::max(0,visibleRows))*perRow;
     for (const auto& city:details.cities) {
         for (size_t group=0;group<city.groups.size();++group) {
@@ -69,7 +74,7 @@ ScoreLayout scoreLayout(const ScoreDetails& details,bool ship,bool bonuses) {
     layout.moreWonders=details.wonders.size()>layout.wonders.size();
     y+=10;
     if (ship) {layout.shipY=y;y+=10;}
-    if (bonuses) {layout.bonusesY=y;y+=10;}
+    if (bonuses && y<184) {layout.bonusesY=y;y+=10;}
     layout.totalY=y;
     return layout;
 }
