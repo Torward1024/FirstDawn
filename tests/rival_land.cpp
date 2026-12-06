@@ -44,9 +44,9 @@ int main(){try{
         "cities":[{"id":20,"name":"Guards","owner":2,"x":20,"y":20,"population":1,"production":"barracks","buildings":["palace"]},
         {"id":30,"name":"Scouts","owner":3,"x":50,"y":20,"population":1,"production":"barracks","buildings":["palace"]}]},"commands":[]})"),error));
     const auto start=game.snapshot();CHECK(game.apply({Order::EndTurn},error));
-    CHECK(game.unit(3) && game.unit(3)->x==20 && game.unit(3)->y==20 && game.unit(3)->activity==Activity::Fortified);
+    CHECK(game.unit(3) && game.unit(3)->x==20 && game.unit(3)->y==20 && game.unit(3)->activity==Activity::Fortifying);
     CHECK(game.unit(5) && (game.unit(5)->x!=55 || game.unit(5)->y!=20) && game.unit(5)->landHeading>=0);
-    CHECK(game.unit(6) && game.unit(6)->activity==Activity::Fortified);
+    CHECK(game.unit(6) && game.unit(6)->activity==Activity::Fortifying);
     CHECK(game.unit(1)->x==1 && game.unit(1)->y==1);
     CHECK(!game.apply({Order::Move,3,1,0},error));
     CHECK(std::any_of(game.units().begin(),game.units().end(),[](const Unit& u){return (u.id==2 || u.id==4) && (u.x!=20 || u.y!=20);}));

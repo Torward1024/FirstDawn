@@ -106,6 +106,12 @@ uint64_t Game::money(int owner) const {
     const auto found=foreignTreasuries_.find(owner);
     return found==foreignTreasuries_.end() ? 0 : found->second;
 }
+void Game::capDosTurnTreasury(int owner) {
+    if (dosTribeFlags_ && limits_.dosTurnTreasury && money(owner)>*limits_.dosTurnTreasury) {
+        auto& balance=owner ? foreignTreasuries_[owner] : money_;
+        balance=*limits_.dosTurnTreasury;
+    }
+}
 StartingFinances startingFinances(const Rules& rules,int difficulty,bool human,const std::string& civilization) {
     if (difficulty<0 || difficulty>=5) throw std::runtime_error("Invalid starting finance difficulty");
     StartingFinances result{0,rules.economy.tradeRates};const auto& p=rules.financePolicy;

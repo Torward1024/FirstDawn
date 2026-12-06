@@ -15,7 +15,7 @@ uint64_t product(uint64_t a,uint64_t b) {
 }
 }
 
-std::optional<EmbassyReport> Game::embassyReport(int owner) const {
+std::optional<EmbassyReport> Game::embassyReport(int owner,bool overview) const {
     if ((owner && !embassies_.count(owner)) || eliminated(owner)) return std::nullopt;
     const auto* p=participant(owner);
     if (!p) return std::nullopt;
@@ -27,15 +27,19 @@ std::optional<EmbassyReport> Game::embassyReport(int owner) const {
     for (const auto& c:cities_) if (c.owner==owner && cityEffect(c,"capital") &&
         (!capital || c.planningSlot>capital->planningSlot)) capital=&c;
     if (capital) report.capital=capital->name;
-    if (difficulty_<=1) report.troops=size_t(std::count_if(units_.begin(),units_.end(),[&](const Unit& u){
+    if (difficulty_<=1 && dosTroopCensus_) report.troops=dosTroopCensus_->at(p->slot);
+    else if (difficulty_<=1) report.troops=size_t(std::count_if(units_.begin(),units_.end(),[&](const Unit& u){
         const auto& type=rules_.units[size_t(u.type)];
-        return u.owner==owner && !type.foundCity && type.ability!="nuclear";
+        return u.owner==owner && !u.cityReserve && !type.foundCity && type.ability!="nuclear";
     }));
     for (const auto& other:participants_) {
         if (other.owner==owner || eliminated(other.owner)) continue;
         const bool peace=atPeace(owner,other.owner);
-        if (peace || hasContact(owner,other.owner)) report.relations.emplace_back(other.owner,peace);
+        if (hasContact(owner,other.owner) || (peace && (overview || !dosTribeFlags_))) report.relations.emplace_back(other.owner,peace);
     }
+    std::sort(report.relations.begin(),report.relations.end(),[&](const auto& a,const auto& b) {
+        return participant(a.first)->slot<participant(b.first)->slot;
+    });
     int y=100+8*int(report.relations.size())+(report.troops ? 12 : 0);
     for (int trait:report.traits) if (trait) y+=8;
     for (auto i=rules_.research.offerOrder.rbegin();i!=rules_.research.offerOrder.rend();++i) {

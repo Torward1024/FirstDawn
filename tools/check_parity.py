@@ -97,11 +97,34 @@ def validate(registry, rules, header, root=ROOT):
     modules = unique(registry["native_modules"], "native module")
     if set(modules) != expected_modules:
         raise ValueError("Native module coverage differs")
+    catalog = json.loads((root/"docs/native_map.json").read_text(encoding="utf8"))
+    overlays = unique(catalog["overlays"], "overlay map")
+    if set(overlays) != expected_modules - {"root"}:
+        raise ValueError("Missing native overlay map")
+    resident = catalog["root"]
+    cursor = int(resident["game_start"], 16)
+    for part in resident["modules"]:
+        base = int(part["segment"], 16) * 16
+        for start, stop, owner, purpose in part["functions"]:
+            if int(start, 16) != cursor or not base <= cursor < int(stop, 16) <= base + 65536 or owner not in requirements or not purpose:
+                raise ValueError("Incomplete resident routine map: " + part["name"])
+            cursor = int(stop, 16)
+    if cursor != int(resident["game_end"], 16):
+        raise ValueError("Invalid native resident extent")
     for module in modules.values():
         if module["status"] not in {"partial", "unresearched", "verified"}:
             raise ValueError("Invalid native module status")
-        if module["status"] == "verified" and not module.get("semantic_map"):
+        if module["status"] == "verified" and module.get("semantic_map") != "docs/native_map.json#"+module["id"]:
             raise ValueError("Native module needs a complete semantic map")
+        if module["id"] in overlays:
+            mapped = overlays[module["id"]]
+            end = 0
+            for start, stop, owner, purpose in mapped["functions"]:
+                if int(start,16)!=end or int(stop,16)<=end or owner not in requirements or not purpose:
+                    raise ValueError("Incomplete native routine map: "+module["id"])
+                end = int(stop,16)
+            if end != mapped["code_end"] or not end <= mapped["bytes"] <= end+1:
+                raise ValueError("Invalid native overlay extent: "+module["id"])
         for span in module["inspected_spans"]:
             if int(span["start"], 16) >= int(span["end_exclusive"], 16):
                 raise ValueError("Invalid native span")
@@ -156,9 +179,8 @@ def render(registry):
         spans = "; ".join(s["start"] + ".." + s["end_exclusive"] + " (exclusive)"
                           for s in module["inspected_spans"]) or "No reviewed spans indexed"
         lines.append(f"| {module['id']} | {module['status']} | {spans} |")
-    lines += ["", "Unlisted addresses remain unclassified; code, tables, padding and unreachable",
-              "branches must be separated before coverage can be asserted. Listed anchors",
-              "do not imply that every byte or every rule in the range has been understood.", ""]
+    lines += ["", "The [native map](native_map.json) assigns the resident game functions and every overlay routine to requirements.",
+              "The licensed checker follows branches, validates switch tables and padding and resolves the unit visitor callbacks.", ""]
     return "\n".join(lines)
 
 

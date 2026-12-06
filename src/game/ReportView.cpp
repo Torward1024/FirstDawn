@@ -106,7 +106,7 @@ void drawIntelligence(const Game& game,const ReplayStyle& style,const scrp::Loca
             const int y=32+24*row++,slot=game.participant(owner)->slot;
             const auto color=style.colors.at(size_t(slot)%style.colors.size());
             ink.gfx.drawLineScreen(4,y-2,316,y-2,ink.color(9));
-            const auto report=game.embassyReport(owner);
+            const auto report=game.embassyReport(owner,true);
             if (!report) {ink.text(96,y,locale.text("intelligence.unrepresented"),color);continue;}
             ink.text(8,y,nation(owner)+": "+report->leader,15,true,false,150);
             auto facts=localized(locale,"government."+report->government,report->government)+", "+std::to_string(report->treasury)+"$";
@@ -116,16 +116,20 @@ void drawIntelligence(const Game& game,const ReplayStyle& style,const scrp::Loca
             for (const auto& [other,peace]:report->relations) {
                 const int x=16+96*(number%3),line=y+8+(number/3)*8;
                 const auto label=nation(other)+":";
-                const int nameWidth=std::min(95,ink.textWidth(label));
-                ink.text(x,line,label,7,false,false,95);
-                ink.text(x+nameWidth,line," "+locale.text(game.allied(owner,other) ? "intelligence.allied" : peace ? "intelligence.peace_short" : "intelligence.war_short"),peace ? 15 : 12,false,false,95-nameWidth);
+                ink.text(x,line,label,7);
+                ink.text(x+ink.textWidth(label),line," "+locale.text(game.allied(owner,other) ? "intelligence.allied" :
+                    peace ? "intelligence.peace_short" : "intelligence.war_short"),peace ? 15 : 12);
                 ++number;
             }
             if (owner) {
                 const int top=row*24+20;
-                ink.gfx.fillRectScreen(281,top,38,10,ink.color(color));
-                ink.gfx.drawRectScreen(281,top,38,10,ink.color(0));
-                ink.text(300,top+1,locale.text("intelligence.info",{{"row",std::to_string(row)}}),0,false,true);
+                ink.gfx.fillRectScreen(281,top,37,9,ink.color(color));
+                const auto light=ink.color(color<8 ? color+8 : 7),dark=ink.color(color<8 ? 8 : color-8);
+                ink.gfx.drawLineScreen(281,top,318,top,light);
+                ink.gfx.drawLineScreen(281,top,281,top+9,light);
+                ink.gfx.drawLineScreen(282,top+9,318,top+9,dark);
+                ink.gfx.drawLineScreen(318,top,318,top+9,dark);
+                ink.text(300,top+2,locale.text("intelligence.info",{{"row",std::to_string(row)}}),color^8,false,true);
             }
         }
         return;
@@ -135,18 +139,31 @@ void drawIntelligence(const Game& game,const ReplayStyle& style,const scrp::Loca
     ink.text(16,32,locale.text("intelligence.subject",{{"nation",nation(subject)}}),15,true);
     int y=44;
     auto line=[&](int x,const std::string& s,int color){ink.text(x,y,s,color);y+=8;};
-    line(16,locale.text("intelligence.leader",{{"title",locale.text("intelligence.title."+report->government)},{"leader",report->leader}}),9);
+    auto field=[&](int x,const std::string& key,std::vector<scrp::Localization::Argument> args,int base,int highlight) {
+        args.emplace_back("highlight","\1");args.emplace_back("normal","\2");
+        const auto value=locale.text(key,args);
+        int color=base;size_t start=0;
+        while (start<value.size()) {
+            const auto end=value.find_first_of("\1\2",start);
+            const auto run=value.substr(start,end-start);
+            ink.text(x,y,run,color);x+=ink.textWidth(run);
+            if (end==std::string::npos) break;
+            color=value[end]=='\1' ? highlight : base;start=end+1;
+        }
+        y+=8;
+    };
+    field(16,"intelligence.leader",{{"title",locale.text("intelligence.title."+report->government)},{"leader",report->leader}},9,15);
     constexpr const char* traits[][2]={{"friendly","aggressive"},{"perfectionist","expansionistic"},{"militaristic","civilized"}};
     for (size_t i=0;i<report->traits.size();++i) if (report->traits[i])
         line(24,locale.text(std::string("intelligence.")+traits[i][report->traits[i]>0]),7);
     y+=4;
-    line(16,locale.text("intelligence.capital",{{"city",report->capital.empty() ? locale.text("intelligence.no_capital") : report->capital}}),9);
-    line(16,locale.text("diplomacy.government",{{"government",localized(locale,"government."+report->government,report->government)}}),9);
-    line(16,locale.text("intelligence.treasury",{{"gold",std::to_string(report->treasury)}}),9);
-    if (report->troops) {line(16,locale.text("intelligence.military",{{"count",std::to_string(*report->troops)}}),9);y+=4;}
+    field(16,"intelligence.capital",{{"city",report->capital.empty() ? locale.text("intelligence.no_capital") : report->capital}},9,15);
+    field(16,"intelligence.government",{{"government",localized(locale,"government."+report->government,report->government)}},9,15);
+    field(16,"intelligence.treasury",{{"gold",std::to_string(report->treasury)}},9,15);
+    if (report->troops) {field(16,"intelligence.military",{{"count",std::to_string(*report->troops)}},9,15);y+=4;}
     line(16,locale.text("intelligence.affairs"),9);
     for (const auto& [other,peace]:report->relations)
-        line(24,locale.text(peace ? "intelligence.treaty" : "intelligence.hostile",{{"nation",nation(other)}}),7);
+        field(24,peace ? "intelligence.treaty" : "intelligence.hostile",{{"nation",nation(other)}},7,peace ? 15 : 12);
     y+=4;line(16,locale.text("intelligence.advances"),9);
     for (const auto& id:report->advances)
         line(24,localized(locale,"technology."+id,game.rules().technologies.at(size_t(game.rules().technology(id))).name),7);
@@ -203,7 +220,7 @@ std::string number(uint64_t n) {
     for (int i=int(s.size())-3;i>0;i-=3) s.insert(size_t(i),",");
     return s;
 }
-void citizens(const City& c,const CityOutput& o,const Visuals& v,const ReportInk& ink,int x,int y,int width) {
+void citizens(const City& c,const CityOutput& o,const CityEconomy& economy,const Visuals& v,const ReportInk& ink,int x,int y,int width) {
     const uint64_t workers=o.worked.size(),content=workers-o.happy-o.unhappy;
     const uint64_t n=std::min<uint64_t>(width,c.population);
     const int step=std::min(7,width/int(std::max<uint64_t>(1,n)));
@@ -213,8 +230,7 @@ void citizens(const City& c,const CityOutput& o,const Visuals& v,const ReportInk
         else if (j<o.happy+content) face=&v.citizens[size_t((j-o.happy)%2)];
         else if (j<workers) face=&v.unhappyCitizens[size_t((j-o.happy-content)%2)];
         else {
-            const auto at=c.specialistRoles.find(j-workers);
-            face=&v.specialists[size_t(at==c.specialistRoles.end() ? Specialist::Entertainer : at->second)];
+            face=&v.specialists[size_t(c.specialistAt(j-workers,economy))];
         }
         const int gap=(j>=o.happy ? 2 : 0)+(j>=o.happy+content && content ? 2 : 0)+(j>=workers ? 4 : 0);
         ink.icon(*face,x+int(j)*step+gap,y,15);
@@ -235,13 +251,13 @@ void drawDomestic(ReportPage page,int sheet,const Game& game,const scrp::Localiz
     const int rows=page==ReportPage::Cities ? 20 : page==ReportPage::Trade ? 18 : 16;
     const bool trade=page==ReportPage::Trade,mood=page==ReportPage::Attitude;
     reportHeader(game,loc,ink,trade ? "info.trade" : mood ? "info.attitude" : "info.city_status",trade ? 2 : mood ? 9 : 8);
-    if (trade) ink.text(8,32,loc.text("info.city_trade"));
+    if (trade && !sheet) ink.text(8,32,loc.text("info.city_trade"));
     int y=trade ? 40 : 32;
     for (size_t i=size_t(sheet*rows);i<std::min(slots.size(),size_t((sheet+1)*rows));++i) {
         const auto& c=game.cities()[slots[i]];const auto& o=output[slots[i]];
         ink.text(mood || trade ? 16 : 8,y,trade ? dosCaption(c.name,62,ink.art,"body") : c.name+(mood ? ":" : ""),15,trade,false,trade ? 62 : 70);
         if (mood) {
-            citizens(c,o,visuals,ink,80+int(i%2)*4,y-3,124);
+            citizens(c,o,game.rules().economy,visuals,ink,80+int(i%2)*4,y-3,124);
             int x=212;ink.gfx.fillRectScreen(x,y-1,90,10,ink.color(11));
             for (const auto& id:binding["mood_buildings"].array) if (c.buildings.count(id.str)) {
                 buildingIcon(visuals,ink,id.str,x,y-1);x+=18;
@@ -361,7 +377,7 @@ void drawWorldCities(ReportPage page,int sheet,const Game& game,const ReplayStyl
                 title=loc.text(number<=7 ? "info.ancient_wonder" : "info.later_wonder",
                      {{"wonder",name},{"city",city->name},{"nation",nationAdjective(game,loc,city->owner)}});
             }
-            ink.gfx.drawRectScreen(8,y,303,15,ink.color(color));buildingIcon(v,ink,b.id,16,y+3);ink.text(40,y+5,title,15,false,false,270);y+=24;
+            ink.gfx.drawRectScreen(8,y,304,16,ink.color(color));buildingIcon(v,ink,b.id,16,y+3);ink.text(40,y+5,title,15,false,false,270);y+=24;
         }
     } else {
         const auto outputs=game.reportCityOutputs();int rank=0;
@@ -369,7 +385,7 @@ void drawWorldCities(ReportPage page,int sheet,const Game& game,const ReplayStyl
             const auto& c=game.cities()[i];const int color=ownerColor(game,style,c.owner);
             ink.gfx.drawRectScreen(8,y,303,25,ink.color(color));
             ink.text(160,y+3,std::to_string(++rank)+". "+c.name+" ("+nationAdjective(game,loc,c.owner)+")",color,false,true);
-            citizens(c,outputs[i],v,ink,48,y+10,160);
+            citizens(c,outputs[i],game.rules().economy,v,ink,48,y+10,160);
             int x=56+8*int(std::min<uint64_t>(c.population,20));
             for (const auto& b:game.rules().buildings) if (b.category=="wonder" && c.buildings.count(b.id) && x<293) {
                 buildingIcon(v,ink,b.id,x,y+12);x+=19;
@@ -424,7 +440,7 @@ void drawDemographics(const Game& game,const ReplayStyle& style,const scrp::Loca
     for (size_t i=0;i<rows.size();++i) {
         const auto& row=rows[i];const int y=24+12*int(i);const auto id="info.metric."+std::to_string(i);
         auto value=[&](int64_t n,bool leader){
-            if (i==1) return (n>INT64_MAX/10000 ? number(uint64_t(n))+" × 10000" : number(uint64_t(n)*10000));
+            if (i==1) return (n>INT64_MAX/10000 ? number(uint64_t(n))+" Р“вЂ” 10000" : number(uint64_t(n)*10000));
             if (i==9 && !leader) return std::to_string(n/10)+"."+std::to_string(std::abs(n%10));
             return std::to_string(n);
         };

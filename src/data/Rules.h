@@ -152,6 +152,7 @@ struct CityEconomy {
     std::array<int,3> tradeRates{0,4,6}; // Luxury, tax, science tenths.
     std::array<SpecialistRule,3> specialists;
     std::array<Specialist,3> specialistCycle{};
+    uint64_t productiveSpecialistSlots = 0; // Zero allows every specialist to produce.
     uint64_t populationPerStep = 0;
     uint64_t foodPerCitizen = 2, foodBoxBase = 10, foodBoxPerCitizen = 10;
     uint64_t centerMinimum[3]{2,1,1};
@@ -225,6 +226,7 @@ struct RivalMissionRules {
     int assaultPriority=5,walledPriority=3,cityPeriod=4,hiddenTurns=200;
     int ownDefensePriority=4,foreignDefensePriority=2,reinforcementPriority=2;
     int escortDistance=0,escortPriority=0,loneCityPriority=0;
+    int settlementSiteLimit=16,settlementSitePriority=0,settlementClearRadius=4;
     int scoreLimit=9999,distanceFactor=4,routeDistanceWeight=4,routeTurnWeight=1;
 };
 struct RivalTransportRules {

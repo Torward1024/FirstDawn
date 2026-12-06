@@ -235,7 +235,7 @@ void Game::advanceRivalTransport(Unit& ship,const WorldSites& sites) {
         std::sort(guards.begin(),guards.end(),rosterOrder);
         const auto lastGuard=port->population/uint64_t(rules_.rivalTransport.garrisonPopulationStep);
         for (size_t i=0;i<guards.size();++i) if (i>lastGuard) {
-            guards[i]->activity=Activity::Active;waiting.push_back(guards[i]);
+            guards[i]->activity=Activity::Active;guards[i]->cityReserve=false;waiting.push_back(guards[i]);
         }
     }
     std::sort(waiting.begin(),waiting.end(),rosterOrder);

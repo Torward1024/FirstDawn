@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+- Match every page of the city, attitude, trade and wonder reports in a 23-city comparison. Intelligence dossiers use the original colors, titles, troop census and contact review.
+- Apply the eight productive specialist slots in the classic economy. The JSON setting `productive_specialist_slots` accepts zero to allow every specialist to contribute.
+
+- Restore the rival settlement sites and continent plans in original DOS campaigns. Scouts report sites for a later assignment and a settler can follow the selected destination.
+- Match the two original turns following the 3980 BC save, including the founding of Samarkand, its first harvest, the Greek garrison and the seven power ranks.
+- Keep the first discoverer of Future Technology when loading industrial campaigns. The original Chieftain research bonus can apply to subsequent discoveries.
+- Add the original 30,000-gold end-of-economy limit for DOS imports. Setting `dos_turn_treasury` to `null` lifts it.
+- Preserve each rival's last regional census until its own planning turn. City production uses the recorded posture when a campaign resumes.
+- Match the original palette, line spacing and source credit on an advance received at court. Alphabet opens its reading and facts pages, then returns to negotiations.
+
 ## [0.81.1] - 2026-12-06
 
 - Resume the DOS peace clock on the saved AD date. Opening the Russian campaign of 1882 and retiring awards the original 731 points and 14% rating.
@@ -130,7 +140,7 @@
 ## [0.64.0] - 2026-11-21
 
 - Rival ships sample islands for exploration and expeditions. A cruiser can persist on its chosen course, fight an encountered transport and resume the patrol after a save.
-- The **U** key and **Orders в†’ Unload** select a passenger for landing. The passenger spends its own movement to go ashore.
+- The **U** key and **Orders РІвЂ вЂ™ Unload** select a passenger for landing. The passenger spends its own movement to go ashore.
 - Two playable scenarios cover a three-civilization encounter near Antium and a rival expedition choosing between two islands. [Frontier patrol](docs/NAVAL_PATROL.md)
 
 ## [0.63.0] - 2026-11-18
@@ -282,7 +292,7 @@
 
 ## [0.48.0] - 2026-11-13
 
-- Enable Game в†’ Retire during play. Voluntary retirement closes the current turn.
+- Enable Game РІвЂ вЂ™ Retire during play. Voluntary retirement closes the current turn.
 - Show a retirement warning 20 years before the difficulty-specific final year.
   Players can finish the campaign or continue playing past the deadline.
 - Save and restore the decision and extended play. A later conquest can still

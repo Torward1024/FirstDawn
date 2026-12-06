@@ -238,7 +238,7 @@
     "greetings": [2161537680, 1724221766, 4163803392, 2564041001],
     "sequences": {
       "peace": [["proposal", 2914714308, "Down"], ["accept", 3672135996, "Return"], ["signed", 647087948, "Return"], ["terms", 3910934946]],
-      "exchange": [["proposal", 880270704, "Down"], ["accept", 4183488388, "Return"], ["payment", 2314682878, "Space"], ["choose", 3217019196, "Escape"], ["choose", 3217019196]],
+      "exchange": [["proposal", 880270704, "Down"], ["accept", 4183488388, "Return"], ["payment", 2314682878, "Space"], ["choose", 3217019196, "Escape"], ["choose", 3217019196, "Return"], ["discovery reading", 2297544470, "Space", "fit"], ["discovery facts", 908977637, "Space", "fit"], ["return to court", 2914714308]],
       "terms": [["terms", 1840669750, "Down"], ["hire", 1197663082, "Return"], ["target", 3863046727, "Escape"], ["back", 1840669750]]
     },
     "interventions": [["phalanx", 440751247], ["chariot", 686507063]],
@@ -253,7 +253,7 @@
       [2231530560, {"known_technologies": ["pottery"], "foreign_knowledge": [{"owner": 3, "known": ["alphabet"]}], "audience": {"owner": 3, "received": true, "offer": "gift_advance"}}],
       [4035485208, {"audience": {"owner": 3, "received": true, "offer": "gift_cash", "gold": 100}}],
       [2829584606, {"audience": {"owner": 3, "received": true, "offer": "surrender", "gold": 250}}],
-      [880270704, {"known_technologies": ["pottery"], "foreign_knowledge": [{"owner": 3, "known": ["alphabet"]}], "audience": {"owner": 3, "received": true, "offer": "exchange"}}],
+      [880270704, {"turn": 1, "known_technologies": ["pottery"], "foreign_knowledge": [{"owner": 3, "known": ["alphabet"]}], "audience": {"owner": 3, "received": true, "offer": "exchange"}}],
       [3863046727, {"peace_treaties": [[0, 3]], "audience": {"owner": 3, "received": true, "offer": "partners"}}],
       [2314682878, {"known_technologies": ["pottery"], "foreign_knowledge": [{"owner": 3, "known": ["alphabet", "writing", "bronze_working"]}], "audience": {"owner": 3, "received": true, "offer": "advances", "exchange_payment": "pottery"}}],
       [2846132734, {"known_technologies": ["pottery"], "foreign_knowledge": [{"owner": 3, "known": ["alphabet", "writing", "bronze_working"]}], "audience": {"owner": 3, "received": true, "offer": "advances"}}],

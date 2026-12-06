@@ -64,7 +64,68 @@ int64_t Game::rivalAttackBonus(const Unit& attacker,const Unit& enemy,int postur
 int Game::rivalPosture(const Unit& unit,const WorldSites& sites) {
     return regionalPosture(unit.owner,sites.region[size_t(unit.y)*rules_.width+unit.x],sites);
 }
+void Game::refreshDosRegionPlans(int owner) {
+    const auto* player=participant(owner);
+    if (!player && owner!=barbarianOwner()) return;
+    const int slot=player ? player->slot : 0;
+    if (dosTroopCensus_) {
+        (*dosTroopCensus_)[slot]=std::count_if(units_.begin(),units_.end(),[&](const Unit& u) {
+            const auto& type=rules_.units[size_t(u.type)];
+            return u.owner==owner && !u.cityReserve && !type.foundCity && type.ability!="nuclear";
+        });
+    }
+    if (!dosRegionPlans_ || !rules_.rivalStrategy.enabled || replacementSites_.dosRanks.empty()) return;
+    auto& plans=*dosRegionPlans_;auto& own=plans.at(slot);
+    const auto& sites=replacementSites_;
+    auto rankAt=[&](int x,int y) {return sites.dosRanks.at(sites.region[size_t(y)*rules_.width+x]);};
+    for (auto& row:own) row.attack=row.defense=row.cities=0;
+    for (const auto& u:units_) {
+        if (u.owner!=owner || u.cityReserve || !rules_.terrains[size_t(tile(u.x,u.y)->terrain)].land) continue;
+        const auto& unit=rules_.units[size_t(u.type)];
+        if (unit.ability=="nuclear") continue;
+        auto& row=own.at(rankAt(u.x,u.y));row.attack+=unit.attack;row.defense+=unit.defense;
+    }
+    std::array<std::vector<City*>,16> towns;
+    for (auto& city:cities_) if (city.owner==owner) {
+        const int rank=rankAt(city.x,city.y);
+        ++own.at(rank).cities;towns.at(rank).push_back(&city);
+    }
+    // A player updates their own census. Other players keep the values from their last turn.
+    std::array<int64_t,16> areas{},candidates{};
+    for (size_t cell=0;cell<tiles_.size();++cell) if (rules_.terrains[size_t(tiles_[cell].terrain)].land) {
+        const size_t region=sites.region[cell];const int rank=sites.dosRanks[region];
+        areas[rank]=int64_t(sites.regionAreas[region]);candidates[rank]=int64_t(sites.siteCounts[region]);
+    }
+    own.front().posture=own.back().posture=0;
+    for (size_t rank=1;rank+1<own.size();++rank) {
+        ContinentContext context;
+        context.area=areas[rank];context.sites=candidates[rank];
+        context.technology=knows(rules_.rivalStrategy.technology,owner);
+        context.own={own[rank].attack,own[rank].defense,own[rank].cities};
+        context.barbarianCities=plans.front()[rank].cities;
+        const auto* human=participant(0);
+        for (size_t other=1;other<plans.size();++other) {
+            const auto& row=plans[other][rank];
+            const bool isHuman=human && size_t(human->slot)==other;
+            const int otherOwner=isHuman ? 0 : int(other);
+            const bool peace=otherOwner!=owner && atPeace(owner,otherOwner);
+            context.players.push_back({row.attack,row.defense,row.cities,isHuman,peace,
+                otherOwner!=owner && !peace && hasContact(owner,otherOwner)});
+        }
+        const auto posture=continentStrategy(rules_.rivalStrategy,context);
+        if (posture==own[rank].posture) continue;
+        own[rank].posture=posture;
+        if (owner && owner!=barbarianOwner()) {
+            auto& regionTowns=towns[rank];
+            std::sort(regionTowns.begin(),regionTowns.end(),[](const City* a,const City* b){return a->planningSlot<b->planningSlot;});
+            for (auto* city:regionTowns) chooseCityProduction(*city);
+        }
+    }
+}
 int Game::regionalPosture(int owner,size_t region,const WorldSites& sites) {
+    if (dosRegionPlans_ && !sites.dosRanks.empty()) {
+        if (const auto* player=participant(owner)) return (*dosRegionPlans_)[player->slot][sites.dosRanks[region]].posture;
+    }
     auto& postures=pendingTurn_.postures;
     const auto key=std::make_pair(owner,region);
     const auto known=postures.find(key);if (known!=postures.end()) return known->second;
@@ -100,6 +161,7 @@ void Game::advanceRivalLandUnit(Unit& soldier,const WorldSites& sites,bool freeR
     const bool danger=pendingTurn_.started ? pendingTurn_.threat : threatened(*current);
     pendingTurn_.threat=danger;const auto* city=cityAt(current->x,current->y);
     const auto& missions=rules_.rivalMissions;
+    std::optional<std::map<size_t,int>> siteInfluence;
     if (!pendingTurn_.started && pendingTurn_.part!=RoundPart::Legacy && city) {
         const int priority=localDefensePriority(rules_,*current,units_,*tile(city->x,city->y),city);
         if (priority) {
@@ -125,7 +187,8 @@ void Game::advanceRivalLandUnit(Unit& soldier,const WorldSites& sites,bool freeR
         if (decision.request) requestDefense(city->owner,city->x,city->y,missions.reinforcementPriority,city->id);
         if (decision.hold) {
             current->clearLandDestination();
-            current->activity=Activity::Fortified;current->moves=0;return;
+            current->activity=pendingTurn_.part==RoundPart::Legacy ? Activity::Fortified : Activity::Fortifying;
+            current->moves=0;return;
         }
     }
     if (!pendingTurn_.started && danger && !rules_.rivalAttack.enabled) return;
@@ -147,7 +210,24 @@ void Game::advanceRivalLandUnit(Unit& soldier,const WorldSites& sites,bool freeR
             if(!validLandDestination(*current)) {current->clearLandDestination();break;}
             direction=rivalRouteDirection(*current,rivalPosture(*current,sites),freeRail,route);
             if(direction==-2) current->clearLandDestination();
-        } else for (size_t i=0;i<rules_.rivalOpening.directions.size();++i) {
+        } else {
+            if (!danger && missions.enabled && missions.settlementSitePriority && pendingTurn_.part!=RoundPart::Legacy &&
+                !cityAt(x,y) && sites.quality[position] && !threatened(*current)) {
+                const auto& opening=rules_.rivalOpening;
+                const bool nearbyHut=std::any_of(opening.directions.begin(),opening.directions.end(),[&](const auto& d) {
+                    const int cx=wrap(int64_t(x)+d.first),cy=y+d.second;
+                    return tile(cx,cy) && huts_.count(size_t(cy)*rules_.width+cx);
+                });
+                if (!nearbyHut) {
+                    int64_t nearest=INT64_MAX/2;
+                    for (const auto& c:cities_) nearest=std::min(nearest,int64_t(civilWarDistance(rules_,x,y,c.x,c.y)));
+                    if (!siteInfluence) siteInfluence=citySiteInfluence(sites);
+                    if (openingSettlementDecision(opening,settlementNeighborhood(sites,*siteInfluence,x,y),nearest,false,worldSettings_.earth && !turn_)>=0)
+                        recordSettlementSite(current->owner,x,y);
+                }
+            }
+        }
+        if (current->landTargetX<0 && direction!=-2) for (size_t i=0;i<rules_.rivalOpening.directions.size();++i) {
             const auto d=rules_.rivalOpening.directions[i];const int nx=wrap(int64_t(x)+d.first),ny=y+d.second;const auto* target=tile(nx,ny);
             if (!target || !rules_.terrains[size_t(target->terrain)].land) continue;
             const auto* town=cityAt(nx,ny);

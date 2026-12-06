@@ -74,6 +74,7 @@ int main() {
         c.queues["phalanx"]=3;CHECK(selectEconomicProduction(rules,c,{"militia","phalanx"})=="militia");
         c.queues.clear();CHECK(selectEconomicProduction(rules,c,{"militia","phalanx"})=="phalanx");
         c.food=0;c.totalUnits["settlers"]=1;CHECK(selectEconomicProduction(rules,c,{"settlers","militia"})=="militia");
+        c.totalUnits["settlers"]=-1;CHECK(selectEconomicProduction(rules,c,{"settlers","militia"})=="militia");
         c.totalUnits.erase("settlers");CHECK(selectEconomicProduction(rules,c,{"settlers","militia"})=="settlers");
         auto capped=rules;capped.rivalSelection.armyThreshold=0;capped.rivalSelection.armyMultiplier=100;
         CHECK(!selectEconomicProduction(capped,c,{"militia"}));capped.rivalSelection.armyThreshold=-1;

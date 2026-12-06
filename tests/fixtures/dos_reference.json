@@ -1,5 +1,36 @@
 {
   "edition": "English DOS Civilization, version 475.01 on the startup screen, FirstDawn reference executable",
+  "rival_turns": {
+    "sve_sha256": "410a84763bdc422bf6fb3dfdbffaddaef1b707ad478938f55bfb89e598c04e30",
+    "map_sha256": "bd65ffa1f48ec6ce71c991e9977d48cadacf51266c5358fa7b7281dbcb8a0b53",
+    "turns": [
+      {
+        "turn": 2,
+        "year": -3960,
+        "cities": [[5,"Washington",47,37,1,4,4,"phalanx",1,[[48,36]]],[6,"Athens",18,11,1,2,6,"militia",1,[[18,12]]],[1,"Moscow",54,17,1,4,6,"militia",1,[[54,16]]],[2,"Babylon",68,37,1,2,2,"phalanx",1,[[68,36]]],[3,"Paris",34,29,1,2,2,"militia",2,[[34,30]]],[4,"Tenochtitlan",66,20,1,2,1,"militia",2,[[66,18]]],[7,"Samarkand",47,23,1,0,0,"phalanx",2,[[48,23]]]],
+        "units": [],
+        "economy": [[1,30000,0],[2,0,1],[3,1,1],[4,1,1],[5,0,2],[6,2,0],[7,0,0]],
+        "population": [[1,1],[2,1],[3,1],[4,1],[5,1],[6,1],[7,0]],
+        "ranks": [7,6,5,4,3,1,1],
+        "power": [117,0,0,0,0,0,0]
+      },
+      {
+        "turn": 3,
+        "year": -3940,
+        "cities": [[5,"Washington",47,37,1,6,6,"phalanx",1,[[48,36]]],[6,"Athens",18,11,1,3,1,"militia",1,[[18,12]]],[1,"Moscow",54,17,1,6,9,"militia",1,[[54,16]]],[2,"Babylon",68,37,1,4,4,"phalanx",1,[[68,36]]],[3,"Paris",34,29,1,4,4,"militia",2,[[34,30]]],[4,"Tenochtitlan",66,20,1,4,2,"militia",2,[[66,18]]],[7,"Samarkand",47,23,1,2,2,"phalanx",2,[[48,23]]]],
+        "units": [[6,0,"militia",18,11,"fortifying",0,1]],
+        "economy": [[1,30000,0],[2,0,2],[3,2,2],[4,2,2],[5,0,3],[6,3,0],[7,1,1]],
+        "population": [[1,1],[2,1],[3,1],[4,1],[5,1],[6,1],[7,1]],
+        "ranks": [7,5,4,3,2,6,1],
+        "power": [117,0,0,0,0,0,0]
+      }
+    ]
+  },
+  "settlement_insertions": [
+    {"before": [[4,20],null,[6,20]], "after": [[4,20],[8,10],[6,20],[6,20]]},
+    {"before": [[4,20],"cleared",[6,20]], "after": [[4,20],[8,10],"cleared",[6,20]]},
+    {"before": [[4,20],"cleared",[8,10]], "after": [[4,20],"cleared",[8,10]]}
+  ],
   "companion_sha256": {
     "ASOUND.CVL": "8a9b5b097bf7e5d3cf3202c065c58d7a3e2bf1bcf6a1adfebc021e407bec86f9",
     "TSOUND.CVL": "0b6514a4651c5b20e609a739f0acf8760f6c9b71fb169805326706c56e3bc0a2",
@@ -56,5 +87,25 @@
   "happy_pixels": [
     [[0,0,320,20],"4927623abc7394b34f9b9ac2751affefde1e739ff0512975274efe24cacdbff4"],
     [[96,108,227,191],"a8acb7ee292eaaa707bb57609f1622f5d2f22bd00fb850b70521d6f23bb06524"]
-  ]
+  ],
+  "advisor_pages": {
+    "base_slot": 3,
+    "sve_sha256": "dd68af86b9f28b46d8a900ef22e3d2551202dc9a32c3ec8895abd0514ba0e793",
+    "map_sha256": "f4c6876558134b2f8469c8f11dd554666fcadb7a52dcf24799ce915a2300b23b",
+    "frames": {
+      "overview": "353eb12a5b2417766b5dc3d087abf89ca6796e23df3452051691e0208f804b44",
+      "babylon": "5a1f789960cfd3ee62c6623418ef1bfd6222e3468c873eab666b6c0586188aa8",
+      "return": "353eb12a5b2417766b5dc3d087abf89ca6796e23df3452051691e0208f804b44",
+      "germany": "e27a29588fb279f0256d55637803e753592a911d6dccdb7a22ca8eed01da36ba",
+      "city_status": "098178d21a76859fda0308a75b78650a17da65e51ebe9b997dba3d4c2a5ef55c",
+      "city_status-2": "05695dde294d7c5bbec3d7e4a42efa9ea2c922a3f54a3b1e2bb925148b697955",
+      "attitude": "8e5c09379dc5631b9b90cb75499e66d77c5ce310328e6a899c63fdc95d5e2265",
+      "attitude-2": "bed8951609bd418336cda48d1b73fd5919f77e2bd1c626ccc7188836194d4577",
+      "trade": "0594f97229f7755626e700a92aab8c9e8e8f445ac2961cdcbf31b1da2a7783bd",
+      "trade-2": "416c3700a0b9887ccecce990433eebb1babef1d882ca65037d0687286f54219b",
+      "wonders": "504348e30e275c8ce0699fe8294e6addb5d20468ebe1ceb83442ca287713d284",
+      "wonders-2": "7abd64f635e843965c9e8ffcc9191c839d3193ab4acf8394ffed9e4cfc069f55",
+      "wonders-3": "c3664d582343d5839c619c82b80be2cdc7a5a45c7fb55eb90d039177a1a87c9a"
+    }
+  }
 }

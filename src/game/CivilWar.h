@@ -8,7 +8,7 @@ namespace firstdawn {
 struct PowerCensus {
     bool active=false;
     uint64_t money=0,population=0,advances=0;
-    std::vector<uint64_t> units;
+    std::vector<int64_t> units;
 };
 struct PowerStandings {
     std::vector<uint64_t> scores;
@@ -17,7 +17,8 @@ struct PowerStandings {
 using PowerHistory = std::map<unsigned,std::vector<uint8_t>>;
 void recordPowerSample(PowerHistory&,const PowerStandingRules&,uint64_t turn,const std::vector<uint64_t>& scores);
 // Unrepresentable extended totals have no ranking; game counters remain valid.
-std::optional<PowerStandings> calculatePowerStandings(const Rules&,const std::vector<PowerCensus>&);
+std::optional<PowerStandings> calculatePowerStandings(const Rules&,const std::vector<PowerCensus>&,
+                                                      const std::vector<int>& previousRanks={});
 struct CivilWarCity {
     uint64_t id=0,slot=0,population=0;
     int x=0,y=0;size_t region=0;

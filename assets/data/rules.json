@@ -122,6 +122,7 @@
         ]
       ],
       "population_per_step": 10000,
+      "productive_specialist_slots": 8,
       "specialist_cycle": [
         "entertainer",
         "taxman",
@@ -5730,7 +5731,8 @@
     "reinforcement_priority": 2,
     "escort_distance": 2,
     "escort_priority": 2,
-    "lone_city_priority": 4
+    "lone_city_priority": 4,
+    "settlement_sites": {"limit": 16, "priority": 2, "clear_radius": 4}
   },
   "rival_elimination": {
     "enabled": true,

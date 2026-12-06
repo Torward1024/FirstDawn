@@ -175,7 +175,7 @@ int main() {
         CHECK(game.tileYield(rules.startX,rules.startY,true)[2]==1);
         auto legacy=game.snapshot();preResearch(legacy);auto& oldRules=field(legacy,"rules");erase(oldRules,"improvements");
         auto& oldEconomy=field(field(oldRules,"cities"),"economy");
-        for (const auto* key:{"specialists","specialist_cycle","population_per_step"}) erase(oldEconomy,key);
+        for (const auto* key:{"specialists","specialist_cycle","population_per_step","productive_specialist_slots"}) erase(oldEconomy,key);
         for (auto& node:field(legacy,"cities").array) erase(node,"labor");
         for (auto& node:field(oldRules,"terrains").array) erase(node,"work");
         for (auto& node:field(oldRules,"units").array) erase(node,"work_per_turn");
@@ -239,7 +239,7 @@ int main() {
         // An actual pre-population format has five tile fields and no pollution rules.
         save=flat(game,rules);preResearch(save);auto& previous=field(save,"rules");
         auto& previousEconomy=field(field(previous,"cities"),"economy");
-        for (const auto* key:{"specialists","specialist_cycle","population_per_step"}) erase(previousEconomy,key);
+        for (const auto* key:{"specialists","specialist_cycle","population_per_step","productive_specialist_slots"}) erase(previousEconomy,key);
         erase(field(previous,"improvements"),"pollution_cleanup_turns");erase(field(previous,"improvements"),"pollution_yield_divisor");
         for (auto& tile:field(save,"tiles").array) tile.array.resize(5);
         CHECK(restored.restore(save,error));CHECK(!restored.tile(rules.startX,rules.startY)->pollution);

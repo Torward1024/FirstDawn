@@ -32,6 +32,19 @@ void Game::writeReplacementState(J& root) const {
             original.array.push_back(std::move(region));
         }
         cache.object.emplace_back("dos_regions",std::move(original));
+        if (dosRegionPlans_) {
+            auto owners=array();
+            for (const auto& owner:*dosRegionPlans_) {
+                auto regions=array();
+                for (const auto& plan:owner) {
+                    auto row=array();row.array={number(plan.posture),scrp::Json::uint64Value(plan.defense),
+                        scrp::Json::uint64Value(plan.attack),scrp::Json::uint64Value(plan.cities)};
+                    regions.array.push_back(std::move(row));
+                }
+                owners.array.push_back(std::move(regions));
+            }
+            cache.object.emplace_back("dos_plans",std::move(owners));
+        }
     }
     root.object.emplace_back("replacement_sites",std::move(cache));
     if(replacements_.empty()) return;
@@ -46,7 +59,7 @@ void Game::writeReplacementState(J& root) const {
     root.object.emplace_back("replacements",std::move(history));
 }
 void Game::readReplacementState(const J& root) {
-    replacementSites_={};replacements_.clear();
+    replacementSites_={};replacements_.clear();dosRegionPlans_.reset();
     if(!rules_.replacementSearch.enabled || !rules_.generation.native) {
         if(root.contains("replacement_sites") || root.contains("replacements")) throw std::runtime_error("Unavailable saved replacement state");
         return;
@@ -57,7 +70,7 @@ void Game::readReplacementState(const J& root) {
         replacementSites_=evaluateWorldSites(rules_,seed_,terrain);
     } else {
         const auto& cache=root["replacement_sites"];const auto& cells=cache["cells"];const auto& counts=cache["site_counts"];
-        if(!cache.isObject() || cache.object.size()!=2u+cache.contains("dos_regions") || !cells.isArray() || cells.size()!=tiles_.size() ||
+        if(!cache.isObject() || cache.object.size()!=2u+cache.contains("dos_regions")+cache.contains("dos_plans") || !cells.isArray() || cells.size()!=tiles_.size() ||
            !counts.isArray() || counts.array.empty() || counts.size()>tiles_.size()) throw std::runtime_error("Invalid saved replacement site cache");
         for(const auto& n:counts.array) replacementSites_.siteCounts.push_back(bounded(n,tiles_.size()));
         const size_t regions=counts.size();
@@ -83,6 +96,27 @@ void Game::readReplacementState(const J& root) {
                 replacementSites_.dosRanks.push_back(int(bounded(pair.at(0),15)));
                 area[r]=bounded(pair.at(1),tiles_.size());
             } else if (replacementSites_.siteCounts[r]>area[r]) throw std::runtime_error("Invalid saved replacement region size");
+        }
+        if (cache.contains("dos_plans")) {
+            const auto& owners=cache["dos_plans"];auto& plans=dosRegionPlans_.emplace();
+            if (!cache.contains("dos_regions") || !owners.isArray() || owners.size()!=plans.size())
+                throw std::runtime_error("Invalid saved DOS strategy roster");
+            for (size_t slot=0;slot<plans.size();++slot) {
+                const auto& rows=owners.at(slot);
+                if (!rows.isArray() || rows.size()!=plans[slot].size()) throw std::runtime_error("Invalid saved DOS strategy regions");
+                for (size_t r=0;r<rows.size();++r) {
+                    const auto& row=rows.at(r);
+                    if (!row.isArray() || row.size()!=4) throw std::runtime_error("Invalid saved DOS region assessment");
+                    auto& plan=plans[slot][r];plan.posture=int(bounded(row.at(0),5));
+                    if (plan.posture==3 || plan.posture==4) throw std::runtime_error("Invalid saved DOS posture");
+                    auto force=[&](size_t index) {
+                        uint64_t n=0;
+                        if (!scrp::Json::readUInt64(row.at(index),n) || n>uint64_t(INT64_MAX)) throw std::runtime_error("Invalid saved DOS regional force");
+                        return int64_t(n);
+                    };
+                    plan.defense=force(1);plan.attack=force(2);plan.cities=force(3);
+                }
+            }
         }
         replacementSites_.regionAreas=std::move(area);
         replacementSites_.indexNorthRow(rules_);

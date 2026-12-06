@@ -230,7 +230,7 @@ bool Game::specialOrder(const Command& command,std::string& message) {
         for (auto& u:units_) if (u.owner==ship->owner && u.x==ship->x && u.y==ship->y) {
             u.goTo.reset();u.landHeading=-1;
             if (u.activity==Activity::Sentry) {
-                u.activity=Activity::Active;u.moves=rules_.units[u.type].movement;
+                u.activity=Activity::Active;u.cityReserve=false;u.moves=rules_.units[u.type].movement;
                 if (rules_.units[u.type].fuel) {u.fuel=rules_.units[u.type].fuel;u.fuelCharged=false;}
             }
             if (port && u.transport==ship->id) u.transport=0;

@@ -15,7 +15,7 @@ int word(const Bytes& b,int at) {return b.at(at)+256*b.at(at+1);}
 std::string encoded(const Game& game) {
     std::string data;check(scrp::Json::stringify(game.snapshot(),data),"serialize campaign");return data;
 }
-int continueRound(Game& g,Game& resumed) {
+int continueRound(Game& g,Game& resumed,const scrp::SaveStore* disk=nullptr,const Limits* limits=nullptr) {
     const auto first=g.turn();
     for (int n=0;n<250;++n) {
         if (g.gameOver()) return n;
@@ -35,53 +35,100 @@ int continueRound(Game& g,Game& resumed) {
                 check(it!=g.rules().technologies.end(),"empty conquest choices");cmd.name=it->id;
             }
             else {auto choices=g.researchChoices();check(!choices.empty(),"empty research list");cmd.name=g.rules().technologies[choices.front()].id;}
-        } else if (g.awaitingYearLimitChoice()) {cmd.order=Order::YearLimitChoice;cmd.name="continue";}
+        } else if (g.awaitingYearLimitChoice()) {cmd.order=Order::YearLimitChoice;cmd.name=disk ? "finish" : "continue";}
         else if (g.turn()>first && !g.turnPending()) return n;
         // Cross the JSON boundary before every decision, including interruptions
         // inside the owner turn, and compare with a continuously running game.
         std::string error,reply;
-        scrp::JsonValue checkpoint;
-        check(scrp::Json::parse(encoded(g),checkpoint),"read campaign checkpoint");
-        check(resumed.restore(checkpoint,error),error);
+        if (disk) {
+            check(resumed.save(*disk,"campaign.json",error),error);
+            Game fresh(g.rules(),*limits);check(fresh.load(*disk,"campaign.json",error),error);
+            check(encoded(resumed)==encoded(fresh) && fresh.fameId()==g.fameId(),"disk resume changed the campaign");
+            resumed=std::move(fresh);
+        } else {
+            scrp::JsonValue checkpoint;
+            check(scrp::Json::parse(encoded(resumed),checkpoint),"read campaign checkpoint");
+            check(resumed.restore(checkpoint,error),error);
+        }
         std::string message;const bool accepted=g.apply(cmd,message);check(accepted,"continue original campaign: "+message);
         check(resumed.apply(cmd,reply) && reply==message,"restored campaign returned a different decision");
-        check(encoded(g)==encoded(resumed),"restoring before a player decision changed the campaign");
+        const auto live=encoded(g),reloaded=encoded(resumed);
+        if (live!=reloaded) {
+            const auto offset=std::mismatch(live.begin(),live.end(),reloaded.begin(),reloaded.end()).first-live.begin();
+            const size_t start=offset>60 ? size_t(offset)-60 : 0;
+            throw std::runtime_error("Campaign diverged on turn "+std::to_string(g.turn())+
+                " after "+cmd.name+": "+live.substr(start,140)+" / "+reloaded.substr(start,140));
+        }
     }
     throw std::runtime_error("Original campaign round did not finish");
 }
-int roundTrip(Game& first,const Rules& rules,const Limits& limits) {
+void fullSaveCampaign(const Rules& rules,const Limits& limits,const scrp::SaveStore& disk) {
+    Game live(rules,limits);
+    live.newGame(93,"romans",0,"",std::nullopt,3);
+    Game replay=live;std::string error;
+    const auto settler=std::find_if(live.units().begin(),live.units().end(),[&](const Unit& u) {
+        return !u.owner && rules.units[size_t(u.type)].foundCity;
+    });
+    check(settler!=live.units().end(),"missing initial settlers");
+    const Command found{Order::FoundCity,settler->id,0,0,"Rome"};
+    check(replay.save(disk,"campaign.json",error) && replay.load(disk,"campaign.json",error),error);
+    check(live.apply(found,error) && replay.apply(found,error),error);
+    size_t decisions=1;
+    while (!live.gameOver()) {
+        check(live.turn()<1200,"campaign exceeded the classic calendar");
+        decisions+=continueRound(live,replay,&disk,&limits);
+        if (live.turn()%50==0) std::cout<<"Campaign turn "<<live.turn()<<", "<<decisions<<" orders"<<std::endl;
+    }
+    check(encoded(live)==encoded(replay) && live.fameId()==replay.fameId(),"campaign ending changed after reload");
+    check(replay.save(disk,"campaign.json",error),error);
+    Game final(rules,limits);check(final.load(disk,"campaign.json",error),error);
+    check(encoded(final)==encoded(live),"disk save lost the final campaign outcome");
+    std::cout<<"Full campaign: "<<live.turn()<<" turns, "<<decisions<<" orders, "<<live.outcomeName()<<std::endl;
+}
+int roundTrip(Game& first,const Rules& rules,const Limits& limits,const char* exportDir=nullptr,int slot=0) {
     std::string error;Game second(rules,limits);
     check(second.restore(first.snapshot(),error),error);
     check(encoded(first)==encoded(second),"round-trip changed the imported campaign");
     int decisions=0;
-    for (int round=0;round<2 && !first.gameOver();++round) decisions+=continueRound(first,second);
+    for (int round=1;round<=2 && !first.gameOver();++round) {
+        decisions+=continueRound(first,second);
+        if (exportDir) {
+            const auto name="turn-"+std::to_string(round)+"-slot-"+std::to_string(slot)+".json";
+            check(first.save(scrp::SaveStore(exportDir),name,error),error);
+        }
+    }
     check(second.restore(first.snapshot(),error),error);
     return decisions;
 }
-void resumeEarthCampaign(const Rules& rules,const Limits& limits,const scrp::SaveStore& saves,
-                        const char* scenario,const char* tribe,int seed,int difficulty,int civilizations) {
-    const std::string path=std::string("tests/scenarios/")+scenario+".json";
+void resumeCampaign(const Rules& rules,const Limits& limits,const scrp::SaveStore& saves,
+                    const std::string& path,const std::string& tribe,int seed,int difficulty,int civilizations,bool earth) {
     std::ifstream file(path);
     scrp::JsonValue script,step;
     check(file && scrp::Json::parse(std::string(std::istreambuf_iterator<char>(file),{}),script),"read "+path);
     check(scrp::Json::parse(R"({"commands":[]})",step),"create campaign command");
-    auto world=rules.generation.defaults;world.earth=true;
-    Game continuous(rules,limits);continuous.newGame(seed,tribe,difficulty,"",world,civilizations,{},true);
-    Game resumed=continuous;
+    std::optional<WorldSettings> world;
+    if (earth) {world=rules.generation.defaults;world->earth=true;}
+    Game continuous(rules,limits);continuous.newGame(seed,tribe,difficulty,"",world,civilizations,{},!script.contains("setup"));
     std::string error;
+    if (!continuous.scenario(script,error,true)) throw std::runtime_error(path+" setup: "+error);
+    Game resumed=continuous;
     for (const auto& command:script["commands"].array) {
-        check(resumed.save(saves,"earth-resume.json",error),error);
+        check(resumed.save(saves,"resume.json",error),error);
         Game fresh(rules,limits);
-        check(fresh.load(saves,"earth-resume.json",error),error);
+        check(fresh.load(saves,"resume.json",error),error);
+        check(encoded(resumed)==encoded(fresh),path+" changed on load before "+command["order"].str);
         step.object.front().second.array={command};
         check(continuous.scenario(step,error),error);check(fresh.scenario(step,error),error);
         check(encoded(continuous)==encoded(fresh) && continuous.fameId()==fresh.fameId(),path+" diverged after "+command["order"].str);
         resumed=std::move(fresh);
     }
     step.object.front().second.array.clear();
-    step.object.emplace_back("expect",script["expect"]);
+    if (script.contains("expect")) step.object.emplace_back("expect",script["expect"]);
     check(resumed.scenario(step,error),error);
-    std::cout<<scenario<<": all "<<script["commands"].size()<<" commands resumed from disk through "<<resumed.outcomeName()<<'\n';
+    check(resumed.save(saves,"resume.json",error),error);
+    Game final(rules,limits);check(final.load(saves,"resume.json",error),error);
+    check(encoded(continuous)==encoded(final),path+" changed on final load");
+    std::cout<<path<<": "<<script["commands"].size()<<" commands resumed from disk through "<<resumed.outcomeName()<<'\n';
 }
 void original(const Rules& rules,const Limits& limits,const char* exportDir) {
     int count=0;
@@ -110,15 +157,15 @@ void original(const Rules& rules,const Limits& limits,const char* exportDir) {
             check(g.participant(owner) && g.eliminated(owner)==!(h.alive&(1<<slot)),"historical roster or eliminated color");
         }
         if (exportDir) check(g.save(scrp::SaveStore(exportDir),"slot-"+std::to_string(i)+".json",error),error);
-        const int decisions=roundTrip(g,rules,limits);
+        const int decisions=roundTrip(g,rules,limits,exportDir,i);
         std::cout<<"DOS slot "<<i<<", turn "<<h.turn<<", cities "<<cities<<", units "<<units
                  <<", "<<decisions<<" restored decisions passed\n";++count;
     }
     check(count>0,"No original saves in the selected folder");
     if (exportDir) {
         const scrp::SaveStore store(exportDir);
-        resumeEarthCampaign(rules,limits,store,"earth_rome_retirement","romans",25616,2,7);
-        resumeEarthCampaign(rules,limits,store,"earth_russian_defeat","russians",26258,4,3);
+        resumeCampaign(rules,limits,store,"tests/scenarios/earth_rome_retirement.json","romans",25616,2,7,true);
+        resumeCampaign(rules,limits,store,"tests/scenarios/earth_russian_defeat.json","russians",26258,4,3,true);
     }
 }
 }
@@ -126,13 +173,71 @@ int main(int argc,char** argv) {
     try {
         check(scrp::Vfs::mountDir("assets"),"mount game data");std::string error;
         Rules rules;Limits limits;check(rules.load(error) && limits.load(error),error);
+        if (argc==3 && std::string(argv[1])=="--full-save-campaign") {
+            fullSaveCampaign(rules,limits,scrp::SaveStore(argv[2]));return 0;
+        }
+        if ((argc==4 || argc==5) && std::string(argv[1])=="--resume-scenarios") {
+            if (argc==5) check(scrp::Vfs::mountDir(argv[4]),"Mount licensed reference installation");
+            std::ifstream f(argv[2]);scrp::JsonValue manifest;
+            check(f && scrp::Json::parse(std::string(std::istreambuf_iterator<char>(f),{}),manifest) && manifest.isArray(),"Invalid campaign list");
+            scrp::SaveStore saves(argv[3]);int errors=0;
+            for (const auto& row:manifest.array) try {
+                resumeCampaign(rules,limits,saves,row["path"].str,row["tribe"].str,row["seed"].asInt(),
+                    row["difficulty"].asInt(),row["civilizations"].asInt(),row["earth"].boolean);
+            } catch (const std::exception& e) {
+                ++errors;std::cerr<<row["path"].str<<": "<<e.what()<<'\n';
+            }
+            return errors ? 1 : 0;
+        }
         auto s=state(),m=mapPage(true);Game g(rules,limits);
         s[0x1508+28*6+6]=0;
+        // Two rival sites with a vacant slot between them and historical forces
+        // that deliberately differ from the current synthetic roster.
+        for (const int slot:{16,18}) {
+            s[0x6660+slot]=0;s[0x66e0+slot]=2;s[0x6760+slot]=uint8_t(slot+6);s[0x67e0+slot]=20;
+        }
+        s[0x6660+19]=255;s[0x66e0+19]=2;
+        const int regionOffset=2*(16+1);
+        setWord(s,0x548+regionOffset,5);setWord(s,0x788+regionOffset,7);
+        setWord(s,0x888+regionOffset,13);setWord(s,0x988+regionOffset,2);
         setWord(s,0x158+2*(28*2+1),-3);
         check(g.importDosSave(s,m,error),error);
+        const auto imported=g.snapshot();
+        const auto& sites=imported["settlement_sites"].at(0)["slots"];
+        check(sites.size()==4 && sites.at(0).at(0).asInt()==22 && sites.at(1).type==scrp::JsonValue::Type::Null &&
+              sites.at(2).at(0).asInt()==24 && sites.at(3).str=="cleared","sparse remembered settlement sites");
+        const auto& plan=imported["replacement_sites"]["dos_plans"].at(1).at(1);
+        uint64_t defense=0,attack=0,towns=0;
+        check(plan.at(0).asInt()==5 && scrp::Json::readUInt64(plan.at(1),defense) && defense==7 &&
+              scrp::Json::readUInt64(plan.at(2),attack) && attack==13 && scrp::Json::readUInt64(plan.at(3),towns) && towns==2,
+              "historical regional plan was replaced by a live census");
+        auto invalidSite=s;invalidSite[0x6760+16]=80;
+        check(!g.importDosSave(invalidSite,m,error),"accepted off-map rival site");
+        auto invalidPlan=s;setWord(invalidPlan,0x548+regionOffset,4);
+        check(!g.importDosSave(invalidPlan,m,error),"accepted invalid regional posture");
         check(g.civilization()=="babylonians" && g.money()==105 && g.tradeRates()==std::array<int,3>{2,3,5},"human color mapping or rates");
+        auto rich=s;
+        setWord(rich,0x138+2*2,31000);
+        Game classic(rules,limits);
+        check(classic.importDosSave(rich,m,error) && classic.money()==30000,"DOS treasury ceiling at player input");
+        auto extendedLimits=limits;
+        extendedLimits.dosTurnTreasury.reset();
+        Game extended(rules,extendedLimits);
+        check(extended.importDosSave(rich,m,error) && extended.money()==31000,"unlimited DOS treasury");
+        Game restoredExtended(rules,extendedLimits);
+        check(restoredExtended.restore(extended.snapshot(),error) && restoredExtended.money()==31000,"extended treasury after reload");
         check(g.units().size()==2 && g.units().back().veteran && g.cities().size()==1 && g.cities()[0].name=="Fixture","reserve or city name");
         check(g.reportedActiveForces().at(size_t(rules.unit("militia")))==-3,"signed military tally independent of the reserve roster");
+        auto inspected=s;
+        setWord(inspected,0x6860+2*71,2);
+        setWord(inspected,10,0);setWord(inspected,0x6d8+2,37);
+        setWord(inspected,0x648+2*(2*8+1),0x40);
+        Game embassy(rules,limits);check(embassy.importDosSave(inspected,m,error),error);
+        check(embassy.technologyOrigin("future_tech")==0,"first discoverer of repeatable Future Technology");
+        const auto dossier=embassy.embassyReport(1);
+        check(dossier && dossier->troops==37,"embassy lost the rival's last troop census");
+        Game reloaded(rules,limits);check(reloaded.restore(embassy.snapshot(),error),error);
+        check(reloaded.embassyReport(1)->troops==37,"reloaded embassy lost the troop census");
         Game mobilized(rules,limits);
         check(mobilized.restore(g.snapshot(),error),error);
         const auto& reserve=mobilized.units().back();

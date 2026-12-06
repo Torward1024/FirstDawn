@@ -276,10 +276,25 @@ void unitTurns(const Rules& rules,const Limits& limits) {
             field(phase,"stage")=parse("1");field(phase,"started")=parse("true");
             field(phase,"order")=parse("[20]");field(field(split,"units").array[2],"moves")=parse("0");
             CHECK(loaded.restore(split,error));answer(loaded,"decline");
-            // The legacy split phase completes without posting the later field order.
+            // The modern roster reports the settler's escort request and the scout's
+            // settlement site. The old split pass did not post either report.
             auto expected=game.snapshot();const auto& requests=expected["garrison_requests"];
             CHECK(requests.size()==1 && requests.at(0)["x"].asInt()==20 && requests.at(0)["y"].asInt()==20);
-            erase(expected,"garrison_requests");CHECK(encoded(loaded.snapshot())==encoded(expected));
+            const auto& sites=expected["settlement_sites"];
+            CHECK(sites.size()==1 && sites.at(0)["owner"].asInt()==3 &&
+                  encoded(sites.at(0)["slots"])=="[[8,10]]");
+            erase(expected,"garrison_requests");erase(expected,"settlement_sites");
+            CHECK(encoded(loaded.snapshot())==encoded(expected));
+            const auto reference=read("tests/fixtures/dos_reference.json");
+            for (const auto& insertion:reference["settlement_insertions"].array) {
+                auto pending=paused;
+                auto owners=parse(R"([{"owner":3,"slots":[]}])");
+                field(owners.array[0],"slots")=insertion["before"];
+                pending.object.emplace_back("settlement_sites",std::move(owners));
+                CHECK(loaded.restore(pending,error));answer(loaded,"decline");
+                const auto finished=loaded.snapshot();
+                CHECK(encoded(finished["settlement_sites"].at(0)["slots"])==encoded(insertion["after"]));
+            }
         }
     }
     // Build a new unit after different patterns of vacant slots, including a

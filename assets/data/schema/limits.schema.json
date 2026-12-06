@@ -3,6 +3,10 @@
   "title": "FirstDawn limits",
   "type": "object",
   "properties": {
+    "dos_turn_treasury": {
+      "$ref": "#/properties/money",
+      "description": "Treasury ceiling after each civilization's economy phase in an imported DOS campaign. Set to null for unlimited funds."
+    },
     "schema_version": {
       "const": 1
     },

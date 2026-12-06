@@ -339,6 +339,7 @@
                 "maxItems": 2
               }
             },
+            "productive_specialist_slots": {"type": "integer", "minimum": 0, "maximum": 2147483647},
             "population_per_step": {
               "oneOf": [
                 {
@@ -6448,6 +6449,16 @@
       "properties": {
         "enabled": {
           "type": "boolean"
+        },
+        "settlement_sites": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["limit", "priority", "clear_radius"],
+          "properties": {
+            "limit": {"type": "integer", "minimum": 0, "maximum": 1000000},
+            "priority": {"type": "integer", "minimum": 0, "maximum": 127},
+            "clear_radius": {"type": "integer", "minimum": 0, "maximum": 1000000}
+          }
         },
         "task_limit": {
           "type": "integer",

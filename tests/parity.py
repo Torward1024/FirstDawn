@@ -67,6 +67,7 @@ class ParityTests(unittest.TestCase):
             self.validate()
         self.registry["requirements"][0]["status"] = "unresearched"
         self.registry["native_modules"][1]["status"] = "verified"
+        self.registry["native_modules"][1].pop("semantic_map", None)
         with self.assertRaisesRegex(ValueError, "complete semantic map"):
             self.validate()
 

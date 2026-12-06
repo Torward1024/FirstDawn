@@ -40,11 +40,15 @@ void Game::refreshPowerStandings() {
             }
             entry.population += city.population;
         }
-        for (const auto& unit : units_) {
-            if (unit.owner == player.owner) ++entry.units.at(size_t(unit.type));
+        if (dosTribeFlags_) {
+            entry.units=reportedActiveForces(player.owner);
+            const auto known=populationCensus_.find(player.owner);
+            if (known!=populationCensus_.end()) entry.population=known->second;
+        } else for (const auto& unit:units_) {
+            if (unit.owner==player.owner) ++entry.units.at(size_t(unit.type));
         }
     }
-    auto standings = calculatePowerStandings(rules_, census);
+    auto standings = calculatePowerStandings(rules_,census,powerRankings_);
     if (!standings) {invalidate();return;}
     powerRankings_ = std::move(standings->ranks);
     recordPowerSample(powerHistory_,rules_.powerStandings,turn_,standings->scores);

@@ -262,7 +262,9 @@ void audienceFrames(const char* resources,const J& samples) {
             size_t stage=0;int frames=0;uint32_t last=0;
             visit.onFrame=[&](scrp::Gfx&) {
                 if (stage==sequence.size()) return;
-                last=capturedFrameHash(visit.capture,width,height);
+                const auto& sample=sequence.at(stage);
+                const bool fit=sample.size()>3 && sample.at(3).str=="fit";
+                last=fit ? capturedFrameHash(visit.capture) : capturedFrameHash(visit.capture,width,height);
                 uint64_t expected=0;check(scrp::Json::readUInt64(sequence.at(stage).at(1),expected),"Audience frame");
                 SDL_Event event{};
                 if (last==expected) {
@@ -480,6 +482,13 @@ int main(int argc,char** argv) {try {
     check(scrp::Vfs::mountDir("assets"),"Missing game data");
     Rules rules;Visuals v;std::string error;
     check(rules.load(error) && v.load(rules,error),error);
+    if (argc==3 && std::string(argv[1])=="--court") {
+        check(scrp::Vfs::mountDir(argv[2]),"Missing licensed installation");
+        std::ifstream source("tests/fixtures/presentation.json");J facts;
+        check(scrp::Json::parse(std::string(std::istreambuf_iterator<char>(source),{}),facts),"Missing court comparisons");
+        audienceFrames(argv[2],facts["court_dialogues"]);
+        std::cout<<"Court comparisons passed\n";return 0;
+    }
     check(civ1::saveMapPage("civil0.map") && civ1::saveMapPage("dir/CIVIL9.MAP") &&
         !civ1::saveMapPage("MAP.PIC") && !civ1::saveMapPage("custom.map"),"DOS save page classification");
     preferencesAndLanguage(rules);

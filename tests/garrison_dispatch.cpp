@@ -133,7 +133,7 @@ int main() {try {
     auto restore=[&](Game& game,const J& state){if (!game.restore(state,error)) throw std::runtime_error(error);};
     auto frontier=make(rules,scene);turn(frontier);
     CHECK(frontier.unit(31)->x==27 && frontier.unit(31)->landTargetOwner==3);
-    CHECK(frontier.unit(30)->x==20 && frontier.unit(30)->activity==Activity::Fortified);
+    CHECK(frontier.unit(30)->x==20 && frontier.unit(30)->activity==Activity::Fortifying);
     CHECK(frontier.unit(30)->landTargetX<0);
     const auto saved=frontier.snapshot();
     CHECK(requestedOnly(saved,40));
@@ -141,8 +141,10 @@ int main() {try {
     for (int i=0;i<2;++i) {
         turn(frontier);turn(resumed);CHECK(encode(frontier.snapshot())==encode(resumed.snapshot()));
     }
-    CHECK(frontier.unit(31)->x==28 && frontier.unit(31)->y==20 && frontier.unit(31)->activity==Activity::Fortified);
+    CHECK(frontier.unit(31)->x==28 && frontier.unit(31)->y==20 && frontier.unit(31)->activity==Activity::Fortifying);
     CHECK(frontier.unit(31)->landTargetX<0 && frontier.unit(31)->home==40);
+    turn(frontier);
+    CHECK(frontier.unit(31)->activity==Activity::Fortified);
 
     auto meeting=scene;auto& scout=field(field(meeting,"setup"),"units").array.front();
     field(scout,"x").number=28;field(scout,"y").number=19;

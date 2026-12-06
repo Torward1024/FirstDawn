@@ -32,7 +32,8 @@
         "home": 20,
         "x": 50,
         "y": 20
-      }
+      },
+      {"id": 7, "type": "settlers", "x": 70, "y": 40}
     ],
     "cities": [
       {
@@ -51,6 +52,11 @@
   "commands": [
     {
       "order": "end_turn"
+    },
+    {
+      "order": "audience",
+      "dx": 3,
+      "name": "decline"
     }
   ],
   "expect": {

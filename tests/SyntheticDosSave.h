@@ -10,6 +10,7 @@ inline void setWord(Bytes& b,int at,int value) {b.at(at)=uint8_t(value);b.at(at+
 inline void setName(Bytes& b,size_t at,const std::string& name) {std::copy(name.begin(),name.end(),b.begin()+at);}
 inline Bytes state() {
     Bytes b(civ1::dosSaveBytes);
+    std::fill_n(b.begin()+0x6660,128,uint8_t(255));
     setWord(b,0,1);setWord(b,2,2);setWord(b,4,4);setWord(b,6,99);setWord(b,8,-3980);
     setWord(b,10,2);setWord(b,12,6);setWord(b,14,-1);
     setName(b,16+28,"Tester");setName(b,128+24,"Babylonians");setName(b,0x6970,"Fixture");

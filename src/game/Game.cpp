@@ -143,7 +143,7 @@ J beforeWorkers(J rules) {
     }
     for (auto& field:rules.object) if (field.first=="cities")
         for (auto& cityField:field.second.object) if (cityField.first=="economy")
-            for (const auto* key:{"specialists","specialist_cycle","population_per_step"}) eraseField(cityField.second,key);
+            for (const auto* key:{"specialists","specialist_cycle","population_per_step","productive_specialist_slots"}) eraseField(cityField.second,key);
     return rules;
 }
 J beforeWorkRetarget(J rules) {
@@ -434,8 +434,15 @@ std::vector<CityOutput> Game::cityOutputs(bool economy,const std::array<int,3>* 
         }
         // Other cities still claim their shared tiles when querying one city.
         if (!selected) continue;
-        out.specialists[0]=c.population-out.worked.size()-c.specialistRoles.size();
-        for (const auto& entry:c.specialistRoles) ++out.specialists[size_t(entry.second)];
+        const uint64_t count=c.population-out.worked.size(),limit=rules_.economy.productiveSpecialistSlots;
+        const uint64_t productive=limit ? std::min(count,limit) : count;
+        out.specialists[0]=productive;
+        for (const auto& [index,role]:c.specialistRoles) {
+            if (index>=productive) break;
+            --out.specialists[0];++out.specialists[size_t(role)];
+        }
+        const auto idle=count-productive;
+        out.specialists[size_t(Specialist::Taxman)]+=idle;
         if (!economy) { result[only ? 0 : slot]=std::move(out);continue; }
         const auto& gov=rules_.governments[size_t(rules_.government(government(c.owner)))].effects;
         out.localTrade=out.trade-tradeCorruption(c,out.trade,true);
@@ -454,7 +461,8 @@ std::vector<CityOutput> Game::cityOutputs(bool economy,const std::array<int,3>* 
         out.luxuries=allocation[0];out.taxes=allocation[1];out.science=allocation[2];
         uint64_t* specialistOutputs[]={&out.luxuries,&out.taxes,&out.science};
         for (size_t role=0;role<3;++role) for (size_t i=0;i<3;++i)
-            *specialistOutputs[i]=add(*specialistOutputs[i],multiply(out.specialists[role],rules_.economy.specialists[role].yield[i]));
+            *specialistOutputs[i]=add(*specialistOutputs[i],multiply(out.specialists[role]-(role==size_t(Specialist::Taxman) ? idle : 0),
+                                                                       rules_.economy.specialists[role].yield[i]));
         // Tax/luxury buildings compound; science buildings use the same base.
         for (const auto& id:c.buildings) {
             const auto& b=rules_.buildings[size_t(rules_.building(id))];
@@ -827,11 +835,12 @@ std::vector<size_t> Game::researchChoices() const {
         if (*it>=0 && canTakeTechnology(rules_.technologies[size_t(*it)].id)) result.push_back(size_t(*it));
     return result;
 }
-std::vector<int64_t> Game::reportedActiveForces() const {
+std::vector<int64_t> Game::reportedActiveForces(int owner) const {
     std::vector<int64_t> totals(rules_.units.size());
-    for (const auto& unit:units_) if (!unit.owner && !(unit.cityReserve && unit.activity==Activity::Fortified))
+    for (const auto& unit:units_) if (unit.owner==owner && !(unit.cityReserve && unit.activity==Activity::Fortified))
         ++totals[size_t(unit.type)];
-    for (const auto& [type,adjustment]:dosForceAdjustment_) totals[size_t(type)]+=adjustment;
+    for (auto it=dosForceAdjustment_.lower_bound({owner,0});it!=dosForceAdjustment_.end() && it->first.first==owner;++it)
+        totals[size_t(it->first.second)]+=it->second;
     return totals;
 }
 uint64_t Game::researchAdvanceCount(int owner) const {
@@ -1082,6 +1091,7 @@ void Game::advanceCities(int owner) {
     if (order.empty()) {
         if (campaignTurns_) populationCensus_[owner]=0;
         if (owner) advanceRivalBudget(owner,false,false);
+        capDosTurnTreasury(owner);
         return;
     }
     std::sort(order.begin(),order.end());
@@ -1264,8 +1274,9 @@ void Game::advanceCities(int owner) {
     }
     if (owner && !gameOver() && !eliminated(owner)) {
         advanceRivalBudget(owner,disorder,balanced);
+        capDosTurnTreasury(owner);
         if (campaignTurns_) reviewRivalGovernment(owner,survey);
-    }
+    } else capDosTurnTreasury(owner);
 }
 std::string Game::customIdentity(uint32_t seed,WorldSettings world,int count) const {
     auto configured=rules_;worldDimensions(configured,world,limits_);
@@ -1318,6 +1329,8 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
     climatePressure_=0;warmingEvents_=0;
     huts_.clear();reducedHutSites_.clear();pendingTribe_=0;
     rivalMissionRequests_.clear();
+    settlementSites_.clear();
+    dosRegionPlans_.reset();dosTroopCensus_.reset();
     landSectors_.reset();councilRegions_.reset();landRouteField_={};
     foreignTreasuries_.clear();foreignEconomies_.clear();foreignResearch_.clear();dosResearchAdjustment_.clear();dosForceAdjustment_.clear();dosTribeFlags_.reset();conquestOwner_=-1;
     if (rules_.financePolicy.initialEnabled) for (const auto& player:participants_) if (player.owner) {
@@ -1523,6 +1536,7 @@ void Game::advanceOwnerUnits(std::optional<WorldSites>& sites) {
             std::vector<std::tuple<int,uint64_t,EntityId>> order;
             for (auto& u:units_) {
                 if (phase.owner>=0 && phase.owner!=u.owner) continue;
+                if (u.cityReserve) continue;
                 const auto kind=unitPass(u);
                 const auto* player=participant(u.owner);
                 if (kind==UnitPass::None || !player) continue;
@@ -1542,6 +1556,11 @@ void Game::advanceOwnerUnits(std::optional<WorldSites>& sites) {
                 // DOS checks the occupied slot for sightings before testing its orders.
                 if (phase.stage!=UnitPass::Settlers) scanCoast(id,true);
                 if (phase.stage!=UnitPass::Settlers && requestSightContact(*unit)) return;
+                if (phase.stage==UnitPass::Roster && unit->activity==Activity::Fortifying && unit->moves>0) {
+                    if (const auto* town=cityAt(unit->x,unit->y);town && town->owner==unit->owner && town->population>=3)
+                        unit->home=town->id;
+                    finishFortification(*unit);
+                }
                 if (kind==UnitPass::Passenger && canActInRoster(*unit,kind)) {
                     landPassenger(*unit);
                     if (audience_.owner>=0) return;
@@ -1593,7 +1612,7 @@ void Game::runOwnerSlots(int first,int end,int humanSlot,RoundPart part,std::opt
     };
     for (int slot=first;slot<end && !gameOver();++slot) {
         if (part==RoundPart::Legacy && slot==humanSlot) startOwner(0);
-        if (!slot && !gameOver()) moveBarbarians(sites);
+        if (!slot && !gameOver()) {refreshDosRegionPlans(barbarianOwner());moveBarbarians(sites);}
         if (!slot || gameOver()) continue;
         // Scenarios can include owner IDs without a generated participant.
         const bool alive=std::any_of(cities_.begin(),cities_.end(),[&](const City& c){return c.owner==slot;}) ||
@@ -1603,6 +1622,7 @@ void Game::runOwnerSlots(int first,int end,int humanSlot,RoundPart part,std::opt
         if (gameOver() || !participant(slot) || eliminated(slot)) continue;
         if (rules_.rivalLand.enabled && rules_.generation.native) {
             updateVision();
+            refreshDosRegionPlans(slot);
             assignRivalMissions(slot,sites);
         }
         if (seekWarSupport(slot)) return;
@@ -1667,6 +1687,7 @@ void Game::updateResearchCatchup() {
 void Game::finishHumanTurn(RoundPart part) {
     if (outcome_==GameOutcome::Conquest) {finishConquestRound();return;}
     pendingTurn_={};
+    refreshDosRegionPlans(0);
     // DOS 02569..02583 checks the city and settler census before restoring movement.
     const bool checkDefeat=rules_.civilizationLifecycle.humanDefeat && rules_.generation.native;
     if (part!=RoundPart::Legacy && checkDefeat && humanDefeatReady()) {
@@ -1906,7 +1927,9 @@ bool Game::apply(const Command& command, std::string& message) {
         try { current=cityOutput(city->id,false); }
         catch (const std::exception&) { return fail("notice.economy_overflow"); }
         if (command.order==Order::CycleSpecialist) {
-            if (command.citizen>=city->population-current.worked.size()) return fail("notice.not_specialist");
+            if (command.citizen>=city->population-current.worked.size() ||
+                (rules_.economy.productiveSpecialistSlots && command.citizen>=rules_.economy.productiveSpecialistSlots))
+                return fail("notice.not_specialist");
             const auto existing=city->specialistRoles.find(command.citizen);
             const auto role=existing==city->specialistRoles.end() ? Specialist::Entertainer : existing->second;
             const auto& cycle=rules_.economy.specialistCycle;
@@ -2155,6 +2178,7 @@ bool Game::foundCity(EntityId id,const std::string& requestedName,std::string& m
     if (campaignTurns_) city.lastLocalTrade=0;
     cities_.push_back(std::move(city));allocatedNameSlots_.insert(cityName.first);
     recordCity(HistoryKind::Found,cities_.back());
+    clearSettlementSites(it->owner,it->x,it->y,rules_.rivalMissions.settlementClearRadius);
     improveCityTile(it->x,it->y);
     for (auto& u:units_) if (u.activity==Activity::Working && u.x==it->x && u.y==it->y) cancelWork(u);
     chooseCityProduction(cities_.back()); // Native selection still sees the founding settler.
@@ -2163,7 +2187,11 @@ bool Game::foundCity(EntityId id,const std::string& requestedName,std::string& m
     updateHutSites(it->x,it->y,true);
     if (!tribe) units_.erase(it);
     updateVision();normalizeWorkers();
-    if (campaignTurns_ && !cities_.back().owner) inspectCityOutput(cities_.back().id);
+    if (campaignTurns_) {
+        auto& town=cities_.back();
+        const auto output=inspectCityOutput(town.id);
+        if (town.owner && !rules_.economy.workerScan.empty()) town.workers=output.worked;
+    }
     noticeArguments_ = {{"city", name}}; message = "notice.city_founded"; return true;
 }
 std::string Game::namingNation(int owner) const {
@@ -2300,10 +2328,17 @@ scrp::JsonValue Game::snapshot() const {
     }
     auto wonders=array();for (const auto& id:builtWonders_) wonders.array.push_back(text(id));put(root,"built_wonders",std::move(wonders));
     if (dosTribeFlags_) put(root,"dos_tribe_flags",num(*dosTribeFlags_));
+    if (dosTroopCensus_) {
+        auto counts=array();
+        for (auto value:*dosTroopCensus_) counts.array.push_back(scrp::Json::uint64Value(value));
+        put(root,"dos_troop_census",std::move(counts));
+    }
     if (!dosForceAdjustment_.empty()) {
-        auto counts=object();
-        for (const auto& [type,adjustment]:dosForceAdjustment_)
-            put(counts,rules_.units[size_t(type)].id.c_str(),num(adjustment));
+        auto counts=array();
+        for (const auto& [key,adjustment]:dosForceAdjustment_) {
+            auto row=array();row.array={num(key.first),text(rules_.units[size_t(key.second)].id),num(adjustment)};
+            counts.array.push_back(std::move(row));
+        }
         put(root,"dos_force_adjustments",std::move(counts));
     }
     if (!dosResearchAdjustment_.empty()) {
@@ -2355,6 +2390,21 @@ scrp::JsonValue Game::snapshot() const {
         put(entry,"cells",std::move(cells));exploration.array.push_back(std::move(entry));
     }
     put(root,"foreign_exploration",std::move(exploration));
+    if (!settlementSites_.empty()) {
+        auto owners=array();
+        for (const auto& [owner,sites]:settlementSites_) {
+            auto entry=object(),slots=array();
+            for (const auto& site:sites) {
+                auto cell=J{};
+                if (site.state==SettlementSite::Active) {cell=array();cell.array={num(site.x),num(site.y)};}
+                else if (site.state==SettlementSite::Cleared) cell=text("cleared");
+                slots.array.push_back(std::move(cell));
+            }
+            put(entry,"owner",num(owner));put(entry,"slots",std::move(slots));
+            owners.array.push_back(std::move(entry));
+        }
+        put(root,"settlement_sites",std::move(owners));
+    }
     if (!landRouteField_.costs.empty()) {
         auto field=object(),costs=array();
         put(field,"x",num(landRouteField_.x));put(field,"y",num(landRouteField_.y));
@@ -2373,7 +2423,7 @@ scrp::JsonValue Game::snapshot() const {
                 auto entry=object();
                 if (task.city) put(entry,"city",scrp::Json::uint64Value(task.city));
                 else {put(entry,"owner",num(owner));put(entry,"x",num(task.x));put(entry,"y",num(task.y));}
-                if (task.role==3) put(entry,"role",num(task.role));
+                if (task.role==0 || task.role==3) put(entry,"role",num(task.role));
                 if (task.sighting) put(entry,"sighting",boolean(true));
                 put(entry,"priority",num(task.priority));
                 requests.array.push_back(std::move(entry));
@@ -2650,6 +2700,8 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             if (at!=saved.object.end()) saved.object.emplace(std::next(at),key,installed[key]);
         };
         for (auto& item:savedRules.object) {
+            if (item.first=="cities") for (auto& section:item.second.object) if (section.first=="economy")
+                inheritAfter(section.second,rules_.source["cities"]["economy"],"productive_specialist_slots","population_per_step");
             if (item.first=="civilizations") for (auto& civ:item.second.array) {
                 const auto i=rules_.civilization(civ["id"].str);
                 if (i>=0) inheritAfter(civ,rules_.source["civilizations"].at(size_t(i)),"personality","leader");
@@ -2774,7 +2826,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             auto& saved=section.second.object;
             for (const auto& setting:installed.object) {
                 if (section.second.contains(setting.first.c_str()) || (setting.first!="reinforcement_priority" && setting.first!="escort_distance" &&
-                    setting.first!="escort_priority" && setting.first!="lone_city_priority")) continue;
+                    setting.first!="escort_priority" && setting.first!="lone_city_priority" && setting.first!="settlement_sites")) continue;
                 // The save signature preserves JSON member order, including in modded rules.
                 auto place=saved.begin();
                 for (const auto& earlier:installed.object) {
@@ -3092,16 +3144,35 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 }
             }
         }
+        if (root.contains("dos_troop_census")) {
+            const auto& counts=root["dos_troop_census"];
+            if (!next.dosTribeFlags_ || !counts.isArray() || counts.size()!=8) throw std::runtime_error("Invalid DOS troop census");
+            auto& census=next.dosTroopCensus_.emplace();
+            for (size_t i=0;i<census.size();++i)
+                if (!scrp::Json::readUInt64(counts.at(i),census[i])) throw std::runtime_error("Invalid DOS troop count");
+        }
         if (root.contains("dos_force_adjustments")) {
             const auto& counts=root["dos_force_adjustments"];
-            if (!counts.isObject()) throw std::runtime_error("Invalid DOS force counters");
-            for (const auto& entry:counts.object) {
-                const int type=rules_.unit(entry.first);
+            auto loadCount=[&](int owner,const std::string& id,const J& delta) {
+                const int type=rules_.unit(id);
                 // A signed DOS word minus at most 127 field units and two reserves in each of 128 cities.
-                const int adjustment=integer(counts,entry.first.c_str(),-32768-127-2*128,32767);
-                if (type<0 || !adjustment || !next.dosForceAdjustment_.emplace(type,adjustment).second)
+                const int adjustment=delta.asInt(0);
+                if (type<0 || (owner!=next.barbarianOwner() && !next.participant(owner)) ||
+                    !adjustment || delta.asNumber(0)!=adjustment || adjustment < -32768-127-2*128 || adjustment>32767 ||
+                    !next.dosForceAdjustment_.emplace(std::make_pair(owner,type),adjustment).second)
                     throw std::runtime_error("Invalid DOS force counter");
-            }
+            };
+            if (counts.isObject()) { // Earlier saves stored only the player's counters.
+                for (const auto& entry:counts.object) loadCount(0,entry.first,entry.second);
+            } else if (counts.isArray()) {
+                for (const auto& row:counts.array) {
+                    if (!row.isArray() || row.size()!=3) throw std::runtime_error("Invalid DOS force counter");
+                    const int owner=row.at(0).asInt(-1);
+                    if (row.at(0).asNumber(-1)!=owner)
+                        throw std::runtime_error("Invalid DOS force counter");
+                    loadCount(owner,row.at(1).asString(),row.at(2));
+                }
+            } else throw std::runtime_error("Invalid DOS force counters");
         }
         if (root.contains("dos_discovery_counts")) {
             const auto& entries=root["dos_discovery_counts"];
@@ -3365,7 +3436,8 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 if (u.portTarget && (!rules_.rivalTransport.enabled || next.transportRole(u)<0 || u.landFieldTarget ||
                     destination["embark"].type!=J::Type::Bool || !destination["embark"].boolean)) throw std::runtime_error("Invalid saved port order");
                 if(!rules_.rivalMissions.enabled || !rules_.rivalLand.enabled || !rules_.generation.native || !u.owner || u.transport || spec.domain!=Domain::Land ||
-                   role==rules_.rivalSelection.roles.end() || (role->second!=1 && !defensive && !u.portTarget) || (u.activity!=Activity::Active && u.activity!=Activity::Fortified) ||
+                   role==rules_.rivalSelection.roles.end() || (role->second!=1 && !defensive && !u.portTarget &&
+                    !(role->second==0 && spec.foundCity && u.landFieldTarget && rules_.rivalMissions.settlementSitePriority)) || (u.activity!=Activity::Active && u.activity!=Activity::Fortified) ||
                    !destination.isObject() || destination.size()!=2u+(defensive || u.portTarget)+u.landFieldTarget+u.portTarget || !destination.contains("x") || !destination.contains("y"))
                     throw std::runtime_error("Invalid saved land destination");
                 if (defensive || u.portTarget) u.landTargetOwner=integer(destination,"owner",0,int(rules_.civilizations.size())-1);
@@ -3617,7 +3689,11 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                     task.priority=integer(entry,"priority",1,127);
                     const bool land=rules_.terrains[size_t(next.tile(task.x,task.y)->terrain)].land;
                     if (!next.participant(owner)) throw std::runtime_error("Invalid saved escort owner");
-                    if (entry.contains("role")) {
+                    if (entry.contains("role") && integer(entry,"role",0,3)==0) {
+                        task.role=0;
+                        if (entry.size()!=5 || !policy.settlementSitePriority || task.priority!=policy.settlementSitePriority)
+                            throw std::runtime_error("Invalid saved settlement request");
+                    } else if (entry.contains("role")) {
                         task.role=integer(entry,"role",3,3);
                         if (entry.contains("sighting")) {
                             const auto& value=entry["sighting"];
@@ -3658,6 +3734,28 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                     uint64_t index=0;if (!scrp::Json::readUInt64(value,index) || index>=next.tiles_.size() || !cells.insert(size_t(index)).second)
                         throw std::runtime_error("Invalid saved rival exploration cell");
                 }
+            }
+        }
+        if (root.contains("settlement_sites")) {
+            const auto& owners=root["settlement_sites"];
+            if (!owners.isArray() || !rules_.rivalMissions.settlementSitePriority) throw std::runtime_error("Invalid saved settlement sites");
+            for (const auto& entry:owners.array) {
+                const int owner=integer(entry,"owner",1,int(rules_.civilizations.size())-1);
+                const auto& slots=entry["slots"];
+                if (!entry.isObject() || entry.size()!=2 || !next.participant(owner) || !slots.isArray() || slots.array.empty() ||
+                    (rules_.rivalMissions.settlementSiteLimit && slots.size()>size_t(rules_.rivalMissions.settlementSiteLimit)) ||
+                    next.settlementSites_.count(owner)) throw std::runtime_error("Invalid saved settlement site slots");
+                auto& sites=next.settlementSites_[owner];
+                for (const auto& cell:slots.array) {
+                    if (cell.type==J::Type::Null) {sites.emplace_back();continue;}
+                    if (cell.type==J::Type::String && cell.str=="cleared") {sites.push_back({SettlementSite::Cleared});continue;}
+                    uint64_t x=0,y=0;
+                    if (!cell.isArray() || cell.size()!=2 || cell.at(0).type!=J::Type::Number || cell.at(1).type!=J::Type::Number ||
+                        !scrp::Json::readUInt64(cell.at(0),x) || !scrp::Json::readUInt64(cell.at(1),y) ||
+                        x>=uint64_t(next.rules_.width) || y>=uint64_t(next.rules_.height)) throw std::runtime_error("Invalid saved settlement site");
+                    sites.push_back({SettlementSite::Active,int(x),int(y)});
+                }
+                if (sites.back().state==SettlementSite::Unused) throw std::runtime_error("Invalid empty settlement site suffix");
             }
         }
         if (root.contains("embassies")) {
@@ -3827,9 +3925,10 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                 if (value.type != J::Type::Number || !scrp::Json::readUInt64(value, rank) || rank > count)
                     throw std::runtime_error("Invalid saved power rank");
                 next.powerRankings_[i] = int(rank);
-                if (rank && !assigned.insert(int(rank)).second) throw std::runtime_error("Duplicate saved power rank");
+                if (rank && !assigned.insert(int(rank)).second && !next.dosTribeFlags_)
+                    throw std::runtime_error("Duplicate saved power rank");
             }
-            if (!assigned.empty() && assigned.size() != count)
+            if (!next.dosTribeFlags_ && !assigned.empty() && assigned.size() != count)
                 throw std::runtime_error("Inconsistent saved power rankings");
             // Pre-roster saves cannot associate a valid physical rank with an owner.
             if (next.participants_.empty()) std::fill(next.powerRankings_.begin(), next.powerRankings_.end(), 0);

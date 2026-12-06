@@ -86,6 +86,11 @@ struct City {
     bool manualWorkers = false, celebrating = false, autoProduction = false;
     std::vector<std::pair<int,int>> workers;
     std::map<uint64_t,Specialist> specialistRoles; // Non-entertainer exceptions in the specialist roster.
+    Specialist specialistAt(uint64_t index,const CityEconomy& economy) const {
+        if (economy.productiveSpecialistSlots && index>=economy.productiveSpecialistSlots) return Specialist::Taxman;
+        const auto found=specialistRoles.find(index);
+        return found==specialistRoles.end() ? Specialist::Entertainer : found->second;
+    }
     std::set<std::string> buildings;
     int owner = 0;
     std::vector<EntityId> tradeRoutes;
@@ -350,10 +355,10 @@ public:
     std::vector<MissionOption> missionsAt(const Unit& unit,int x,int y) const;
     const std::set<int>& embassies() const { return embassies_; }
     bool grudge(int observer,int other) const;
-    std::optional<EmbassyReport> embassyReport(int owner) const;
+    std::optional<EmbassyReport> embassyReport(int owner,bool overview=false) const;
     CityOutput cityOutput(EntityId id, bool economy = true) const;
     std::vector<CityOutput> reportCityOutputs() const {return cityOutputs();}
-    std::vector<int64_t> reportedActiveForces() const;
+    std::vector<int64_t> reportedActiveForces(int owner=0) const;
     CityOutput inspectCityOutput(EntityId id);
     const std::vector<TurnEvent>& turnEvents() const { return turnEvents_; }
     const std::vector<WorldAction>& worldActions() const { return worldActions_; }
@@ -475,6 +480,12 @@ private:
     std::map<std::string,int> discoveryOrigins_; // -1 is unknown provenance migrated from an older save.
     std::map<int,std::set<size_t>> rivalExploration_;
     std::map<int,std::vector<LandMission>> rivalMissionRequests_;
+    // Slot order breaks ties when rival settlers choose between equally distant sites.
+    struct SettlementSite {
+        enum State { Unused, Cleared, Active } state=Unused;
+        int x=0,y=0;
+    };
+    std::map<int,std::vector<SettlementSite>> settlementSites_;
     std::shared_ptr<const LandSectors> landSectors_;
     mutable std::shared_ptr<const std::vector<size_t>> councilRegions_;
     const std::vector<size_t>& councilRegions() const;
@@ -485,8 +496,9 @@ private:
     std::map<int,ResearchState> foreignResearch_;
     // DOS records a discovery count without identifying every turn-zero grant.
     std::map<int,int> dosResearchAdjustment_;
-    std::map<int,int> dosForceAdjustment_;
+    std::map<std::pair<int,int>,int> dosForceAdjustment_;
     std::optional<int> dosTribeFlags_;
+    std::optional<std::array<uint64_t,8>> dosTroopCensus_;
     struct EconomyState { std::string government; std::array<int,3> rates; bool unrest=false; };
     // Missing entries use JSON starting policies, never the human's current state.
     std::map<int,EconomyState> foreignEconomies_;
@@ -523,6 +535,13 @@ private:
     void clearRivalSlot(int owner);
     void readCivilWars(const scrp::JsonValue&);
     WorldSites replacementSites_;
+    struct DosRegionPlan {
+        int posture=0;
+        int64_t defense=0,attack=0,cities=0;
+    };
+    // DOS indexes these remembered assessments by physical player slot and continent rank.
+    std::optional<std::array<std::array<DosRegionPlan,16>,8>> dosRegionPlans_;
+    void refreshDosRegionPlans(int owner);
     void writeReplacementState(scrp::JsonValue&) const;
     void readReplacementState(const scrp::JsonValue&);
     struct PendingElimination { int owner=0,captor=0; } pendingElimination_;
@@ -585,6 +604,7 @@ private:
     void advanceCities(int owner);
     void advanceRivalBudget(int owner,bool disorder,bool balanced);
     void payCityFinances(City& city,const CityOutput& output);
+    void capDosTurnTreasury(int owner);
     void collectRivalResearch(const City& city,uint64_t science);
     bool advanceRivalProduction(City& city); // True when a completed founder abandons the city.
     ProductionContext productionContext(const City& city) const;
@@ -633,6 +653,10 @@ private:
     std::vector<size_t> navalRoute(const Unit& ship,bool intercept,std::optional<size_t> station={}) const;
     void advanceRivalLandUnit(Unit& unit,const WorldSites& sites,bool freeRail);
     void assignRivalMissions(int owner,std::optional<WorldSites>& sites);
+    void recordSettlementSite(int owner,int x,int y);
+    void clearSettlementSites(int owner,int x,int y,int radius);
+    std::map<size_t,int> citySiteInfluence(const WorldSites& sites) const;
+    std::vector<int> settlementNeighborhood(const WorldSites& sites,const std::map<size_t,int>& influence,int x,int y) const;
     void requestDefense(int owner,int x,int y,int priority,EntityId city=0);
     void forgetGarrisonRequest(const City& city);
     bool validLandDestination(const Unit& unit) const;

@@ -60,6 +60,42 @@ void click(int x,int y) {
     SDL_Event e{};e.type=SDL_MOUSEBUTTONDOWN;e.button.button=SDL_BUTTON_LEFT;e.button.x=x;e.button.y=y;deliver(e);
 }
 }
+int dosAdvisorPages(const char* resources,const char* saves,const fs::path& directory) {
+    SDL_SetMainReady();SDL_setenv("SDL_VIDEODRIVER","dummy",1);SDL_setenv("SDL_AUDIODRIVER","dummy",1);
+    if (!scrp::Vfs::mountDir("assets") || !scrp::Vfs::mountDir(resources) || !scrp::Vfs::mountDir(saves))
+        throw std::runtime_error("Cannot mount DOS advisor resources or test checkpoint");
+    fs::create_directories(directory);
+    firstdawn::PlayOptions opt;opt.base=fs::current_path().u8string();opt.resources=resources;
+    opt.dosSlot=0;opt.saveDirectory=directory.u8string();
+    struct Frame {std::string name;SDL_Keycode key;};
+    auto report=[&](const char* name,std::vector<Frame> pages) {
+        size_t frame=0;std::string error;opt.report=name;
+        const auto fence=SDL_RegisterEvents(1);
+        if (fence==Uint32(-1)) throw std::runtime_error(SDL_GetError());
+        opt.onFrame=[&](scrp::Gfx& gfx) {
+            if (frame==pages.size() || SDL_HasEvent(fence)) return;
+            const auto& page=pages[frame++];
+            if (!gfx.captureBmp((directory/(page.name+".bmp")).u8string(),&error)) throw std::runtime_error(error);
+            SDL_Event event{};
+            if (page.key==SDLK_UNKNOWN) event.type=SDL_QUIT;
+            else {
+                event.type=SDL_KEYDOWN;event.key.keysym.sym=page.key;
+                event.key.keysym.scancode=SDL_GetScancodeFromKey(page.key);
+            }
+            if (SDL_PushEvent(&event)!=1) throw std::runtime_error(SDL_GetError());
+            if (page.key!=SDLK_UNKNOWN) {
+                SDL_Event marker{};marker.type=fence;
+                if (SDL_PushEvent(&marker)!=1) throw std::runtime_error(SDL_GetError());
+            }
+        };
+        if (firstdawn::play(opt)!=0 || frame!=pages.size()) throw std::runtime_error(std::string("Incomplete DOS report replay: ")+name);
+    };
+    report("intelligence",{{"overview",SDLK_2},{"babylon",SDLK_RETURN},{"return",SDLK_3},{"germany",SDLK_UNKNOWN}});
+    for (const auto* name:{"city_status","attitude","trade"})
+        report(name,{{name,SDLK_SPACE},{std::string(name)+"-2",SDLK_UNKNOWN}});
+    report("wonders",{{"wonders",SDLK_SPACE},{"wonders-2",SDLK_SPACE},{"wonders-3",SDLK_UNKNOWN}});
+    return 0;
+}
 int informationUI(bool licensed,bool keyboard) {
     SDL_SetMainReady();SDL_setenv("SDL_VIDEODRIVER","dummy",1);SDL_setenv("SDL_AUDIODRIVER","dummy",1);
     scrp::Vfs::mountDir(".");scrp::Vfs::mountDir("assets");if (licensed) scrp::Vfs::mountDir("Source_Resources");

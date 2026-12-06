@@ -59,6 +59,16 @@ void checkStandings(const Rules& rules, const J& cases) {
         }
     }
     std::vector<PowerCensus> wide(3);
+    std::vector<PowerCensus> signedCensus(3);
+    for (auto& player : signedCensus) {
+        player.active = true;
+        player.units.resize(rules.units.size());
+    }
+    signedCensus[0].units.at(size_t(rules.unit("settlers"))) = -1;
+    signedCensus[1].money = rules.powerStandings.moneyDivisor;
+    const auto signedResult = calculatePowerStandings(rules, signedCensus, {1, 2, 3});
+    require(signedResult && signedResult->ranks == std::vector<int>{1, 3, 1} && signedResult->scores[0] == 0,
+            "Native negative field tally must retain the previous rank");
     for (auto& player : wide) player.units.resize(rules.units.size());
     wide[0].active = wide[1].active = true;
     wide[0].advances = 9007199254740992ULL;

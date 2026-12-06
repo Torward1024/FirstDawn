@@ -52,7 +52,10 @@ ProductionContext Game::productionContext(const City& c) const {
         return other.owner!=c.owner && hasContact(c.owner,other.owner) && !atPeace(c.owner,other.owner);
     });
     context.continentDefense=forces[c.owner].defense;
-    if (plan) {
+    if (plan && dosRegionPlans_ && player && !sites.dosRanks.empty()) {
+        const auto& saved=(*dosRegionPlans_)[player->slot][sites.dosRanks[region]];
+        context.strategy=saved.posture;context.continentDefense=saved.defense;
+    } else if (plan) {
         ContinentContext assessment;assessment.own=forces[c.owner];
         assessment.area=numeric(sites.regionAreas[region]);
         assessment.sites=numeric(sites.siteCounts[region]);
@@ -67,11 +70,16 @@ ProductionContext Game::productionContext(const City& c) const {
         context.strategy=continentStrategy(rules_.rivalStrategy,assessment);
     }
     for (const auto& u:units_) if (u.owner==c.owner) {
-        ++context.army;const auto& id=rules_.units[size_t(u.type)].id;++context.totalUnits[id];
+        if (!u.cityReserve || sameRegion(u.x,u.y)) ++context.army;
+        const auto& id=rules_.units[size_t(u.type)].id;++context.totalUnits[id];
         if (sameRegion(u.x,u.y)) ++context.units[id];
         if (u.x==c.x && u.y==c.y) {
             context.occupied=true;if (p.roles.at(id)==2) ++context.defenders;
         }
+    }
+    if (dosTribeFlags_) {
+        const auto field=reportedActiveForces(c.owner);
+        for (size_t i=0;i<field.size();++i) context.totalUnits[rules_.units[i].id]=field[i];
     }
     for (const auto& other:cities_) if (other.owner==c.owner && rules_.unit(other.production)>=0) {
         ++context.totalQueues[other.production];
@@ -83,7 +91,8 @@ ProductionContext Game::productionContext(const City& c) const {
         context.tradeRoutes=numeric(c.tradeRoutes.size());
         context.ownAdvances=numeric(researchAdvanceCount(c.owner));context.humanAdvances=numeric(researchAdvanceCount());
         for (const auto& entry:humanCities) if (entry.second>=size_t(extended.diplomatMinimumCities) && defendedRegions.count(entry.first)) context.diplomatOpportunity=true;
-        for (const auto& u:units_) if (!u.owner && rules_.units[size_t(u.type)].id==extended.bomber) ++context.humanBombers;
+        const int bomber=rules_.unit(extended.bomber);
+        if (bomber>=0) context.humanBombers=reportedActiveForces()[size_t(bomber)];
         for (const auto& group:extended.knowledgeGroups) context.missingKnowledgeGroups.push_back(
             std::any_of(group.begin(),group.end(),[&](const std::string& id){return knows(id) && !knows(id,c.owner);}));
     }
@@ -193,12 +202,8 @@ const WorldSites& Game::turnSites(std::optional<WorldSites>& cache) const {
     }
     return *cache;
 }
-void Game::advanceRivalSettler(Unit& settler,const WorldSites& sites) {
+std::map<size_t,int> Game::citySiteInfluence(const WorldSites& sites) const {
     const auto& config=rules_.rivalOpening;
-    auto* current=&settler;
-    const auto id=settler.id;
-    const int owner=settler.owner;
-    const bool hasCity=std::any_of(cities_.begin(),cities_.end(),[&](const City& c){return c.owner==owner;});
     std::map<size_t,int> influence;
     auto qualityAt=[&](size_t index) {
         const auto entry=influence.find(index);
@@ -221,11 +226,27 @@ void Game::advanceRivalSettler(Unit& settler,const WorldSites& sites) {
         mark(config.nearbyOffsets,false);mark(config.excludedOffsets,true);
     };
     for (const auto& c:cities_) markCity(c);
-    auto distance=[&](int x,int y,int otherX,int otherY) {
-        int64_t dx=std::abs(int64_t(x)-otherX),dy=std::abs(int64_t(y)-otherY);
-        if (rules_.wrapX) dx=std::min(dx,int64_t(rules_.width)-dx);
-        return std::max(dx,dy)+std::min(dx,dy)/2;
+    return influence;
+}
+std::vector<int> Game::settlementNeighborhood(const WorldSites& sites,const std::map<size_t,int>& influence,int x,int y) const {
+    auto quality=[&](int cx,int cy) {
+        if (!tile(cx,cy)) return 0;
+        const size_t index=size_t(cy)*rules_.width+cx;
+        const auto found=influence.find(index);
+        return found==influence.end() ? sites.quality[index] : found->second;
     };
+    std::vector<int> values{quality(x,y)};
+    for (const auto& d:rules_.rivalOpening.directions) values.push_back(quality(wrap(int64_t(x)+d.first),y+d.second));
+    return values;
+}
+void Game::advanceRivalSettler(Unit& settler,const WorldSites& sites) {
+    const auto& config=rules_.rivalOpening;
+    auto* current=&settler;
+    const auto id=settler.id;
+    const int owner=settler.owner;
+    const bool hasCity=std::any_of(cities_.begin(),cities_.end(),[&](const City& c){return c.owner==owner;});
+    const auto influence=citySiteInfluence(sites);
+    std::vector<size_t> route;
     if (!pendingTurn_.started) {
         if (pendingTurn_.stage!=UnitPass::Roster) current->moves=unitMovement(*current);
         pendingTurn_.started=true;
@@ -238,19 +259,26 @@ void Game::advanceRivalSettler(Unit& settler,const WorldSites& sites) {
         if (!visited.insert(size_t(y)*rules_.width+x).second) break;
         int64_t nearest=INT64_MAX/2;const City* nearestCity=nullptr;
         for (const auto& c:cities_) {
-            const auto range=distance(x,y,c.x,c.y);
+            const auto range=int64_t(civilWarDistance(rules_,x,y,c.x,c.y));
             if (!nearestCity || range<nearest || (range==nearest && c.planningSlot<nearestCity->planningSlot)) {nearest=range;nearestCity=&c;}
         }
         bool blocked=false;
         for (const auto& other:units_) if (other.owner!=owner &&
             rules_.terrains[size_t(tile(other.x,other.y)->terrain)].land &&
-            distance(x,y,other.x,other.y)<=1) {blocked=true;break;}
-        std::vector<int> values{qualityAt(size_t(y)*rules_.width+x)};
-        for (const auto& d:config.directions) {
-            const int nx=wrap(int64_t(x)+d.first),ny=y+d.second;
-            values.push_back(tile(nx,ny) ? qualityAt(size_t(ny)*rules_.width+nx) : 0);
+            civilWarDistance(rules_,x,y,other.x,other.y)<=1) {blocked=true;break;}
+        int decision=-1;
+        if (current->landFieldTarget) {
+            if ((x!=current->landTargetX || y!=current->landTargetY) && validLandDestination(*current)) {
+                const int dir=rivalRouteDirection(*current,rivalPosture(*current,sites),true,route);
+                if (dir>=0) decision=dir+1;
+            }
+            if (decision<0) current->clearLandDestination();
         }
-        int decision=openingSettlementDecision(config,values,nearest,blocked,worldSettings_.earth && turn_==0);
+        const auto values=settlementNeighborhood(sites,influence,x,y);
+        if (decision<0) {
+            clearSettlementSites(owner,x,y,0);
+            decision=openingSettlementDecision(config,values,nearest,blocked,worldSettings_.earth && turn_==0);
+        }
         if (decision<0 && campaignTurns_ && difficulty_ && nearestCity && !nearestCity->owner && !blocked &&
             nearest>1 && researchAdvanceCount(owner)<researchAdvanceCount() &&
             values.front()>=rules_.campaignDifficulty.frontierQuality &&

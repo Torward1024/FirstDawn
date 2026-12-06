@@ -130,6 +130,20 @@ void DosCampaignReader::players() {
         check((tribe&7)==slot,"tribe in an incompatible color slot");
         g.participants_.push_back({id,slot,0,0,nations[slot]});
         if (!(header.alive&(1<<slot))) continue;
+        if (id && g.rules_.rivalMissions.enabled && g.rules_.rivalMissions.settlementSitePriority) {
+            const int limit=g.rules_.rivalMissions.settlementSiteLimit;
+            for (int i=0;i<16 && (!limit || i<limit);++i) {
+                const size_t offset=16*slot+i;
+                const int role=byte(0x6660+offset);
+                if (!byte(0x66e0+offset)) continue;
+                check(role==0 || role==255,"invalid remembered settlement role");
+                auto& sites=g.settlementSites_[id];sites.resize(size_t(i)+1);
+                if (role==255) {sites[i]={Game::SettlementSite::Cleared};continue;}
+                const int x=byte(0x6760+offset),y=byte(0x67e0+offset);
+                check(onMap(x,y),"invalid remembered settlement site");
+                sites[i]={Game::SettlementSite::Active,x,y};
+            }
+        }
         const int government=word(0x538 + 2*slot),tax=integer(0x738 + 2*slot),science=integer(0x8bb0 + 2*slot);
         check(government<int(governments.size()) && tax>=0 && science>=0 && tax+science<=10,"invalid economy");
         const auto& gov=g.rules_.governments[governments[government]].id;
@@ -161,7 +175,11 @@ void DosCampaignReader::players() {
     }
     g.competition_=1+integer(0x93bc);
     check(g.competition_>=1 && g.competition_<=7,"invalid initial opponent count");
-    for (int t=0;t<67;++t) if (int discoverer=word(0x6860 + 2*t)&7) g.discoveryOrigins_[tech(t)]=owner(discoverer);
+    for (size_t t=0;t<g.rules_.research.offerOrder.size();++t) {
+        const int discoverer=word(0x6860+2*t)&7;
+        if (discoverer && g.rules_.research.offerOrder[t]>=0)
+            g.discoveryOrigins_[tech(int(t))]=owner(discoverer);
+    }
     if (header.research>=0) g.researchTarget_=tech(header.research);
     const int meridian=integer(0x768 + 2*header.human);
     if (meridian>=0 && meridian<width) g.mapMeridian_=meridian;
@@ -262,7 +280,8 @@ void DosCampaignReader::armies() {
                 (!civ && (u.type==g.rules_.raids.ship[0] || u.type==g.rules_.raids.ship[1]))) u.goTo={{destX,destY}};
             else if (civ && spec.domain==Domain::Land && g.rules_.terrains[g.tile(destX,destY)->terrain].land) {
                 auto r=g.rules_.rivalSelection.roles.find(spec.id);
-                if (r!=g.rules_.rivalSelection.roles.end() && (r->second==1 || r->second==2)) {
+                if (r!=g.rules_.rivalSelection.roles.end() && (r->second==1 || r->second==2 ||
+                    (r->second==0 && spec.foundCity && g.rules_.rivalMissions.settlementSitePriority))) {
                     u.landTargetX=destX;u.landTargetY=destY;u.landFieldTarget=true;
                     if (r->second==2) u.landTargetOwner=u.owner;
                 }
@@ -320,7 +339,8 @@ void DosCampaignReader::diplomacy() {
         if (!a.owner) {
             if (flags&64) g.embassies_.insert(b.owner);
             if (flags&128) g.nuclearWarnings_.insert(b.owner);
-            if (flags&1) {
+            const bool contactReview=header.turn%g.rules_.rivalCouncil.contactPeriod==0;
+            if ((flags&1) && (!contactReview || (flags&16))) {
                 const int met=integer(0x758 + 2*b.slot);
                 g.contacts_[b.owner]={uint64_t(std::clamp(met,0,header.turn)),true,uint64_t(std::max(0,met-header.turn))};
             }
@@ -349,10 +369,11 @@ void DosCampaignReader::spaceAndPower() {
         else if (!ship.parts.empty()) ship.arrival=g.year_+g.shipStatistics(p.owner).flightTenths/10;
         if (ship.launched) ship.departure=integer(0x93ce + 2*p.slot);
     }
-    std::set<int> ranks;
-    for (int i=1;i<=7;++i) {int rank=word(0x728 + 2*i);g.powerRankings_.push_back(rank);ranks.insert(rank);}
-    // Initial DOS ranks can still contain ties from the preceding owner phase.
-    if (ranks.size()!=7 || *ranks.begin()!=1 || *ranks.rbegin()!=7) g.refreshPowerStandings();
+    for (int i=1;i<=7;++i) {
+        g.powerRankings_.push_back(word(0x728+2*i));
+        const int id=owner(i);
+        if (g.participant(id)) g.populationCensus_[id]=word(0x708+2*i);
+    }
     for (int n=0;n<150 && n<=header.turn/g.rules_.powerStandings.turnsPerSample;++n) {
         auto& values=g.powerHistory_[unsigned(n)];values.assign(bytes.begin()+0xba8 + n*8+1,bytes.begin()+0xba8 + n*8+8);
     }
@@ -441,12 +462,19 @@ void DosCampaignReader::read() {
     // The file saves the map seed, but not the C library random stream. DOS resumes with a fresh stream.
     g.randomCounter_=header.seed;g.campaignTurns_=true;g.nextId_=0;
     players();world();cities();armies();diplomacy();spaceAndPower();replay();
-    // The military advisor reads signed running totals, even when the historical roster has drifted.
-    const auto roster=g.reportedActiveForces();
-    for (int t=0;t<28;++t) {
-        const int adjustment=integer(0x158+2*(28*header.human+t))-int(roster[size_t(units[t])]);
-        if (adjustment) g.dosForceAdjustment_[units[t]]=adjustment;
+    auto& troops=g.dosTroopCensus_.emplace();
+    for (size_t slot=0;slot<troops.size();++slot) troops[slot]=word(0x6d8+2*slot);
+    // Both the advisor and the rival production chooser use these signed running tallies.
+    for (int slot=0;slot<8;++slot) {
+        const int id=owner(slot);
+        if (slot && !g.participant(id)) continue;
+        const auto roster=g.reportedActiveForces(id);
+        for (int t=0;t<28;++t) {
+            const int delta=integer(0x158+2*(28*slot+t))-int(roster[size_t(units[t])]);
+            if (delta) g.dosForceAdjustment_[{id,units[t]}]=delta;
+        }
     }
+    g.capDosTurnTreasury(0);
     for (auto& u:g.units_) if (!u.owner && u.activity==Activity::Fortifying && u.moves>0) g.finishFortification(u);
     ++g.nextId_;
     for (auto& c:g.cities_) if (!c.owner) c.inheritedProduction=!g.canProduce(c.id,c.production);
@@ -464,6 +492,13 @@ void DosCampaignReader::read() {
         sites.region.push_back(region->second);sites.quality.push_back(pixel(x+width,y+height));
     }
     sites.indexNorthRow(g.rules_);
+    auto& plans=g.dosRegionPlans_.emplace();
+    for (size_t slot=0;slot<plans.size();++slot) for (size_t rank=0;rank<plans[slot].size();++rank) {
+        const size_t offset=2*(16*slot+rank);
+        const int posture=word(0x548+offset);
+        check(posture==0 || posture==1 || posture==2 || posture==5,"invalid regional strategy");
+        plans[slot][rank]={posture,word(0x788+offset),word(0x888+offset),word(0x988+offset)};
+    }
     g.updateVision();
     // The format has no campaign UUID. Use immutable setup and world planes so
     // two checkpoints of one game share their Hall of Fame entry.

@@ -1,0 +1,689 @@
+{
+  "format": 2,
+  "root": {
+    "game_start": "0181c", "game_end": "20588",
+    "modules": [
+      {
+        "name": "Drawing primitives", "segment": "0181",
+        "functions": [
+          ["0181c", "0183c", "graphics-screens", "Draw line"],
+          ["0183c", "0186e", "graphics-fonts", "Draw string dim"],
+          ["0186e", "01898", "graphics-fonts", "Draw string"],
+          ["01898", "018c5", "graphics-fonts", "Draw shadowed"],
+          ["018c5", "01901", "graphics-fonts", "Draw text"],
+          ["01901", "01946", "graphics-fonts", "String width"],
+          ["01946", "0195a", "graphics-animation", "Flip"],
+          ["0195a", "01984", "graphics-screens", "Fill box"]
+        ]
+      },
+      {
+        "name": "Text-mode output and segmented strings", "segment": "0198",
+        "functions": [
+          ["01984", "019a6", "graphics-fonts", "String upper"],
+          ["019a6", "019bd", "graphics-fonts", "String to far"],
+          ["019bd", "019d8", "graphics-fonts", "String from far"],
+          ["019d8", "019f0", "graphics-fonts", "String far length"],
+          ["019f0", "01a06", "graphics-fonts", "Bytes far fill"],
+          ["01a06", "01a23", "graphics-fonts", "Bytes far compare"],
+          ["01a23", "01a6e", "graphics-fonts", "Print at"],
+          ["01a6e", "01a7a", "graphics-fonts", "Dos print"]
+        ]
+      },
+      {
+        "name": "Program startup and device selection", "segment": "01a7",
+        "functions": [
+          ["01a7a", "01c33", "startup-settings", "Start Civilization and select or load a campaign"],
+          ["01c33", "01c34", "startup-settings", "Empty startup callback"],
+          ["01c34", "01c95", "startup-settings", "Set screen mode"],
+          ["01c95", "01cc2", "input-parity", "Poll mouse"],
+          ["01cc2", "01cda", "input-parity", "Mouse on"],
+          ["01cda", "01cf2", "input-parity", "Mouse off"],
+          ["01cf2", "01d06", "input-parity", "Mouse force on"],
+          ["01d06", "01d16", "input-parity", "Mouse restore"],
+          ["01d16", "01e4b", "screen-save-load", "Select the volume containing the requested game asset"],
+          ["01e4b", "01e66", "startup-settings", "Restore registers and return from the DOS break interrupt"],
+          ["01e66", "01eb5", "startup-settings", "Install break handlers"],
+          ["01eb5", "01ede", "startup-settings", "Restore break handlers"],
+          ["01ede", "01ef8", "audio-playback", "Play sound"],
+          ["01ef8", "022ee", "screen-main", "Game menu"],
+          ["022ee", "0234d", "startup-settings", "Start game"],
+          ["0234d", "0237a", "input-parity", "Set cursor"]
+        ]
+      },
+      {
+        "name": "Owner and year dispatcher", "segment": "0237",
+        "functions": [
+          ["0237a", "02390", "turn-dispatch", "Show menu"],
+          ["02390", "02404", "screen-events", "Show msg"],
+          ["02404", "02c12", "turn-dispatch", "Run city, diplomacy and unit phases in owner order and advance the calendar"],
+          ["02c12", "02c7c", "screen-score", "Show endgame replay, score and historical rankings"],
+          ["02c7c", "02cf2", "screen-ending", "Show ad screen"],
+          ["02cf2", "0310d", "barbarians", "Uprising"],
+          ["0310d", "03356", "score", "Rank the seven civilizations and store a PowerGraph sample"],
+          ["03356", "033ea", "screen-map", "Draw banner"],
+          ["033ea", "0380f", "screen-map", "Status draw"],
+          ["0380f", "03a53", "graphics-screens", "Draw palace"],
+          ["03a53", "03a8c", "city-production", "Cost sum"],
+          ["03a8c", "03ad3", "calendar", "Format year"],
+          ["03ad3", "03eb0", "world-events", "Ai event"],
+          ["03eb0", "03f1e", "turn-dispatch", "Sel player"],
+          ["03f1e", "03f57", "turn-dispatch", "Panel prep"],
+          ["03f57", "04004", "turn-dispatch", "Load player palette"],
+          ["04004", "0402a", "movement-cost", "Steps for"]
+        ]
+      },
+      {
+        "name": "Commands and unit orders", "segment": "0402",
+        "functions": [
+          ["0402a", "07eac", "unit-catalog-behavior", "Dispatch unit input and rival commands"],
+          ["07eac", "07ee3", "screen-map", "Note map"],
+          ["07ee3", "07f38", "screen-map", "Unit note"],
+          ["07f38", "07fa0", "settler-work", "Work tile"],
+          ["07fa0", "08030", "settler-work", "Build ok"],
+          ["08030", "084d8", "unit-catalog-behavior", "Initialize a unit for map interaction"],
+          ["084d8", "08515", "screen-map", "In view"],
+          ["08515", "08532", "screen-map", "Repaint"],
+          ["08532", "085ec", "sea-transport", "Land unit"],
+          ["085ec", "08606", "screen-events", "Human msg"]
+        ]
+      },
+      {
+        "name": "Roster, stacks and sight", "segment": "0860",
+        "functions": [
+          ["08606", "086c6", "orders-activity", "Unpack garrison"],
+          ["086c6", "087dc", "orders-activity", "Garrison in"],
+          ["087dc", "090a8", "exploration", "Unit sight"],
+          ["090a8", "092c7", "graphics-animation", "Blink unit"],
+          ["092c7", "094e0", "unit-catalog-behavior", "Create unit"],
+          ["094e0", "09659", "combat", "Drop u stack"],
+          ["09659", "096f2", "combat", "Square defender"],
+          ["096f2", "09739", "unit-catalog-behavior", "Stack top"],
+          ["09739", "09821", "combat", "Score defender"],
+          ["09821", "09850", "unit-catalog-behavior", "Stack len"],
+          ["09850", "09901", "unit-catalog-behavior", "Add stack value"],
+          ["09901", "0992a", "unit-catalog-behavior", "Count u"],
+          ["0992a", "09950", "unit-catalog-behavior", "Match unit type"],
+          ["09950", "09979", "combat", "Stack strength"],
+          ["09979", "099a5", "combat", "Match unit role"],
+          ["099a5", "099c8", "sea-transport", "Stack cap"],
+          ["099c8", "09a1b", "sea-transport", "Add free capacity"],
+          ["09a1b", "09a72", "unit-catalog-behavior", "Visit the circular unit stack with the callback supplied by the caller"],
+          ["09a72", "09ac6", "orders-activity", "Wake unit"],
+          ["09ac6", "09b30", "orders-activity", "Unit reset"],
+          ["09b30", "09b63", "orders-activity", "Reset state"],
+          ["09b63", "09be0", "orders-home-disband", "Kill cb"],
+          ["09be0", "09c13", "orders-home-disband", "Remove reset kind zero"],
+          ["09c13", "09c46", "combat", "Kill stack cb"],
+          ["09c46", "09c79", "orders-home-disband", "Remove reset kind one"],
+          ["09c79", "09cf5", "screen-map", "Map center"],
+          ["09cf5", "09d20", "unit-catalog-behavior", "Test entry to a destination"],
+          ["09d20", "09e91", "zone-of-control", "Unit blocked"],
+          ["09e91", "09ef2", "zone-of-control", "Adj civ"],
+          ["09ef2", "0a316", "huts", "Enter hut"],
+          ["0a316", "0a52a", "graphics-animation", "Anim unit"],
+          ["0a52a", "0a82e", "input-parity", "Pick unit"],
+          ["0a82e", "0aacf", "air-units", "Near base"],
+          ["0aacf", "0ab77", "screen-events", "Post event"],
+          ["0ab77", "0ab98", "screen-game-menu", "Menu begin"],
+          ["0ab98", "0abb9", "screen-game-menu", "Menu end"],
+          ["0abb9", "0abe1", "screen-help", "Help probe"],
+          ["0abe1", "0ad58", "screen-game-menu", "Menu clear"]
+        ]
+      },
+      {
+        "name": "Owner economy, production and advances", "segment": "0ad5",
+        "functions": [
+          ["0ad58", "0aee0", "ai-economy", "Civ economy"],
+          ["0aee0", "0b0df", "elimination", "Remove an abandoned city"],
+          ["0b0df", "0b10a", "ai-economy", "Backdrop save"],
+          ["0b10a", "0b135", "ai-economy", "Backdrop load"],
+          ["0b135", "0b16c", "elimination", "Remove a unit and redraw its position"],
+          ["0b16c", "0c222", "city-production", "Rank the available production choices and show the production or advice list"],
+          ["0c222", "0c2b9", "city-production", "Turns text"],
+          ["0c2b9", "0ca63", "technology-effects", "Reduce attitude"],
+          ["0ca63", "0cfe3", "research-progression", "Give advance"],
+          ["0cfe3", "0d045", "research-progression", "Has tech"],
+          ["0d045", "0d078", "research-progression", "Advance value"]
+        ]
+      },
+      {
+        "name": "City processing and management screen", "segment": "0d07",
+        "functions": [
+          ["0d078", "0d0b3", "city-labor", "Radius index"],
+          ["0d0b3", "137d1", "screen-city", "Allocate citizens, produce resources, settle accounts and operate the city screen"],
+          ["137d1", "13960", "city-yields", "Add tile yield"],
+          ["13960", "13b3b", "city-yields", "Tile yield"],
+          ["13b3b", "13b97", "wonder-effects", "Civ wonder"],
+          ["13b97", "13bd7", "wonder-effects", "Active wonder city"],
+          ["13bd7", "13c12", "pollution", "Add pollution"],
+          ["13c12", "13cc6", "nuclear", "Nuke fallout"],
+          ["13cc6", "13cf9", "city-labor", "Set specialist"],
+          ["13cf9", "13d24", "city-labor", "Get specialist"],
+          ["13d24", "13d56", "city-labor", "Count specialists"],
+          ["13d56", "13dea", "city-labor", "Fit citizens"],
+          ["13dea", "13f31", "screen-city", "Draw city view"],
+          ["13f31", "13fb7", "screen-city", "Draw icon"],
+          ["13fb7", "13ff9", "screen-city", "Framed panel"],
+          ["13ff9", "140ab", "screen-city", "Tile panel"],
+          ["140ab", "141a3", "screen-city", "Draw button"],
+          ["141a3", "142dd", "screen-map", "Draw minimap"],
+          ["142dd", "14341", "screen-map", "Minimap dot"],
+          ["14341", "14394", "graphics-fonts", "Truncate text"]
+        ]
+      },
+      {
+        "name": "Occupation and delivery", "segment": "1439",
+        "functions": [
+          ["14394", "14a0f", "capture", "Capture an occupied city"],
+          ["14a0f", "14a7a", "city-happiness", "Unrest chance"],
+          ["14a7a", "14c4e", "steal-tech", "Steal advance"],
+          ["14c4e", "14ca0", "capture", "Append place name"],
+          ["14ca0", "14cd0", "capture", "Wait for dismissal"],
+          ["14cd0", "14f6c", "caravan-trade", "Resolve rival caravan delivery"]
+        ]
+      },
+      {
+        "name": "Government and relations", "segment": "14f6",
+        "functions": [
+          ["14f6c", "15409", "ai-diplomacy", "Review each civilization, its relations and change of government"],
+          ["15409", "1569f", "government-transition", "Set government"],
+          ["1569f", "15998", "ai-diplomacy", "Diplomacy event"],
+          ["15998", "15a09", "treaties", "Relation set"],
+          ["15a09", "15a85", "treaties", "Accord"],
+          ["15a85", "15c57", "treaties", "Alliance ok"],
+          ["15c57", "15cff", "negotiations", "Trade advances"],
+          ["15cff", "15d6d", "ai-diplomacy", "Nearest unit distance"],
+          ["15d6d", "15d84", "ai-diplomacy", "Score of"],
+          ["15d84", "15d9b", "ai-diplomacy", "Value of"],
+          ["15d9b", "15dac", "ai-diplomacy", "Power of"]
+        ]
+      },
+      {
+        "name": "Rival orders and strategic sites", "segment": "15da",
+        "functions": [
+          ["15dac", "16a16", "ai-movement", "Unit phase"],
+          ["16a16", "191f1", "ai-movement", "Choose the rival unit order"],
+          ["191f1", "191f2", "ai-movement", "Empty rival-order callback"],
+          ["191f2", "19268", "ai-movement", "Seed the next owner mission list from remembered settlement sites"],
+          ["19268", "193ef", "ai-movement", "Add target"],
+          ["193ef", "1943e", "ai-movement", "Target shift"],
+          ["1943e", "1946c", "ai-movement", "Site clear"],
+          ["1946c", "1951a", "ai-movement", "Site add"],
+          ["1951a", "19569", "ai-movement", "Shift weighted site records toward the last slot"],
+          ["19569", "1961c", "ai-movement", "Site nearest"],
+          ["1961c", "19674", "ai-movement", "Clear sites near"],
+          ["19674", "196d1", "city-production", "Retarget"],
+          ["196d1", "1973c", "city-production", "City retarget"],
+          ["1973c", "19848", "sea-transport", "Ocean edge"],
+          ["19848", "1a0ac", "ai-movement", "Unit ai move"],
+          ["1a0ac", "1a19e", "capture", "City captured"]
+        ]
+      },
+      {
+        "name": "Combat and stacks", "segment": "1a19",
+        "functions": [
+          ["1a19e", "1acf6", "combat", "Battle"],
+          ["1acf6", "1ad59", "combat", "Stack add"],
+          ["1ad59", "1ae2e", "combat", "Stack remove"],
+          ["1ae2e", "1aedd", "combat", "Attack ok"],
+          ["1aedd", "1b054", "nuclear", "Resolve a nuclear attack"]
+        ]
+      },
+      {
+        "name": "Map queries and rendering", "segment": "1b05",
+        "functions": [
+          ["1b054", "1b401", "exploration", "Reveal"],
+          ["1b401", "1be6b", "exploration", "Seen map"],
+          ["1be6b", "1bff5", "graphics-units-cities", "Unit redraw"],
+          ["1bff5", "1c216", "graphics-units-cities", "Draw unit"],
+          ["1c216", "1c29d", "screen-map", "Map note"],
+          ["1c29d", "1c368", "graphics-units-cities", "Redraw stack"],
+          ["1c368", "1c38c", "movement-cost", "Map in bounds"],
+          ["1c38c", "1c3ab", "movement-cost", "Terrain at"],
+          ["1c3ab", "1c3ce", "screen-map", "Map city"],
+          ["1c3ce", "1c40d", "screen-map", "Map refresh"],
+          ["1c40d", "1c454", "screen-map", "Put unit"],
+          ["1c454", "1c49a", "screen-map", "Lift unit"],
+          ["1c49a", "1c522", "screen-map", "Map stack"],
+          ["1c522", "1c553", "screen-map", "Map owner"],
+          ["1c553", "1c584", "screen-map", "Occupy"],
+          ["1c584", "1c5b2", "screen-map", "Clear occupied"],
+          ["1c5b2", "1c5c7", "movement-cost", "Has road"],
+          ["1c5c7", "1c603", "screen-map", "Map flags"],
+          ["1c603", "1c643", "exploration", "Known flags"],
+          ["1c643", "1c695", "screen-map", "Map mark"],
+          ["1c695", "1c730", "screen-map", "Flag tile"],
+          ["1c730", "1c79c", "screen-map", "Unflag"],
+          ["1c79c", "1c811", "screen-map", "Look up the city at map coordinates"],
+          ["1c811", "1c841", "screen-map", "Map claim"],
+          ["1c841", "1c85b", "graphics-terrain", "Plot pixel"],
+          ["1c85b", "1c878", "world-generation", "Map random"],
+          ["1c878", "1c8d6", "graphics-terrain", "Patterned cell"],
+          ["1c8d6", "1c960", "huts", "Has hut"],
+          ["1c960", "1c97f", "starting-sites", "Site value"],
+          ["1c97f", "1c99a", "screen-map", "Region key"],
+          ["1c99a", "1c9de", "screen-map", "Map region"]
+        ]
+      },
+      {
+        "name": "Main map menus", "segment": "1c9d",
+        "functions": [
+          ["1c9de", "1ca8b", "screen-game-menu", "Cmd menu"],
+          ["1ca8b", "1cbb6", "screen-game-menu", "Game menu a"],
+          ["1cbb6", "1cff3", "screen-unit-orders", "Unit orders menu"],
+          ["1cff3", "1d0c2", "screen-advisors", "Advisor menu"],
+          ["1d0c2", "1d18d", "screen-world-menu", "World menu"],
+          ["1d18d", "1d1ee", "screen-civilopedia", "Civilopedia menu"]
+        ]
+      },
+      {
+        "name": "Dialogs and input dispatch", "segment": "1d1e",
+        "functions": [
+          ["1d1ee", "1d206", "input-parity", "Menu choose"],
+          ["1d206", "1d21f", "input-parity", "Menu dialog"],
+          ["1d21f", "1d663", "input-parity", "Menu core"],
+          ["1d663", "1db5a", "input-parity", "Menu layout"],
+          ["1db5a", "1dbf3", "input-parity", "Panel frame"],
+          ["1dbf3", "1dc54", "input-parity", "Draw box"],
+          ["1dc54", "1dcb7", "input-parity", "Draw panel"],
+          ["1dcb7", "1dde8", "input-parity", "Key cmd"]
+        ]
+      },
+      {
+        "name": "Shared game and display services", "segment": "1dde",
+        "functions": [
+          ["1dde8", "1de04", "resource-coverage", "Bios request 13"],
+          ["1de04", "1de20", "resource-coverage", "Bios request 3"],
+          ["1de20", "1de3b", "world-generation", "Initialize random"],
+          ["1de3b", "1de5a", "world-generation", "Rand scaled"],
+          ["1de5a", "1de78", "native-semantic-map", "Clamp"],
+          ["1de78", "1de98", "graphics-screens", "Label with style"],
+          ["1de98", "1dee0", "city-founding", "City at"],
+          ["1dee0", "1df55", "city-founding", "Near city"],
+          ["1df55", "1dfe6", "ai-movement", "Nearest unit"],
+          ["1dfe6", "1e021", "movement-cost", "Half dist"],
+          ["1e021", "1e067", "movement-cost", "Distance twice"],
+          ["1e067", "1e0ab", "movement-cost", "Map dist"],
+          ["1e0ab", "1e115", "score", "Population points"],
+          ["1e115", "1e1ac", "graphics-fonts", "Format population"],
+          ["1e1ac", "1e25b", "graphics-screens", "Draw backdrop"],
+          ["1e25b", "1e2bb", "graphics-screens", "Restore palette"],
+          ["1e2bb", "1e2de", "resource-coverage", "Copy to far"],
+          ["1e2de", "1e301", "resource-coverage", "Copy from far"],
+          ["1e301", "1e358", "resource-coverage", "Free block"],
+          ["1e358", "1e3bb", "resource-coverage", "Show memory"],
+          ["1e3bb", "1e404", "graphics-screens", "Setup cycles"],
+          ["1e404", "1e436", "graphics-screens", "Cycle on"],
+          ["1e436", "1e468", "graphics-screens", "Cycle off"],
+          ["1e468", "1e4a4", "graphics-screens", "Set dac"]
+        ]
+      },
+      {
+        "name": "Unit destinations and routes", "segment": "1e4a",
+        "functions": [
+          ["1e4a4", "1ea7c", "orders-goto", "Unit goal"],
+          ["1ea7c", "1eec2", "orders-goto", "Path coarse"],
+          ["1eec2", "1f0b3", "orders-goto", "Path select"],
+          ["1f0b3", "1f5b2", "orders-goto", "Path search"],
+          ["1f5b2", "1f631", "orders-goto", "Path probe"],
+          ["1f631", "1f656", "movement-cost", "Wrap x"]
+        ]
+      },
+      {
+        "name": "Newspaper, notices and help", "segment": "1f65",
+        "functions": [
+          ["1f656", "1f6de", "screen-events", "News wrap"],
+          ["1f6de", "1f803", "screen-events", "News effect"],
+          ["1f803", "1faa5", "screen-events", "News name"],
+          ["1faa5", "1fac7", "screen-events", "Named msg"],
+          ["1fac7", "1fb4e", "screen-help", "Help open"]
+        ]
+      },
+      {
+        "name": "Resource, picture and archive input", "segment": "1fb4",
+        "functions": [
+          ["1fb4e", "1fbb4", "resource-coverage", "Resource open"],
+          ["1fbb4", "1fbe2", "resource-coverage", "File create"],
+          ["1fbe2", "1fc08", "resource-coverage", "Resource close"],
+          ["1fc08", "1fc52", "resource-coverage", "Resource read"],
+          ["1fc52", "1fc9e", "resource-coverage", "File read far"],
+          ["1fc9e", "1fce6", "resource-coverage", "Resource write"],
+          ["1fce6", "1fd64", "resource-coverage", "Load pic"],
+          ["1fd64", "1fd7e", "resource-coverage", "Load picture"],
+          ["1fd7e", "1fd98", "resource-coverage", "Load picture mode"],
+          ["1fd98", "1fdb0", "resource-coverage", "Load screen"],
+          ["1fdb0", "1fdcc", "resource-coverage", "Load back"],
+          ["1fdcc", "1fde6", "resource-coverage", "Load palette"],
+          ["1fde6", "1fe2a", "resource-coverage", "Load block"],
+          ["1fe2a", "1ff90", "resource-coverage", "Load tile"],
+          ["1ff90", "20004", "resource-coverage", "Load cursor"],
+          ["20004", "20016", "resource-coverage", "Load sprites"],
+          ["20016", "2007a", "resource-coverage", "Load rows"],
+          ["2007a", "200e4", "resource-coverage", "Load memory rows"],
+          ["200e4", "20124", "resource-coverage", "Load memory block"],
+          ["20124", "20142", "resource-coverage", "Set file reader"],
+          ["20142", "20178", "resource-coverage", "Memory reader"],
+          ["20178", "20188", "resource-coverage", "Read first block"],
+          ["20188", "201b2", "resource-coverage", "Read next block"],
+          ["201b2", "201da", "resource-coverage", "File error"],
+          ["201da", "2020c", "resource-coverage", "File video mode"],
+          ["2020c", "20244", "resource-coverage", "Archive open"],
+          ["20244", "2026c", "resource-coverage", "Archive close"],
+          ["2026c", "2039e", "resource-coverage", "Archive find"],
+          ["2039e", "203e0", "resource-coverage", "File seek"]
+        ]
+      },
+      {
+        "name": "Framebuffer capture and run-length encoding", "segment": "203e",
+        "functions": [
+          ["203e0", "203fe", "graphics-screens", "Image screen"],
+          ["203fe", "204da", "graphics-screens", "Image rect"],
+          ["204da", "20588", "graphics-screens", "Image run"]
+        ]
+      }
+    ],
+    "switches": {"05b1d": ["05b22", 15], "072c5": ["072ca", 7], "0bcd3": ["0bbbc", 50], "1caf0": ["1cb9e", 10]},
+    "stack_visitor": {"instruction": "09a4b", "entry": "09a1b", "callers": {"04fcb": ["04fbd", "09ac6"], "070c0": ["070b2", "09b30"], "08b03": ["08af3", "09a72"], "09564": ["09555", "09be0"], "095b0": ["095a1", "09c46"], "096e3": ["096d4", "09739"], "0972d": ["0971e", "09739"], "09845": ["09836", "09850"], "0991f": ["09910", "0992a"], "0996e": ["0995f", "09979"], "099bd": ["099ae", "099c8"], "0b05a": ["0b041", "09c13"], "1ab4a": ["1ab3c", "094e0"], "1ac37": ["1ac28", "09b63"], "1b019": ["1b00a", "094e0"]}},
+    "literals": [["01a22", "01a23", "BIOS console foreground attribute used by print-at"]],
+    "unreachable": [["02783", "02788"], ["043e8", "043eb"], ["0474d", "04750"], ["04deb", "04dee"], ["05132", "05135"], ["05acc", "05acf"], ["05ba2", "05ba5"], ["05bad", "05bb0"], ["05bb8", "05bbb"], ["05bc3", "05bc6"], ["05bce", "05bd1"], ["05bd9", "05bdc"], ["05be4", "05be7"], ["05bef", "05bf2"], ["06463", "06466"], ["06650", "06653"], ["066ee", "066f1"], ["068bd", "068c0"], ["07a87", "07a8a"], ["0f7b2", "0f7b5"], ["1221c", "1221f"], ["1243e", "12441"], ["12b55", "12b58"], ["1728e", "17291"], ["17297", "1729a"], ["17388", "1738b"], ["17517", "1751a"], ["17b2d", "17b30"], ["180c7", "180ca"], ["185df", "185e2"]]
+  },
+  "overlays": [
+    {
+      "id": "overlay-01", "name": "Initial configuration", "bytes": 1002, "code_end": 1001,
+      "functions": [
+        ["0000", "03e9", "startup-settings", "Configure the display, sound and input devices"]
+      ],
+      "switches": {}
+    },
+    {
+      "id": "overlay-02", "name": "Introduction and endings", "bytes": 6580, "code_end": 6580,
+      "functions": [
+        ["0000", "0bd0", "screen-creation", "Opening sequence"],
+        ["0bd0", "1523", "spaceship-launch", "Colony arrival"],
+        ["1523", "17d2", "defeat-retirement", "Defeated civilization"],
+        ["17d2", "1953", "screen-creation", "Title panorama"],
+        ["1953", "199c", "screen-creation", "Credits label"],
+        ["199c", "19b4", "screen-creation", "Next credit"]
+      ],
+      "switches": {}
+    },
+    {
+      "id": "overlay-03", "name": "Hall of Fame", "bytes": 3192, "code_end": 3192,
+      "functions": [
+        ["0000", "002b", "score", "Reset standings"],
+        ["002b", "0083", "score", "Read standings"],
+        ["0083", "00d7", "score", "Write standings"],
+        ["00d7", "0513", "screen-score", "Display standings"],
+        ["0513", "065d", "score", "Rank new score"],
+        ["065d", "09ac", "screen-score", "Print score header"],
+        ["09ac", "0c78", "screen-world-menu", "Rank cities"]
+      ],
+      "switches": {}
+    },
+    {
+      "id": "overlay-04", "name": "Help and advice", "bytes": 1146, "code_end": 1145,
+      "functions": [
+        ["0000", "00af", "screen-help", "Help page"],
+        ["00af", "02d3", "screen-help", "Contextual advice"],
+        ["02d3", "03aa", "screen-events", "One-line notice"],
+        ["03aa", "0479", "screen-events", "Extended notice"]
+      ],
+      "switches": {}
+    },
+    {
+      "id": "overlay-05", "name": "New game and government", "bytes": 7512, "code_end": 7511,
+      "functions": [
+        ["0000", "07c2", "civilization-selection", "Set up campaign"],
+        ["07c2", "0e67", "starting-bonuses", "Initialize civilization"],
+        ["0e67", "0fcf", "elimination", "Remove civilization"],
+        ["0fcf", "143e", "starting-sites", "Rate starts"],
+        ["143e", "1adf", "screen-main", "Load setup art"],
+        ["1adf", "1b8b", "screen-government", "Cabinet"],
+        ["1b8b", "1d03", "government-transition", "Change government"],
+        ["1d03", "1d57", "spaceship-assembly", "Clear ship"]
+      ],
+      "switches": {}
+    },
+    {
+      "id": "overlay-06", "name": "Foreign audience", "bytes": 9642, "code_end": 9641,
+      "functions": [
+        ["0000", "16ac", "screen-diplomacy", "Audience dialogue"],
+        ["16ac", "16cd", "screen-diplomacy", "Close audience"],
+        ["16cd", "1874", "contact", "Request meeting"],
+        ["1874", "1a3f", "negotiations", "Greeting"],
+        ["1a3f", "1a99", "treaties", "Propose terms"],
+        ["1a99", "1b33", "treaties", "Grant peace"],
+        ["1b33", "1d2b", "graphics-animation", "Time portrait animation"],
+        ["1d2b", "21ac", "screen-diplomacy", "Load ruler portrait"],
+        ["21ac", "233c", "screen-diplomacy", "Compose audience background"],
+        ["233c", "2362", "screen-diplomacy", "Release portrait"],
+        ["2362", "251d", "graphics-animation", "Draw ruler"],
+        ["251d", "25a9", "negotiations", "Choose diplomatic reply"]
+      ],
+      "switches": {}
+    },
+    {
+      "id": "overlay-07", "name": "World generation", "bytes": 7394, "code_end": 7393,
+      "functions": [
+        ["0000", "0012", "screen-creation", "Clear page"],
+        ["0012", "05d4", "world-generation", "Generate planet"],
+        ["05d4", "065c", "world-generation", "Coast corners"],
+        ["065c", "08be", "world-generation", "Place rivers"],
+        ["08be", "0988", "world-generation", "Grow continent"],
+        ["0988", "0a33", "world-generation", "Trace land"],
+        ["0a33", "0ec4", "world-generation", "Number regions"],
+        ["0ec4", "1142", "starting-sites", "Rate settlement sites"],
+        ["1142", "13df", "world-generation", "Connect land"],
+        ["13df", "170c", "world-generation", "Connect seas"],
+        ["170c", "172d", "world-generation", "Read terrain"],
+        ["172d", "174a", "world-generation", "Read region"],
+        ["174a", "176e", "world-generation", "Validate coarse coordinate"],
+        ["176e", "1b82", "screen-creation", "Creation narrative"],
+        ["1b82", "1ce1", "global-warming", "Apply warming"]
+      ],
+      "unreachable": [["0282", "0285", "Unreferenced fallback jump after the bounded terrain switch"]],
+      "switches": {"0245": ["0272", 8], "04b6": ["0518", 14]}
+    },
+    {
+      "id": "overlay-08", "name": "Civilopedia", "bytes": 6134, "code_end": 6134,
+      "functions": [
+        ["0000", "0066", "screen-civilopedia", "Open library"],
+        ["0066", "062a", "screen-civilopedia", "Build index"],
+        ["062a", "16c4", "screen-discovery", "Display reading and facts"],
+        ["16c4", "16f7", "screen-civilopedia", "Look up advance"],
+        ["16f7", "1790", "screen-civilopedia", "Center illustration"],
+        ["1790", "17c3", "screen-civilopedia", "Look up unit"],
+        ["17c3", "17f6", "screen-civilopedia", "Look up terrain"]
+      ],
+      "switches": {}
+    },
+    {
+      "id": "overlay-09", "name": "Historical replay", "bytes": 5468, "code_end": 5468,
+      "functions": [
+        ["0000", "08a3", "screen-ending", "Replay viewer"],
+        ["08a3", "097c", "screen-ending", "Decode event text"],
+        ["097c", "09dc", "calendar", "Format replay year"],
+        ["09dc", "0a22", "city-founding", "Record foundation"],
+        ["0a22", "0a64", "civilization-state", "Find owner"],
+        ["0a64", "0ac8", "screen-ending", "Locate nearest city"],
+        ["0ac8", "0c30", "screen-ending", "Compute land area"],
+        ["0c30", "0d5d", "screen-ending", "Paint replay map"],
+        ["0d5d", "0dde", "screen-ending", "Draw names"],
+        ["0dde", "0f79", "victory", "Conquest procession"],
+        ["0f79", "155c", "screen-ending", "Compose conquest frame"]
+      ],
+      "switches": {"0258": ["080c", 13]}
+    },
+    {
+      "id": "overlay-10", "name": "Map reports", "bytes": 1694, "code_end": 1694,
+      "functions": [
+        ["0000", "0079", "screen-advisors", "Locate forces"],
+        ["0079", "046f", "screen-map", "Display map report"],
+        ["046f", "069e", "screen-advisors", "Display unit"]
+      ],
+      "switches": {}
+    },
+    {
+      "id": "overlay-11", "name": "Disk operations", "bytes": 3988, "code_end": 3987,
+      "functions": [
+        ["0000", "0103", "screen-save-load", "Load slot menu"],
+        ["0103", "0368", "original-saves", "Read slot header"],
+        ["0368", "04ed", "screen-save-load", "Save slot menu"],
+        ["04ed", "05d7", "original-saves", "Write campaign"],
+        ["05d7", "05f6", "original-saves", "Write state"],
+        ["05f6", "07d4", "screen-save-load", "Select drive"],
+        ["07d4", "0839", "screen-save-load", "Check drive"],
+        ["0839", "08f4", "original-saves", "Choose read path"],
+        ["08f4", "09e4", "original-saves", "Load state and map"],
+        ["09e4", "0ed2", "original-saves", "Transfer campaign tables"],
+        ["0ed2", "0f65", "original-saves", "Transfer segmented buffer"],
+        ["0f65", "0f93", "original-saves", "Transfer local buffer"]
+      ],
+      "switches": {}
+    },
+    {
+      "id": "overlay-12", "name": "World reports", "bytes": 6988, "code_end": 6988,
+      "functions": [
+        ["0000", "03a0", "screen-world-menu", "World map"],
+        ["03a0", "0567", "screen-world-menu", "Continents"],
+        ["0567", "07f7", "screen-score", "PowerGraph"],
+        ["07f7", "0801", "screen-world-menu", "Empty report"],
+        ["0801", "09d6", "screen-wonder", "Wonders"],
+        ["09d6", "0d61", "screen-world-menu", "Historian"],
+        ["0d61", "195c", "screen-world-menu", "Demographics"],
+        ["195c", "1b4c", "screen-world-menu", "Rank national statistic"]
+      ],
+      "switches": {}
+    },
+    {
+      "id": "overlay-13", "name": "Civilization status", "bytes": 2472, "code_end": 2471,
+      "functions": [
+        ["0000", "0554", "screen-advisors", "Status overview"],
+        ["0554", "082a", "screen-advisors", "Unit table"],
+        ["082a", "09a7", "screen-advisors", "Casualty table"]
+      ],
+      "switches": {}
+    },
+    {
+      "id": "overlay-14", "name": "Advisors", "bytes": 7020, "code_end": 7020,
+      "functions": [
+        ["0000", "001c", "screen-advisors", "Open report"],
+        ["001c", "013b", "screen-advisors", "Report header"],
+        ["013b", "014b", "screen-advisors", "Close report"],
+        ["014b", "03ad", "screen-science", "Science advisor"],
+        ["03ad", "061f", "screen-advisors", "Military advisor"],
+        ["061f", "07f1", "screen-advisors", "Military losses"],
+        ["07f1", "0d3d", "screen-rates", "Trade report"],
+        ["0d3d", "115e", "screen-intelligence", "Intelligence overview"],
+        ["115e", "15ee", "screen-intelligence", "Foreign dossier"],
+        ["15ee", "1817", "city-happiness", "Attitude survey"],
+        ["1817", "1869", "screen-advisors", "Format percentage"],
+        ["1869", "1b6c", "screen-advisors", "City status"]
+      ],
+      "switches": {}
+    },
+    {
+      "id": "overlay-15", "name": "Civil war", "bytes": 2426, "code_end": 2426,
+      "functions": [
+        ["0000", "087f", "civil-war", "Choose successor"],
+        ["087f", "08ba", "civil-war", "Transfer city"],
+        ["08ba", "097a", "civil-war", "Find center of empire"]
+      ],
+      "switches": {}
+    },
+    {
+      "id": "overlay-16", "name": "Historical quiz", "bytes": 1372, "code_end": 1371,
+      "functions": [
+        ["0000", "002c", "screen-help", "Open quiz"],
+        ["002c", "055b", "screen-help", "Display and score quiz"]
+      ],
+      "switches": {}
+    },
+    {
+      "id": "overlay-17", "name": "Palace", "bytes": 4246, "code_end": 4246,
+      "functions": [
+        ["0000", "07ec", "screen-events", "Palace and awards"],
+        ["07ec", "0cfe", "screen-events", "Choose palace picture"],
+        ["0cfe", "0e2f", "screen-events", "Choose section style"],
+        ["0e2f", "0e95", "screen-events", "Draw section"],
+        ["0e95", "1096", "screen-events", "Load palace tiles"]
+      ],
+      "switches": {}
+    },
+    {
+      "id": "overlay-18", "name": "Spaceflight", "bytes": 5790, "code_end": 5790,
+      "functions": [
+        ["0000", "0166", "screen-spaceship", "Open dock"],
+        ["0166", "0249", "screen-spaceship", "Close dock"],
+        ["0249", "0c01", "screen-spaceship", "Draw dock"],
+        ["0c01", "0c39", "spaceship-assembly", "Connected parts"],
+        ["0c39", "0d3f", "screen-spaceship", "Star field"],
+        ["0d3f", "0f55", "spaceship-assembly", "Rival construction"],
+        ["0f55", "12be", "spaceship-assembly", "Fit component"],
+        ["12be", "139b", "screen-spaceship", "Component tile"],
+        ["139b", "1428", "spaceship-assembly", "Check fit"],
+        ["1428", "14f9", "screen-spaceship", "Release dock art"],
+        ["14f9", "1595", "screen-spaceship", "Inspect ship"],
+        ["1595", "169e", "spaceship-launch", "Launch"]
+      ],
+      "switches": {}
+    },
+    {
+      "id": "overlay-19", "name": "City panorama", "bytes": 7326, "code_end": 7326,
+      "functions": [
+        ["0000", "0fe5", "screen-city", "Panorama"],
+        ["0fe5", "101f", "screen-city", "Population frieze"],
+        ["101f", "105d", "screen-city", "Select house"],
+        ["105d", "1110", "screen-city", "Select building"],
+        ["1110", "1370", "screen-city", "Draw citizens"],
+        ["1370", "15f7", "screen-city", "Load art"],
+        ["15f7", "166c", "screen-wonder", "Wonder picture"],
+        ["166c", "18b2", "screen-capture", "City invasion"],
+        ["18b2", "1ad7", "screen-city-events", "Riot animation"],
+        ["1ad7", "1c9e", "screen-city-events", "Celebration animation"]
+      ],
+      "switches": {}
+    },
+    {
+      "id": "overlay-20", "name": "City and score", "bytes": 5028, "code_end": 5028,
+      "functions": [
+        ["0000", "053d", "city-founding", "Create city"],
+        ["053d", "0c98", "world-events", "Choose disaster"],
+        ["0c98", "1360", "score", "Compute and present score"],
+        ["1360", "13a4", "screen-score", "Place score icon"]
+      ],
+      "switches": {"05c9": ["0ba8", 10]}
+    },
+    {
+      "id": "overlay-21", "name": "Newspaper", "bytes": 1066, "code_end": 1065,
+      "functions": [
+        ["0000", "0429", "screen-events", "Format and present the newspaper"]
+      ],
+      "switches": {}
+    },
+    {
+      "id": "overlay-22", "name": "Special missions", "bytes": 4394, "code_end": 4394,
+      "functions": [
+        ["0000", "0639", "screen-diplomat", "Diplomatic mission menu"],
+        ["0639", "0967", "bribe", "Buy foreign unit"],
+        ["0967", "0af5", "nuclear", "Nuclear animation"],
+        ["0af5", "0e87", "incite", "City revolt"],
+        ["0e87", "112a", "city-founding", "Found settlement"]
+      ],
+      "switches": {}
+    },
+    {
+      "id": "overlay-23", "name": "Names and text entry", "bytes": 1920, "code_end": 1919,
+      "functions": [
+        ["0000", "00d6", "screen-city-name", "Rename city"],
+        ["00d6", "0173", "screen-identity", "Name leader"],
+        ["0173", "025b", "screen-identity", "Name tribe"],
+        ["025b", "0312", "screen-game-menu", "Go to city"],
+        ["0312", "040d", "screen-game-menu", "Find city by text"],
+        ["040d", "06ba", "input-parity", "Edit a text line"],
+        ["06ba", "077f", "input-parity", "Redraw edited text"]
+      ],
+      "switches": {}
+    }
+  ]
+}

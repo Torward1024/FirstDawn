@@ -65,7 +65,15 @@ int main() {
         CHECK(scrp::Vfs::mountDir("assets"));Rules rules;Limits limits;Visuals visuals;std::string error;
         CHECK(rules.load(error));useDevelopmentWorld(rules);auto specialistRules=rules.source;
         field(field(field(field(specialistRules,"cities"),"economy"),"center_minimum"),"trade")=scrp::Json::uint64Value(0);
-        CHECK(rules.parse(specialistRules,error));CHECK(limits.load(error));CHECK(visuals.load(rules,error));
+        CHECK(limits.load(error));CHECK(rules.parse(specialistRules,error));
+        {
+            Game classic(rules,limits);fixture(classic,rules,10);removeWorkers(classic,rules);
+            const auto output=classic.cityOutput(2);
+            CHECK(output.specialists[0]==8 && output.specialists[1]==2 && output.luxuries==16 && output.taxes==0);
+            CHECK(!classic.apply({Order::CycleSpecialist,0,0,0,{},2,8},error));
+        }
+        field(field(field(specialistRules,"cities"),"economy"),"productive_specialist_slots").number=0;
+        CHECK(rules.parse(specialistRules,error));CHECK(visuals.load(rules,error));
         CHECK(!limits.research && rules.economy.populationPerStep==10000);
         CHECK(visuals.specialists[0].source.x==64 && visuals.citizens[0].source.x==16);
         Game game(rules,limits),restored(rules,limits);CHECK(game.population().citizens==0 && game.population().inhabitants==0);
@@ -176,7 +184,7 @@ int main() {
 
         // Matching 0.5 saves migrate; unrelated changes still reject the whole restore.
         save=fixture(game,rules);auto old=save;preResearch(old);auto& economy=field(field(field(old,"rules"),"cities"),"economy");
-        for(const auto* key:{"specialists","specialist_cycle","population_per_step"}) erase(economy,key);
+        for(const auto* key:{"specialists","specialist_cycle","population_per_step","productive_specialist_slots"}) erase(economy,key);
         for(auto& node:field(old,"cities").array) erase(node,"labor");
         erase(old,"research");
         erase(field(field(old,"rules"),"improvements"),"pollution_cleanup_turns");

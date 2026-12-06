@@ -21,6 +21,7 @@ bool Limits::parse(const scrp::JsonValue& root, std::string& error) {
         limit("money", next.money); limit("turns", next.turns); limit("city_name_bytes", next.cityNameBytes);
         limit("research",next.research);
         if (root.contains("leader_name_bytes")) limit("leader_name_bytes",next.leaderNameBytes);
+        if (root.contains("dos_turn_treasury")) limit("dos_turn_treasury",next.dosTurnTreasury);
         *this = std::move(next); error.clear(); return true;
     } catch (const std::exception& e) { error = std::string("limits.json: ") + e.what(); return false; }
 }

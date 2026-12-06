@@ -2338,20 +2338,22 @@ int play(const PlayOptions& options) {
         if (!reportCanvas) reportCanvas.reset(gfx.createTargetTexture(320,200));
         require(bool(reportCanvas),SDL_GetError());gfx.beginTargetDraw(reportCanvas.get());
         const bool list=campaign.book==CampaignDialog::Book::Index;
-        const auto white=screenColor(15),black=screenColor(0),paper=list ? screenColor(14) : campaign.textOnly ? screenColor(255) : SDL_Color{247,247,247,255};
+        const bool courtPalette=campaign.textOnly && meetingScene();
+        auto color=[&](int index){return courtPalette ? meetingArt.color(index) : screenColor(index);};
+        const auto white=color(15),black=color(0),paper=list ? color(14) : campaign.textOnly ? color(255) : SDL_Color{247,247,247,255};
         gfx.fillRectScreen(0,0,320,200,paper);
         auto centered=[&](int x,int y,const std::string& text,SDL_Color ink,const char* font) {
             label(gfx,std::max(0,x-textWidth(text,font)/2),y,text,ink,80,font);
         };
         if (list) {
             gfx.fillRectScreen(60,2,200,9,white);
-            centered(161,4,campaign.title,black,"body");centered(160,3,campaign.title,screenColor(10),"body");
-            label(gfx,286,4,locale.text("pedia.exit"),screenColor(12));
-            if (campaign.more) label(gfx,8,4,locale.text("pedia.more"),screenColor(12));
+            centered(161,4,campaign.title,black,"body");centered(160,3,campaign.title,color(10),"body");
+            label(gfx,286,4,locale.text("pedia.exit"),color(12));
+            if (campaign.more) label(gfx,8,4,locale.text("pedia.more"),color(12));
             gfx.fillRectScreen(2,14,316,184,white);
             for (int i=0;i<int(campaign.rows.size());++i) {
                 const int x=10+(i/26)*campaign.column,y=16+(i%26)*7;
-                if (i==campaign.selected) gfx.fillRectScreen(x-2,y-1,campaign.column-2,8,screenColor(10));
+                if (i==campaign.selected) gfx.fillRectScreen(x-2,y-1,campaign.column-2,8,color(10));
                 const auto name=dosCaption(campaign.rows[size_t(i)].text,campaign.column,nativeAtlas ? &art : nullptr,"body");
                 label(gfx,x,y,name,black,campaign.column/4+1,"body");
             }
@@ -2374,14 +2376,14 @@ int play(const PlayOptions& options) {
             const auto* category=kind==0 ? "pedia.advance" : kind==2 ? "pedia.unit" : kind==3 ? "pedia.terrain_type" :
                 kind==4 ? "pedia.concept" : kind==5 ? "pedia.help" : "pedia.improvement";
             if (wonder) category="pedia.wonder";
-            centered(titleX,36,locale.text(category),screenColor(7),"setup");
-            if (kind==0) {
+            centered(titleX,36,locale.text(category),color(7),"setup");
+            if (kind==0 && campaign.book==CampaignDialog::Book::Facts) {
                 const auto source=game.technologySource(0,campaign.subject);
                 if (source && game.knows(campaign.subject)) {
                     std::string origin=locale.text("pedia.independent");
                     if (*source==Game::GreatLibrary) origin=locale.text("pedia.great_library");
                     else if (*source>0 && game.participant(*source)) origin=locale.text("pedia.taken",{{"nation",dataName("civilization."+game.participant(*source)->civilization,game.participant(*source)->civilization)}});
-                    centered(titleX,48,origin,screenColor(7),"setup");
+                    centered(titleX,48,origin,color(7),"setup");
                 }
             }
             if (kind==2 && nativeAtlas) {
@@ -2392,19 +2394,19 @@ int play(const PlayOptions& options) {
             int y=76;
             for (int i=campaign.first;i<end;++i) {
                 const auto& row=campaign.rows[size_t(i)];
-                if (row.select && i==campaign.selected) gfx.fillRectScreen(11,y-1,296,8,screenColor(10));
+                if (row.select && i==campaign.selected) gfx.fillRectScreen(11,y-1,296,8,color(10));
                 if (nativeAtlas && !row.icon.empty()) {
                     const auto unit=visuals.units.find(row.icon),improvement=visuals.buildingIcons.find(row.icon);
                     if (unit!=visuals.units.end()) require(art.draw(gfx,unit->second,row.x-20,y-4,16,{255,255,255,255},game.civilization()),SDL_GetError());
                     else if (improvement!=visuals.buildingIcons.end()) require(art.drawNative(gfx,improvement->second,row.x-20,y-2),SDL_GetError());
                 }
-                label(gfx,row.x,y,row.text,screenColor(row.ink),(318-row.x)/4,"setup");
+                label(gfx,row.x,y,row.text,color(row.ink),(318-row.x)/4,"setup");
                 y+=row.advance;
             }
-            if (end<int(campaign.rows.size())) label(gfx,286,190,locale.text("pedia.more"),screenColor(12),10);
+            if (end<int(campaign.rows.size())) label(gfx,286,190,locale.text("pedia.more"),color(12),10);
         }
         gfx.endTargetDraw();paintedReport=ReportPage::Closed;
-        const auto dest=bookBounds();gfx.fillRectScreen(0,0,width,height,screenColor(0));
+        const auto dest=bookBounds();gfx.fillRectScreen(0,0,width,height,color(0));
         require(SDL_RenderCopy(display.window.renderer(),reportCanvas.get(),nullptr,&dest)==0,SDL_GetError());
     };
     auto palaceOpen=[&]() {return nativeAtlas && currentReport && currentReport->key=="world.palace_award" && campaign.open();};
@@ -3258,7 +3260,7 @@ int play(const PlayOptions& options) {
                 const auto content=output.worked.size()-output.happy-output.unhappy;
                 const auto r=ui.citizen(slot,city.population,index,output.happy,content,output.worked.size());
                 const bool worker=index<output.worked.size();auto role=Specialist::Entertainer;
-                if (!worker) if (const auto it=city.specialistRoles.find(index-output.worked.size());it!=city.specialistRoles.end()) role=it->second;
+                if (!worker) role=city.specialistAt(index-output.worked.size(),game.rules().economy);
                 if (nativeAtlas) {
                     auto figure=worker ? (index<output.happy ? visuals.happyCitizens[size_t(index%2)] :
                         index>=output.happy+content ? visuals.unhappyCitizens[size_t((index-output.happy-content)%2)] : visuals.citizens[size_t((index-output.happy)%2)]) : visuals.specialists[size_t(role)];
@@ -3447,7 +3449,7 @@ int play(const PlayOptions& options) {
                         const auto skip=std::min(groups[group],roster.first>first ? roster.first-first : 0);
                         for (uint64_t i=skip;i<groups[group] && x<left+span+8;++i,x+=pitch) {
                             auto role=Specialist::Entertainer;
-                            if (group==3) if (const auto found=city.specialistRoles.find(i);found!=city.specialistRoles.end()) role=found->second;
+                            if (group==3) role=city.specialistAt(i,game.rules().economy);
                             if (nativeAtlas) {
                                 const auto& figure=group==0 ? visuals.happyCitizens[size_t(i%2)] : group==1 ? visuals.citizens[size_t(i%2)] :
                                     group==2 ? visuals.unhappyCitizens[size_t(i%2)] : visuals.specialists[size_t(role)];

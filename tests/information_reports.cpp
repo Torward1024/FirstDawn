@@ -4,6 +4,7 @@
 #include "game/InformationReports.h"
 #include "game/ReportView.h"
 #include <cctype>
+#include <filesystem>
 
 using namespace fleettest;
 namespace {
@@ -156,7 +157,9 @@ void measures(const Rules& rules,const Limits& limits,const J& binding,const J& 
 }
 }
 int informationUI(bool licensed,bool keyboard);
+int dosAdvisorPages(const char* resources,const char* saves,const std::filesystem::path& directory);
 int main(int argc,char** argv) {try {
+    if (argc==5 && std::string(argv[1])=="--dos-advisors") return dosAdvisorPages(argv[2],argv[3],argv[4]);
     if (argc==2) {
         const bool licensed=std::string(argv[1])=="--licensed-ui";
         const bool keyboard=std::string(argv[1])=="--keyboard";

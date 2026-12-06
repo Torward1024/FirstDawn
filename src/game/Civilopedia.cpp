@@ -127,7 +127,10 @@ void Civilopedia::showArticle(CampaignDialog& dialog,int kind,const std::string&
     auto body=passage(kind,id,entry->name);
     const bool reading=!facts && (longText_ || kind==5) && !body.empty();
     if (!reading) body=passage(kind,id,entry->name,true);
-    if ((reading || kind) && !body.empty()) paragraphs(rows,body,reading ? 296 : 288,measure_);
+    if ((reading || kind) && !body.empty()) {
+        paragraphs(rows,body,reading ? 296 : 288,measure_);
+        for (auto& row:rows) row.advance=9;
+    }
     if (!reading) rows.push_back({""});
     auto link=[&](int group,const std::string& target,std::string relation,int x,const std::string& partner={}) {
         const auto& items=entries_[group];
@@ -145,11 +148,12 @@ void Civilopedia::showArticle(CampaignDialog& dialog,int kind,const std::string&
     if (!reading && kind==0) {
         const auto& advance=rules_.technologies.at(size_t(rules_.technology(id)));
         for (const auto& required:advance.required) link(0,required,"pedia.requires",32);
-        if (!advance.required.empty()) rows.back().advance=16;
+        if (advance.required.empty()) rows.push_back({""});
+        rows.back().advance=16;
         const size_t heading=rows.size();rows.push_back({locale_.text("pedia.allows_heading"),{},true,32});
         for (const int index:rules_.research.offerOrder) if (index>=0) {
             const auto& next=rules_.technologies.at(size_t(index));const auto& req=next.required;
-            if (std::find(req.begin(),req.end(),id)==req.end()) continue;
+            if (next.repeatable || std::find(req.begin(),req.end(),id)==req.end()) continue;
             auto other=std::find_if(req.begin(),req.end(),[&](const auto& t){return t!=id;});
             link(0,next.id,"",40,other==req.end() ? "" : *other);
         }

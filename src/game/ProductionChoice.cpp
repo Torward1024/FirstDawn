@@ -76,7 +76,7 @@ std::optional<std::string> selectEconomicProduction(const Rules& rules,const Pro
             if (id==p.emergencyUnit && c.advancedGovernment) continue;
             const int64_t queued=plus(1,count(c.queues,id));
             if (role==0 && c.food<=(c.advancedGovernment ? 2 : 1) &&
-                (count(c.totalUnits,id)>0 || queued>1)) continue;
+                (count(c.totalUnits,id)!=0 || queued>1)) continue;
             if (u.ability=="nuclear" && (count(c.totalUnits,id)>=rules.rivalCouncil.missileLimit ||
                 count(c.totalQueues,id)>=rules.rivalCouncil.missileQueueLimit)) continue;
             if (id==extended.fighter && extended.enabled && (c.peaceWithHuman ||

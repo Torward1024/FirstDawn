@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cstdlib>
 #include <map>
-#include <numeric>
 #include <set>
 #include <stdexcept>
 
@@ -53,7 +52,8 @@ uint64_t fallbackPalace(const Rules& rules, std::vector<CivilWarCity> cities) {
     return selectPalace(rules, candidates);
 }
 
-std::optional<PowerStandings> calculatePowerStandings(const Rules& rules, const std::vector<PowerCensus>& census) {
+std::optional<PowerStandings> calculatePowerStandings(const Rules& rules, const std::vector<PowerCensus>& census,
+                                                      const std::vector<int>& previousRanks) {
     const auto& policy = rules.powerStandings;
     if (!policy.moneyDivisor || !policy.unitCostDivisor || census.empty())
         throw std::invalid_argument("Invalid power census");
@@ -61,28 +61,34 @@ std::optional<PowerStandings> calculatePowerStandings(const Rules& rules, const 
     PowerStandings result;
     result.scores.resize(census.size());
     result.ranks.resize(census.size());
+    if (previousRanks.size()==census.size()) result.ranks=previousRanks;
+    std::vector<size_t> order;
     try {
         for (size_t slot = 0; slot < census.size(); ++slot) {
             const auto& player = census[slot];
             if (player.units.size() != rules.units.size()) throw std::invalid_argument("Invalid unit census");
-            if (!player.active) continue;
+            if (!player.active) {order.push_back(slot);continue;}
             uint64_t score = player.money / policy.moneyDivisor;
             score = add(score, multiply(player.population, policy.populationWeight));
             score = add(score, multiply(player.advances, policy.advanceWeight));
+            uint64_t debt=0;
             for (size_t type = 0; type < player.units.size(); ++type) {
                 const auto nativeCost = rules.units[type].cost / policy.unitCostDivisor;
-                score = add(score, multiply(player.units[type], nativeCost));
+                const auto units=player.units[type];
+                if (units<0) debt=add(debt,multiply(uint64_t(-(units+1))+1,nativeCost));
+                else score=add(score,multiply(uint64_t(units),nativeCost));
             }
-            result.scores[slot] = score;
+            if (score>=debt) {result.scores[slot]=score-debt;order.push_back(slot);}
         }
     } catch (const std::overflow_error&) {
         return std::nullopt;
     }
 
-    std::vector<size_t> order(census.size());
-    std::iota(order.begin(), order.end(), size_t{0});
     std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) { return result.scores[a] > result.scores[b]; });
-    for (size_t i = 0; i < order.size(); ++i) result.ranks[order[i]] = int(order.size() - i);
+    for (size_t i=0;i<order.size();++i) result.ranks[order[i]]=int(census.size()-i);
+    // DOS leaves negative scores below its -1 search sentinel. Further passes
+    // keep writing to the last selected slot until it receives rank one.
+    if (!order.empty() && order.size()<census.size()) result.ranks[order.back()]=1;
     return result;
 }
 

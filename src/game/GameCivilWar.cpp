@@ -102,6 +102,13 @@ void Game::clearRivalSlot(int owner) {
     technologySources_.erase(owner);
     foreignKnowledge_.erase(owner);startingKnowledge_.erase(owner);rivalExploration_.erase(owner);
     rivalMissionRequests_.erase(owner);
+    settlementSites_.erase(owner);
+    for (auto it=dosForceAdjustment_.lower_bound({owner,0});it!=dosForceAdjustment_.end() && it->first.first==owner;)
+        it=dosForceAdjustment_.erase(it);
+    if (const auto* player=participant(owner)) {
+        if (dosRegionPlans_) (*dosRegionPlans_)[player->slot]={};
+        if (dosTroopCensus_) (*dosTroopCensus_)[player->slot]=0;
+    }
     embassies_.erase(owner);contacts_.erase(owner);nuclearWarnings_.erase(owner);surpriseAttacks_.erase(owner);spacecraft_.erase(owner);
     for (auto it=hostilities_.begin();it!=hostilities_.end();) {
         if (it->first.first==owner || it->first.second==owner) it=hostilities_.erase(it);else ++it;

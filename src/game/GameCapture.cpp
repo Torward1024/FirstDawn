@@ -122,6 +122,7 @@ bool Game::occupyCity(EntityId unitId,EntityId cityId,int cost,std::string& mess
     const bool razed=sack || (!revolt && city->population<=rules_.capture.populationLoss);
     if (razed) destroyCity(cityId);
     else {
+        clearSettlementSites(captor,city->x,city->y,rules_.rivalMissions.settlementClearRadius);
         city->population-=std::min(city->population-1,rules_.capture.populationLoss);
         city->technologyStolen=false;
         forgetGarrisonRequest(*city);

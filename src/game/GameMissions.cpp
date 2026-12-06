@@ -26,6 +26,27 @@ void Game::requestDefense(int owner,int x,int y,int priority,EntityId city) {
     if (policy.enabled && priority>0)
         insertLandMission(policy,rivalMissionRequests_[owner],{x,y,0,2,priority,0,city});
 }
+void Game::recordSettlementSite(int owner,int x,int y) {
+    const auto& policy=rules_.rivalMissions;
+    auto& sites=settlementSites_[owner];
+    auto active=[](const SettlementSite& site){return site.state==SettlementSite::Active;};
+    if (std::any_of(sites.begin(),sites.end(),[&](const auto& site){return active(site) && site.x==x && site.y==y;})) return;
+    const size_t index=std::find_if_not(sites.begin(),sites.end(),active)-sites.begin();
+    const auto limit=size_t(policy.settlementSiteLimit);
+    if (limit && index==limit) return;
+    if (!limit || sites.size()<limit) sites.emplace_back();
+    // A cleared entry still has weight. A never-used slot leaves its destination untouched.
+    for (size_t to=sites.size()-1;to>index;--to)
+        if (sites[to-1].state!=SettlementSite::Unused) sites[to]=sites[to-1];
+    sites[index]={SettlementSite::Active,x,y};
+}
+void Game::clearSettlementSites(int owner,int x,int y,int radius) {
+    const auto group=settlementSites_.find(owner);
+    if (group==settlementSites_.end()) return;
+    auto& sites=group->second;
+    for (auto& site:sites) if (site.state==SettlementSite::Active && civilWarDistance(rules_,x,y,site.x,site.y)<=uint64_t(radius))
+        site={SettlementSite::Cleared};
+}
 void Game::forgetGarrisonRequest(const City& city) {
     auto group=rivalMissionRequests_.find(city.owner);
     if (group==rivalMissionRequests_.end()) return;
@@ -42,6 +63,7 @@ bool Game::validLandDestination(const Unit& u) const {
     if (u.landFieldTarget) {
         const auto* ground=tile(u.landTargetX,u.landTargetY);
         if (!ground || !rules_.terrains[size_t(ground->terrain)].land) return false;
+        if (rules_.units[size_t(u.type)].foundCity) return !town;
         if (u.landTargetOwner==u.owner) return !town || town->owner==u.owner;
         if (town && (town->owner==u.owner || !atPeace(u.owner,town->owner))) return true;
         const auto* target=stackHeadAt(u.landTargetX,u.landTargetY);
@@ -79,7 +101,7 @@ void Game::assignRivalMissions(int owner,std::optional<WorldSites>& cache) {
             if ((town && town->owner!=player.owner && !(task.sighting && task.role==1 && !atPeace(town->owner,player.owner))) ||
                 land!=(task.role!=3)) continue;
             task.region=region(task.x,task.y);
-            missions.push_back(task);
+            insertLandMission(p,missions,task);
         }
         for (auto& ship:units_) {
             if (ship.owner!=player.owner || !ship.voyage || !ship.voyage->requestPosture) continue;
@@ -111,9 +133,9 @@ void Game::assignRivalMissions(int owner,std::optional<WorldSites>& cache) {
         }),missions.end());
         uint64_t count=0;for(const auto& u:units_) if(u.owner==player.owner && !rules_.units[size_t(u.type)].foundCity && rules_.units[size_t(u.type)].ability!="nuclear") ++count;
         const auto base=missionAssignmentBase(p,count);for(auto& task:missions) task.assigned=base;
-        const bool settlerMission=std::any_of(missions.begin(),missions.end(),[](const LandMission& task){return task.embark && task.role==0;});
+        const bool settlerMission=std::any_of(missions.begin(),missions.end(),[](const LandMission& task){return task.role==0;});
         const bool navalMission=std::any_of(missions.begin(),missions.end(),[](const LandMission& task){return task.role==3;});
-        std::vector<Unit*> army;for(auto& u:units_) if(u.owner==player.owner) army.push_back(&u);
+        std::vector<Unit*> army;for(auto& u:units_) if(u.owner==player.owner && !u.cityReserve) army.push_back(&u);
         std::sort(army.begin(),army.end(),[](const Unit* a,const Unit* b){return a->rosterSlot<b->rosterSlot;});
         for(auto* unit:army) {
             auto& u=*unit;
@@ -145,7 +167,7 @@ void Game::assignRivalMissions(int owner,std::optional<WorldSites>& cache) {
             if(chosen<0) continue;
             auto& task=missions[size_t(chosen)];if(task.assigned==UINT64_MAX) throw std::overflow_error("Land mission quota overflow");
             ++task.assigned;u.landTargetX=task.x;u.landTargetY=task.y;u.activity=Activity::Active;u.portTarget=task.embark;
-            u.landFieldTarget=(task.role==2 && !task.city) || (task.role==1 && task.sighting);
+            u.landFieldTarget=(task.role==0 && !task.embark) || (task.role==2 && !task.city) || (task.role==1 && task.sighting);
             u.landTargetOwner=-1;
             if (task.role==2) u.landTargetOwner=u.landFieldTarget ? u.owner : cityAt(task.x,task.y)->owner;
             if (task.embark) u.landTargetOwner=u.owner;
@@ -153,6 +175,14 @@ void Game::assignRivalMissions(int owner,std::optional<WorldSites>& cache) {
     }
     if (owner<0) rivalMissionRequests_.clear();
     else rivalMissionRequests_.erase(owner);
+    // DOS seeds the next assignment after this one, before scouts move.
+    // A site first reported during movement cannot enter the current assignment.
+    for (const auto& [who,sites]:settlementSites_) {
+        if (owner>=0 && owner!=who) continue;
+        for (const auto& site:sites) if (site.state==SettlementSite::Active) {
+            insertLandMission(p,rivalMissionRequests_[who],{site.x,site.y,0,0,p.settlementSitePriority});
+        }
+    }
 }
 bool Game::rivalRouteStep(const Unit& u,int direction,int posture) const {
     const auto d=rules_.rivalOpening.directions[size_t(direction)];const int nx=wrap(int64_t(u.x)+d.first),ny=u.y+d.second;

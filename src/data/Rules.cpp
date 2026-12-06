@@ -185,7 +185,7 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
         }
         if(root.contains("rival_missions")) {
             const auto& node=root["rival_missions"];auto& p=next.rivalMissions;std::set<std::string> keys;
-            const std::set<std::string> allowed={"enabled","task_limit","units_per_base","minimum_base","maximum_base","assault_priority","walled_priority","city_period","hidden_turns","own_defense_priority","foreign_defense_priority","reinforcement_priority","escort_distance","escort_priority","lone_city_priority","score_limit","distance_factor","route_distance_weight","route_turn_weight"};
+            const std::set<std::string> allowed={"enabled","task_limit","units_per_base","minimum_base","maximum_base","assault_priority","walled_priority","city_period","hidden_turns","own_defense_priority","foreign_defense_priority","reinforcement_priority","escort_distance","escort_priority","lone_city_priority","settlement_sites","score_limit","distance_factor","route_distance_weight","route_turn_weight"};
             if(!node.isObject()) throw std::runtime_error("Invalid rival mission policy");
             for(const auto& f:node.object) if(!allowed.count(f.first) || !keys.insert(f.first).second) throw std::runtime_error("Unknown or duplicate rival mission rule");
             p.enabled=boolean(node,"enabled");p.taskLimit=integer(node,"task_limit",0,1000000);
@@ -199,6 +199,13 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
                 p.escortPriority=integer(node,"escort_priority",1,127);
             }
             if (node.contains("lone_city_priority")) p.loneCityPriority=integer(node,"lone_city_priority",1,127);
+            if (node.contains("settlement_sites")) {
+                const auto& sites=node["settlement_sites"];
+                if (!sites.isObject() || sites.size()!=3) throw std::runtime_error("Invalid settlement site policy");
+                p.settlementSiteLimit=integer(sites,"limit",0,1000000);
+                p.settlementSitePriority=integer(sites,"priority",0,127);
+                p.settlementClearRadius=integer(sites,"clear_radius",0,1000000);
+            }
             p.scoreLimit=integer(node,"score_limit",1,1000000000);p.distanceFactor=integer(node,"distance_factor",1,1000000);
             p.routeDistanceWeight=integer(node,"route_distance_weight",0,1000000);p.routeTurnWeight=integer(node,"route_turn_weight",0,1000000);
         }
@@ -978,6 +985,7 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
         if (next.economy.tradeRates[0]+next.economy.tradeRates[1]+next.economy.tradeRates[2]!=10)
             throw std::runtime_error("Trade rates must sum to ten");
         next.economy.populationPerStep=counter(economy,"population_per_step",1);
+        if (economy.contains("productive_specialist_slots")) next.economy.productiveSpecialistSlots=integer(economy,"productive_specialist_slots",0,INT32_MAX);
         const char* specialistYields[]={"luxuries","taxes","science"};
         for (const auto role:{Specialist::Entertainer,Specialist::Taxman,Specialist::Scientist}) {
             auto& spec=next.economy.specialists[size_t(role)];const auto& node=economy["specialists"][specialistName(role)];

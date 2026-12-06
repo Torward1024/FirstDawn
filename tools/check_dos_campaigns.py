@@ -248,6 +248,102 @@ def retirement_turn(cpu, image):
     return word(cpu,DATA+0x90f2)
 
 
+def compare_settlement_sites(cpu, image, imported, fields):
+    """Run the original per-owner planning reset after its own save dispatcher."""
+    cpu.mem_write(0x191f2, image[0x191f2:0x19442])
+    state = cpu.context_save()
+    owners = {p["slot"]: p["owner"] for p in imported["setup"]["participants"]}
+    slots = {row["owner"]: row["slots"] for row in imported.get("settlement_sites", [])}
+    priority = imported["rules"]["rival_missions"]["settlement_sites"]["priority"]
+    count = 0
+    for slot in range(8):
+        cpu.reg_write(UC_X86_REG_CS, 0x15da)
+        cpu.reg_write(UC_X86_REG_SP, 0xd000)
+        cpu.mem_write(DATA+0xd000, struct.pack("<3H", 0, 0x9000, slot))
+        cpu.emu_start(0x191f2, 0x90000, count=200000)
+        if cpu.reg_read(UC_X86_REG_CS) != 0x9000:
+            raise ValueError("DOS did not finish restoring the rival mission list")
+        if slot not in owners or not owners[slot] or not word(cpu, fields[12]) & (1 << slot):
+            continue
+        stored = slots.get(owners[slot], [])
+        # Holes matter because a new sighting can enter before a later occupied slot.
+        disk = []
+        for i in range(16):
+            index = 16*slot+i
+            role, weight, x, y = (cpu.mem_read(fields[at]+index, 1)[0] for at in (0x6660,0x66e0,0x6760,0x67e0))
+            disk.append(([x,y] if role==0 else "cleared") if weight else None)
+        while disk and disk[-1] is None:
+            disk.pop()
+        if disk != stored:
+            raise ValueError(f"Remembered settlement slots differ for civilization {slot}")
+        targets = []
+        for i in range(32):
+            index = 32*slot+i
+            role, weight, x, y = (cpu.mem_read(DATA+at+index, 1)[0] for at in (0xf1e2,0xc1de,0xf4b8,0xf6b8))
+            if role==0 and weight:
+                targets.append((x,y,weight))
+        expected = list(dict.fromkeys((p[0],p[1],priority) for p in stored if isinstance(p,list)))
+        if targets != expected:
+            raise ValueError(f"Settlement missions differ for civilization {slot}")
+        count += len(targets)
+    cpu.context_restore(state)
+    return count
+
+
+def compare_site_insertions(image, cases):
+    # The far call dispatches site_shift itself. Keep the original weight of
+    # previously cleared entries to exercise its conditional copy.
+    cpu = Uc(UC_ARCH_X86, UC_MODE_16)
+    cpu.mem_map(0, 0x100000)
+    cpu.mem_write(0, image[:0x23740])
+    cpu.reg_write(UC_X86_REG_DS, DATA//16)
+    cpu.reg_write(UC_X86_REG_SS, DATA//16)
+    slot = 3
+    arrays = [DATA+offset+16*slot for offset in (0xe68e,0xf438,0xeb8c,0xed42)]
+    for case in cases:
+        before = case["before"]
+        for i in range(16):
+            site = before[i] if i < len(before) else None
+            active = isinstance(site,list)
+            for base, value in zip(arrays, (0 if active else 255, 2 if site is not None else 0,
+                                           *(site if active else (0,0)))):
+                cpu.mem_write(base+i, bytes([value]))
+        cpu.mem_write(DATA+0xd000, struct.pack("<7H", 0,0x9000,slot,8,10,0,2))
+        cpu.reg_write(UC_X86_REG_CS, 0x15da)
+        cpu.reg_write(UC_X86_REG_SP, 0xd000)
+        cpu.emu_start(0x1946c, 0x90000, count=40000)
+        if cpu.reg_read(UC_X86_REG_CS) != 0x9000:
+            raise ValueError("DOS did not finish inserting a settlement site")
+        result = []
+        for i in range(16):
+            role,weight,x,y = (cpu.mem_read(base+i,1)[0] for base in arrays)
+            result.append(None if not weight else [x,y] if role==0 else "cleared")
+        while result and result[-1] is None:
+            result.pop()
+        if result != case["after"]:
+            raise ValueError(f"Original settlement insertion differs: {result}")
+
+
+def campaign_turn(state):
+    """Compare physical owners and roster slots across independently allocated game IDs."""
+    owners = {p["owner"]:p["slot"] for p in state["setup"]["participants"]}
+    towns = sorted(state["cities"],key=lambda c:int(c["planning_slot"]))
+    city_slots = {c["id"]:int(c["planning_slot"]) for c in towns}
+    money = {0:int(state["money"]), **{r["owner"]:int(r["money"]) for r in state["foreign_treasuries"]}}
+    science = {0:int(state["research"]), **{r["owner"]:int(r["progress"]) for r in state["foreign_research"]}}
+    return {
+        "turn":int(state["turn"]), "year":state["year"],
+        "cities":[[owners[c["owner"]],c["name"],c["x"],c["y"],int(c["population"]),
+                   int(c["food"])-int(c["food_deficit"]),int(c["shields"]),c["production"],int(c["local_trade"]),
+                   c["labor"].get("retained_tiles",[])] for c in towns],
+        "units":sorted([owners[u["owner"]],int(u["roster_slot"]),u["type"],u["x"],u["y"],u["activity"],
+                        u["moves"],city_slots.get(u["home"],-1)] for u in state["units"]),
+        "economy":sorted([slot,money[owner],science[owner]] for owner,slot in owners.items()),
+        "population":sorted([owners[o],int(n)] for o,n in state["population_census"]),
+        "ranks":state["power_rankings"], "power":state["power_history"][-1][1:],
+    }
+
+
 def compare(image, modules, sve, imported, calendar):
     cpu = Uc(UC_ARCH_X86, UC_MODE_16)
     cpu.mem_map(0, 0x100000)
@@ -255,6 +351,13 @@ def compare(image, modules, sve, imported, calendar):
     for reg, val in [(UC_X86_REG_CS, CODE//16),(UC_X86_REG_DS, DATA//16),(UC_X86_REG_SS, DATA//16)]:
         cpu.reg_write(reg, val)
     fields = native_load(cpu, modules[11], sve)
+    plans = imported["replacement_sites"]["dos_plans"]
+    for slot in range(8):
+        for rank in range(16):
+            native = [word(cpu,fields[at]+2*(slot*16+rank)) for at in (0x548,0x788,0x888,0x988)]
+            if [int(n) for n in plans[slot][rank]] != native:
+                raise ValueError(f"DOS regional assessment differs in slot {slot}, rank {rank}")
+    sites = compare_settlement_sites(cpu, image, imported, fields)
     # The root dispatcher resumes the human input phase before accepting Retire or F9.
     cpu.mem_write(0x258c, image[0x258c:0x2597])
     cpu.reg_write(UC_X86_REG_CS, 0)
@@ -289,7 +392,34 @@ def compare(image, modules, sve, imported, calendar):
             raise ValueError("Replay city moved")
         if tag == 11 and (int(row["cities"]),int(row["population"])) != (payload[0],10000*int.from_bytes(payload[1:3],"big")):
             raise ValueError("Replay census differs")
-    return len(fields), len(events), retirement_turn(cpu,image)
+    return len(fields), len(events), retirement_turn(cpu,image), sites
+
+
+def advisor_fixture(save):
+    """Build a playable crowded report fixture from the 1882 Russian checkpoint."""
+    data = bytearray(save)
+    human = int.from_bytes(data[2:4], "little")
+    cities = {10, 13, 16, 17, 19, 21}
+    positions = set()
+    for city in cities:
+        at = 0x1508 + 28 * city
+        positions.add(tuple(data[at+4:at+6]))
+        data[at+11] = human
+    for owner in range(8):
+        if owner == human:
+            continue
+        for slot in range(128):
+            at = 0x26c0 + 12 * (128 * owner + slot)
+            if data[at+3] == 255:
+                continue
+            if tuple(data[at+1:at+3]) in positions:
+                data[at+3] = 255
+            elif data[at+11] in cities:
+                data[at+11] = 255
+    for rival in (2, 3, 4, 5, 7):
+        data[0x648 + 2 * (8 * human + rival)] |= 0x41
+    data[0x26c0 + 12 * 128 * human] = 0
+    return bytes(data)
 
 
 def compare_report_frames(game, installation, slot, frames):
@@ -310,6 +440,7 @@ def main():
     parser.add_argument("test_program", type=Path)
     parser.add_argument("--game", type=Path, help="Replay the retirement order in the built game at every checkpoint")
     parser.add_argument("--file-ui", type=Path, help="Compare the original file screens using firstdawn_startup_ui_tests and the recorded slots")
+    parser.add_argument("--advisors", type=Path, help="Compare paginated reports and embassy dossiers using firstdawn_information_tests")
     args = parser.parse_args()
     raw = (args.installation/"CIV.EXE").read_bytes()
     if hashlib.sha256(raw).hexdigest() != SUPPORTED_SHA256:
@@ -318,6 +449,7 @@ def main():
     calendar = json.loads(Path("assets/data/game.json").read_text(encoding="utf8"))["historical_replay"]
     inventory = json.loads(Path("docs/parity.json").read_text(encoding="utf8"))
     reference = json.loads(Path("tests/fixtures/dos_reference.json").read_text(encoding="utf8"))
+    compare_site_insertions(image, reference["settlement_insertions"])
     scores = {row["sve_sha256"]: row for row in reference["campaign_scores"]}
     anchors = check_module_anchors(image, modules, inventory["native_modules"])
     print(f"{anchors} confirmed overlay references")
@@ -332,7 +464,17 @@ def main():
             saved = saved.get("payload",saved)
             saves[slot] = (args.installation/f"CIVIL{slot}.SVE").read_bytes()
             imported[slot] = saved
-            buffers, events, retired = compare(image,modules,saves[slot],saved,calendar)
+            recording = reference["rival_turns"]
+            if hashlib.sha256(saves[slot]).hexdigest()==recording["sve_sha256"] and hashlib.sha256(
+                    (args.installation/f"CIVIL{slot}.MAP").read_bytes()).hexdigest()==recording["map_sha256"]:
+                for n,expected in enumerate(recording["turns"],1):
+                    actual = json.loads((name/f"turn-{n}-slot-{slot}.json").read_text(encoding="utf8"))
+                    got = campaign_turn(actual.get("payload",actual))
+                    for field,value in expected.items():
+                        if got[field]!=value:
+                            raise ValueError(f"Original rival turn {n} differs in {field}: {got[field]}")
+                print(f"Slot {slot}: two recorded DOS turns matched for all seven civilizations")
+            buffers, events, retired, sites = compare(image,modules,saves[slot],saved,calendar)
             if args.game:
                 outcome = subprocess.run([str(args.game.resolve()),"--resources",str(args.installation.resolve()),
                     "--dos-slot",str(slot),"--simulate","tests/scenarios/dos_retirement.json","--save-dir",name],
@@ -347,12 +489,29 @@ def main():
                     compare_report_frames(args.game, args.installation, slot, score["report_frames"])
                     print(f"Slot {slot}: {score['points']} points, {score['rating']}% and "
                           f"{len(score['report_frames'])} complete 64,000-pixel reports matched")
-            print(f"Slot {slot}: {buffers} native transfers, {events} replay entries, retirement on turn {retired}")
+            print(f"Slot {slot}: {buffers} native transfers, {sites} rival settlement targets, {events} replay entries, retirement on turn {retired}")
             count += 1
             total += events
     if not count:
         raise ValueError("No supported campaign pairs")
     compare_slot_menus(image, modules[11], saves, imported)
+    if args.advisors:
+        fixture = reference["advisor_pages"]
+        slot = fixture["base_slot"]
+        state = advisor_fixture(saves[slot])
+        map_page = (args.installation / f"CIVIL{slot}.MAP").read_bytes()
+        if hashlib.sha256(state).hexdigest() != fixture["sve_sha256"] or hashlib.sha256(map_page).hexdigest() != fixture["map_sha256"]:
+            raise ValueError("Advisor comparison requires the recorded 1882 checkpoint")
+        with tempfile.TemporaryDirectory(prefix="dos-advisors-", dir="build") as temporary:
+            directory = Path(temporary).resolve().relative_to(Path.cwd())
+            (directory / "CIVIL0.SVE").write_bytes(state)
+            (directory / "CIVIL0.MAP").write_bytes(map_page)
+            subprocess.run([str(args.advisors.resolve()), "--dos-advisors", str(args.installation.resolve()),
+                            str(directory), str(directory)], check=True)
+            for name, expected in fixture["frames"].items():
+                if report_frame_digest(directory / (name + ".bmp")) != expected:
+                    raise ValueError(f"Complete DOS advisor screen differs: {name}")
+        print(f"{len(fixture['frames'])} complete paginated advisor and embassy frames matched")
     if args.file_ui:
         fixture = reference["file_screens"]
         state_set = b"".join(saves[i] for i in sorted(saves))
