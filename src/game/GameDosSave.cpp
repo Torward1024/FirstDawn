@@ -121,6 +121,7 @@ void DosCampaignReader::world() {
 
 void DosCampaignReader::players() {
     g.dosTribeFlags_=word(0x93de)&255;
+    g.barbarianSlotActive_=(header.alive&1)!=0;
     for (int slot=1;slot<8;++slot) {
         int tribe=integer(0x778 + slot*2);
         if (tribe==-1 && !(header.alive&(1<<slot))) continue;

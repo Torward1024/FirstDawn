@@ -1363,6 +1363,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
     dosRegionPlans_.reset();dosTroopCensus_.reset();
     landSectors_.reset();councilRegions_.reset();landRouteField_={};
     foreignTreasuries_.clear();foreignEconomies_.clear();foreignResearch_.clear();dosResearchAdjustment_.clear();dosForceAdjustment_.clear();dosTribeFlags_.reset();conquestOwner_=-1;
+    barbarianSlotActive_=true;
     if (rules_.financePolicy.initialEnabled) for (const auto& player:participants_) if (player.owner) {
         const auto finance=startingFinances(rules_,level,false,player.civilization);
         foreignTreasuries_[player.owner]=finance.money;
@@ -2364,7 +2365,10 @@ scrp::JsonValue Game::snapshot() const {
         put(root,"spaceship_landing",std::move(landed));
     }
     auto wonders=array();for (const auto& id:builtWonders_) wonders.array.push_back(text(id));put(root,"built_wonders",std::move(wonders));
-    if (dosTribeFlags_) put(root,"dos_tribe_flags",num(*dosTribeFlags_));
+    if (dosTribeFlags_) {
+        put(root,"dos_tribe_flags",num(*dosTribeFlags_));
+        put(root,"dos_barbarian_slot_active",boolean(barbarianSlotActive_));
+    }
     if (dosTroopCensus_) {
         auto counts=array();
         for (auto value:*dosTroopCensus_) counts.array.push_back(scrp::Json::uint64Value(value));
@@ -2779,11 +2783,11 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                     if (!terrain.contains(key) && installed.contains(key)) put(terrain,key,installed[key]);
             }
         }
-        for (auto& field:savedRules.object) if (field.first=="movement" && !field.second.contains("improved_human_routes") && rules_.source["movement"].contains("improved_human_routes"))
-            put(field.second,"improved_human_routes",rules_.source["movement"]["improved_human_routes"]);
-        for (auto& field:savedRules.object) if (field.first=="movement" && !field.second.contains("improved_rival_routes") &&
-                rules_.source["movement"].contains("improved_rival_routes"))
-            put(field.second,"improved_rival_routes",rules_.source["movement"]["improved_rival_routes"]);
+        for (auto& field:savedRules.object) if (field.first=="movement") {
+            const auto& installed=rules_.source["movement"];
+            for (const char* key:{"improved_human_routes","improved_rival_routes","dos_improved_rival_routes"})
+                if (!field.second.contains(key) && installed.contains(key)) put(field.second,key,installed[key]);
+        }
         for (auto& field:savedRules.object) if (field.first=="buildings") for (auto& building:field.second.array) {
             const auto id=building["id"].asString();const auto index=rules_.building(id);
             if ((id=="temple" || id=="cathedral") && !building.contains("content_requires_knowledge") && index>=0 &&
@@ -3097,6 +3101,11 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         if (root.contains("dos_tribe_flags")) {
             if (!next.campaignTurns_ || !rules_.generation.native) throw std::runtime_error("Invalid DOS roster");
             next.dosTribeFlags_=integer(root,"dos_tribe_flags",0,255);
+        }
+        if (root.contains("dos_barbarian_slot_active")) {
+            const auto& bit=root["dos_barbarian_slot_active"];
+            if (!next.dosTribeFlags_ || bit.type!=J::Type::Bool) throw std::runtime_error("Invalid DOS barbarian slot flag");
+            next.barbarianSlotActive_=bit.boolean;
         }
         next.readCivilWars(root);
         if (root.contains("research") && !scrp::Json::readUInt64(root["research"],next.research_)) throw std::runtime_error("Invalid saved research counter");

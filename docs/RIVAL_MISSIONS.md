@@ -51,9 +51,11 @@ For distant destinations and failed near searches, the sector graph supplies an
 intermediate waypoint. Armies moving toward the same waypoint share its local
 cost field. If the searches fail, the fallback scores distance, terrain, roads
 and heading changes. Failed fallback and reverse-heading cancellation end
-the current attempt. A blocked local
-step waits with its destination intact. Routes honor terrain, peace, ordinary
-land control and existing favorable-combat eligibility. Battles and subsequent
+the current attempt. When a classic route crosses between two enemy-controlled
+squares, the movement dispatcher clears the destination without spending a move.
+The unit can use its remaining moves to attack an adjacent defender. The original
+refusal is at resident `05E07..05EA7` and the return to the same unit at
+`07C15..07C49`. Routes also check terrain, peace and combat eligibility. Battles and subsequent
 entry remain separate actions, with rewards credited to the actual owner.
 [Land navigation](LAND_NAVIGATION.md)
 

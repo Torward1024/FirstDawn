@@ -13,6 +13,8 @@ bool Game::eliminated(int owner) const {
     return std::any_of(eliminations_.begin(),eliminations_.end(),[&](const auto& loss){return loss.owner==owner && loss.generation==current;});
 }
 bool Game::conquestReady() const {
+    // DOS compares the surviving mask with the human bit plus bit zero.
+    if (!barbarianSlotActive_) return false;
     bool rival=false;
     for(const auto& player:participants_) if(player.owner) {rival=true;if(!eliminated(player.owner)) return false;}
     return rival;

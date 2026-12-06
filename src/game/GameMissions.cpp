@@ -184,7 +184,7 @@ void Game::assignRivalMissions(int owner,std::optional<WorldSites>& cache) {
         }
     }
 }
-bool Game::rivalRouteStep(const Unit& u,int direction,int posture) const {
+bool Game::rivalRouteStep(const Unit& u,int direction,int posture,bool checkControl) const {
     const auto d=rules_.rivalOpening.directions[size_t(direction)];const int nx=wrap(int64_t(u.x)+d.first),ny=u.y+d.second;
     const auto* ground=tile(nx,ny);if(!ground || !rules_.terrains[size_t(ground->terrain)].land) return false;
     const auto* town=cityAt(nx,ny);if(town && town->owner!=u.owner && (!rules_.rivalOccupation.enabled || atPeace(u.owner,town->owner))) return false;
@@ -194,7 +194,7 @@ bool Game::rivalRouteStep(const Unit& u,int direction,int posture) const {
         if(!town && first!=units_.end() && rules_.units[size_t(first->type)].domain==Domain::Air) return false;
         return rivalAttackBonus(u,*enemy,posture)>0;
     }
-    return !controlBlocks(u,nx,ny);
+    return !checkControl || !controlBlocks(u,nx,ny);
 }
 int Game::rivalRouteDirection(Unit& u,int posture,bool freeRail,std::vector<size_t>& path) {
     if (improvedRivalRoutes()) {
@@ -212,8 +212,8 @@ int Game::rivalRouteDirection(Unit& u,int posture,bool freeRail,std::vector<size
 }
 int Game::classicRouteDirection(Unit& u,int gx,int gy,int posture) {
     int64_t dx=int64_t(gx)-u.x;const int64_t dy=int64_t(gy)-u.y;
-    auto allowed=[&](int dir) {
-        if (u.owner) return rivalRouteStep(u,dir,posture);
+    auto allowed=[&](int dir,bool checkControl=true) {
+        if (u.owner) return rivalRouteStep(u,dir,posture,checkControl);
         const auto d=rules_.rivalOpening.directions.at(size_t(dir));
         const int x=wrap(int64_t(u.x)+d.first),y=u.y+d.second;
         const auto* cell=tile(x,y);
@@ -242,7 +242,7 @@ int Game::classicRouteDirection(Unit& u,int gx,int gy,int posture) {
     const bool near=std::abs(dx)<nav.radius && std::abs(dy)<nav.radius;
     if (near) {
         const int step=local(goal);
-        if(step>=0) return allowed(step) ? step : -1;
+        if(step>=0) return allowed(step,false) ? step : -1;
     }
     std::shared_ptr<const LandSectors> playerSectors;
     auto& sectors=u.owner ? landSectors_ : playerSectors;
@@ -256,7 +256,7 @@ int Game::classicRouteDirection(Unit& u,int gx,int gy,int posture) {
     const auto via=sectors->waypoint(grid,start,goal,landRouteField_);
     if (via || !near) {
         const int step=local(via.value_or(goal));
-        if(step>=0) return allowed(step) ? step : -1;
+        if(step>=0) return allowed(step,false) ? step : -1;
     }
     int chosen=-1;int64_t best=rules_.rivalMissions.scoreLimit;
     for(size_t i=0;i<rules_.rivalOpening.directions.size();++i) {

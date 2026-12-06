@@ -10,6 +10,6 @@
     ],
     "cities": []
   },
-  "commands": [{"order": "move", "unit": 1, "dx": 1, "dy": 0}],
+  "commands": [{"order": "move", "unit": 1, "dx": 1, "dy": 0, "expect_battle": {"attacker": 1, "x": 17, "y": 25, "won": true}}],
   "expect": {"turn": 0, "units": 1, "cities": 0}
 }

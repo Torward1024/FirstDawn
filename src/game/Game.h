@@ -498,6 +498,7 @@ private:
     std::map<int,int> dosResearchAdjustment_;
     std::map<std::pair<int,int>,int> dosForceAdjustment_;
     std::optional<int> dosTribeFlags_;
+    bool barbarianSlotActive_=true;
     std::optional<std::array<uint64_t,8>> dosTroopCensus_;
     struct EconomyState { std::string government; std::array<int,3> rates; bool unrest=false; };
     // Missing entries use JSON starting policies, never the human's current state.
@@ -677,7 +678,7 @@ private:
     int travelCost(const Unit& unit,const Tile& from,const Tile& to,bool goTo) const;
     bool followGoTo(EntityId unit,std::string& message);
     void advanceGoTo();
-    bool rivalRouteStep(const Unit& unit,int direction,int posture) const;
+    bool rivalRouteStep(const Unit& unit,int direction,int posture,bool checkControl=true) const;
     int64_t rivalAttackBonus(const Unit& unit,const Unit& enemy,int posture) const;
     void continueTurn(RoundPart part=RoundPart::AfterInput);
     void finishHumanTurn(RoundPart part);

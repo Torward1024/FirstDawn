@@ -65,6 +65,13 @@ void compareGates(const Rules& rules,const Limits& limits,const J& prototype,con
         field(cities.back(),"owner").number=victim;
         Game g(rules,limits);g.newGame(1,rules.competition.slots.at(size_t(human-1))[0],0,{},std::nullopt,7);
         auto saved=g.snapshot();
+        if (!(mask&1)) {
+            field(field(saved,"setup"),"campaign_turns").boolean=true;
+            J flags;flags.type=J::Type::Number;flags.number=0;
+            J barbarian;barbarian.type=J::Type::Bool;barbarian.boolean=false;
+            saved.object.emplace_back("dos_tribe_flags",flags);
+            saved.object.emplace_back("dos_barbarian_slot_active",barbarian);
+        }
         auto& players=field(field(saved,"setup"),"participants").array;
         players.erase(std::remove_if(players.begin(),players.end(),[&](const J& p){return !(mask & (1<<p["slot"].asInt()));}),players.end());
         auto& starters=field(saved,"units").array;
@@ -72,11 +79,13 @@ void compareGates(const Rules& rules,const Limits& limits,const J& prototype,con
         restore(g,saved);
         std::string error;if (!g.scenario(scene,error)) throw std::runtime_error(error);
         order(g,{Order::Move,1,1,0});
-        int survivors=1;
+        int survivors=mask&1;
         for (const auto& p:g.participants()) if (!g.eliminated(p.owner)) survivors|=1<<p.slot;
         CHECK(survivors==row.at(3).asInt());
         CHECK(g.gameOver()==bool(row.at(4).asInt()));
         CHECK((g.outcome()==GameOutcome::Conquest)==bool(row.at(5).asInt()));
+        restore(g,g.snapshot());
+        CHECK(g.gameOver()==bool(row.at(4).asInt()));
     }
 }
 }
@@ -182,6 +191,6 @@ int main() {try {
     field(policy,"points_lost_per_turn").number=-1;CHECK(!changed.parse(mod,error));
     field(policy,"points_lost_per_turn").number=0;CHECK(changed.parse(mod,error));CHECK(changed.conquestVictory.score(UINT64_MAX,6)==2100);
     g.newGame(1,{},0,{},std::nullopt,1);CHECK(!g.gameOver() && !g.conquestReady());
-    std::cout<<"World conquest: 8 native masks, 27 native closing rounds and totals, campaign/save boundaries passed\n";
+    std::cout<<"World conquest: "<<native["gates"].size()<<" native masks, 27 native closing rounds and totals, campaign/save boundaries passed\n";
     return 0;
 } catch (const std::exception& e) {std::cerr<<"Conquest failure: "<<e.what()<<'\n';return 1;}}

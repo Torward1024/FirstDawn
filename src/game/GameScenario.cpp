@@ -188,7 +188,7 @@ bool Game::scenario(const scrp::JsonValue& script,std::string& error,bool setupO
         if (script.contains("setup")) applySetup(next,script["setup"],error);
         if (setupOnly) {*this=std::move(next);error.clear();return true;}
         for (const auto& node:script["commands"].array) {
-            fields(node,{"order","unit","city","dx","dy","x","y","name","item","technology","luxury","tax","index","accepted"});
+            fields(node,{"order","unit","city","dx","dy","x","y","name","item","technology","luxury","tax","index","accepted","expect_battle"});
             Command command{Order::EndTurn}; const auto kind=string(node,"order");
             if (kind=="move" || kind=="embark" || kind=="work_tile") {
                 command.order=kind=="move" ? Order::Move : kind=="embark" ? Order::Embark : Order::WorkTile;
@@ -245,11 +245,38 @@ bool Game::scenario(const scrp::JsonValue& script,std::string& error,bool setupO
             if (node.contains("unit")) command.unit=counter(node,"unit");
             if (node.contains("city")) command.city=counter(node,"city");
             const bool expected=node.contains("accepted") ? flag(node,"accepted") : true;
+            if (node.contains("expect_battle")) next.worldActions_.clear();
             const bool accepted=next.apply(command,error);
             if (accepted!=expected) throw std::runtime_error("Unexpected scenario result: "+error);
+            if (node.contains("expect_battle")) {
+                const auto& battle=node["expect_battle"];
+                fields(battle,{"attacker","x","y","won"});
+                const auto attacker=counter(battle,"attacker");
+                const int x=integer(battle,"x",0,rules_.width-1),y=integer(battle,"y",0,rules_.height-1);
+                const auto won=battle.contains("won") ? std::optional<bool>(flag(battle,"won")) : std::nullopt;
+                if (!accepted || std::none_of(next.worldActions().begin(),next.worldActions().end(),[&](const WorldAction& action) {
+                    return action.kind==WorldActionKind::Battle && action.actor==attacker && action.x==x && action.y==y &&
+                           (!won || action.attackerWon==*won);
+                })) throw std::runtime_error("Expected scenario battle at "+std::to_string(x)+","+std::to_string(y));
+            }
         }
         if (script.contains("expect")) {
-            fields(script["expect"],{"turn","units","unit_positions","absent_units","cities","city_owners","city_yields","tile_improvements","money","outcome","conquest_score","year_limit_choice","continued_after_year_limit","score","rating"});
+            fields(script["expect"],{"turn","units","unit_positions","absent_units","cities","city_owners","city_history","city_yields","tile_improvements","money","outcome","conquest_score","year_limit_choice","continued_after_year_limit","score","rating"});
+            if (script["expect"].contains("city_history")) {
+                const auto& rows=script["expect"]["city_history"];
+                if (!rows.isArray()) throw std::runtime_error("Scenario city history must be an array");
+                for (const auto& row:rows.array) {
+                    fields(row,{"kind","turn","nation","name","x","y"});
+                    const auto kind=string(row,"kind"),name=string(row,"name"),nation=string(row,"nation");
+                    if (kind!="found" && kind!="capture") throw std::runtime_error("Unknown scenario city history kind");
+                    const auto type=kind=="found" ? HistoryKind::Found : HistoryKind::Capture;
+                    const auto turn=counter(row,"turn");
+                    const int x=integer(row,"x",0,rules_.width-1),y=integer(row,"y",0,rules_.height-1);
+                    if (std::none_of(next.history().events.begin(),next.history().events.end(),[&](const HistoryEvent& event) {
+                        return event.kind==type && event.turn==turn && event.detail==name && event.nation==nation && event.x==x && event.y==y;
+                    })) throw std::runtime_error("Missing scenario city history for "+name+" on turn "+std::to_string(turn));
+                }
+            }
             if (script["expect"].contains("city_yields")) {
                 const auto& yields=script["expect"]["city_yields"];
                 if (!yields.isArray()) throw std::runtime_error("Scenario city yields must be an array");

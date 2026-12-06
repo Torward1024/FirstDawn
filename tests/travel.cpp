@@ -154,7 +154,12 @@ int main() {try {
     auto bad=make(scene).snapshot();
     field(field(bad,"units").array.front(),"goto_destination")=parse(R"({"x":80,"y":0})");
     CHECK(!direct.restore(bad,error));CHECK(direct.unit(1)->x==30);
-    auto legacy=make(scene).snapshot();auto& move=field(field(legacy,"rules"),"movement").object;
+    auto legacy=make(scene).snapshot();auto& movement=field(field(legacy,"rules"),"movement");
+    field(movement,"dos_improved_rival_routes").boolean=!rules.dosImprovedRivalRoutes;
+    CHECK(!direct.restore(legacy,error));
+    auto& move=movement.object;
+    move.erase(std::remove_if(move.begin(),move.end(),[](const auto& f){return f.first=="dos_improved_rival_routes";}),move.end());
+    CHECK(direct.restore(legacy,error));
     move.erase(std::remove_if(move.begin(),move.end(),[](const auto& f){return f.first=="improved_rival_routes";}),move.end());
     CHECK(direct.restore(legacy,error));CHECK(!direct.unit(1)->goTo);
     auto change=scene;

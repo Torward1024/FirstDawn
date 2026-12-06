@@ -512,7 +512,18 @@ def compare_report_frames(game, installation, slot, frames):
                 raise ValueError(f"Complete {report} screen differs in slot {slot}")
 
 
-def compare_ending_boundary(game, source, map_file, sample):
+def replay_dos_scenario(game, test_program, installation, slot, scenario):
+    with tempfile.TemporaryDirectory(prefix="dos-replay-", dir="build") as name:
+        saves = Path(name).resolve()
+        subprocess.run([str(game.resolve()), "--resources", str(installation.resolve()), "--dos-slot", str(slot),
+                        "--simulate", str(scenario), "--save-dir", str(saves)], check=True)
+        manifest = saves / "campaign.json"
+        manifest.write_text(json.dumps([{"path": str(scenario), "dos_slot": slot}]), encoding="utf8")
+        subprocess.run([str(test_program.resolve()), "--resume-scenarios", str(manifest), str(saves),
+                        str(installation.resolve())], check=True)
+
+
+def compare_ending_boundary(game, test_program, source, map_file, sample):
     state = bytearray(source)
     for offset,value in sample["header_words"]:
         struct.pack_into("<h",state,offset,value)
@@ -523,7 +534,78 @@ def compare_ending_boundary(game, source, map_file, sample):
         (directory/"CIVIL0.SVE").write_bytes(state)
         (directory/"CIVIL0.MAP").write_bytes(map_file)
         scenario = Path("tests/scenarios")/(sample["scenario"]+".json")
-        subprocess.run([str(game.resolve()),"--resources",str(directory),"--dos-slot","0","--simulate",str(scenario)],check=True)
+        replay_dos_scenario(game, test_program, directory, 0, scenario)
+
+
+def compare_last_capital(game, test_program, source, map_file, samples):
+    """Recreate the two recorded Babylon positions from the original Russian start."""
+    state = bytearray(source)
+    human, rival = 1, 2
+    struct.pack_into("<h", state, 0, 450)
+    struct.pack_into("<h", state, 8, 1900)
+    for first, second in ((human, rival), (rival, human)):
+        struct.pack_into("<h", state, 0x648 + 2 * (8 * first + second), 9)
+    for slot in (0, 1, 4, 5):
+        city = 0x1508 + 28 * slot
+        state[city] = 0  # Remove the former capital's Palace.
+        state[city + 11] = human
+    state[0x1508 + 28 * 3 + 7] = 2  # Babylon survives occupation.
+    # Put the Russian militia west of Babylon and remove the Mongol settler.
+    unit = 0x26c0 + 128 * 12 * human
+    state[unit:unit + 12] = bytes((0, 67, 37, 1, 3, 2, 255, 0, 255, 2, 255, 255))
+    state[0x26c0 + 128 * 12 * 7 + 3] = 255
+    struct.pack_into("<h", state, 0x158 + 2 * (28 * human + 1), 1)
+    struct.pack_into("<h", state, 0x158 + 2 * (28 * 7), 0)
+    for x in (67, 68):
+        for y in (36, 37, 38):
+            state[0x56c0 + x * 50 + y] |= 1 << human
+    for sample in samples:
+        compare_ending_boundary(game, test_program, state, map_file, sample)
+
+
+def compare_tacubaya_battle(image, launch, arrival, sample):
+    """Run the original combat and RNG with the recorded tank, defender and city walls."""
+    cpu = Uc(UC_ARCH_X86, UC_MODE_16)
+    cpu.mem_map(0, 0x100000)
+    cpu.mem_write(0, image)
+    cpu.mem_write(DATA, image[0x2a1b0:])
+    for reg in (UC_X86_REG_DS, UC_X86_REG_SS):
+        cpu.reg_write(reg, DATA >> 4)
+    attacker, armor, defender, rifle = 4, 12, 1, 18
+    for source, owner, slot in ((arrival, attacker, armor), (launch, defender, rifle)):
+        index = 12 * (128 * owner + slot)
+        record = bytearray(source[0x26c0 + index:0x26cc + index])
+        if owner == attacker:
+            record[1:3] = bytes((54, 16))
+            record[4] = 6
+        cpu.mem_write(DATA + 0x90f4 + index, bytes(record))
+    city_slot = 32
+    town = 0x1508 + 28 * city_slot
+    if tuple(launch[town+4:town+6]) != (55, 15):
+        raise ValueError("Missing Tacubaya in the original launch position")
+    cpu.mem_write(DATA + 0x706c + 28 * city_slot, launch[town:town+2])
+    put(cpu, DATA + 0xe710, defender)
+    put(cpu, DATA + 0x6b06, struct.unpack_from("<H", launch, 10)[0])
+    # Supply the river, city tile and city slot to the resident map services.
+    # Unit tables, strength, veteran and difficulty bonuses and both rolls run in CIV.EXE.
+    map_calls = {0x1a1e2: 11, 0x1a211: 1, 0x1a316: 1, 0x1a331: city_slot}
+    def lookup(machine, address, size, _):
+        machine.reg_write(UC_X86_REG_AX, map_calls[address])
+        machine.reg_write(UC_X86_REG_IP, address + size - 0x1a190)
+    for address in map_calls:
+        cpu.hook_add(UC_HOOK_CODE, lookup, begin=address, end=address)
+    for seed, won in sample["rolls"]:
+        cpu.mem_write(DATA + 0xd000, struct.pack("<7H", 0, 0, attacker, armor, defender, rifle, 1))
+        cpu.mem_write(DATA + 0x5bda, struct.pack("<I", seed))
+        cpu.reg_write(UC_X86_REG_SP, 0xd000)
+        cpu.reg_write(UC_X86_REG_CS, 0x1a19)
+        cpu.emu_start(0x1a19e, 0x1a4c5, count=10000)
+        frame = DATA + cpu.reg_read(UC_X86_REG_BP)
+        if (16 * cpu.reg_read(UC_X86_REG_CS) + cpu.reg_read(UC_X86_REG_IP) != 0x1a4c5 or
+                [word(cpu, frame-0x10), word(cpu, frame-0x1a)] != sample["strengths"] or
+                bool(word(cpu, frame-0x24)) != won):
+            raise ValueError(f"DOS combat comparison failed at Tacubaya with RNG state {seed}")
+    print(f'Tacubaya: native combat matched both strengths and {len(sample["rolls"])} battle outcomes')
 
 
 def main():
@@ -650,20 +732,23 @@ def main():
             files = [base.with_suffix(ext) for ext in (".SVE", ".MAP")]
             if all(f.is_file() for f in files):
                 sources[tuple(hashlib.sha256(f.read_bytes()).hexdigest() for f in files)] = slot
+        flight_states = {}
         for checkpoint in reference["spaceflight_checkpoints"]:
             slot = sources.get((checkpoint["sve_sha256"],checkpoint["map_sha256"]))
             if slot is None:
                 raise ValueError(f'Missing recorded {checkpoint["year"]} spaceflight checkpoint')
+            base = args.recorded_flight/f"CIVIL{slot}"
+            flight_states[checkpoint["year"]] = base.with_suffix(".SVE").read_bytes()
             scenario = Path("tests/scenarios")/(checkpoint["scenario"]+".json")
-            subprocess.run([str(args.game.resolve()),"--resources",str(args.recorded_flight.resolve()),
-                            "--dos-slot",str(slot),"--simulate",str(scenario)],check=True)
+            replay_dos_scenario(args.game, args.test_program, args.recorded_flight, slot, scenario)
             if checkpoint["year"]==1892:
-                base = args.recorded_flight/f"CIVIL{slot}"
-                compare_ending_boundary(args.game,base.with_suffix(".SVE").read_bytes(),
+                compare_ending_boundary(args.game,args.test_program,flight_states[1892],
                                         base.with_suffix(".MAP").read_bytes(),reference["ending_boundaries"]["rival_arrival"])
+        compare_tacubaya_battle(image,flight_states[1884],flight_states[1892],reference["tacubaya_combat"])
     if args.game and 0 in saves and hashlib.sha256(saves[0]).hexdigest()==reference["rival_turns"]["sve_sha256"]:
-        compare_ending_boundary(args.game,saves[0],(args.installation/"CIVIL0.MAP").read_bytes(),
-                                reference["ending_boundaries"]["calendar"])
+        map_file = (args.installation/"CIVIL0.MAP").read_bytes()
+        compare_ending_boundary(args.game,args.test_program,saves[0],map_file,reference["ending_boundaries"]["calendar"])
+        compare_last_capital(args.game,args.test_program,saves[0],map_file,reference["ending_boundaries"]["last_capital"])
     print(f"{count} DOS campaigns, {total} matched historical events")
 
 if __name__ == "__main__":

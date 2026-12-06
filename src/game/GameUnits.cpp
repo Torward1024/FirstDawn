@@ -110,7 +110,11 @@ bool Game::moveUnit(const Command& command,std::string& message,bool automated,b
     const int x=wrap(int64_t(it->x)+command.dx),y=it->y+command.dy;
     const auto* target=tile(x,y);if (!target) return fail("notice.world_edge");
     const auto& terrain=rules_.terrains[size_t(target->terrain)];const auto& spec=rules_.units[size_t(it->type)];
-    if (probeLandControl(*it,x,y)) {it->goTo.reset();return fail("notice.zone_of_control");}
+    if (probeLandControl(*it,x,y)) {
+        it->goTo.reset();
+        it->clearLandDestination();
+        return fail("notice.zone_of_control");
+    }
     const auto* destCity=cityAt(x,y);
     if (spec.ability=="nuclear" && ((destCity && destCity->owner!=it->owner) ||
         std::any_of(units_.begin(),units_.end(),[&](const Unit& v){return v.x==x && v.y==y && v.owner!=it->owner;}))) {

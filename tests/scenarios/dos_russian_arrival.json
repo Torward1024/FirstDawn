@@ -3,5 +3,10 @@
     {"order": "end_turn"},
     {"order": "year_limit_choice", "name": "finish"}
   ],
-  "expect": {"turn": 443, "outcome": "space_victory", "score": 733, "rating": 14}
+  "expect": {
+    "turn": 443, "outcome": "space_victory", "score": 733, "rating": 14,
+    "city_owners": [{"x": 55, "y": 15, "owner": 4}],
+    "city_history": [{"kind": "capture", "turn": 438, "nation": "aztecs", "name": "Tacubaya", "x": 55, "y": 15}],
+    "unit_positions": [{"id": 125, "x": 55, "y": 15}]
+  }
 }

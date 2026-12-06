@@ -1,8 +1,16 @@
 {
   "edition": "English DOS Civilization, version 475.01 on the startup screen, FirstDawn reference executable",
   "ending_boundaries": {
+    "last_capital": [
+      {"header_words":[[12,6]],"sve_sha256":"eaac1075025fa172f148ff2ff6890e74fd953305b239a5b48caef71fb789cd6e","map_sha256":"bd65ffa1f48ec6ce71c991e9977d48cadacf51266c5358fa7b7281dbcb8a0b53","scenario":"dos_babylon_continues"},
+      {"header_words":[[12,7]],"sve_sha256":"3cc4ffb471c33cb4e5320d6ea7c220d6e115055f7c08b720e3e3a134c36f2382","map_sha256":"bd65ffa1f48ec6ce71c991e9977d48cadacf51266c5358fa7b7281dbcb8a0b53","scenario":"dos_babylon_conquest"}
+    ],
     "rival_arrival": {"header_words":[[2,4],[4,16],[14,-1]],"sve_sha256":"097c9f9794bf3e003fb9a3a2071c580468f05a32f946cc3133b3a104c919806f","map_sha256":"62d797421fb001ffefe74bc7965a18614bedcdee3d92af6a8ba04d3bbf4a9cfc","scenario":"dos_aztec_arrival"},
     "calendar": {"header_words":[[0,569],[8,2019]],"sve_sha256":"4279456c134652c73b7feeb2c760333485e3bcc8a02b2784fc6d95d09b3bfc96","map_sha256":"bd65ffa1f48ec6ce71c991e9977d48cadacf51266c5358fa7b7281dbcb8a0b53","scenario":"dos_russian_calendar"}
+  },
+  "tacubaya_combat": {
+    "strengths": [60, 180],
+    "rolls": [[1727681337, false], [2551319498, false], [438734921, true]]
   },
   "spaceflight_checkpoints": [
     {"year":1884,"sve_sha256":"d56961d6c2839e7b555fa576f065401b6de64b6997644886396ebb49e1ed6b35","map_sha256":"45799ff499630f26f45a68f0a345e76cea61a5824c0a91b1052cfd53bd318d7b","scenario":"dos_russian_launch"},

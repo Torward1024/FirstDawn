@@ -4,7 +4,7 @@
     {"order": "sentry", "unit": 72},
     {"order": "end_turn"},
     {"order": "end_turn"},
-    {"order": "end_turn"},
+    {"order": "end_turn", "expect_battle": {"attacker": 203, "x": 55, "y": 15}},
     {"order": "research", "technology": "future_tech"},
     {"order": "end_turn"},
     {"order": "audience", "dx": 4, "name": "decline"},
@@ -17,5 +17,9 @@
     {"order": "end_turn"},
     {"order": "year_limit_choice", "name": "finish"}
   ],
-  "expect": {"turn": 443, "outcome": "space_victory"}
+  "expect": {
+    "turn": 443, "outcome": "space_victory",
+    "city_owners": [{"x": 71, "y": 13, "owner": 5}],
+    "city_history": [{"kind": "found", "turn": 436, "nation": "chinese", "name": "Mecca", "x": 71, "y": 13}]
+  }
 }

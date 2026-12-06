@@ -5,6 +5,7 @@
     {"order": "retire"}
   ],
   "expect": {
+    "city_history": [{"kind": "found", "turn": 0, "nation": "romans", "name": "Rome", "x": 36, "y": 19}],
     "turn": 1, "cities": 7, "units": 0, "money": 1,
     "city_owners": [
       {"x": 36, "y": 19, "owner": 0},

@@ -47,6 +47,34 @@ int main(){try{
     for(int i=0;i<4 && game.cityAt(12,10)->owner!=3;++i) turn(game);
     CHECK(game.cityAt(12,10)->owner==3 && game.unit(30)->landTargetX<0 && game.cityAt(12,10)->planningSlot==1);roundTrip(game,rules);
     auto combatRules=rules;combatRules.contactScheduling=false;field(field(combatRules.source,"contact_scheduling"),"enabled").boolean=false;
+    // A guard controls both road squares, but its own occupied square can be attacked.
+    auto classic=combatRules;
+    classic.improvedRivalRoutes=false;
+    field(field(classic.source,"movement"),"improved_rival_routes").boolean=false;
+    auto road=script;
+    auto& roadTiles=field(field(road,"setup"),"tiles");roadTiles=parse("[]");
+    for (int x=6;x<=12;++x) {
+        auto tile=parse(R"({"x":0,"y":10,"road":true})");field(tile,"x").number=x;
+        roadTiles.array.push_back(std::move(tile));
+    }
+    auto blocked=setup(classic,road);
+    auto position=blocked.snapshot();
+    for (auto& unit:field(position,"units").array) {
+        uint64_t id=0;
+        CHECK(scrp::Json::readUInt64(unit["id"],id));
+        if (id==1) {
+            field(unit,"x")=parse("7");field(unit,"y")=parse("9");
+        } else if (id==30) {
+            field(unit,"x")=parse("6");field(unit,"land_destination")=parse(R"({"x":12,"y":10})");
+        }
+    }
+    CHECK(blocked.restore(position,error));
+    turn(blocked);
+    CHECK(std::any_of(blocked.worldActions().begin(),blocked.worldActions().end(),[](const WorldAction& action) {
+        return action.kind==WorldActionKind::Battle && action.actor==30 && action.x==7 && action.y==9;
+    }));
+    CHECK(!blocked.unit(30) || blocked.unit(30)->landTargetX<0);
+    roundTrip(blocked,classic);
     auto defended=script;field(field(defended,"setup"),"units").array.push_back(parse("{\"id\":2,\"type\":\"militia\",\"home\":20,\"x\":12,\"y\":10}"));
     auto battle=setup(combatRules,defended,2);bool fought=false,occupied=false;
     for(int i=0;i<10 && battle.unit(30) && battle.cityAt(12,10)->owner!=3;++i) {

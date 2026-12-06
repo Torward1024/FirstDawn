@@ -145,12 +145,22 @@ int main(){try{
     engineeringCheckpoint(rules,limits);
     // Isolated settlement fixtures intentionally omit a viable human civilization.
     rules.civilizationLifecycle.humanDefeat=false;field(field(rules.source,"civilization_lifecycle"),"human_defeat").boolean=false;
-    rules.rivalLand.enabled=false;field(field(rules.source,"rival_land"),"enabled").boolean=false;
     std::ifstream file("tests/fixtures/settlement_roaming.json");CHECK(bool(file));
     const auto oracle=parsed(std::string(std::istreambuf_iterator<char>(file),{}));
     for(const auto& row:oracle.array){SettlementRoam c;c.friendlyPenalty=row.at(2).asInt();
         c.unseen=row.at(3).asInt();c.food=row.at(4).asInt();c.occupied=row.at(5).asInt();c.emptyAhead=row.at(6).asInt()!=0;
         CHECK(settlementRoamScore(rules.rivalExpansion,c,row.at(7).asInt(),row.at(8).asInt())==row.at(9).asInt());}
+    Game founder(rules,limits);founder.newGame(1);
+    CHECK(founder.scenario(parsed(R"({"setup":{"default_terrain":"grassland","units":[
+        {"id":1,"type":"militia","x":2,"y":2},{"id":2,"type":"settlers","owner":2,"x":30,"y":20}],
+        "cities":[{"id":10,"name":"Home","owner":2,"x":10,"y":20,"population":2}]},"commands":[]})"),error));
+    auto directed=founder.snapshot();
+    for (auto& unit:field(directed,"units").array) if (unit["owner"].asInt()==2)
+        unit.object.emplace_back("land_destination",parsed(R"({"field":true,"x":50,"y":20})"));
+    Game marching(rules,limits);CHECK(marching.restore(directed,error));
+    CHECK(founder.apply({Order::EndTurn},error));CHECK(marching.apply({Order::EndTurn},error));
+    CHECK(founder.cityAt(30,20) && marching.cityAt(30,20) && marching.cityAt(30,20)->owner==2);
+    rules.rivalLand.enabled=false;field(field(rules.source,"rival_land"),"enabled").boolean=false;
     Game game(rules,limits);game.newGame(1);
     CHECK(game.scenario(parsed(R"({"setup":{"default_terrain":"grassland","explored":false,"foreign_exploration":[],
         "tiles":[{"x":11,"y":20,"terrain":"grassland","road":true,"irrigation":true},

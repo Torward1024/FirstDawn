@@ -267,24 +267,24 @@ void Game::advanceRivalSettler(Unit& settler,const WorldSites& sites) {
         for (const auto& other:units_) if (other.owner!=owner &&
             rules_.terrains[size_t(tile(other.x,other.y)->terrain)].land &&
             civilWarDistance(rules_,x,y,other.x,other.y)<=1) {blocked=true;break;}
-        int decision=-1;
-        if (current->landFieldTarget) {
-            if ((x!=current->landTargetX || y!=current->landTargetY) && validLandDestination(*current)) {
-                const int dir=rivalRouteDirection(*current,rivalPosture(*current,sites),true,route);
-                if (dir>=0) decision=dir+1;
-            }
-            if (decision<0) current->clearLandDestination();
-        }
+        clearSettlementSites(owner,x,y,0);
         const auto values=settlementNeighborhood(sites,influence,x,y);
-        if (decision<0) {
-            clearSettlementSites(owner,x,y,0);
-            decision=openingSettlementDecision(config,values,nearest,blocked,worldSettings_.earth && turn_==0);
-        }
+        int decision=openingSettlementDecision(config,values,nearest,blocked,worldSettings_.earth && turn_==0);
         if (decision<0 && campaignTurns_ && difficulty_ && nearestCity && !nearestCity->owner && !blocked &&
             nearest>1 && researchAdvanceCount(owner)<researchAdvanceCount() &&
             values.front()>=rules_.campaignDifficulty.frontierQuality &&
             nearest+values.front()>=rules_.campaignDifficulty.frontierDistanceScore)
             decision=0;
+        if (current->landFieldTarget) {
+            // A local founding or scouting order supersedes the saved DOS destination.
+            if (decision>=0 || (x==current->landTargetX && y==current->landTargetY) || !validLandDestination(*current)) {
+                current->clearLandDestination();
+            } else {
+                const int dir=rivalRouteDirection(*current,rivalPosture(*current,sites),true,route);
+                if (dir>=0) decision=dir+1;
+                else current->clearLandDestination();
+            }
+        }
         if (decision<0 && pendingTurn_.part!=RoundPart::Legacy && rules_.rivalLand.enabled) {
             const int priority=localDefensePriority(rules_,*current,units_,*tile(x,y),nullptr);
             if (priority) requestDefense(owner,x,y,priority);
@@ -361,7 +361,14 @@ void Game::advanceRivalSettler(Unit& settler,const WorldSites& sites) {
         const int nx=wrap(int64_t(x)+d.first),ny=y+d.second;
         if ((cityAt(nx,ny) && cityAt(nx,ny)->owner!=owner) || !rules_.terrains[size_t(tile(nx,ny)->terrain)].land ||
             std::any_of(units_.begin(),units_.end(),[&](const Unit& u){return u.owner!=owner && u.x==nx && u.y==ny;})) break;
-        if (!moveWithReplay(id,d.first,d.second,message)) break;
+        const bool classicMission=current->landFieldTarget && !improvedRivalRoutes();
+        if (!moveWithReplay(id,d.first,d.second,message)) {
+            if (classicMission && message=="notice.zone_of_control") {
+                visited.erase(size_t(y)*rules_.width+x);
+                continue;
+            }
+            break;
+        }
         current=editableUnit(id);
         if (!current || (current->x==x && current->y==y)) break;
         current->settlementHeading=decision-1;

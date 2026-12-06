@@ -100,21 +100,22 @@ int roundTrip(Game& first,const Rules& rules,const Limits& limits,const char* ex
     check(second.restore(first.snapshot(),error),error);
     return decisions;
 }
-void resumeCampaign(const Rules& rules,const Limits& limits,const scrp::SaveStore& saves,
-                    const std::string& path,const std::string& tribe,int seed,int difficulty,int civilizations,bool earth) {
+scrp::JsonValue readScenario(const std::string& path) {
     std::ifstream file(path);
-    scrp::JsonValue script,step;
+    scrp::JsonValue script;
     check(file && scrp::Json::parse(std::string(std::istreambuf_iterator<char>(file),{}),script),"read "+path);
+    return script;
+}
+void resumeCampaign(Game& continuous,const Limits& limits,const scrp::SaveStore& saves,
+                    const std::string& path,const scrp::JsonValue& script) {
+    scrp::JsonValue step;
     check(scrp::Json::parse(R"({"commands":[]})",step),"create campaign command");
-    std::optional<WorldSettings> world;
-    if (earth) {world=rules.generation.defaults;world->earth=true;}
-    Game continuous(rules,limits);continuous.newGame(seed,tribe,difficulty,"",world,civilizations,{},!script.contains("setup"));
     std::string error;
     if (!continuous.scenario(script,error,true)) throw std::runtime_error(path+" setup: "+error);
     Game resumed=continuous;
     for (const auto& command:script["commands"].array) {
         check(resumed.save(saves,"resume.json",error),error);
-        Game fresh(rules,limits);
+        Game fresh(continuous.rules(),limits);
         check(fresh.load(saves,"resume.json",error),error);
         check(encoded(resumed)==encoded(fresh),path+" changed on load before "+command["order"].str);
         step.object.front().second.array={command};
@@ -126,9 +127,18 @@ void resumeCampaign(const Rules& rules,const Limits& limits,const scrp::SaveStor
     if (script.contains("expect")) step.object.emplace_back("expect",script["expect"]);
     check(resumed.scenario(step,error),error);
     check(resumed.save(saves,"resume.json",error),error);
-    Game final(rules,limits);check(final.load(saves,"resume.json",error),error);
+    Game final(continuous.rules(),limits);check(final.load(saves,"resume.json",error),error);
     check(encoded(continuous)==encoded(final),path+" changed on final load");
     std::cout<<path<<": "<<script["commands"].size()<<" commands resumed from disk through "<<resumed.outcomeName()<<'\n';
+}
+void resumeNewCampaign(const Rules& rules,const Limits& limits,const scrp::SaveStore& saves,
+                       const std::string& path,const std::string& tribe,int seed,int difficulty,int civilizations,bool earth) {
+    const auto script=readScenario(path);
+    std::optional<WorldSettings> world;
+    if (earth) {world=rules.generation.defaults;world->earth=true;}
+    Game game(rules,limits);
+    game.newGame(seed,tribe,difficulty,"",world,civilizations,{},!script.contains("setup"));
+    resumeCampaign(game,limits,saves,path,script);
 }
 void original(const Rules& rules,const Limits& limits,const char* exportDir) {
     int count=0;
@@ -164,8 +174,8 @@ void original(const Rules& rules,const Limits& limits,const char* exportDir) {
     check(count>0,"No original saves in the selected folder");
     if (exportDir) {
         const scrp::SaveStore store(exportDir);
-        resumeCampaign(rules,limits,store,"tests/scenarios/earth_rome_retirement.json","romans",25616,2,7,true);
-        resumeCampaign(rules,limits,store,"tests/scenarios/earth_russian_defeat.json","russians",26258,4,3,true);
+        resumeNewCampaign(rules,limits,store,"tests/scenarios/earth_rome_retirement.json","romans",25616,2,7,true);
+        resumeNewCampaign(rules,limits,store,"tests/scenarios/earth_russian_defeat.json","russians",26258,4,3,true);
     }
 }
 }
@@ -182,7 +192,13 @@ int main(int argc,char** argv) {
             check(f && scrp::Json::parse(std::string(std::istreambuf_iterator<char>(f),{}),manifest) && manifest.isArray(),"Invalid campaign list");
             scrp::SaveStore saves(argv[3]);int errors=0;
             for (const auto& row:manifest.array) try {
-                resumeCampaign(rules,limits,saves,row["path"].str,row["tribe"].str,row["seed"].asInt(),
+                if (row.contains("dos_slot")) {
+                    Bytes state,map;
+                    check(civ1::readDosSlot(row["dos_slot"].asInt(),state,map,error),error);
+                    Game game(rules,limits);
+                    check(game.importDosSave(state,map,error),error);
+                    resumeCampaign(game,limits,saves,row["path"].str,readScenario(row["path"].str));
+                } else resumeNewCampaign(rules,limits,saves,row["path"].str,row["tribe"].str,row["seed"].asInt(),
                     row["difficulty"].asInt(),row["civilizations"].asInt(),row["earth"].boolean);
             } catch (const std::exception& e) {
                 ++errors;std::cerr<<row["path"].str<<": "<<e.what()<<'\n';
@@ -203,6 +219,14 @@ int main(int argc,char** argv) {
         setWord(s,0x158+2*(28*2+1),-3);
         check(g.importDosSave(s,m,error),error);
         const auto imported=g.snapshot();
+        check(imported["dos_barbarian_slot_active"].type==scrp::JsonValue::Type::Bool &&
+              !imported["dos_barbarian_slot_active"].boolean,"inactive barbarian slot on DOS import");
+        auto legacyRoster=imported;
+        legacyRoster.object.erase(std::remove_if(legacyRoster.object.begin(),legacyRoster.object.end(),
+            [](const auto& field){return field.first=="dos_barbarian_slot_active";}),legacyRoster.object.end());
+        Game oldCampaign(rules,limits);
+        check(oldCampaign.restore(legacyRoster,error) && oldCampaign.snapshot()["dos_barbarian_slot_active"].boolean,
+              "legacy conquest eligibility changed on reload");
         const auto& sites=imported["settlement_sites"].at(0)["slots"];
         check(sites.size()==4 && sites.at(0).at(0).asInt()==22 && sites.at(1).type==scrp::JsonValue::Type::Null &&
               sites.at(2).at(0).asInt()==24 && sites.at(3).str=="cleared","sparse remembered settlement sites");

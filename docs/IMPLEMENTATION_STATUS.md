@@ -8,11 +8,18 @@ The current development build also retains all 330 rival settlement targets and 
 
 Ten DOS checkpoints pass native save transfers, historical replay and deterministic resumed turns. The original dispatchers consume 81 buffers and reproduce 1,234 replay entries. The same voluntary retirement order reaches the ending on the same turn from all ten checkpoints. The startup SDL test selects either source in a shared slot. Two new Earth campaigns were played in DOSBox. The Roman retirement on Prince matches the treasury, all seven capitals, final turn, score and rating. Losing the last Russian settlers on Emperor reaches defeat with two surviving rival capitals. Two Russian retirements match the original score screens and Hall of Fame, with 366 points and 36% in 1170 and 731 points and 14% in 1882. The loader preserves packed city defenders as well as the signed field tally. [DOS campaign comparisons](DOS_CAMPAIGNS.md)
 
-The 1884 Russian spacecraft arrives in 1893 in both games. From the 1892 checkpoint the ending matches all 733 points and the 14% rating. From launch, FirstDawn scores 750 as the rival campaign diverges. [Recorded flight](DOS_CAMPAIGNS.md#the-1884-russian-spaceflight)
+The 1884 Russian spacecraft arrives in 1893 in both games. From the 1892 checkpoint the ending matches all 733 points and the 14% rating. From launch, the Aztec tank now attacks the Tacubaya riflemen. The Chinese found Mecca in 1886 at (71, 13), matching the DOS replay. With the default import seed the riflemen win and Russia finishes at 751 points and 15%. The recorded DOS campaign lost the city in 1888. [Recorded flight](DOS_CAMPAIGNS.md#the-1884-russian-spaceflight)
 
 Two controlled DOS endings also match. A rival Russian landing scores 146 for the Aztecs. Reaching the Emperor calendar limit scores four points before the new year’s city turns. The original save written after continuing records the next peace turn. All seven treasury balances and all 45 local trade amounts match the 1883 checkpoint.
 
+Two DOS runs of the last assault on Babylon differ only in the barbarian roster bit. Both transfer the city and Alphabet. One ends in 1901 with 1,198 points and a 119% rating. The other returns the militia to play with all six towns under Russian control. Both are exercised through the DOS loader and normal orders. [Babylon comparison](CONQUEST.md#capture-of-babylon-in-1900)
+
 The [roadmap](ROADMAP.md) owns delivery priorities. The [requirement inventory](parity.json) supplies the counts and the [generated comparison index](PARITY_STATUS.md).
+
+Across six imported ending scenarios, the complete game state survives a disk
+save before each of 27 commands and after each final outcome. This includes
+both versions of Babylon, both Russian flight checkpoints, the Aztec loss and
+calendar retirement.
 
 The Windows suite passed all 155 tests. The optimized executable verified 157 mounted resources, decoded all 116 images without errors and replayed both fresh campaigns.
 
@@ -60,7 +67,7 @@ remains partial. Each row records the evidence and remaining scope at the time o
 | Starvation and human defeat | 90 native settler-census/defeat cases and18 starvation callbacks; nullable loss attribution, frozen/saved human result, carried/sleeping founders, saved contacts and5 additional SDL paths. | Original ending artwork, score, continuation and exact owner/city phase interleaving. |
 | Power standings and capital partition planning | 40 standings, 90 cost factors, 96 capture gates and 40 partitions with palace choices. Saved ranks adjust rival food and shield costs in play. | Native region grouping and the population adjustment word. |
 | Civil war during capital capture | 14 native identity cases, nine inheritance/plunder cases and seven unit outcomes. Human/rival capture, slot reuse, fallback palace, cargo and saved continuation run through the game. | DOS stack-link order, hidden diplomatic/observer fields, phase interleaving and exact announcement graphics. |
-| Conquest ending and score | Eight native slot masks and 27 closing rounds and totals. Campaign and SDL coverage includes the final assault, capture reward, replacement, starvation and save/reload. | Space victory, original conquest artwork and full historical presentation. |
+| Conquest ending and score | Sixteen native slot masks and 27 closing rounds and totals. Campaign and SDL coverage includes the final assault, capture reward, replacement, starvation and save/reload. | Space victory, original conquest artwork and full historical presentation. |
 | Voluntary retirement and the final year | 60 native calendar cases and two direct menu dispatches. The campaign and SDL tests cover the warning, saved choice, finish/continue, same-date conquest and later score suppression. | Ending artwork and whole-sequence DOS comparisons. |
 | Civilization score and rating | 70 native score/rating cases and 20 peace-clock transitions. Model, scenario and SDL paths cover the real city calculation, saved final-year choices, later conquest, numeric bounds and migration. | Playable spaceflight and exact human/rival scheduling. |
 | Hall of Fame and historical ranking | 71 DOS ordering, clear, display and comparison cases. DOS data import, persistent and simultaneous results, replayed saves, readable standings and postgame screens are covered. | Historical artwork and the palace award event for zero-score comparisons. |

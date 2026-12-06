@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Preserve the barbarian roster bit in imported DOS campaigns and FirstDawn saves. Capturing the last rival capital now gives the original conquest or continuation result for both recorded versions of the Babylon position.
+- Load FirstDawn saves made before the DOS route setting was introduced. Compare disk saves before all 27 orders in the two Russian flight checkpoints, the Aztec landing report, the Emperor calendar ending and both final assaults on Babylon.
+- Check local city sites before a settler follows its existing field order. The Chinese now found Mecca at the recorded location in 1886 during the Russian flight.
+- Clear a rival's classic land route when enemy zones of control block its next step. The unit can spend its remaining moves attacking a nearby defender. This restores the Aztec tank's attack on Tacubaya during the Russian spaceflight.
 - Restore the last movement direction of rival units in DOS campaigns. Warships keep their orders when the destination is a port. DOS imports use classic rival routes by default.
 - Restore Map Making as the prerequisite for overseas planning. Rivals collect taxes without building upkeep. A disordered rival city can buy unfinished improvements using up to one eighth of its treasury in shields at two gold each.
 - Freeze the score before the first owner moves in the retirement year. Continuing in that year resumes the remaining owner turns once. Loading a DOS game that has already entered the Hall of Fame preserves that decision.

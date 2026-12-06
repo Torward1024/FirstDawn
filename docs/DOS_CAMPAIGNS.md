@@ -13,6 +13,10 @@ The reader supports the English DOS reference with a 37,856-byte state file and 
 
 The original writes the map seed to disk. It does not serialize the runtime random generator. FirstDawn starts its own deterministic continuation from that seed and preserves the stream in subsequent JSON saves. The DOS format has no campaign UUID. FirstDawn derives one from the setup, leader and original geography so that checkpoints of one campaign share its Hall of Fame entry. The reader validates a candidate game before replacing the active campaign. A truncated SVE, an undecodable MAP or a city absent from its companion page produces a load error.
 
+FirstDawn saves from before the separate DOS routing option load with the
+installed route policy. The loader still checks a routing option explicitly
+recorded in a save against the installed rules.
+
 ## Original comparisons
 
 The licensed check executes the transfer dispatcher in overlay 11 and the replay dispatcher and calendar in overlay 9 of the fingerprinted executable. It supplies private save bytes at the native file I/O boundary and skips the replay drawing services. The DOS program itself decides how many bytes to consume and how to advance the replay cursor for each record.
@@ -63,13 +67,36 @@ In both DOS recordings the same Aztec armor moved from (51, 16) to (54, 16). The
 
 I launched the Russian ship in DOSBox in 1884. The dock reported 10,000 colonists, 100% life support, zero energy, 7,600 tons, 100% fuel, a 9.2-year flight and a 0% success estimate. I stationed the Odessa settlers, left the city orders in place, declined audiences and chose the next Future Technology when prompted. The Moscow newspaper announced the arrival on January 1, 1893. The score screen showed 278 citizen points, 400 wonder points and a total of 733, with a 14% rating.
 
-FirstDawn reaches the same space victory on turn 443. The replay from launch scores 750. The DOS replay records the Aztecs taking Tacubaya in 1888. A veteran tank from Iztapam still held the town in the 1892 save. In FirstDawn the tank reached the neighboring tile in 1887 and Tacubaya stayed Russian. The rival audience requests also differed. Starting from the original 1892 save reproduces the 733 points and 14% rating. Pass `--recorded-flight` with the private directory holding the 1884 and 1892 save pairs and `--game` with the built executable to repeat both checks. The runner identifies the checkpoints by the SVE and MAP digests.
+FirstDawn reaches the same space victory on turn 443. The DOS replay records the Aztecs taking Tacubaya in 1888. The 1884 save has fortified Russian riflemen in the walled river city. In 1892 a veteran Aztec tank from Iztapam holds it. The save format does not record the individual battle rolls.
+
+The FirstDawn tank now cancels its blocked route, attacks the riflemen and can occupy the city after a victory. With the default import seed it attacks during the round leading into 1887 and loses. The Chinese found Mecca at (71, 13) on turn 436, matching the original place, name and year. A settler checks local founding sites before following its older destination at (68, 26). Both campaigns now have 46 cities at arrival. Russia keeps Tacubaya in the default continuation and finishes with 751 points and a 15% rating. In an independent test of the same position, 3 of 16 specified random streams gave the attacker the city. The recorded DOS capture year and the complete flight still differ.
+
+I compared three combat inputs from those FirstDawn runs with the resident combat code in CIV.EXE. It gave the veteran tank 60 attack and the riflemen 180 defense. All three outcomes agreed, including a successful assault. The licensed check runs the original combat code and its own random generator against the units and city improvements from the two saves. Starting from the original 1892 save reproduces the 733 points and 14% rating. Pass `--recorded-flight` with the private directory holding the 1884 and 1892 save pairs and `--game` with the built executable to repeat both checks. The runner identifies the checkpoints by the SVE and MAP digests.
+
+The first differing cabinet decision precedes the assault. The DOS history
+records a Chinese Republic on turn 435. China retains Monarchy in the
+FirstDawn continuation. Both games record an Aztec Republic on turn 436.
+China makes peace with Germany and Mongolia on turn 436 in DOS and on turn
+440 in FirstDawn.
 
 ## Ending checks with controlled starting positions
 
 I changed the human player and player mask in a copy of the 1892 save and cleared the previous ruler's research selection. I loaded the result as Montezuma in DOSBox, declined the Russian audience and ended the turn. The Tenochtitlan newspaper reported the Russian landing on January 1, 1893. The Aztecs finished with 71 citizen points, 20 for the Colossus and 55 for Future Technology. The Hall of Fame recorded 146 points and a 2% rating.
 
 I also changed the turn and year of the first Russian Emperor checkpoint to turn 569 in 2019. The original ended the dynasty in 2020. One citizen and one peace turn earned four points and a 0% rating. After I chose to keep playing, a save from that same year contained two peace turns and the flag for a score already entered in the Hall of Fame. The SVE file does not store the earlier score breakdown. The licensed checks rebuild the controlled inputs from temporary copies and verify their hashes.
+
+The licensed runner also reconstructs the two last-capital positions from the
+3980 BC Russian save pair. It checks the SHA-256 of each input before issuing
+the same move into Babylon and choosing Alphabet. In 1901 the original either
+handed the militia back to the player or announced victory at 1,198 points and
+119%, according to bit zero of the living-player mask. [Conquest comparison](CONQUEST.md#capture-of-babylon-in-1900)
+
+The licensed runner also writes a FirstDawn save before each order, opens it
+in a fresh game, and compares the complete state after the order with the
+uninterrupted run. All 27 orders in these six scenarios match, including the
+research and audience interruptions during the flight, the choice of Alphabet
+after occupying Babylon and the choice at the calendar limit. The final save
+of each scenario reopens with the same outcome and Hall of Fame identity.
 
 ## A late-game retirement
 

@@ -163,6 +163,11 @@ def render(registry):
             if row["package"] == package["id"]:
                 lines.append(f"| `{row['id']}` | {row['kind']} | {row['status']} | {row['acceptance']} |")
         lines.append("")
+    open_comparisons = [row for row in registry["requirements"] if row["status"] == "partial" and row.get("comparison")]
+    if open_comparisons:
+        lines += ["## Open comparisons", ""]
+        for row in open_comparisons:
+            lines += [f"**{row['id']}**. {row['comparison']}", ""]
     lines += ["## Declared commands", "",
               "| Command | Status | Requirement |", "| --- | --- | --- |"]
     for name, entry in registry["commands"].items():

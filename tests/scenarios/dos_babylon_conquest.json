@@ -1,0 +1,11 @@
+{
+  "commands": [
+    {"order": "move", "unit": 7, "dx": 1, "dy": 0},
+    {"order": "research", "technology": "alphabet"}
+  ],
+  "expect": {
+    "turn": 451, "outcome": "conquest", "cities": 6, "units": 1,
+    "city_owners": [{"x": 68, "y": 37, "owner": 0}],
+    "score": 1198, "rating": 119
+  }
+}

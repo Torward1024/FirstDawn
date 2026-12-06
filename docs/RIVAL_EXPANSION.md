@@ -4,6 +4,8 @@ Version 0.32.0 extends active land founders to later cities. Produced settlers a
 spare founders continue moving and settling after their civilization owns a city.
 The normal map displays the resulting units and cities using the existing renderer.
 
+The DOS settler decision at `17149..17297` checks the current square and its neighbors before following a field destination. A qualifying local order replaces that destination. In the recorded Russian spaceflight, a Chinese settler headed for (68, 26) founds Mecca at (71, 13) in 1886. The licensed comparison checks the founding turn, nation, name and coordinates.
+
 ## Implemented path
 
 The local settlement decision retains the owned executable's quality thresholds,
