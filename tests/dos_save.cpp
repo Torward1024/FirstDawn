@@ -250,10 +250,40 @@ int main(int argc,char** argv) {
         check(cache["dos_regions"].at(region).at(0).asInt()==1 && cache["dos_regions"].at(region).at(1).asInt()==234 &&
               cache["site_counts"].at(region).asInt()==17,"saved region rank, historical area and site count");
         Game later(rules,limits);auto newer=s;setWord(newer,0,2);setWord(newer,8,-3960);
+        const int rivalRecord=0x26c0+12*(128+4);
+        for (const auto& [type,direction]:std::vector<std::pair<int,int>>{{0,1},{11,8},{11,0},{11,255}}) {
+            auto moving=s;
+            moving[rivalRecord+3]=uint8_t(type);moving[rivalRecord+8]=uint8_t(direction);
+            Game travelling(rules,limits);check(travelling.importDosSave(moving,m,error),error);
+            const auto unit=std::find_if(travelling.units().begin(),travelling.units().end(),[](const Unit& u){return u.owner==1 && u.rosterSlot==4;});
+            check(unit!=travelling.units().end(),"missing rival movement record");
+            check((type ? unit->landHeading : unit->settlementHeading)==(direction>=1 && direction<=8 ? direction-1 : -1),"saved DOS movement direction");
+            Game restored(rules,limits);check(restored.restore(travelling.snapshot(),error) && encoded(restored)==encoded(travelling),"restored rival movement direction");
+        }
         check(later.importDosSave(newer,m,error),error);check(later.fameId()==g.fameId(),"campaign identity changed between DOS checkpoints");
         setWord(newer,0,200);setWord(newer,8,1);setWord(newer,0x93ba,240);
         check(later.importDosSave(newer,m,error),error);
         check(later.turn()==200 && later.peaceTurns()==241,"DOS resumes the human AD phase on the saved date");
+        {
+            auto lastYear=s;setWord(lastYear,0,609);setWord(lastYear,8,rules.retirement.finalYear(2)-1);
+            Game boundary(rules,limits);check(boundary.importDosSave(lastYear,m,error),error);
+            check(boundary.peaceTurns()==1 && boundary.apply({Order::EndTurn},error),error);
+            check(boundary.awaitingYearLimitChoice() && boundary.peaceTurns()==1,"retirement before the next human peace tick");
+            Game finish(rules,limits);check(finish.restore(boundary.snapshot(),error),error);
+            check(finish.apply({Order::YearLimitChoice,0,0,0,"finish"},error),error);
+            check(finish.outcome()==GameOutcome::YearLimit && finish.peaceTurns()==1,"final peace score");
+            Game resume(rules,limits);check(resume.restore(boundary.snapshot(),error),error);
+            check(resume.apply({Order::YearLimitChoice,0,0,0,"continue"},error),error);
+            check(resume.turn()==610 && resume.peaceTurns()==2 && !resume.awaitingYearLimitChoice(),"resume the same human turn once");
+            setWord(lastYear,0x9172,0x100);
+            for (int year:{1893,rules.retirement.finalYear(2),rules.retirement.finalYear(2)+1}) {
+                setWord(lastYear,8,year);
+                check(resume.importDosSave(lastYear,m,error),error);
+                check(resume.continuedAfterYearLimit() && !resume.awaitingYearLimitChoice() &&
+                      !resume.finalScore(),"continued DOS game has no recoverable first score");
+                roundTrip(resume,rules,limits);
+            }
+        }
         check(later.apply({Order::Retire},error),error);
         Game reopened(rules,limits);check(reopened.restore(later.snapshot(),error),error);
         check(reopened.peaceTurns()==241 && reopened.recordedScore()->peaceTurns==241,"JSON reload repeated the DOS resume tick");

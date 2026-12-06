@@ -1199,14 +1199,20 @@ void Game::advanceCities(int owner) {
             if (deficit<=c.food) c.food-=deficit;
             else { c.food=0; if (c.population>1) { --c.population; event("notice.city_starvation",c); } }
         }
+        const bool wasDisorder=c.disorderTurns!=0;
+        // Production precedes the mood check in the original city turn.
+        const bool productionBlocked=campaignTurns_ ? wasDisorder : out.disorder;
         if (c.owner) {
-            if (campaignTurns_ && c.disorderTurns && out.disorder && government(owner)=="democracy" && !rules_.campaignDifficulty.wonderDraws.empty())
-                setRivalGovernment(owner,rules_.governmentTransition.anarchy);
-            c.disorderTurns=out.disorder ? add(c.disorderTurns,1) : 0;
-            if (!out.disorder) c.shields=add(c.shields,out.shields);
+            if (!productionBlocked) c.shields=add(c.shields,out.shields);
             if (advanceRivalProduction(c)) {destroyCity(c.id);checkRivalLoss(owner,-1);}
             else {
+                if (campaignTurns_ && wasDisorder) fundRivalDisorderProduction(c);
                 const auto finalOutput=campaignTurns_ ? resolveSupport(c) : cityOutput(c.id);
+                const bool disorder=campaignTurns_ ? finalOutput.disorder : out.disorder;
+                if (campaignTurns_ && wasDisorder && disorder && government(owner)=="democracy" && !rules_.campaignDifficulty.wonderDraws.empty())
+                    setRivalGovernment(owner,rules_.governmentTransition.anarchy);
+                c.disorderTurns=disorder ? add(c.disorderTurns,1) : 0;
+                if (campaignTurns_ && wasDisorder!=disorder) chooseCityProduction(c);
                 if (campaignTurns_) c.lastLocalTrade=finalOutput.localTrade;
                 observeMood(c,finalOutput);payCityFinances(c,finalOutput);updateCelebration(c,finalOutput);
             }
@@ -1238,7 +1244,7 @@ void Game::advanceCities(int owner) {
         }
         const auto* product=rules_.product(c.production);
         // Disorder stops new shields, but a funded order still completes.
-        if (!out.disorder) c.shields=add(c.shields,out.shields);
+        if (!productionBlocked) c.shields=add(c.shields,out.shields);
         const int building=rules_.building(c.production);
         // A completed order keeps accumulating shields without building twice.
         const bool ready=!needsProductionChoice(c.id) && c.shields>=product->cost;
@@ -1264,7 +1270,7 @@ void Game::advanceCities(int owner) {
                 } else c.population-=unitRule.populationCost;
             }
         }
-        if (c.autoProduction && (!c.shields || needsProductionChoice(c.id))) {chooseCityProduction(c);cityReview=false;}
+        if (c.autoProduction && (!c.shields || needsProductionChoice(c.id)) && chooseCityProduction(c)) cityReview=false;
         // Native income and upkeep see buildings completed in this city phase.
         if (c.population<oldPopulation) normalizeWorkers();
         const auto finalOutput=campaignTurns_ ? resolveSupport(c) : cityOutput(c.id);
@@ -1363,7 +1369,7 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
         foreignEconomies_[player.owner]={rules_.defaultGovernment,finance.rates};
     }
     builtWonders_.clear();foreignKnowledge_.clear();rivalExploration_.clear();startingKnowledge_.clear();embassies_.clear();peaceTreaties_.clear();pairContacts_.clear();hostilities_.clear();nuclearWarnings_.clear();surpriseAttacks_.clear();worldActions_.clear();contacts_.clear();audience_={};sightProbe_=0;pendingTurn_={};
-    outcome_=GameOutcome::Ongoing;yearLimitTurn_.reset();continuedAfterLimit_=deadlinePending_=false;
+    outcome_=GameOutcome::Ongoing;yearLimitTurn_.reset();continuedAfterLimit_=deadlinePending_=deadlineResumeOwners_=false;
     peaceTurns_=0;recordedScore_.reset();
     populationCensus_.clear();combatLosses_.clear();
     fameId_=newFameId();roundTreasury_=money_;palaceAwards_=0;palaceHeights_=initialPalace_;palaceStyles_={};history_={};producedTypes_.clear();
@@ -1602,7 +1608,7 @@ void Game::advanceOwnerUnits(std::optional<WorldSites>& sites) {
                     else if (unit->portTarget) advancePortReinforcement(*unit,turnSites(sites));
                     else if (kind==UnitPass::Settlers) advanceRivalSettler(*unit,turnSites(sites));
                     else {
-                        if (!freeRail.has_value()) freeRail=rules_.improvedRivalRoutes &&
+                        if (!freeRail.has_value()) freeRail=improvedRivalRoutes() &&
                             std::any_of(tiles_.begin(),tiles_.end(),[](const Tile& t){return t.railroad;});
                         advanceRivalLandUnit(*unit,turnSites(sites),*freeRail);
                     }
@@ -1689,8 +1695,13 @@ void Game::continueTurn(RoundPart part) {
             if (nextHistorianTurn_ && turn_>=nextHistorianTurn_) publishHistorian();
             evaluatePalaceAward();
         }
-        if (part!=RoundPart::Legacy && !gameOver() && checkSpaceArrival(true)) {
-            pendingTurn_={};checkRetirementDate();return;
+        if (part!=RoundPart::Legacy && !gameOver()) {
+            const bool arrival=checkSpaceArrival(true);
+            if (campaignTurns_ || arrival) checkRetirementDate();
+            if (awaitingYearLimitChoice()) {
+                deadlineResumeOwners_=!arrival;
+                pendingTurn_={};return;
+            }
         }
         first=0;
     }
@@ -1742,8 +1753,10 @@ void Game::finishHumanTurn(RoundPart part) {
         refreshPowerStandings();
         if (!(turn_%50)) {updateResearchCatchup();recordCensus();}
     }
+    if (!gameOver() && campaignTurns_ && part!=RoundPart::Legacy && rules_.civilizationScore.enabled && year_>0)
+        peaceTurns_=add(peaceTurns_,1);
     if (!gameOver() && part==RoundPart::Legacy) checkSpaceArrival(false);
-    if (!gameOver()) checkRetirementDate();
+    if (!gameOver() && (!campaignTurns_ || part==RoundPart::Legacy)) checkRetirementDate();
     if (!gameOver() && !awaitingYearLimitChoice()) advanceGoTo();
 }
 bool Game::apply(const Command& command, std::string& message) {
@@ -1778,15 +1791,14 @@ bool Game::apply(const Command& command, std::string& message) {
         const bool arrival=spaceArrival_ && spaceArrival_->pending;
         if (command.name=="continue") {
             Game next=*this;next.continuedAfterLimit_=true;next.deadlinePending_=false;
-            if (arrival) {
-                const bool resume=next.spaceArrival_->resumeOwners;
-                next.spaceArrival_->pending=next.spaceArrival_->resumeOwners=false;
-                if (resume) try {next.continueTurn(RoundPart::BeforeInput);}
-                catch (const std::exception&) {return fail("notice.economy_overflow");}
-            }
+            const bool resume=next.deadlineResumeOwners_ || (arrival && next.spaceArrival_->resumeOwners);
+            next.deadlineResumeOwners_=false;
+            if (arrival) next.spaceArrival_->pending=next.spaceArrival_->resumeOwners=false;
+            if (resume) try {next.continueTurn(RoundPart::BeforeInput);}
+            catch (const std::exception&) {return fail("notice.economy_overflow");}
             *this=std::move(next);message="retirement.continued";
         } else if (command.name=="finish") {
-            deadlinePending_=false;
+            deadlinePending_=deadlineResumeOwners_=false;
             outcome_=arrival ? (spaceArrival_->owner ? GameOutcome::SpaceLoss : GameOutcome::SpaceVictory) : GameOutcome::YearLimit;
             if (arrival) spaceArrival_->pending=spaceArrival_->resumeOwners=false;
             message=endingNotice();
@@ -1847,9 +1859,10 @@ bool Game::apply(const Command& command, std::string& message) {
         if (turn_ == std::numeric_limits<uint64_t>::max() || !Limits::allows(limits_.turns, turn_ + 1)) return fail("notice.turn_limit");
         Game next=*this;next.turnEvents_.clear();next.worldActions_.clear();
         try {
-            // Count the outgoing AD turn before rival actions. A later battle in
-            // this same round must still clear the bonus before the final score.
-            if (next.rules_.civilizationScore.enabled && next.year_>0 && !next.humanDefeatReady()) next.peaceTurns_=add(next.peaceTurns_,1);
+            // Development maps count peace when the round starts. The DOS roster
+            // counts it when the human regains control after the yearly events.
+            if ((!next.campaignTurns_ || !next.participant(0)) && next.rules_.civilizationScore.enabled &&
+                next.year_>0 && !next.humanDefeatReady()) next.peaceTurns_=add(next.peaceTurns_,1);
             next.serviceAircraft(0);
             next.continueTurn();
         } catch(const TreasuryLimitError&) {return fail("notice.money_limit");}
@@ -2666,6 +2679,7 @@ scrp::JsonValue Game::snapshot() const {
     if (yearLimitTurn_) {
         auto boundary=object();put(boundary,"turn",scrp::Json::uint64Value(*yearLimitTurn_));
         if (deadlinePending_) put(boundary,"pending",boolean(true));
+        if (deadlineResumeOwners_) put(boundary,"resume_owners",boolean(true));
         put(boundary,"continued",boolean(continuedAfterLimit_));put(root,"year_limit",std::move(boundary));
     }
     if (rules_.civilizationScore.enabled) {
@@ -3292,7 +3306,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         if (root.contains("land_route_field")) {
             const auto& field=root["land_route_field"];
             const int side=2*next.rules_.rivalLand.navigation.radius+1;
-            if ((next.rules_.improvedRivalRoutes && next.rules_.improvedHumanRoutes) || !field.isObject() || field.size()!=3 ||
+            if ((next.improvedRivalRoutes() && next.rules_.improvedHumanRoutes) || !field.isObject() || field.size()!=3 ||
                 !field["costs"].isArray() || field["costs"].size()!=size_t(side)*side)
                 throw std::runtime_error("Invalid saved land route field");
             next.landRouteField_.x=integer(field,"x",0,next.rules_.width-1);
@@ -3449,7 +3463,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                     if ((u.navalStation && !u.followingReport) || u.activity!=Activity::Active || !station.isObject() || station.size()!=2)
                         throw std::runtime_error("Invalid patrol station");
                     const int x=integer(station,"x",0,next.rules_.width-1),y=integer(station,"y",0,next.rules_.height-1);
-                    if (rules_.terrains[size_t(next.tile(x,y)->terrain)].land) throw std::runtime_error("Invalid patrol coast");
+                    if (!next.dosTribeFlags_ && rules_.terrains[size_t(next.tile(x,y)->terrain)].land) throw std::runtime_error("Invalid patrol coast");
                     u.patrolStation=std::make_pair(x,y);
                 }
             }
@@ -4200,7 +4214,10 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             const auto& boundary=root["year_limit"];uint64_t decision=0;
             const int last=rules_.retirement.finalYear(next.difficulty_);
             const bool pending=boundary.contains("pending");
-            if (!rules_.retirement.yearLimit || !boundary.isObject() || boundary.size()!=(pending ? 3u : 2u) ||
+            const bool resumeOwners=boundary.contains("resume_owners");
+            if (!rules_.retirement.yearLimit || !boundary.isObject() || boundary.size()!=2u+pending+resumeOwners ||
+                (resumeOwners && (boundary["resume_owners"].type!=J::Type::Bool || !boundary["resume_owners"].boolean ||
+                    !next.campaignTurns_ || !next.participant(0) || (boundary["continued"].boolean && !pending))) ||
                 (pending && (boundary["pending"].type!=J::Type::Bool || !boundary["pending"].boolean || !boundary["continued"].boolean || !next.spaceArrival_)) ||
                 !scrp::Json::readUInt64(boundary["turn"],decision) || !decision || decision>next.turn_ ||
                 boundary["continued"].type!=J::Type::Bool || next.year_<last ||
@@ -4211,6 +4228,7 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             if (!boundary["continued"].boolean && rules_.generation.native && rules_.civilizationLifecycle.humanDefeat && next.humanDefeatReady())
                 throw std::runtime_error("Unavailable saved year-limit decision");
             next.yearLimitTurn_=decision;next.continuedAfterLimit_=boundary["continued"].boolean;next.deadlinePending_=pending;
+            next.deadlineResumeOwners_=resumeOwners;
         }
         if(root.contains("outcome")) {
             const auto& result=root["outcome"];uint64_t ended=0;
@@ -4321,7 +4339,9 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
         const bool ordinaryResult=next.yearLimitTurn_.has_value() || next.spaceArrival_.has_value() || next.outcome_==GameOutcome::Retired;
         if (root.contains("civilization_score")) {
             const auto& value=root["civilization_score"];
-            if (!scoreRules.enabled || !ordinaryResult) throw std::runtime_error("Unexpected saved civilization score");
+            // DOS retains the scored flag even if the winning ship no longer exists.
+            if (!ordinaryResult && next.dosTribeFlags_ && value.type==J::Type::Null) next.continuedAfterLimit_=true;
+            if (!scoreRules.enabled || (!ordinaryResult && !next.continuedAfterLimit_)) throw std::runtime_error("Unexpected saved civilization score");
             if (value.type==J::Type::Null) {
                 if (!next.continuedAfterLimit_) throw std::runtime_error("Missing original civilization score");
             } else {

@@ -164,17 +164,35 @@ BudgetSummary Game::budget(int owner,const std::array<int,3>* rates) const {
         if (anarchy) continue;
         result.taxes=add(result.taxes,outputs[i].taxes);
         result.science=add(result.science,outputs[i].science);
+        if (owner && campaignTurns_ && !rules_.rivalBuildingMaintenance) continue;
         for (const auto& id:cities_[i].buildings)
             result.upkeep=add(result.upkeep,buildingMaintenance(rules_.buildings[size_t(rules_.building(id))],technologyEffect("barracks_maintenance",owner)));
     }
     return result;
+}
+void Game::fundRivalDisorderProduction(City& city) {
+    const auto& policy=rules_.rivalProduction;
+    const int building=rules_.building(city.production);
+    if (!policy.enabled || !rules_.rivalFinances || !policy.disorderTreasuryDivisor || !city.shields || building<0) return;
+    const auto cost=rivalCityCost(rules_.buildings[size_t(building)].cost,policy.costPercent[size_t(difficulty_)]);
+    if (city.shields>=cost) return;
+    auto& treasury=foreignTreasuries_[city.owner];
+    const auto affordable=treasury/std::max(policy.disorderTreasuryDivisor,policy.purchaseGoldPerShield);
+    const auto shields=std::min(cost-city.shields,affordable);
+    city.shields+=shields;
+    treasury-=shields*policy.purchaseGoldPerShield;
 }
 void Game::payCityFinances(City& city,const CityOutput& output) {
     // Keep this city's allocation; discoveries affect upkeep and later cities.
     collectRivalResearch(city,output.science);
     if (city.owner && !rules_.rivalFinances) return;
     const bool anarchy=effect(rules_.governments[size_t(rules_.government(government(city.owner)))].effects,"no_economy")!=0;
-    const auto result=settleCityFinances(rules_,money(city.owner),anarchy || output.disorder ? 0 : output.taxes,
+    const auto taxes=anarchy || output.disorder ? 0 : output.taxes;
+    if (city.owner && campaignTurns_ && !rules_.rivalBuildingMaintenance) {
+        foreignTreasuries_[city.owner]=add(money(city.owner),taxes);
+        return;
+    }
+    const auto result=settleCityFinances(rules_,money(city.owner),taxes,
         city.buildings,anarchy,technologyEffect("barracks_maintenance",city.owner));
     if (city.owner) foreignTreasuries_[city.owner]=result.treasury;
     else money_=result.treasury;

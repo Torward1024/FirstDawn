@@ -106,13 +106,14 @@ std::array<std::string,2> Game::cityProductionAdvice(const City& c) const {
     selectEconomicProduction(rules_,context,productionChoices(c.id),[](int){return 0;},&advice);
     return advice;
 }
-void Game::chooseCityProduction(City& c) {
-    if ((!c.owner && !c.autoProduction) || !rules_.rivalSelection.enabled) return;
+bool Game::chooseCityProduction(City& c) {
+    if ((!c.owner && !c.autoProduction) || !rules_.rivalSelection.enabled) return false;
     const auto& extended=rules_.extendedSelection;
     const auto choice=selectEconomicProduction(rules_,productionContext(c),productionChoices(c.id),[&](int max){return random(max);});
     // Older scenario profiles preserve their deferred civilian queues.
-    if (!campaignCouncil() && choice && extended.enabled && (*choice==extended.diplomat || *choice==extended.caravan)) return;
-    if (choice) {c.production=*choice;c.inheritedProduction=false;}
+    if (!choice || (!campaignCouncil() && extended.enabled && (*choice==extended.diplomat || *choice==extended.caravan))) return false;
+    c.production=*choice;c.inheritedProduction=false;
+    return true;
 }
 
 int openingSettlementDecision(const RivalOpeningRules& rules,const std::vector<int>& qualities,

@@ -1,0 +1,7 @@
+{
+  "commands": [
+    {"order": "end_turn"},
+    {"order": "year_limit_choice", "name": "finish"}
+  ],
+  "expect": {"turn": 443, "outcome": "space_loss", "score": 146, "rating": 2}
+}

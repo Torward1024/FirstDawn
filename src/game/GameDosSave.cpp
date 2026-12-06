@@ -254,6 +254,12 @@ void DosCampaignReader::armies() {
         check(onMap(u.x,u.y) && kind<28 && (!civ || g.participant(u.owner)),"invalid unit record");
         u.type=units[kind];const auto& spec=g.rules_.units[u.type];
         u.moves=std::max(0,signedByte(bytes[at+4]));u.veteran=status&32;
+        const int direction=byte(at+8);
+        if (u.owner && direction>=1 && direction<=8) {
+            if (spec.foundCity) u.settlementHeading=direction-1;
+            else if (spec.domain==Domain::Land) u.landHeading=direction-1;
+            else if (g.rules_.navalPatrol.enabled && g.rivalWarship(u)) u.patrolHeading=direction-1;
+        }
         if (status&8) u.activity=Activity::Fortified;
         else if (status&4) u.activity=Activity::Fortifying;
         else if (status&1) u.activity=Activity::Sentry;
@@ -278,6 +284,8 @@ void DosCampaignReader::armies() {
         if (u.activity==Activity::Active && !u.returningToBase && onMap(destX,destY) && (destX!=u.x || destY!=u.y)) {
             if (!u.owner || spec.ability=="diplomat" || (spec.domain==Domain::Air && spec.attackExhaustsMovement) ||
                 (!civ && (u.type==g.rules_.raids.ship[0] || u.type==g.rules_.raids.ship[1]))) u.goTo={{destX,destY}};
+            else if (civ && g.rules_.navalPatrol.enabled && g.rivalWarship(u))
+                u.patrolStation=std::make_pair(destX,destY);
             else if (civ && spec.domain==Domain::Land && g.rules_.terrains[g.tile(destX,destY)->terrain].land) {
                 auto r=g.rules_.rivalSelection.roles.find(spec.id);
                 if (r!=g.rules_.rivalSelection.roles.end() && (r->second==1 || r->second==2 ||
@@ -354,6 +362,15 @@ void DosCampaignReader::diplomacy() {
 
 void DosCampaignReader::spaceAndPower() {
     const int flights=word(0x9172);
+    // DOS also uses bit 8 when the player has already visited the Hall of Fame.
+    if (flights&0x100) {
+        g.continuedAfterLimit_=true;
+        const int finalYear=g.rules_.retirement.finalYear(header.difficulty);
+        if (g.rules_.retirement.yearLimit && header.year>=finalYear) {
+            const int elapsed=header.year-finalYear; // DOS advances one year per turn here.
+            if (header.turn>elapsed) g.yearLimitTurn_=header.turn-elapsed;
+        }
+    }
     for (const auto& p:g.participants_) {
         if (!(header.alive&(1<<p.slot)) || !(flights&((1<<p.slot)|(256<<p.slot)))) continue;
         auto& ship=g.spacecraft_[p.owner];ship.launched=flights&(1<<p.slot);

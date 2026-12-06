@@ -8,7 +8,9 @@ The current development build also retains all 330 rival settlement targets and 
 
 Ten DOS checkpoints pass native save transfers, historical replay and deterministic resumed turns. The original dispatchers consume 81 buffers and reproduce 1,234 replay entries. The same voluntary retirement order reaches the ending on the same turn from all ten checkpoints. The startup SDL test selects either source in a shared slot. Two new Earth campaigns were played in DOSBox. The Roman retirement on Prince matches the treasury, all seven capitals, final turn, score and rating. Losing the last Russian settlers on Emperor reaches defeat with two surviving rival capitals. Two Russian retirements match the original score screens and Hall of Fame, with 366 points and 36% in 1170 and 731 points and 14% in 1882. The loader preserves packed city defenders as well as the signed field tally. [DOS campaign comparisons](DOS_CAMPAIGNS.md)
 
-The 1884 Russian spacecraft arrives in 1893 in both games. From the 1892 checkpoint the ending matches all 733 points and the 14% rating. From launch, FirstDawn scores 719 as the rival campaign diverges. [Recorded flight](DOS_CAMPAIGNS.md#the-1884-russian-spaceflight)
+The 1884 Russian spacecraft arrives in 1893 in both games. From the 1892 checkpoint the ending matches all 733 points and the 14% rating. From launch, FirstDawn scores 750 as the rival campaign diverges. [Recorded flight](DOS_CAMPAIGNS.md#the-1884-russian-spaceflight)
+
+Two controlled DOS endings also match. A rival Russian landing scores 146 for the Aztecs. Reaching the Emperor calendar limit scores four points before the new year’s city turns. The original save written after continuing records the next peace turn. All seven treasury balances and all 45 local trade amounts match the 1883 checkpoint.
 
 The [roadmap](ROADMAP.md) owns delivery priorities. The [requirement inventory](parity.json) supplies the counts and the [generated comparison index](PARITY_STATUS.md).
 

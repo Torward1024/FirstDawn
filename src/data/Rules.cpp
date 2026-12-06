@@ -498,9 +498,15 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
         if (root.contains("rival_production")) {
             const auto& production=root["rival_production"];
             if (!production.isObject()) throw std::runtime_error("Invalid rival production rules");
-            for (const auto& field:production.object) if (field.first!="enabled" && field.first!="cost_percent")
+            for (const auto& field:production.object) if (field.first!="enabled" && field.first!="cost_percent" && field.first!="disorder_purchase")
                 throw std::runtime_error("Unknown rival production rule");
             next.rivalProduction.enabled=boolean(production,"enabled");
+            if (production.contains("disorder_purchase")) {
+                const auto& purchase=production["disorder_purchase"];
+                if (!purchase.isObject() || purchase.size()!=2) throw std::runtime_error("Invalid rival disorder purchase rules");
+                next.rivalProduction.disorderTreasuryDivisor=integer(purchase,"treasury_divisor",1,10000);
+                next.rivalProduction.purchaseGoldPerShield=integer(purchase,"gold_per_shield",1,10000);
+            }
             const auto& factors=production["cost_percent"];
             if (!factors.isArray() || factors.size()!=5) throw std::runtime_error("Invalid rival production factors");
             for (size_t i=0;i<5;++i) {
@@ -659,6 +665,8 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
             next.improvedHumanRoutes = boolean(root["movement"], "improved_human_routes");
         if (root["movement"].contains("improved_rival_routes"))
             next.improvedRivalRoutes = boolean(root["movement"], "improved_rival_routes");
+        next.dosImprovedRivalRoutes = root["movement"].contains("dos_improved_rival_routes")
+            ? boolean(root["movement"], "dos_improved_rival_routes") : next.improvedRivalRoutes;
         next.citySight = integer(root["cities"], "sight", 0, std::numeric_limits<int>::max());
         const auto& names = root["cities"]["names"];
         if (!names.isArray() || names.array.empty()) throw std::runtime_error("Missing city names");
@@ -1450,8 +1458,9 @@ bool Rules::parse(const scrp::JsonValue& root, std::string& error) {
         }
         if (root.contains("rival_finances")) {
             const auto& node=root["rival_finances"];
-            if (!node.isObject() || node.size()!=1) throw std::runtime_error("Invalid rival finance rules");
+            if (!node.isObject() || node.size()!=(node.contains("building_maintenance") ? 2u : 1u)) throw std::runtime_error("Invalid rival finance rules");
             next.rivalFinances=boolean(node,"enabled");
+            if (node.contains("building_maintenance")) next.rivalBuildingMaintenance=boolean(node,"building_maintenance");
         }
         if (root.contains("production_purchase")) {
             const auto& node=root["production_purchase"];

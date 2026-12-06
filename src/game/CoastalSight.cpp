@@ -103,7 +103,7 @@ void Game::scanCoast(EntityId mover,bool activeScan) {
 }
 
 void Game::resolveNavalReport(int owner,int x,int y) {
-    if (!owner || !rules_.coastalSight.enabled || !rules_.improvedRivalRoutes) return;
+    if (!owner || !rules_.coastalSight.enabled || !improvedRivalRoutes()) return;
     if (std::any_of(units_.begin(),units_.end(),[&](const Unit& u){return u.owner!=owner && u.x==x && u.y==y && !u.transport;})) return;
     auto group=rivalMissionRequests_.find(owner);
     if (group!=rivalMissionRequests_.end()) {

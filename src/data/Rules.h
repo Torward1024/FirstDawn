@@ -329,6 +329,7 @@ struct CityGrowthRules {
 struct RivalProductionRules {
     bool enabled=false;
     std::array<int,5> costPercent{};
+    int disorderTreasuryDivisor=0, purchaseGoldPerShield=0;
 };
 struct BuildingPreference {
     std::string formula="constant";
@@ -474,6 +475,7 @@ struct Rules {
     std::string id;
     int width = 80, height = 50, startX = 16, startY = 25, citySight = 2;
     bool wrapX = true, allowFirstStep = true, improvedRivalRoutes = false, improvedHumanRoutes = true;
+    bool dosImprovedRivalRoutes = false;
     std::vector<TerrainRule> terrains;
     std::vector<UnitRule> units;
     std::vector<BuildingRule> buildings;
@@ -532,7 +534,7 @@ struct Rules {
     RivalSelectionRules rivalSelection;
     RivalStrategyRules rivalStrategy;
     ExtendedSelectionRules extendedSelection;
-    bool rivalFinances=false;
+    bool rivalFinances=false, rivalBuildingMaintenance=true;
     PurchaseRules purchase;
     BuildingSaleRules buildingSale;
     FinancePolicy financePolicy;

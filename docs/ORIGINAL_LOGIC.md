@@ -102,7 +102,7 @@ Owned root `0x162DE..0x165A5` assigns continent postures from force/city totals,
 relations, area, settlement capacity and technology. Local isolated execution of
 288 synthetic inputs verifies posture codes 0, 1, 2 and 5, including war, treaty,
 barbarian-city and threshold branches. The technology gate at `0x16492` is native
-advance 7, **Bronze Working**; individual ship prerequisites remain separate.
+advance 7, **Map Making**, in the DOS advance table. Each ship also has its own prerequisite.
 The branch's aggregate roster includes the evaluating civilization. Public fixtures
 contain only synthetic numeric inputs and results, with no original code or assets.
 

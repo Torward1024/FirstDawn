@@ -269,7 +269,7 @@ void Game::advanceRivalLandUnit(Unit& soldier,const WorldSites& sites,bool freeR
         if (direction<0) break;
         const auto d=rules_.rivalOpening.directions[size_t(direction)];std::string message;
         const int previousMoves=current->moves;
-        const bool classicMission=current->landTargetX>=0 && !rules_.improvedRivalRoutes;
+        const bool classicMission=current->landTargetX>=0 && !improvedRivalRoutes();
         if (!moveWithReplay(id,d.first,d.second,message) || gameOver()) break;
         auto moved=std::find_if(units_.begin(),units_.end(),[&](const Unit& u){return u.id==id;});
         if (moved==units_.end()) break;

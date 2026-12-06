@@ -155,7 +155,7 @@ std::vector<size_t> Game::coastalRoute(const Unit& ship,const WorldSites& sites,
         if (city.owner!=ship.owner) {
             if ((!(cargoRoles&2) && (cargoRoles&1)) || atPeace(ship.owner,city.owner) ||
                 (powerRanking()>=7 && city.owner) || city.planningSlot%p.foreignCityPeriod!=turn_%p.foreignCityPeriod) continue;
-            if (patrol && rules_.improvedRivalRoutes) {
+            if (patrol && improvedRivalRoutes()) {
                 const auto seen=rivalExploration_.find(ship.owner);
                 if (seen==rivalExploration_.end() || !seen->second.count(index(city.x,city.y))) continue;
             }
@@ -178,10 +178,10 @@ std::vector<size_t> Game::coastalRoute(const Unit& ship,const WorldSites& sites,
         const auto aim=sampleNavalFrontier(rules_,ship.x,ship.y,[&](int bound){return random(bound);},
             [&](int x,int y){const auto at=index(x,y);return land(at) && !settled.count(sites.region[at]);});
         if (aim) {
-            auto path=search(aim,!patrol && rules_.improvedRivalRoutes);
+            auto path=search(aim,!patrol && improvedRivalRoutes());
             if (!path.empty()) return path;
         }
-        if (patrol || !rules_.improvedRivalRoutes) return {};
+        if (patrol || !improvedRivalRoutes()) return {};
     }
     return search({});
 }
@@ -202,7 +202,7 @@ void Game::advancePortReinforcement(Unit& reinforcement,const WorldSites& sites)
         if (!moveWithReplay(id,d.first,d.second,message)) break;
         current=editableUnit(id);
         if (!current) return;
-        if (rules_.improvedRivalRoutes) current->landHeading=heading;
+        if (improvedRivalRoutes()) current->landHeading=heading;
         if (requestSightContact(*current)) return;
     }
 }

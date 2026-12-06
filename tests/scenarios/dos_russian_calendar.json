@@ -1,0 +1,7 @@
+{
+  "commands": [
+    {"order": "end_turn"},
+    {"order": "year_limit_choice", "name": "continue"}
+  ],
+  "expect": {"turn": 570, "outcome": "ongoing", "continued_after_year_limit": true, "year_limit_choice": false, "score": 4, "rating": 0}
+}

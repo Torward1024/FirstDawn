@@ -324,6 +324,44 @@ def compare_site_insertions(image, cases):
             raise ValueError(f"Original settlement insertion differs: {result}")
 
 
+def compare_rival_city_rules(image, rules):
+    cpu = Uc(UC_ARCH_X86, UC_MODE_16)
+    cpu.mem_map(0, 0x100000)
+    cpu.mem_write(0, image[:0x23740])
+    cpu.mem_write(DATA, image[0x2a1b0:][:65536])
+    for reg, value in ((UC_X86_REG_CS,0xd07),(UC_X86_REG_DS,DATA//16),(UC_X86_REG_SS,DATA//16),
+                       (UC_X86_REG_BP,0xd000),(UC_X86_REG_SP,0xce00)):
+        cpu.reg_write(reg,value)
+    def put(offset, value):
+        cpu.mem_write(DATA+offset,struct.pack("<H",value))
+    put(0x64ca,2)
+    put(0xe710,1)
+    cpu.emu_start(0x133a3,0x13770,count=8)
+    if cpu.reg_read(UC_X86_REG_IP)+0xd070 != 0x13770 or rules["rival_finances"]["building_maintenance"]:
+        raise ValueError("Rival upkeep differs from the DOS city dispatcher")
+    put(0xd006,0)
+    put(0xd000-0x48,16)
+    cpu.mem_write(DATA+0x7075,b"\xfd")  # Granary is improvement 3.
+    cost = word(cpu, DATA+0xbb2+3*30)*16
+    policy = rules["rival_production"]["disorder_purchase"]
+    for disorder, stored, cash in ((0,10,40),(1,0,40),(1,10,40),(1,cost-1,40),(1,cost,80),(1,8,7)):
+        cpu.mem_write(DATA+0x7072,bytes([disorder]))
+        put(0x707a,stored)
+        put(0xc0fa,cash)
+        put(0xd000-0xca,0)
+        cpu.emu_start(0xf474,0xf4f5,count=250)
+        cpu.emu_start(0xf688,0xf6a8,count=32)
+        bought = min(cash//policy["treasury_divisor"],cost-stored) if disorder and stored else 0
+        if (word(cpu,DATA+0x707a),word(cpu,DATA+0xc0fa)) != (stored+bought,cash-bought*policy["gold_per_shield"]):
+            raise ValueError("Rival disorder purchase differs from DOS")
+    # The planning routine pushes the native advance number before has_tech.
+    advance = struct.unpack_from("<H",image,0x16493)[0]
+    at = 0x2a68a+22*advance
+    native_name = image[at:at+20].split(b"\0",1)[0].decode("ascii").lower()
+    if rules["rival_strategy"]["technology"].replace("_","") != native_name:
+        raise ValueError(f"Rival overseas strategy requires {native_name} in DOS")
+
+
 def campaign_turn(state):
     """Compare physical owners and roster slots across independently allocated game IDs."""
     owners = {p["owner"]:p["slot"] for p in state["setup"]["participants"]}
@@ -361,6 +399,21 @@ def compare_industrial_turn(directory, slot, save, map_file, recordings):
         if round_number == 1:
             readings["world_harvest"] = sorted([int(c["planning_slot"]),int(c["population"]),
                 int(c["food"])-int(c["food_deficit"])] for c in state["cities"])
+            if "treasuries" in row:
+                balances = {r["owner"]:int(r["money"]) for r in state["foreign_treasuries"]}
+                balances[0] = int(state["money"])
+                readings["treasuries"] = sorted([p["slot"],balances.get(p["owner"],0)]
+                                                for p in state["setup"]["participants"])
+            if "world_trade" in row:
+                readings["world_trade"] = sorted([int(c["planning_slot"]),int(c["local_trade"])]
+                                                 for c in state["cities"])
+            if "world_shields" in row:
+                readings["world_shields"] = sorted([int(c["planning_slot"]),int(c["shields"])]
+                                                   for c in state["cities"])
+            if "aztec_armor" in row:
+                aztecs = next(p["owner"] for p in state["setup"]["participants"] if p["slot"]==4)
+                unit = next(u for u in state["units"] if u["owner"]==aztecs and int(u["roster_slot"])==12)
+                readings["aztec_armor"] = [unit["x"],unit["y"]] if unit["type"]=="armor" else None
         for key,value in readings.items():
             if value != row[key]:
                 raise ValueError(f'{row["year"]} industrial continuation differs in {key}: {value}')
@@ -459,6 +512,20 @@ def compare_report_frames(game, installation, slot, frames):
                 raise ValueError(f"Complete {report} screen differs in slot {slot}")
 
 
+def compare_ending_boundary(game, source, map_file, sample):
+    state = bytearray(source)
+    for offset,value in sample["header_words"]:
+        struct.pack_into("<h",state,offset,value)
+    if hashlib.sha256(state).hexdigest() != sample["sve_sha256"] or hashlib.sha256(map_file).hexdigest() != sample["map_sha256"]:
+        raise ValueError(f'Incorrect DOS checkpoint for {sample["scenario"]}')
+    with tempfile.TemporaryDirectory(prefix="dos-ending-",dir="build") as name:
+        directory = Path(name).resolve()
+        (directory/"CIVIL0.SVE").write_bytes(state)
+        (directory/"CIVIL0.MAP").write_bytes(map_file)
+        scenario = Path("tests/scenarios")/(sample["scenario"]+".json")
+        subprocess.run([str(game.resolve()),"--resources",str(directory),"--dos-slot","0","--simulate",str(scenario)],check=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("installation", type=Path)
@@ -476,6 +543,7 @@ def main():
     calendar = json.loads(Path("assets/data/game.json").read_text(encoding="utf8"))["historical_replay"]
     inventory = json.loads(Path("docs/parity.json").read_text(encoding="utf8"))
     reference = json.loads(Path("tests/fixtures/dos_reference.json").read_text(encoding="utf8"))
+    compare_rival_city_rules(image,json.loads(Path("assets/data/rules.json").read_text(encoding="utf8")))
     compare_site_insertions(image, reference["settlement_insertions"])
     scores = {row["sve_sha256"]: row for row in reference["campaign_scores"]}
     anchors = check_module_anchors(image, modules, inventory["native_modules"])
@@ -589,6 +657,13 @@ def main():
             scenario = Path("tests/scenarios")/(checkpoint["scenario"]+".json")
             subprocess.run([str(args.game.resolve()),"--resources",str(args.recorded_flight.resolve()),
                             "--dos-slot",str(slot),"--simulate",str(scenario)],check=True)
+            if checkpoint["year"]==1892:
+                base = args.recorded_flight/f"CIVIL{slot}"
+                compare_ending_boundary(args.game,base.with_suffix(".SVE").read_bytes(),
+                                        base.with_suffix(".MAP").read_bytes(),reference["ending_boundaries"]["rival_arrival"])
+    if args.game and 0 in saves and hashlib.sha256(saves[0]).hexdigest()==reference["rival_turns"]["sve_sha256"]:
+        compare_ending_boundary(args.game,saves[0],(args.installation/"CIVIL0.MAP").read_bytes(),
+                                reference["ending_boundaries"]["calendar"])
     print(f"{count} DOS campaigns, {total} matched historical events")
 
 if __name__ == "__main__":

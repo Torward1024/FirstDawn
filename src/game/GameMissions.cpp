@@ -197,7 +197,7 @@ bool Game::rivalRouteStep(const Unit& u,int direction,int posture) const {
     return !controlBlocks(u,nx,ny);
 }
 int Game::rivalRouteDirection(Unit& u,int posture,bool freeRail,std::vector<size_t>& path) {
-    if (rules_.improvedRivalRoutes) {
+    if (improvedRivalRoutes()) {
         const auto here=size_t(u.y)*rules_.width+u.x;
         if (!path.empty() && path.back()==here) path.pop_back();
         if (!path.empty()) {

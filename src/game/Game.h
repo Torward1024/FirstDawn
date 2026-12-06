@@ -404,7 +404,7 @@ private:
     uint64_t turn_ = 0, money_ = 0, research_ = 0;
     GameOutcome outcome_=GameOutcome::Ongoing;
     std::optional<uint64_t> yearLimitTurn_;
-    bool continuedAfterLimit_=false,deadlinePending_=false;
+    bool continuedAfterLimit_=false,deadlinePending_=false,deadlineResumeOwners_=false;
     uint64_t peaceTurns_=0;
     std::optional<CivilizationScore> recordedScore_;
     void recordCivilizationScore();
@@ -524,6 +524,7 @@ private:
     int exchangeAdvance(int recipient,int donor,bool weighted=false) const;
     void setRivalAccord(int first,int second,bool peace);
     bool campaignCouncil() const {return campaignTurns_ && rules_.rivalCouncil.enabled;}
+    bool improvedRivalRoutes() const {return dosTribeFlags_ ? rules_.dosImprovedRivalRoutes : rules_.improvedRivalRoutes;}
     Audience audience_;
     std::vector<CivilizationLoss> eliminations_;
     std::vector<CivilizationReplacement> replacements_;
@@ -606,11 +607,12 @@ private:
     void advanceCities(int owner);
     void advanceRivalBudget(int owner,bool disorder,bool balanced);
     void payCityFinances(City& city,const CityOutput& output);
+    void fundRivalDisorderProduction(City& city);
     void capDosTurnTreasury(int owner);
     void collectRivalResearch(const City& city,uint64_t science);
     bool advanceRivalProduction(City& city); // True when a completed founder abandons the city.
     ProductionContext productionContext(const City& city) const;
-    void chooseCityProduction(City& city);
+    bool chooseCityProduction(City& city);
     void createProducedUnit(const City& city,int type);
     uint64_t freeUnitSlot(int owner,const Unit* releasing=nullptr) const;
     void addUnit(Unit unit);

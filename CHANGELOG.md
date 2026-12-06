@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Restore the last movement direction of rival units in DOS campaigns. Warships keep their orders when the destination is a port. DOS imports use classic rival routes by default.
+- Restore Map Making as the prerequisite for overseas planning. Rivals collect taxes without building upkeep. A disordered rival city can buy unfinished improvements using up to one eighth of its treasury in shields at two gold each.
+- Freeze the score before the first owner moves in the retirement year. Continuing in that year resumes the remaining owner turns once. Loading a DOS game that has already entered the Hall of Fame preserves that decision.
+
 - Match every page of the city, attitude, trade and wonder reports in a 23-city comparison. Intelligence dossiers use the original colors, titles, troop census and contact review.
 - Apply the eight productive specialist slots in the classic economy. The JSON setting `productive_specialist_slots` accepts zero to allow every specialist to contribute.
 

@@ -55,7 +55,7 @@ int main() {
         std::ifstream strategyInput("tests/fixtures/continent_strategies.json");CHECK(bool(strategyInput));
         for (const auto& row:parsed(std::string(std::istreambuf_iterator<char>(strategyInput),{})).array) {
             ContinentContext state;state.area=row["area"].asInt();state.sites=row["sites"].asInt();
-            state.barbarianCities=row["barbarians"].asInt();state.technology=row["bronze"].boolean;
+            state.barbarianCities=row["barbarians"].asInt();state.technology=row["map_making"].boolean;
             for (const auto& player:row["players"].array) {
                 ContinentForce force;force.attack=player["attack"].asInt();force.defense=player["defense"].asInt();
                 force.cities=player["cities"].asInt();const int relation=player["relation"].asInt();

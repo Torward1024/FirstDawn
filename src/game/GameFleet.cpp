@@ -25,7 +25,7 @@ std::optional<LandMission> Game::navalEscortRequest(const Unit& ship,std::option
         if (ship.moves>fleet.signalMoves) return {};
         int64_t sum=int64_t(x)+shore.x;
         // Classic DOS averages the stored columns even across the map seam.
-        if (rules_.improvedRivalRoutes && rules_.wrapX && std::abs(x-shore.x)>rules_.width/2) sum+=rules_.width;
+        if (improvedRivalRoutes() && rules_.wrapX && std::abs(x-shore.x)>rules_.width/2) sum+=rules_.width;
         x=wrap(sum/2);y=int((int64_t(y)+shore.y)/2);priority=fleet.passagePriority;
     }
     const auto* ground=tile(x,y);
@@ -46,7 +46,7 @@ void Game::assignNavalStation(Unit& ship,std::vector<LandMission>& missions,uint
     auto choices=missions;
     for (;;) {
         const int chosen=selectLandMission(rules_.rivalMissions,choices,base,rules_.width,rules_.wrapX,
-            ship.x,ship.y,rules_.improvedRivalRoutes ? -1 : region,3,ship.activity!=Activity::Active,docked);
+            ship.x,ship.y,improvedRivalRoutes() ? -1 : region,3,ship.activity!=Activity::Active,docked);
         if (chosen<0) return;
         auto& task=missions[size_t(chosen)];
         const auto at=size_t(task.y)*rules_.width+task.x;
@@ -103,17 +103,25 @@ std::vector<size_t> Game::navalRoute(const Unit& ship,bool intercept,std::option
     }
     if (intercept && targets.empty()) return {};
     const uint64_t step=uint64_t(tiles_.size())+1;
+    const bool landTarget=station && rules_.terrains[size_t(tiles_[*station].terrain)].land;
+    const City* port=landTarget ? cityAt(int(*station%width),int(*station/width)) : nullptr;
+    const bool enterPort=port && port->owner==ship.owner;
+    auto remaining=[&](size_t at) {
+        const int d=distance(int(at%width),int(at/width),int(*station%width),int(*station/width));
+        return landTarget && !enterPort ? std::max(0,d-1) : d;
+    };
     auto neighbors=[&](size_t at,const auto& emit) {
         const int x=int(at%width),y=int(at/width);
-        const bool goal=station ? at==*station : intercept ? targets.count(at)!=0 :
+        const bool goal=station ? !remaining(at) : intercept ? targets.count(at)!=0 :
             known==rivalExploration_.end() || !known->second.count(at);
-        if (at!=start && goal) {
+        if ((at!=start || landTarget) && goal) {
             emit(sink,0);return;
         }
         for (const auto& d:rules_.rivalOpening.directions) {
             const int nx=wrap(int64_t(x)+d.first),ny=y+d.second;
-            const auto* ground=tile(nx,ny);if (!ground || rules_.terrains[size_t(ground->terrain)].land) continue;
+            const auto* ground=tile(nx,ny);if (!ground) continue;
             const auto next=cell(nx,ny);
+            if (rules_.terrains[size_t(ground->terrain)].land && !(enterPort && next==*station)) continue;
             if (!blocked.count(next) && (!intercept || distance(ship.x,ship.y,nx,ny)<=range))
                 emit(next,step+(d.first!=0 && d.second!=0));
         }
@@ -121,7 +129,7 @@ std::vector<size_t> Game::navalRoute(const Unit& ship,bool intercept,std::option
     std::vector<size_t> path;
     auto estimate=[&](size_t at)->uint64_t {
         if (!station || at==sink) return 0;
-        return step*uint64_t(distance(int(at%width),int(at/width),int(*station%width),int(*station/width)));
+        return step*uint64_t(remaining(at));
     };
     if (scrp::PathFinder::findWeighted(start,sink,neighbors,estimate,path)) path.pop_back();
     if (intercept && path.size()>uint64_t(range)) path.clear();
@@ -155,7 +163,7 @@ void Game::advanceWarship(EntityId id,const WorldSites& sites) {
                     route=rules_.coastalSight.enabled ? navalRoute(*ship,false,size_t(y)*rules_.width+x) : travelPath(*ship,x,y,0);
                     if (route.empty()) {ship->navalStation.reset();ship->followingReport=false;}
                 }
-                if (route.empty() && rules_.improvedRivalRoutes) route=navalRoute(*ship,true);
+                if (route.empty() && improvedRivalRoutes()) route=navalRoute(*ship,true);
                 if (route.empty() && ship->patrolStation) {
                     const auto [x,y]=*ship->patrolStation;
                     route=navalRoute(*ship,false,size_t(y)*rules_.width+x);

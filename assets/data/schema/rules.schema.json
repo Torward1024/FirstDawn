@@ -180,6 +180,7 @@
           "type": "boolean"
         },
         "improved_human_routes": {"type": "boolean"},
+        "dos_improved_rival_routes": {"type": "boolean"},
         "improved_rival_routes": {
           "type": "boolean"
         }
@@ -4985,6 +4986,14 @@
         "cost_percent"
       ],
       "properties": {
+        "disorder_purchase": {
+          "type": "object", "additionalProperties": false,
+          "required": ["treasury_divisor", "gold_per_shield"],
+          "properties": {
+            "treasury_divisor": {"type": "integer", "minimum": 1, "maximum": 10000},
+            "gold_per_shield": {"type": "integer", "minimum": 1, "maximum": 10000}
+          }
+        },
         "enabled": {
           "type": "boolean"
         },
@@ -5518,6 +5527,7 @@
         "enabled"
       ],
       "properties": {
+        "building_maintenance": {"type": "boolean"},
         "enabled": {
           "type": "boolean"
         }
