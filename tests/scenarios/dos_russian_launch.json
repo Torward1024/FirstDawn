@@ -1,0 +1,21 @@
+{
+  "commands": [
+    {"order": "launch"},
+    {"order": "sentry", "unit": 72},
+    {"order": "end_turn"},
+    {"order": "end_turn"},
+    {"order": "end_turn"},
+    {"order": "research", "technology": "future_tech"},
+    {"order": "end_turn"},
+    {"order": "audience", "dx": 4, "name": "decline"},
+    {"order": "end_turn"},
+    {"order": "end_turn"},
+    {"order": "audience", "dx": 5, "name": "decline"},
+    {"order": "research", "technology": "future_tech"},
+    {"order": "end_turn"},
+    {"order": "end_turn"},
+    {"order": "end_turn"},
+    {"order": "year_limit_choice", "name": "finish"}
+  ],
+  "expect": {"turn": 443, "outcome": "space_victory"}
+}

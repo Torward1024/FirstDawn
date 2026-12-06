@@ -217,7 +217,7 @@ J beforeResearch(J rules) {
     return rules;
 }
 std::vector<std::pair<int,int>> rankedCityTiles(const Game& game,const City& city,const std::unordered_set<size_t>& claimed,
-        const std::unordered_map<size_t,int>& occupied,bool assignments) {
+        const std::unordered_map<size_t,int>& occupied,bool assignments,uint64_t specialists=0,bool civilDisorder=false) {
     const auto& rules=game.rules();
     const bool classic=game.campaignTurns() && !rules.economy.workerScan.empty();
     const auto& scan=classic ? rules.economy.workerScan : rules.economy.radius;
@@ -245,7 +245,7 @@ std::vector<std::pair<int,int>> rankedCityTiles(const Game& game,const City& cit
         }
         const auto free=effect(gov,"free_support_population") ? city.population : uint64_t(effect(gov,"free_support"));
         candidates=allocateCityLabor(std::move(candidates),game.tileYield(city.x,city.y,true,city.id),city.population,food,
-            paid>free ? paid-free : 0,rules.economy.scarcityWeights,std::move(retained));
+            paid>free ? paid-free : 0,rules.economy.scarcityWeights,std::move(retained),specialists,civilDisorder);
     } else if (!classic) {
         auto priority=[&](const LaborTile& p) {
             long double score=0;
@@ -257,6 +257,30 @@ std::vector<std::pair<int,int>> rankedCityTiles(const Game& game,const City& cit
     std::vector<std::pair<int,int>> result;
     for (const auto& tile:candidates) result.emplace_back(tile.x,tile.y);
     return result;
+}
+
+void arrangeRivalWorkers(const Game& game,City& city,uint64_t specialists) {
+    const auto width=game.rules().width;
+    std::unordered_map<size_t,int> occupied;
+    for (const auto& u:game.units()) occupied.emplace(size_t(u.y)*width+u.x,u.owner);
+    const auto& radius=game.rules().economy.workerScan;
+    const bool contested=std::any_of(radius.begin(),radius.end(),[&](const auto& offset) {
+        const int x=game.wrap(int64_t(city.x)+offset.first);
+        const int64_t y=int64_t(city.y)+offset.second;
+        if (x<0 || x>=width || y<0 || y>=game.rules().height) return false;
+        const auto army=occupied.find(size_t(y)*width+x);
+        return army!=occupied.end() && !army->second;
+    });
+    if (city.disorderTurns || (!contested && (city.planningSlot+game.turn())%4==0)) city.workers.clear();
+    std::unordered_set<size_t> claimed;
+    for (const auto& neighbor:game.cities()) if (neighbor.id!=city.id) {
+        for (const auto& p:neighbor.workers) claimed.insert(size_t(p.second)*width+p.first);
+    }
+    city.workers=rankedCityTiles(game,city,claimed,occupied,true,city.disorderTurns ? specialists : 0,city.disorderTurns!=0);
+    if (city.workers.size()>city.population) city.workers.resize(size_t(city.population));
+    const auto idle=city.population-city.workers.size();
+    city.manualWorkers=idle>0;
+    city.specialistRoles.erase(city.specialistRoles.lower_bound(idle),city.specialistRoles.end());
 }
 }
 int Game::wrap(int64_t x) const {
@@ -389,7 +413,7 @@ int cityPollutionChance(uint64_t shields,int divisor,uint64_t population,int smo
     return total>uint64_t(threshold) ? int(std::min<uint64_t>(INT32_MAX/2,total-uint64_t(threshold))) : 0;
 }
 
-std::vector<CityOutput> Game::cityOutputs(bool economy,const std::array<int,3>* humanRates,EntityId only) const {
+std::vector<CityOutput> Game::cityOutputs(bool economy,const std::array<int,3>* humanRates,EntityId only,bool rankVacancies) const {
     std::vector<CityOutput> result(only ? 1 : cities_.size());
     std::vector<size_t> slots;
     for (size_t i=0;i<cities_.size();++i) slots.push_back(i);
@@ -565,7 +589,7 @@ std::vector<CityOutput> Game::cityOutputs(bool economy,const std::array<int,3>* 
         if (only && city.id!=only) continue;
         auto blocked=claimed;
         for (const auto& p:result[i].worked) blocked.erase(size_t(p.second)*rules_.width+p.first);
-        result[i].available=rankedCityTiles(*this,city,blocked,occupied,false);
+        result[i].available=rankedCityTiles(*this,city,blocked,occupied,rankVacancies);
         ++i;
     }
     return result;
@@ -976,6 +1000,13 @@ bool Game::festivalGrowth(const City& c,uint64_t food,uint64_t consumption) cons
         (c.population<uint64_t(effect(rules_.policies,"growth_limit")) || cityEffect(c,"growth_limit_removed")) &&
         c.population<UINT64_MAX && Limits::allows(limits_.population,c.population+1);
 }
+void Game::assignGrowthWorker(City& city) {
+    const auto available=cityOutputs(false,nullptr,city.id,true).front().available;
+    const auto next=std::find_if(available.begin(),available.end(),[&](const auto& tile){
+        return std::find(city.workers.begin(),city.workers.end(),tile)==city.workers.end();
+    });
+    if (next!=available.end()) city.workers.push_back(*next);
+}
 bool Game::resolveCityFood(City& c) {
     auto event=[&](const char* key,const City& c,const std::string& item={}) {
         if (!c.owner) turnEvents_.push_back({key,{{"city",c.name},{"population",std::to_string(c.population)},{"item",item}},std::make_pair(c.x,c.y)});
@@ -1010,13 +1041,7 @@ bool Game::resolveCityFood(City& c) {
         event("notice.city_aqueduct",c);return true;
     }
     ++c.population;event("notice.city_growth",c);
-    if (c.manualWorkers) {
-        const auto available=cityOutput(c.id,false).available;
-        const auto next=std::find_if(available.begin(),available.end(),[&](const auto& p){
-            return std::find(c.workers.begin(),c.workers.end(),p)==c.workers.end();
-        });
-        if (next!=available.end()) c.workers.push_back(*next);
-    }
+    if (c.manualWorkers) assignGrowthWorker(c);
     return true;
 }
 uint64_t Game::freeUnitSlot(int owner,const Unit* releasing) const {
@@ -1146,13 +1171,10 @@ void Game::advanceCities(int owner) {
         const auto it=std::find_if(cities_.begin(),cities_.end(),[&](const City& city){return city.id==entry.second;});
         if (it==cities_.end() || it->owner!=owner) continue;
         auto& c=*it;
+        const auto openingPopulation=c.population;
+        const auto specialists=c.manualWorkers && c.population>c.workers.size() ? c.population-c.workers.size() : 0;
         if (rules_.cityGrowth.enabled && !resolveCityFood(c)) continue;
-        if (campaignTurns_ && owner && !c.manualWorkers && (c.planningSlot+turn_)%4==0 && !c.disorderTurns) {
-            const bool contested=std::any_of(units_.begin(),units_.end(),[&](const Unit& u){
-                return !u.owner && mapDistance(c.x,c.y,u.x,u.y)<=2;
-            });
-            if (!contested) c.workers.clear();
-        }
+        if (campaignTurns_ && owner && !rules_.economy.workerScan.empty()) arrangeRivalWorkers(*this,c,specialists);
         auto out=cityOutput(c.id);
         if (campaignTurns_ && !rules_.economy.workerScan.empty() && !c.manualWorkers) c.workers=out.worked;
         if (owner && !rules_.cityGrowth.enabled) {observeMood(c,out);continue;}
@@ -1190,6 +1212,7 @@ void Game::advanceCities(int owner) {
             }
             continue;
         }
+        bool cityReview=c.population<openingPopulation || (out.disorder && !c.disorderTurns);
         if (out.disorder) {
             if (!c.disorderTurns) event("notice.city_disorder",c);
             else if (campaignTurns_) {
@@ -1221,6 +1244,7 @@ void Game::advanceCities(int owner) {
         const bool ready=!needsProductionChoice(c.id) && c.shields>=product->cost;
         if (ready && building>=0) {
             completeBuilding(c,rules_.buildings[size_t(building)]);c.shields=0;
+            cityReview=true;
         } else if (ready) {
             const auto& unitRule=rules_.units.at(size_t(rules_.unit(c.production)));
             const bool sizeOneSettler=rules_.generation.native && unitRule.foundCity && c.population==1 &&
@@ -1231,6 +1255,7 @@ void Game::advanceCities(int owner) {
                 const int type=rules_.unit(c.production);
                 createProducedUnit(c,type);
                 c.shields=0;event("notice.unit_built",c,c.production);
+                if (unitRule.foundCity || unitRule.ability=="diplomat" || unitRule.ability=="caravan") cityReview=true;
                 if (sizeOneSettler) {
                     if (std::count_if(cities_.begin(),cities_.end(),[](const auto& own){return !own.owner;})>1) {
                         units_.back().home=0;units_.back().veteran=false;
@@ -1239,7 +1264,7 @@ void Game::advanceCities(int owner) {
                 } else c.population-=unitRule.populationCost;
             }
         }
-        if (c.autoProduction && (!c.shields || needsProductionChoice(c.id))) chooseCityProduction(c);
+        if (c.autoProduction && (!c.shields || needsProductionChoice(c.id))) {chooseCityProduction(c);cityReview=false;}
         // Native income and upkeep see buildings completed in this city phase.
         if (c.population<oldPopulation) normalizeWorkers();
         const auto finalOutput=campaignTurns_ ? resolveSupport(c) : cityOutput(c.id);
@@ -1250,7 +1275,8 @@ void Game::advanceCities(int owner) {
             if (!difficulty_ && discoveryOrigins_.count(researchTarget_)) science=add(science,finalOutput.science);
             research_=add(research_,science);
             if (!Limits::allows(limits_.research,research_)) throw ResearchLimitError{};
-            if (campaignTurns_ && !researchTarget_.empty() && research_>=researchCost()) {
+            // A city report banks this city's science. DOS tests the threshold at the next ordinary city.
+            if (campaignTurns_ && !cityReview && !researchTarget_.empty() && research_>=researchCost()) {
                 advice=rollScienceAdvice(rules_.technology(researchTarget_));
                 discover(researchTarget_,0,Independent,true);
             }
@@ -1258,15 +1284,13 @@ void Game::advanceCities(int owner) {
         if (campaignTurns_) advanceCityEnvironment(c,finalOutput);
         payCityFinances(c,finalOutput);updateCelebration(c,finalOutput);
         if (c.manualWorkers && c.population>oldPopulation) grown.push_back(c.id);
-        if (campaignTurns_ && researchTarget_.empty() && (researchDecision_ || research_>=researchCost())) {
+        if (campaignTurns_ && researchTarget_.empty() && (researchDecision_ || (!cityReview && research_>=researchCost()))) {
             research_=0;pauseForResearch(entry.first+1,std::move(grown),std::move(advice));return;
         }
     }
     normalizeWorkers();
     for (auto& c:cities_) if (std::find(grown.begin(),grown.end(),c.id)!=grown.end()) {
-        for (const auto& p:cityOutput(c.id,false).available) if (std::find(c.workers.begin(),c.workers.end(),p)==c.workers.end()) {
-            c.workers.push_back(p);break;
-        }
+        assignGrowthWorker(c);
     }
     if (campaignTurns_ && !eliminated(owner)) {
         uint64_t total=0;for (const auto& town:cities_) if (town.owner==owner) total=add(total,town.population);

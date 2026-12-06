@@ -111,6 +111,13 @@ def validate(registry, rules, header, root=ROOT):
             cursor = int(stop, 16)
     if cursor != int(resident["game_end"], 16):
         raise ValueError("Invalid native resident extent")
+    cursor = 0
+    for start,stop,owner,purpose in catalog["services"]["image_regions"]:
+        if int(start,16) != cursor or int(stop,16) <= cursor or not purpose or owner not in set(requirements) | {"runtime","data","overlay-window"}:
+            raise ValueError("Incomplete resident image classification")
+        cursor = int(stop,16)
+    if cursor != 0x30c60:
+        raise ValueError("Unclassified resident image tail")
     for module in modules.values():
         if module["status"] not in {"partial", "unresearched", "verified"}:
             raise ValueError("Invalid native module status")
@@ -130,6 +137,8 @@ def validate(registry, rules, header, root=ROOT):
                 raise ValueError("Invalid native span")
             if span["requirement"] not in requirements:
                 raise ValueError("Unknown native span requirement")
+    if registry["semantic_extraction_complete"] != all(m["status"] == "verified" for m in modules.values()):
+        raise ValueError("Native completion differs from the module census")
 
 
 def render(registry):

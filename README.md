@@ -120,19 +120,19 @@ guards can call for reinforcements on the next turn. A field sentry can wake
 for the order, while a needed city guard stays to defend its post.
 [Rival city missions](docs/RIVAL_MISSIONS.md)
 
-Press **G** or choose **Orders в†’ GoTo**, then click a map square.
+Press **G** or choose **Orders → GoTo**, then click a map square.
 The unit uses its remaining movement and continues in later turns. Rival land
 armies also plan complete routes to their city targets. On a matched six-tile
 journey, the new route gets a chariot there one turn earlier.
 [Travel orders and DOS comparison](docs/TRAVEL_ORDERS.md)
 
-Open **World в†’ PowerGraph** to follow each civilization's
-strength, or **World в†’ Civilization Score** to see citizens, wonders and the
+Open **World → PowerGraph** to follow each civilization's
+strength, or **World → Civilization Score** to see citizens, wonders and the
 current total. F11 opens World. Both reports also appear at scored endings.
 [Campaign reports](docs/CAMPAIGN_REPORTS.md)
 
 You can watch your civilization grow on the replay map. Open
-**Game в†’ View Replay** for quick or complete playback, or write a dated
+**Game → View Replay** for quick or complete playback, or write a dated
 chronicle to `replay.txt` in your save directory. Conquest and the final year
 also offer the replay. [Historical replay](docs/HISTORICAL_REPLAY.md)
 

@@ -4,14 +4,17 @@
 
 namespace firstdawn {
 std::vector<LaborTile> allocateCityLabor(std::vector<LaborTile> tiles,std::array<uint64_t,3> total,
-    uint64_t population,uint64_t foodNeed,uint64_t support,const std::array<int,3>& weights,std::vector<LaborTile> result) {
+    uint64_t population,uint64_t foodNeed,uint64_t support,const std::array<int,3>& weights,std::vector<LaborTile> result,
+    uint64_t specialists,bool civilDisorder) {
     auto saturate=[](uint64_t a,uint64_t b) {return a>UINT64_MAX-b ? UINT64_MAX : a+b;};
     auto scarcity=[](uint64_t produced,uint64_t spent) {return std::clamp<uint64_t>(produced>spent ? produced-spent : 0,1,99);};
     for (const auto& tile:result) for (size_t i=0;i<3;++i) total[i]=saturate(total[i],tile.yield[i]);
     bool seekFood=true;
     while (result.size()<population && !tiles.empty()) {
         const auto free=population-result.size();
+        if (free<=specialists) break;
         seekFood=seekFood && (population<3 || foodNeed>saturate(total[0],free/2));
+        if (!seekFood && civilDisorder && free-specialists==1) break;
         size_t best=tiles.size();uint64_t bestFood=0;long double bestScore=0;
         for (size_t i=0;i<tiles.size();++i) {
             const auto& q=tiles[i].yield;

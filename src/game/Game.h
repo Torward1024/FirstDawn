@@ -593,7 +593,9 @@ private:
     std::vector<std::pair<std::string, std::string>> noticeArguments_;
     std::vector<TurnEvent> turnEvents_;
     std::vector<WorldAction> worldActions_; // Transient presentation of the last committed turn segment.
-    std::vector<CityOutput> cityOutputs(bool economy = true,const std::array<int,3>* humanRates=nullptr,EntityId only=0) const;
+    std::vector<CityOutput> cityOutputs(bool economy = true,const std::array<int,3>* humanRates=nullptr,EntityId only=0,
+                                        bool rankVacancies=false) const;
+    void assignGrowthWorker(City& city);
     uint64_t tradeCorruption(const City& city,uint64_t gross,bool local=false) const;
     std::map<EntityId,uint64_t> localCityTrade() const;
     std::map<EntityId,uint64_t> cachedCityTrade() const;

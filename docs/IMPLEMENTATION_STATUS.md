@@ -1,12 +1,14 @@
 # Implementation audit, updated 2026-12-06
 
-The development build after **0.81.1** has **118 verified, 3 partial, 0 missing and 0 unresearched** requirements. The inventory covers 121 original-game contracts, 47 commands, 173 catalog entries, 52 effect keys and 24 native modules.
+The development build after **0.81.1** has **119 verified, 2 partial, 0 missing and 0 unresearched** requirements. The inventory covers 121 original-game contracts, 47 commands, 173 catalog entries, 52 effect keys and 24 native modules.
 
 All eleven presentation contracts are verified. The 23-city advisor fixture adds 13 full-frame matches, including paginated reports and embassy dossiers. The primary six advisor screens and the losses sheet match the complete 1170 AD DOS frames. All 173 catalog entries, 52 effects and 47 commands now reference their verified behavior. [Presentation comparisons](PRESENTATION.md)
 
 The current development build also retains all 330 rival settlement targets and all 5,120 regional plan values across the reference saves. Two subsequent turns from 3980 BC match all seven cities and treasuries, each field order, research balance, census and power sample. The comparison includes the founding of Samarkand and the first Greek garrison order. Saving to disk and reopening for each of 326 orders preserves the full state across 72 campaign replays. A new Roman game also matches all 503 orders through defeat in turn 487. The diplomatic exchange of Alphabet matches the original reading page, fact sheet and return to court.
 
 Ten DOS checkpoints pass native save transfers, historical replay and deterministic resumed turns. The original dispatchers consume 81 buffers and reproduce 1,234 replay entries. The same voluntary retirement order reaches the ending on the same turn from all ten checkpoints. The startup SDL test selects either source in a shared slot. Two new Earth campaigns were played in DOSBox. The Roman retirement on Prince matches the treasury, all seven capitals, final turn, score and rating. Losing the last Russian settlers on Emperor reaches defeat with two surviving rival capitals. Two Russian retirements match the original score screens and Hall of Fame, with 366 points and 36% in 1170 and 731 points and 14% in 1882. The loader preserves packed city defenders as well as the signed field tally. [DOS campaign comparisons](DOS_CAMPAIGNS.md)
+
+The 1884 Russian spacecraft arrives in 1893 in both games. From the 1892 checkpoint the ending matches all 733 points and the 14% rating. From launch, FirstDawn scores 719 as the rival campaign diverges. [Recorded flight](DOS_CAMPAIGNS.md#the-1884-russian-spaceflight)
 
 The [roadmap](ROADMAP.md) owns delivery priorities. The [requirement inventory](parity.json) supplies the counts and the [generated comparison index](PARITY_STATUS.md).
 
@@ -26,7 +28,7 @@ remains partial. Each row records the evidence and remaining scope at the time o
 | Governments, wonders and global events (0.77) | The DOS comparisons cover 1,144 budget choices and cancellations, 168 wonder lookups, 225 pollution calculations, ten cabinets and seven speaker streams. [Governments and global events](GOVERNMENTS.md) | All 12 requirements have comparisons. |
 | Diplomacy, espionage and caravan trade (0.76) | 195 DOS mission, theft, delivery and route cases, 98 court configurations, 29 speaker traces and playable mission and meeting scenarios. [Diplomatic campaign](DIPLOMACY.md) | All 15 requirements have comparisons. |
 | All unit orders and combat outcomes (0.75) | Sixty DOS movement cases, both combat animation outcomes, six fallout boards, six speaker fingerprints, classic and improved routes, and occupation and saved military decisions. [Unit orders](UNIT_ORDERS.md) | All 19 requirements have comparisons. |
-| Complete cities and the original city screen (0.74) | Four full 320Р вЂњРІР‚вЂќ200 DOS frames, three transaction dialogs, 35 worker rosters, 72 celebration branches, 2,268 building choices, 936 industrial outputs and 299 panorama layers. [All seventeen city contracts](CITY_SCREEN.md) | Original ship placement, full campaigns and audio remain separate contracts. |
+| Complete cities and the original city screen (0.74) | Four full 320×200 DOS frames, three transaction dialogs, 35 worker rosters, 72 celebration branches, 2,268 building choices, 936 industrial outputs and 299 panorama layers. [All seventeen city contracts](CITY_SCREEN.md) | Original ship placement, full campaigns and audio remain separate contracts. |
 | Independent civilizations and rival turns (0.73) | Nine native year transitions, 18 councils, ten interventions, 36 spacecraft completions, 16 bomber scans and 17 missile selections. The UI replays a saved turn and palace choice. [All eleven requirements](INDEPENDENT_TURNS.md) | Player spacecraft controls and arrival, complete matched DOS campaigns and the remaining dedicated screen and audio contracts. |
 | Sixteen classic rules | New-game rosters, saved research offers, calendar boundaries, city income and purchases, trireme losses, control probes, diplomat missions, caravans, warming and retirement. [Per-rule comparisons](CLASSIC_RULES.md) | Strategic opponent orders, the separate screen contracts and complete DOS campaigns. |
 | Periodic barbarian attacks | 20 DOS formations and seven first orders. Rome and Ostia scenarios exercise land and sea raids, including a saved voyage and disembarkation. [Barbarian raids](BARBARIAN_RAIDS.md) | Contested beaches, subsequent pursuit, occupied cities and same-state DOS dialogs. |
@@ -82,14 +84,14 @@ remains partial. Each row records the evidence and remaining scope at the time o
 | Spaceships and every ending | 8 | 0 | 0 | 0 |
 | Advisors, reports and Civilopedia | 5 | 0 | 0 | 0 |
 | Close graphics, input and audio comparisons | 11 | 0 | 0 | 0 |
-| Persistence and full-game release validation | 3 | 3 | 0 | 0 |
+| Persistence and full-game release validation | 4 | 2 | 0 | 0 |
 
 The inventory tracks 47 commands. Home, disband, retirement, year-limit decisions, research choices, purchases, wonder assistance, embassy, investigation and sabotage have comparisons. Embarkation and unloading have cargo, landing and SDL comparisons. All six fitting choices and launch have DOS comparisons, including a World-menu flight and a saved arrival.
 
 ## Corrections to the November 6 baseline
 
 - City-event comparisons now cover production completion, growth, disorder, celebration and starvation. Version 0.74 completed the city package.
-- The control-flow inventory covers all 23 overlays and the resident gameplay interval from `0x0181c` to `0x20588`. It follows 15,992 transfers across 436 functions. The device layer, runtime and loader boundaries are under review. [Native comparison](PARITY.md#native-control-flow)
+- The control-flow inventory covers all 23 overlays and the resident gameplay interval from `0x0181c` to `0x20588`. It follows 15,992 transfers across 436 functions. The 29 image regions cover the device layer, runtime, overlay window and shared data. The licensed check validates all 2,517 relocations. [Native comparison](PARITY.md#native-control-flow)
 - Version 0.46 added civil war during capital capture. Version 0.75 compares the successor, city and unit partition, both palaces, stack order and continuation after saving.
 - Overlay07's module status now reflects its existing inspected/compared spans.
 - Version 0.42 added knowledge reinitialization and 0.43 added early military respawn. Version 0.75 covers elimination across military and starvation losses, founder survival, replacement and conquest.
@@ -99,8 +101,7 @@ The inventory tracks 47 commands. Home, disband, retirement, year-limit decision
 
 | Priority | Finding | Implementation evidence / remaining outcome |
 | --- | --- | --- |
-| P1 | Continue the original industrial campaign. | Compare the first Russian research choice, shipyard, city budgets and subsequent rival orders against the 1882 DOS save. |
-| P1 | Finish the executable inventory. | Classify the resident device layer and the runtime and loader entry points that the mapped game calls. |
+| P1 | Continue the original industrial campaign. | Both Russian research and city-ledger transitions match. Compare the foreign unit orders and production choices that still differ. |
 | P1 | Record the remaining complete games. | Match conquest, calendar retirement and both spaceflight outcomes from new games. The existing title-to-ending comparisons cover voluntary retirement and defeat. |
 
 
@@ -233,6 +234,4 @@ Backlog/schema integrity checks validate all current IDs/anchors. Generated scop
 and reference evidence are linked per requirement. These checks establish the
 recorded bounded paths; they do not certify every original branch or whole screen.
 
-Broad systems remain open. Full original games still need comparison. Terrain resources close one of the 121 contracts. The partial native span index is not a
-complete call graph or a byte/code coverage percentage. Original resources,
-disassembly, captures and comparison reports remain ignored local data.
+At this milestone terrain resources closed one of the 121 contracts. The native index then covered only selected spans. The current inventory above records the subsequent executable mapping and campaign comparisons. Original resources, disassembly, captures and comparison reports remain ignored local data.

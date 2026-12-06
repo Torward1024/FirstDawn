@@ -24,7 +24,7 @@ The licensed check executes the transfer dispatcher in overlay 11 and the replay
 - Each imported campaign is advanced through two rounds. Across the ten checkpoints, restoring the serialized state before each of 24 commands gives the same reply and game state as uninterrupted play. In the two recorded Earth games, saving to disk and reopening before each of seven player commands reproduces retirement and defeat, including the campaign's Hall of Fame identity.
 - From each checkpoint the same Retire order reaches the ending on the same turn in the DOS menu/owner dispatcher and the FirstDawn executable. The native owner dispatcher also supplies the peace counter when control returns to the player.
 - The original Load and Save choosers supply ten and four rows respectively. The comparison checks their coordinates, metadata, all five ruler titles and empty slots. The first two difficulties display Chief and Lord in the file menu.
-- Twelve 320Р В РІР‚СљР Р†Р вЂљРІР‚Сњ200 DOSBox frames cover the drive and slot menus, both save borders, missing media and the complete success and failure receipts. The 1882 checkpoint returns to the map with its historical construction orders intact. Its local JSON copy still shows the leader, tribe and AD date when the slot list opens again.
+- Twelve 320×200 DOSBox frames cover the drive and slot menus, both save borders, missing media and the complete success and failure receipts. The 1882 checkpoint returns to the map with its historical construction orders intact. Its local JSON copy still shows the leader, tribe and AD date when the slot list opens again.
 - The portable test suite constructs its own state files and compressed MAP pages, including a missing city on the companion page. SDL input covers opening either source when both use the same slot.
 
 To repeat the licensed comparison, install Unicorn and Pillow for the Python interpreter running the check and build the C++ tests first.
@@ -50,6 +50,18 @@ The [command replay](../tests/scenarios/earth_rome_retirement.json) starts a fre
 I loaded the Emperor Russian save in DOSBox and recorded the current turn and both following turns. In 3960 BC the Mongol settler at (47, 23) founded Samarkand. In 3940 BC the town held two food and two shields. Athens produced a militia, ordered it to fortify and started another militia. The original ordered settlement list distinguishes an unused slot from a cleared entry with a previous weight. The insertion check covers both cases and an existing destination.
 
 The comparison reads the DOS saves and checks every physical city and field unit, worked tile, production choice, stored food and shields, all seven treasuries and research balances, population, ranks and graph samples. Imported games retain signed military counts, including negative residuals. At the end of an owner's economy phase the original limits its treasury to 30,000. Set `dos_turn_treasury` to `null` in `assets/data/limits.json` to remove that ceiling from imported games. New FirstDawn campaigns use the independent `money` limit, which defaults to unlimited.
+
+## Russian industrial turns
+
+I loaded the 1882 AD Russian Republic and recorded the next two turns in DOSBox. Sevastopol completed a spaceship component in 1883. Its nine science produced 22 points with the Chieftain and SETI bonuses. The city report deferred the discovery test at 921 accumulated points. The following city, Tacubaya, awarded Future Technology 9. Research toward Future Technology 10 ended the turn at 18. The treasury held 1,907 gold. In 1884 the balances were 305 science and 1,900 gold. A new citizen in Mitxcoac worked (59, 15), leaving 66 food in storage.
+
+Starting from 1882 the licensed test checks both years, all seven ranks, the treasury, repeatable research and the population, food and local trade of all 17 Russian cities. From each original checkpoint the following year's population and food stocks also match in all 45 cities. A rival city in disorder keeps its previous specialist quota and can reserve an additional entertainer after assigning its food workers. To check the second harvest independently, pass `--recorded-turns` and a private directory containing the 1882 and 1883 SVE/MAP pairs. Repeating 1883 in DOS recorded eleven different unit records while all 45 city records stayed identical. Some FirstDawn rival production and movement still differ from both original runs.
+
+## The 1884 Russian spaceflight
+
+I launched the Russian ship in DOSBox in 1884. The dock reported 10,000 colonists, 100% life support, zero energy, 7,600 tons, 100% fuel, a 9.2-year flight and a 0% success estimate. I stationed the Odessa settlers, left the city orders in place, declined audiences and chose the next Future Technology when prompted. The Moscow newspaper announced the arrival on January 1, 1893. The score screen showed 278 citizen points, 400 wonder points and a total of 733, with a 14% rating.
+
+FirstDawn reaches the same space victory on turn 443. The replay from launch scores 719. The rival diplomatic requests and intervening campaign states differ. Starting from the original 1892 save reproduces the 733 points and 14% rating. Pass `--recorded-flight` with the private directory holding the 1884 and 1892 save pairs and `--game` with the built executable to repeat both checks. The runner identifies the checkpoints by the SVE and MAP digests.
 
 ## A late-game retirement
 

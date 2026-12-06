@@ -7,7 +7,9 @@ not the fraction of the original game restored.
 
 ## Baseline and progress
 
-Work toward 1.0 restores the saved settlement and continent plans in all ten DOS checkpoints. The native load and planning routines agree on 330 targets and 5,120 regional values. Two subsequent turns recorded in DOSBox now match the founding of Samarkand, the Greek garrison, every city, field unit, treasury, research balance, census and power rank. The reachable code inventory covers 278 resident game functions and 158 overlay functions. The exchange of Alphabet now matches the complete DOS reading, facts and return-to-court frames. All 72 registered and documented scenario replays survive a disk save before each of 326 orders. A full Roman game also reaches defeat on turn 487 after restoring all 503 orders.
+Work toward 1.0 restores the saved settlement and continent plans in all ten DOS checkpoints. The native load and planning routines agree on 330 targets and 5,120 regional values. Two subsequent turns recorded in DOSBox now match the founding of Samarkand, the Greek garrison, every city, field unit, treasury, research balance, census and power rank. The executable map covers 278 resident game functions, 158 overlay functions, all resident service imports and the shared storage. In the industrial game 1883 and 1884 now match Russian research, gold, city population, stored food and local trade. The exchange of Alphabet now matches the complete DOS reading, facts and return-to-court frames. All 72 registered and documented scenario replays survive a disk save before each of 326 orders. A full Roman game also reaches defeat on turn 487 after restoring all 503 orders.
+
+The 1884 Russian spacecraft arrives in 1893 in both games. From the 1892 checkpoint the ending matches all 733 points and the 14% rating. From launch, FirstDawn scores 719 as the rival campaign diverges. [Recorded flight](DOS_CAMPAIGNS.md#the-1884-russian-spaceflight)
 
 Version **0.81.1** imports and continues original DOS campaigns through the ordinary Load Game menu. Ten DOS checkpoints have transfer and replay comparisons. Two fresh Earth games follow Roman retirement on Prince and Russian defeat on Emperor from the title. The Roman game matches all seven capitals and the final score. The two Russian checkpoints match all 64,000 score pixels. The six advisors and the military losses screen also match at the 1170 checkpoint. Twelve original file screens cover the load list, both save borders, missing media and write errors. The presentation package now has ten verified contracts. [DOS campaigns](DOS_CAMPAIGNS.md) and [presentation comparisons](PRESENTATION.md)
 
@@ -31,7 +33,7 @@ The 2026-11-06 audit remains the baseline for the full scope.
 validation. [parity.json](parity.json) owns requirement statuses;
 [PARITY_STATUS.md](PARITY_STATUS.md) is the complete generated list of 121 contracts.
 
-The inventory has **118 verified, 3 partial, 0 missing and 0 unresearched** requirements. The new comparisons cover starts, research choices, the calendar, city income and purchases, diplomacy, sea travel, control, climate and retirement.
+The inventory has **119 verified, 2 partial, 0 missing and 0 unresearched** requirements. The new comparisons cover starts, research choices, the calendar, city income and purchases, diplomacy, sea travel, control, climate and retirement.
 
 | Area | Available in the current build | Still required for original parity |
 | --- | --- | --- |
@@ -66,7 +68,7 @@ presentation stage closes comparisons instead of postponing all graphics.
 | G. Every information path | Game and World, the six advisors, Civilopedia and Help have comparisons in 0.79. Device and presentation options continue in graphics, input and audio. | `screen-main`, `screen-discovery`, `screen-game-menu`, `screen-advisors`, `screen-world-menu`, `screen-civilopedia`, `screen-options` |
 | H. Endings | Completed in 0.78, including the physical ship, launch, simultaneous arrivals, colony score, original ending displays, replay and Hall of Fame. | `spaceship-assembly`, `spaceship-launch`, `victory`, `score`, `screen-ending`, `screen-score` |
 | I. Presentation and audio | All eleven contracts verified, including the discovery return to court, paginated advisors and foreign dossiers. Roland is compared at the original driver output. | `graphics-screens` |
-| J. Compatibility and 1.0 gate | Installation coverage and the file menu are verified. Continue DOS rival-turn comparisons, resident branch classification and full DOS campaigns. | `original-saves`, `save-state`, `native-semantic-map`, `full-games` |
+| J. Compatibility and 1.0 gate | Installation coverage and the file menu are verified. Continue DOS rival-turn comparisons and full DOS campaigns. | `original-saves`, `save-state`, `native-semantic-map`, `full-games` |
 
 ## Active delivery queue
 
@@ -110,11 +112,11 @@ Version 0.72 adds historical Earth, the full setup sequence, the science advisor
 
 Version 0.73 closes independent civilizations and rival turns. Rival spacecraft production, fit and launch now contribute to the separate endgame contracts. [Independent turns](INDEPENDENT_TURNS.md)
 
-The first nine packages are complete. Three compatibility contracts remain partial. All 47 orders, 173 catalog entries and 52 effect keys now link to their owning comparisons.
+The first nine packages are complete. Two compatibility contracts remain partial. All 47 orders, 173 catalog entries and 52 effect keys now link to their owning comparisons.
 
 | Order | Priority | Next playable milestone | Acceptance / unresolved work |
 | --- | --- | --- | --- |
-| 1 | P2 | Full campaigns and compatibility | Compare original AI plans and their subsequent orders, classify remaining resident branches, and extend the recorded retirement and defeat runs to the remaining endings and difficulties. |
+| 1 | P2 | Full campaigns and compatibility | Compare original AI plans and their subsequent orders, and extend the recorded retirement and defeat runs to the remaining endings and difficulties. |
 
 P0 identifies absent/blocked campaign capabilities; P1 completes original features;
 P2 closes exhaustive comparisons on usable paths. All are required for 1.0.0.
@@ -139,6 +141,6 @@ Observed defects blocking play take precedence. Stage J contains the remaining w
 7. Commit/publish the block, check CI and review this queue. Further polishing
    requires a blocking defect, acceptance dependency or explicit priority change.
 
-Full native extraction is still open; newly discovered branches enter the ledger.
+The supported native image is mapped. Newly discovered behavior enters the ledger.
 [PARITY.md](PARITY.md) defines evidence/release gates. Historical deliveries are in
 [DEVELOPMENT_HISTORY.md](DEVELOPMENT_HISTORY.md) and [CHANGELOG.md](../CHANGELOG.md).

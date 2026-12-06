@@ -332,7 +332,7 @@ def campaign_turn(state):
     money = {0:int(state["money"]), **{r["owner"]:int(r["money"]) for r in state["foreign_treasuries"]}}
     science = {0:int(state["research"]), **{r["owner"]:int(r["progress"]) for r in state["foreign_research"]}}
     return {
-        "turn":int(state["turn"]), "year":state["year"],
+        "turn":int(state["turn"]), "year":int(state["year"]),
         "cities":[[owners[c["owner"]],c["name"],c["x"],c["y"],int(c["population"]),
                    int(c["food"])-int(c["food_deficit"]),int(c["shields"]),c["production"],int(c["local_trade"]),
                    c["labor"].get("retained_tiles",[])] for c in towns],
@@ -342,6 +342,31 @@ def campaign_turn(state):
         "population":sorted([owners[o],int(n)] for o,n in state["population_census"]),
         "ranks":state["power_rankings"], "power":state["power_history"][-1][1:],
     }
+
+
+def compare_industrial_turn(directory, slot, save, map_file, recordings):
+    pair = (hashlib.sha256(save).hexdigest(), hashlib.sha256(map_file.read_bytes()).hexdigest())
+    by_source = {(r["sve_sha256"],r["map_sha256"]):r for r in recordings}
+    row = by_source.get(pair)
+    round_number = 0
+    while row:
+        round_number += 1
+        state = json.loads((directory/f"turn-{round_number}-slot-{slot}.json").read_text(encoding="utf8"))
+        state = state.get("payload",state)
+        towns = sorted([int(c["planning_slot"]),int(c["population"]),int(c["food"])-int(c["food_deficit"]),
+                        int(c["local_trade"])] for c in state["cities"] if not c["owner"])
+        readings = dict(turn=int(state["turn"]),year=int(state["year"]),money=int(state["money"]),
+                        research=int(state["research"]),future=int(state["future_technologies"]),
+                        ranks=state["power_rankings"],towns=towns)
+        if round_number == 1:
+            readings["world_harvest"] = sorted([int(c["planning_slot"]),int(c["population"]),
+                int(c["food"])-int(c["food_deficit"])] for c in state["cities"])
+        for key,value in readings.items():
+            if value != row[key]:
+                raise ValueError(f'{row["year"]} industrial continuation differs in {key}: {value}')
+        print(f'{row["year"]}: Russian treasury, science, Future Technology, ranks and {len(towns)} city ledgers matched')
+        row = by_source[tuple(row["next_source"])] if "next_source" in row else None
+    return round_number > 0
 
 
 def compare(image, modules, sve, imported, calendar):
@@ -438,6 +463,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("installation", type=Path)
     parser.add_argument("test_program", type=Path)
+    parser.add_argument("--recorded-turns", type=Path, help="Also replay privately recorded intermediate DOS checkpoints")
+    parser.add_argument("--recorded-flight", type=Path, help="Replay the original 1884 launch and 1892 pre-arrival checkpoints with --game")
     parser.add_argument("--game", type=Path, help="Replay the retirement order in the built game at every checkpoint")
     parser.add_argument("--file-ui", type=Path, help="Compare the original file screens using firstdawn_startup_ui_tests and the recorded slots")
     parser.add_argument("--advisors", type=Path, help="Compare paginated reports and embassy dossiers using firstdawn_information_tests")
@@ -464,6 +491,7 @@ def main():
             saved = saved.get("payload",saved)
             saves[slot] = (args.installation/f"CIVIL{slot}.SVE").read_bytes()
             imported[slot] = saved
+            compare_industrial_turn(name,slot,saves[slot],args.installation/f"CIVIL{slot}.MAP",reference["industrial_turns"])
             recording = reference["rival_turns"]
             if hashlib.sha256(saves[slot]).hexdigest()==recording["sve_sha256"] and hashlib.sha256(
                     (args.installation/f"CIVIL{slot}.MAP").read_bytes()).hexdigest()==recording["map_sha256"]:
@@ -533,6 +561,34 @@ def main():
                     "--difficulty", str(difficulty), "--simulate", f"tests/scenarios/{replay}.json",
                     "--save-dir", directory], check=True)
         print("Two fresh Earth games matched their DOS capitals, treasury and retirement or defeat")
+    if args.recorded_turns:
+        with tempfile.TemporaryDirectory(prefix="dos-continuations-", dir="build") as temporary:
+            directory = Path(temporary)
+            subprocess.run([str(args.test_program.resolve()),str(args.recorded_turns.resolve()),str(directory)],check=True)
+            matched = 0
+            for file in directory.glob("slot-*.json"):
+                slot = int(file.stem.split("-")[1])
+                source = args.recorded_turns/f"CIVIL{slot}"
+                matched += compare_industrial_turn(directory,slot,source.with_suffix(".SVE").read_bytes(),
+                                                   source.with_suffix(".MAP"),reference["industrial_turns"])
+            if matched != len(reference["industrial_turns"]):
+                raise ValueError("Missing recorded industrial continuation checkpoints")
+    if args.recorded_flight:
+        if not args.game:
+            parser.error("--recorded-flight requires --game")
+        sources = {}
+        for slot in range(10):
+            base = args.recorded_flight/f"CIVIL{slot}"
+            files = [base.with_suffix(ext) for ext in (".SVE", ".MAP")]
+            if all(f.is_file() for f in files):
+                sources[tuple(hashlib.sha256(f.read_bytes()).hexdigest() for f in files)] = slot
+        for checkpoint in reference["spaceflight_checkpoints"]:
+            slot = sources.get((checkpoint["sve_sha256"],checkpoint["map_sha256"]))
+            if slot is None:
+                raise ValueError(f'Missing recorded {checkpoint["year"]} spaceflight checkpoint')
+            scenario = Path("tests/scenarios")/(checkpoint["scenario"]+".json")
+            subprocess.run([str(args.game.resolve()),"--resources",str(args.recorded_flight.resolve()),
+                            "--dos-slot",str(slot),"--simulate",str(scenario)],check=True)
     print(f"{count} DOS campaigns, {total} matched historical events")
 
 if __name__ == "__main__":

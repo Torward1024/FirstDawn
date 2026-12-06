@@ -7,6 +7,10 @@
 
 - Restore the rival settlement sites and continent plans in original DOS campaigns. Scouts report sites for a later assignment and a settler can follow the selected destination.
 - Match the two original turns following the 3980 BC save, including the founding of Samarkand, its first harvest, the Greek garrison and the seven power ranks.
+- Assign new city workers using food and production needs. A city report banks research until the next ordinary city checks for discovery. The 1883 and 1884 Russian budgets now match the recorded game.
+- Restore rival worker assignments during civil disorder. Both recorded one-year harvests match the population and food stores of all 45 cities.
+- Compare a playable nine-year flight to Alpha Centauri and the scored ending from the last checkpoint.
+- Complete the control-flow and segment inventory of Civilization 475.01, including hardware services, callback targets and all 23 overlays.
 - Keep the first discoverer of Future Technology when loading industrial campaigns. The original Chieftain research bonus can apply to subsequent discoveries.
 - Add the original 30,000-gold end-of-economy limit for DOS imports. Setting `dos_turn_treasury` to `null` lifts it.
 - Preserve each rival's last regional census until its own planning turn. City production uses the recorded posture when a campaign resumes.
@@ -140,7 +144,7 @@
 ## [0.64.0] - 2026-11-21
 
 - Rival ships sample islands for exploration and expeditions. A cruiser can persist on its chosen course, fight an encountered transport and resume the patrol after a save.
-- The **U** key and **Orders РІвЂ вЂ™ Unload** select a passenger for landing. The passenger spends its own movement to go ashore.
+- The **U** key and **Orders → Unload** select a passenger for landing. The passenger spends its own movement to go ashore.
 - Two playable scenarios cover a three-civilization encounter near Antium and a rival expedition choosing between two islands. [Frontier patrol](docs/NAVAL_PATROL.md)
 
 ## [0.63.0] - 2026-11-18
@@ -292,7 +296,7 @@
 
 ## [0.48.0] - 2026-11-13
 
-- Enable Game РІвЂ вЂ™ Retire during play. Voluntary retirement closes the current turn.
+- Enable Game → Retire during play. Voluntary retirement closes the current turn.
 - Show a retirement warning 20 years before the difficulty-specific final year.
   Players can finish the campaign or continue playing past the deadline.
 - Save and restore the decision and extended play. A later conquest can still

@@ -109,6 +109,118 @@ def inspect_code(decoder, data, module, entry_points, root_starts, references):
     return len(functions), sum(edges.values()), unused
 
 
+def inspect_services(decoder, raw, image, catalog, references, game_entries, overlays, requirements):
+    regions = [(int(a,16), int(b,16), owner) for a,b,owner,_ in catalog["image_regions"]]
+    cursor = 0
+    for start,stop,owner in regions:
+        if start != cursor or not start < stop <= len(image) or owner not in requirements | {"data","runtime","overlay-window"}:
+            raise ValueError(f"Invalid resident image region at {start:05x}")
+        cursor = stop
+    if cursor != len(image):
+        raise ValueError("Missing resident image tail")
+    window, end = next((a,b) for a,b,o in regions if o == "overlay-window")
+    if any(image[window:end]) or any(row["bytes"] > end-window for row in overlays):
+        raise ValueError("Invalid shared overlay window")
+    for start,stop,owner in regions:
+        if start in (0x20588,0x23871) and any(image[start:stop]):
+            raise ValueError("Unexpected code in resident alignment")
+
+    system_targets = {addr for addr in references if addr not in game_entries}
+    if system_targets != {int(s,16) for s in catalog["game_imports"]}:
+        raise ValueError("Resident service imports differ")
+    header = struct.unpack_from("<14H", raw)
+    stub = 16*(header[4]+header[11])
+    ip,cs = struct.unpack_from("<HH",raw,stub)
+    root_end = (header[2]-1)*512+(header[1] or 512)
+    marker = b"Packed file is corrupt"
+    cursor = raw.index(marker,stub,root_end)+len(marker)
+    link_segments = {0,cs,window//16} | {a//16 for a,_,_ in regions if a >= end}
+    link_segments.update(int(s,16) for s in catalog["resident_segments"])
+    fixups = set()
+    for bank in range(16):
+        count = struct.unpack_from("<H",raw,cursor)[0]
+        cursor += 2
+        if cursor+2*count > root_end:
+            raise ValueError("Truncated EXEPACK relocation block")
+        for offset in struct.unpack_from(f"<{count}H",raw,cursor):
+            pos = bank*65536+offset
+            if pos in fixups or pos+2 > len(image) or struct.unpack_from("<H",image,pos)[0] not in link_segments:
+                raise ValueError(f"Unclassified segment relocation at {pos:05x}")
+            fixups.add(pos)
+        cursor += 2*count
+    pending = list(system_targets) + [cs*16+ip] + [int(s,16) for s in catalog["entry_points"]]
+    bound = dict(catalog["device_slots"])
+    driver_calls = set()
+    for slot in range(111):
+        pos = 0x75f+7*slot
+        record = image[pos:pos+7]
+        if not any(record):
+            if slot in bound:
+                raise ValueError(f"Named empty driver slot {slot}")
+            continue
+        if not bound.get(slot):
+            raise ValueError(f"Unclassified driver slot {slot}")
+        if record == b"\0\0\xea\0\0\0\0":
+            pending.append(pos+2)
+        elif record[0] == 0xe8 and pos+3+struct.unpack_from("<h",record,1)[0] == 0x724 and not any(record[3:]):
+            driver_calls.add(pos)
+            pending.append(pos)
+        else:
+            raise ValueError(f"Invalid device dispatch slot {slot}")
+
+    indirect = {int(s,16):(op,arg) for s,op,arg,why in catalog["indirect_transfers"] if why}
+    tables = {int(s,16):(int(a,16),n) for s,(a,n) in catalog["runtime_switches"].items()}
+    terminal = {int(s,16) for s in catalog["nonreturning"]}
+    found_indirect, callbacks, seen, occupied = set(), set(), set(), {}
+    while pending:
+        pos = pending.pop()
+        if pos in seen:
+            continue
+        if pos in game_entries:
+            callbacks.add(pos)
+            continue
+        if not (0 <= pos < 0x181c or 0x20598 <= pos < 0x23871) or pos in occupied:
+            raise ValueError(f"Service flow reaches data or an instruction interior at {pos:05x}")
+        base = 0 if pos < 0x181c else 0x20580
+        ins = next(decoder.disasm(image[pos:pos+15],pos-base,count=1),None)
+        if ins is None or any(p in occupied for p in range(pos,pos+ins.size)):
+            raise ValueError(f"Invalid service instruction at {pos:05x}")
+        seen.add(pos)
+        for p in range(pos,pos+ins.size):
+            occupied[p] = pos
+        jump = ins.group(CS_GRP_JUMP) or ins.mnemonic.startswith("loop")
+        if jump or ins.group(CS_GRP_CALL):
+            if any(op.type != X86_OP_IMM for op in ins.operands):
+                if indirect.get(pos) != (ins.mnemonic,ins.op_str):
+                    raise ValueError(f"Unclassified service callback at {pos:05x}")
+                found_indirect.add(pos)
+                if pos in tables:
+                    table,count = tables[pos]
+                    if base+ins.operands[0].mem.disp != table:
+                        raise ValueError("Runtime dispatch table moved")
+                    pending.extend(base+t for t in struct.unpack_from(f"<{count}H",image,table))
+            elif ins.mnemonic in ("lcall","ljmp"):
+                target = 16*ins.operands[0].imm+ins.operands[1].imm
+                # The IRQ chain and deferred device targets are written at runtime.
+                if target or pos >= 0xa68:
+                    pending.append(target)
+            else:
+                pending.append(base+(ins.operands[0].imm & 0xffff))
+        if pos not in terminal and pos not in driver_calls and not ins.group(CS_GRP_RET) and not ins.group(CS_GRP_IRET) and ins.mnemonic not in ("jmp","ljmp","hlt"):
+            pending.append(pos+ins.size)
+    # The picture reader receives one of two far callbacks from resident file I/O.
+    for setter in (0x20094,0x200fc,0x20133):
+        offset, segment = struct.unpack_from("<H", image,setter+4)[0], struct.unpack_from("<H",image,setter+10)[0]
+        if image[setter:setter+4] != b"\xc7\x06\x3a\xe8" or image[setter+6:setter+10] != b"\xc7\x06\x3c\xe8":
+            raise ValueError("Invalid picture stream callback assignment")
+        callbacks.add(16*segment+offset)
+    if found_indirect != set(indirect) or callbacks != {int(s,16) for s in catalog["game_callbacks"]} or not callbacks <= game_entries:
+        raise ValueError("Resident callback census differs")
+    print(f"Resident services: {len(system_targets)} game imports, {len(bound)} device slots, "
+          f"{len(seen)} reachable instructions and {len(indirect)} classified indirect transfers")
+    print(f"Resident image: {len(regions)} contiguous regions, {len(image)} bytes and {len(fixups)} segment relocations")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("installation", type=Path)
@@ -135,8 +247,10 @@ def main():
         edges += branches
         print(f"{module['id']}: {count} functions, {branches} transfers, {len(unused)} unreachable bytes")
     print(f"{functions} overlay functions, {edges} classified control transfers")
-    count,branches,_=inspect_code(decoder,unpack_exepack(raw),root,entries,root_starts,references)
+    image=unpack_exepack(raw)
+    count,branches,_=inspect_code(decoder,image,root,entries,root_starts,references)
     print(f"{count} resident game functions, {branches} classified control transfers")
+    inspect_services(decoder,raw,image,native["services"],references,root_starts,catalog,requirements)
 
 
 if __name__ == "__main__":

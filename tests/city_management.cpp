@@ -180,6 +180,13 @@ int main() {
             check(selected.size()==indices.size(),"worker count");
             for (size_t i=0;i<selected.size();++i) check(selected[i].x==indices.at(i).asInt(),"worker selection");
         }
+        const std::vector<LaborTile> pasture={{1,0,{4,1,0}},{2,0,{4,1,0}},{3,0,{4,1,0}},{4,0,{4,1,0}}};
+        const auto staffing=[&](uint64_t food,uint64_t specialists,bool disorder) {
+            return allocateCityLabor(pasture,{2,1,0},4,food,0,rules.economy.scarcityWeights,{},specialists,disorder).size();
+        };
+        check(staffing(8,0,false)==4,"orderly city uses its whole workforce");
+        check(staffing(8,1,true)==2,"disorder retains a specialist and adds an entertainer after food allocation");
+        check(staffing(20,1,true)==3,"urgent food allocation precedes the additional entertainer");
         const std::array<std::string,6> governments={"anarchy","despotism","monarchy","communism","republic","democracy"};
         for (const auto& c:fixture["celebration"].array) {
             const int regime=c["government"].asInt();Game game(rules,limits);game.newGame(1);
