@@ -68,11 +68,16 @@ void Game::refreshDosRegionPlans(int owner) {
     const auto* player=participant(owner);
     if (!player && owner!=barbarianOwner()) return;
     const int slot=player ? player->slot : 0;
-    if (dosTroopCensus_) {
-        (*dosTroopCensus_)[slot]=std::count_if(units_.begin(),units_.end(),[&](const Unit& u) {
+    if (dosTroopCensus_ || dosMilitaryPower_) {
+        uint64_t troops=0,power=0;
+        for (const auto& u:units_) if (u.owner==owner) {
             const auto& type=rules_.units[size_t(u.type)];
-            return u.owner==owner && !u.cityReserve && !type.foundCity && type.ability!="nuclear";
-        });
+            if (type.ability=="nuclear") continue;
+            if (!u.cityReserve && !type.foundCity) ++troops;
+            power+=uint64_t(type.attack)+type.defense;
+        }
+        if (dosTroopCensus_) (*dosTroopCensus_)[slot]=troops;
+        if (dosMilitaryPower_) (*dosMilitaryPower_)[slot]=power;
     }
     if (!dosRegionPlans_ || !rules_.rivalStrategy.enabled || replacementSites_.dosRanks.empty()) return;
     auto& plans=*dosRegionPlans_;auto& own=plans.at(slot);
@@ -80,7 +85,7 @@ void Game::refreshDosRegionPlans(int owner) {
     auto rankAt=[&](int x,int y) {return sites.dosRanks.at(sites.region[size_t(y)*rules_.width+x]);};
     for (auto& row:own) row.attack=row.defense=row.cities=0;
     for (const auto& u:units_) {
-        if (u.owner!=owner || u.cityReserve || !rules_.terrains[size_t(tile(u.x,u.y)->terrain)].land) continue;
+        if (u.owner!=owner || !rules_.terrains[size_t(tile(u.x,u.y)->terrain)].land) continue;
         const auto& unit=rules_.units[size_t(u.type)];
         if (unit.ability=="nuclear") continue;
         auto& row=own.at(rankAt(u.x,u.y));row.attack+=unit.attack;row.defense+=unit.defense;

@@ -62,23 +62,35 @@ int continueRound(Game& g,Game& resumed,const scrp::SaveStore* disk=nullptr,cons
     }
     throw std::runtime_error("Original campaign round did not finish");
 }
-void fullSaveCampaign(const Rules& rules,const Limits& limits,const scrp::SaveStore& disk) {
+void fullSaveCampaign(const Rules& rules,const Limits& limits,const std::string& directory,int seed,bool automate,
+                      const std::string& ending) {
+    const scrp::SaveStore disk(directory);
     Game live(rules,limits);
-    live.newGame(93,"romans",0,"",std::nullopt,3);
+    live.newGame(seed,"romans",0,"",std::nullopt,3);
     Game replay=live;std::string error;
     const auto settler=std::find_if(live.units().begin(),live.units().end(),[&](const Unit& u) {
         return !u.owner && rules.units[size_t(u.type)].foundCity;
     });
     check(settler!=live.units().end(),"missing initial settlers");
-    const Command found{Order::FoundCity,settler->id,0,0,"Rome"};
-    check(replay.save(disk,"campaign.json",error) && replay.load(disk,"campaign.json",error),error);
-    check(live.apply(found,error) && replay.apply(found,error),error);
-    size_t decisions=1;
+    size_t decisions=0;
+    auto issue=[&](const Command& cmd) {
+        check(replay.save(disk,"campaign.json",error) && replay.load(disk,"campaign.json",error),error);
+        check(live.apply(cmd,error) && replay.apply(cmd,error),error);
+        check(encoded(live)==encoded(replay),"opening changed after reload");
+        ++decisions;
+    };
+    issue({Order::FoundCity,settler->id,0,0,"Rome"});
+    if (automate) issue({Order::AutoProduction,0,0,0,{},live.capital()});
+    std::ofstream years(directory+"/years-"+std::to_string(seed)+".txt");
+    years<<live.turn()<<' '<<live.year()<<' '<<live.difficulty()<<'\n';
     while (!live.gameOver()) {
         check(live.turn()<1200,"campaign exceeded the classic calendar");
+        const auto turn=live.turn();
         decisions+=continueRound(live,replay,&disk,&limits);
+        if (live.turn()!=turn) years<<live.turn()<<' '<<live.year()<<' '<<live.difficulty()<<'\n';
         if (live.turn()%50==0) std::cout<<"Campaign turn "<<live.turn()<<", "<<decisions<<" orders"<<std::endl;
     }
+    check(bool(years) && live.outcomeName()==ending,"missing calendar or unexpected campaign ending");
     check(encoded(live)==encoded(replay) && live.fameId()==replay.fameId(),"campaign ending changed after reload");
     check(replay.save(disk,"campaign.json",error),error);
     Game final(rules,limits);check(final.load(disk,"campaign.json",error),error);
@@ -166,7 +178,14 @@ void original(const Rules& rules,const Limits& limits,const char* exportDir) {
             const int owner=slot==h.human ? 0 : slot;
             check(g.participant(owner) && g.eliminated(owner)==!(h.alive&(1<<slot)),"historical roster or eliminated color");
         }
-        if (exportDir) check(g.save(scrp::SaveStore(exportDir),"slot-"+std::to_string(i)+".json",error),error);
+        if (exportDir) {
+            check(g.save(scrp::SaveStore(exportDir),"slot-"+std::to_string(i)+".json",error),error);
+            std::ofstream votes(std::string(exportDir)+"/council-"+std::to_string(i)+".txt");
+            for (const auto& a:g.participants()) for (const auto& b:g.participants())
+                if (a.owner && b.owner && a.owner!=b.owner && !g.eliminated(a.owner) && !g.eliminated(b.owner))
+                    votes<<a.slot<<' '<<b.slot<<' '<<g.favorsWar(a.owner,b.owner)<<'\n';
+            check(bool(votes),"Cannot export council decisions");
+        }
         const int decisions=roundTrip(g,rules,limits,exportDir,i);
         std::cout<<"DOS slot "<<i<<", turn "<<h.turn<<", cities "<<cities<<", units "<<units
                  <<", "<<decisions<<" restored decisions passed\n";++count;
@@ -184,7 +203,9 @@ int main(int argc,char** argv) {
         check(scrp::Vfs::mountDir("assets"),"mount game data");std::string error;
         Rules rules;Limits limits;check(rules.load(error) && limits.load(error),error);
         if (argc==3 && std::string(argv[1])=="--full-save-campaign") {
-            fullSaveCampaign(rules,limits,scrp::SaveStore(argv[2]));return 0;
+            fullSaveCampaign(rules,limits,argv[2],93,false,"defeat");
+            fullSaveCampaign(rules,limits,argv[2],3,true,"year_limit");
+            return 0;
         }
         if ((argc==4 || argc==5) && std::string(argv[1])=="--resume-scenarios") {
             if (argc==5) check(scrp::Vfs::mountDir(argv[4]),"Mount licensed reference installation");
@@ -217,13 +238,52 @@ int main(int argc,char** argv) {
         setWord(s,0x548+regionOffset,5);setWord(s,0x788+regionOffset,7);
         setWord(s,0x888+regionOffset,13);setWord(s,0x988+regionOffset,2);
         setWord(s,0x158+2*(28*2+1),-3);
+        setWord(s,0x718+2,91);setWord(s,0x718+4,56);
         check(g.importDosSave(s,m,error),error);
         const auto imported=g.snapshot();
+        uint64_t power=0;
+        check(scrp::Json::readUInt64(imported["dos_military_power"].at(2),power) && power==56,
+              "mapped the human strength to the wrong slot");
+        auto badCensus=imported;
+        for (auto& entry:badCensus.object) if (entry.first=="dos_military_power") entry.second.array.pop_back();
+        Game validation(rules,limits);
+        check(!validation.restore(badCensus,error),"accepted incomplete military census");
+        auto oneWay=s;
+        setWord(oneWay,0x648+2*(8+2),1);
+        setWord(oneWay,0x648+2*(16+1),64);
+        check(validation.importDosSave(oneWay,m,error) && validation.hasContact(1,0) && !validation.hasContact(0,1),
+              "lost the rival's one-sided contact");
+        check(validation.restore(validation.snapshot(),error) && validation.hasContact(1,0) && !validation.hasContact(0,1),
+              "changed diplomatic direction after reload");
+        for (bool overview:{false,true}) {
+            const auto report=validation.embassyReport(1,overview);
+            check(report && report->relations.empty(),"a rival-only contact leaked into the player's report");
+        }
+        auto council=oneWay;
+        setWord(council,12,14);setWord(council,0x778+2*3,3);
+        const int third=0x26c0+12*(128*3+4);
+        std::copy_n(council.begin()+0x26c0+12*(128+4),12,council.begin()+third);
+        council[third+1]=27;
+        setWord(council,0x718+2*3,55);
+        check(validation.importDosSave(council,m,error) && !validation.favorsWar(1,3),
+              "council ignored a stronger human opponent");
+        setWord(council,0x718+2*3,56);
+        check(validation.importDosSave(council,m,error) && validation.favorsWar(1,3),
+              "equal military strength should permit war");
+        setWord(council,0x888+2*(16*3+1),14);
+        check(validation.importDosSave(council,m,error) && !validation.favorsWar(1,3),
+              "council ignored regional danger to its cities");
+        Game turn(g),resumed(rules,limits);
+        check(resumed.restore(imported,error),error);
+        continueRound(turn,resumed);
+        const auto after=turn.snapshot();
+        check(scrp::Json::readUInt64(after["dos_military_power"].at(2),power) && power==2,
+              "city reserve omitted from military strength");
         check(imported["dos_barbarian_slot_active"].type==scrp::JsonValue::Type::Bool &&
               !imported["dos_barbarian_slot_active"].boolean,"inactive barbarian slot on DOS import");
         auto legacyRoster=imported;
         legacyRoster.object.erase(std::remove_if(legacyRoster.object.begin(),legacyRoster.object.end(),
-            [](const auto& field){return field.first=="dos_barbarian_slot_active";}),legacyRoster.object.end());
+            [](const auto& field){return field.first=="dos_barbarian_slot_active" || field.first=="dos_military_power";}),legacyRoster.object.end());
         Game oldCampaign(rules,limits);
         check(oldCampaign.restore(legacyRoster,error) && oldCampaign.snapshot()["dos_barbarian_slot_active"].boolean,
               "legacy conquest eligibility changed on reload");

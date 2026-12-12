@@ -167,6 +167,7 @@ bool Game::diplomaticAudience(const Command& command,std::string& message) {
         if (amount) {foreignTreasuries_[owner]=money(owner)+amount;money_+=amount;}
         setRivalAccord(owner,0,true);setRivalAccord(target,0,false);
         hostilities_[{target,0}].grudge=true;
+        dosRivalTreaties_.erase(owner);
         auto& contact=contacts_[owner];contact.received=true;contact.turn=turn_;
         contact.defer=amount ? 0 : rules_.peaceMeeting.treatyDelay;
         audience_={};message="notice.intervention_accepted";return true;
@@ -247,6 +248,7 @@ bool Game::diplomaticAudience(const Command& command,std::string& message) {
         audience_={};message="notice.audience_ended";return true;
     }
     if ((command.name=="decline" && !audience_.received) || (command.name=="leave" && audience_.received)) {
+        dosRivalTreaties_.erase(audience_.owner);
         auto& contact=contacts_[audience_.owner];contact.turn=turn_;contact.received=contact.received || audience_.received;contact.defer=0;
         message=audience_.received ? "notice.audience_ended" : "notice.audience_declined";
         audience_={};return true;
@@ -398,6 +400,7 @@ bool Game::peaceResponse(const Command& command,std::string& message) {
     } else {
         auto& contact=next.contacts_[owner];contact.turn=turn_;contact.received=true;contact.defer=0;
         if(accepting || senate) {
+            next.dosRivalTreaties_.erase(owner);
             if (next.peaceTreaties_.try_emplace(std::minmax(0,owner),false).second) {
                 const auto* partner=participant(owner);
                 const auto& identity=partner ? partner->civilization : rules_.civilizations.at(size_t(owner)).id;

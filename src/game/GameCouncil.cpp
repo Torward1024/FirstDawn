@@ -14,6 +14,7 @@ const std::vector<size_t>& Game::councilRegions() const {
 }
 bool Game::hasContact(int first,int second) const {
     if (first==second) return false;
+    if (!second) if (auto it=dosRivalTreaties_.find(first);it!=dosRivalTreaties_.end()) return it->second&1;
     if (!first || !second) return contacts_.count(first ? first : second)!=0;
     return pairContacts_.count(std::minmax(first,second))!=0;
 }
@@ -23,6 +24,9 @@ bool Game::grudge(int observer,int other) const {
     return entry!=hostilities_.end() && entry->second.grudge;
 }
 int64_t Game::militaryPower(int owner) const {
+    if (dosMilitaryPower_) {
+        if (const auto* player=participant(owner)) return int64_t(dosMilitaryPower_->at(player->slot));
+    }
     int64_t total=0;
     for (const auto& u:units_) if (u.owner==owner) {
         const auto& type=rules_.units[size_t(u.type)];
@@ -71,33 +75,46 @@ int Game::exchangeAdvance(int recipient,int donor,bool weighted) const {
     return -1;
 }
 
-bool Game::favorsWar(int judge,int other,const std::vector<size_t>& regions) const {
+bool Game::favorsWar(int judge,int other) const {
+    if (judge<=0 || other<=0 || judge==other || !participant(judge) || !participant(other) ||
+        eliminated(judge) || eliminated(other)) return false;
     if (rules_.peaceMeeting.senate.count(government(judge))) return false;
     if (std::any_of(cities_.begin(),cities_.end(),[&](const City& c){return c.owner==other && cityEffect(c,"peace_offer");})) return false;
+    const auto humanPower=militaryPower(0);
+    if ((hasContact(judge,0) && !atPeace(judge,0) && !allied(other,0) && militaryPower(other)<humanPower) ||
+        (hasContact(other,0) && !atPeace(other,0) && !allied(judge,0) && militaryPower(judge)<humanPower)) return false;
+
     struct Forces {ContinentForce own,opponent;};
     std::map<size_t,Forces> areas;
-    auto region=[&](int x,int y){return regions.at(size_t(y)*rules_.width+x);};
-    uint64_t humanPower=0,ownPower=0,otherPower=0,ownNuclear=0,otherNuclear=0;
-    for (const auto& u:units_) {
-        if (u.owner && u.owner!=judge && u.owner!=other) continue;
-        const auto& spec=rules_.units.at(size_t(u.type));
-        if (spec.ability=="nuclear") {
-            if (u.owner==judge) ++ownNuclear;
-            if (u.owner==other) ++otherNuclear;
-            continue;
+    int64_t ownNuclear=0,otherNuclear=0;
+    if (dosRegionPlans_) {
+        // The council sees each participant's last assessment, even after units move or die.
+        const auto& a=dosRegionPlans_->at(participant(judge)->slot);
+        const auto& b=dosRegionPlans_->at(participant(other)->slot);
+        for (size_t rank=1;rank+1<a.size();++rank)
+            areas[rank]={{a[rank].attack,a[rank].defense,a[rank].cities},
+                         {b[rank].attack,b[rank].defense,b[rank].cities}};
+        const auto own=reportedActiveForces(judge),opponent=reportedActiveForces(other);
+        for (size_t i=0;i<rules_.units.size();++i) if (rules_.units[i].ability=="nuclear") {
+            ownNuclear+=own[i];otherNuclear+=opponent[i];
         }
-        const auto strength=uint64_t(spec.attack)+uint64_t(spec.defense);
-        if (!u.owner) {humanPower+=strength;continue;}
-        const bool own=u.owner==judge;
-        (own ? ownPower : otherPower)+=strength;
-        if (!rules_.terrains[size_t(tile(u.x,u.y)->terrain)].land) continue;
-        auto& f=areas[region(u.x,u.y)];auto& army=own ? f.own : f.opponent;
-        army.attack+=spec.attack;army.defense+=spec.defense;
+    } else {
+        const auto& regions=councilRegions();
+        auto region=[&](int x,int y){return regions.at(size_t(y)*rules_.width+x);};
+        for (const auto& u:units_) {
+            if (u.owner!=judge && u.owner!=other) continue;
+            const auto& spec=rules_.units.at(size_t(u.type));
+            if (spec.ability=="nuclear") {
+                ++(u.owner==judge ? ownNuclear : otherNuclear);
+                continue;
+            }
+            if (!rules_.terrains[size_t(tile(u.x,u.y)->terrain)].land) continue;
+            auto& f=areas[region(u.x,u.y)];auto& army=u.owner==judge ? f.own : f.opponent;
+            army.attack+=spec.attack;army.defense+=spec.defense;
+        }
+        for (const auto& c:cities_) if (c.owner==judge) ++areas[region(c.x,c.y)].own.cities;
     }
-    if (ownNuclear<otherNuclear ||
-        (hasContact(judge,0) && !atPeace(judge,0) && otherPower<humanPower) ||
-        (hasContact(other,0) && !atPeace(other,0) && ownPower<humanPower)) return false;
-    for (const auto& c:cities_) if (c.owner==judge) ++areas[region(c.x,c.y)].own.cities;
+    if (ownNuclear<otherNuclear) return false;
     int wars=atPeace(judge,other) ? 1 : 0;
     for (const auto& p:participants_) if (p.owner!=judge && p.owner!=other && hasContact(judge,p.owner) && !atPeace(judge,p.owner)) ++wars;
     const auto& civ=rules_.civilizations.at(size_t(rules_.civilization(participant(judge)->civilization)));
@@ -117,7 +134,10 @@ bool Game::favorsWar(int judge,int other,const std::vector<size_t>& regions) con
 void Game::setRivalAccord(int first,int second,bool peace) {
     const auto pair=std::minmax(first,second);
     const bool wasPeace=peaceTreaties_.count(pair)!=0;
-    if (!first || !second) surpriseAttacks_.erase(first ? first : second);
+    if (!first || !second) {
+        surpriseAttacks_.erase(first ? first : second);
+        dosRivalTreaties_.erase(first ? first : second);
+    }
     if (peace) {
         peaceTreaties_.try_emplace(pair,false);
         for (const auto& key:{std::pair<int,int>{first,second},{second,first}}) {
@@ -141,8 +161,7 @@ void Game::meetRivals(int first,int second) {
     const auto period=uint64_t(rules_.rivalCouncil.reviewPeriod);
     if (!fresh && (turn_%period+participant(first)->slot+participant(second)->slot)%period) return;
     if (grudge(first,second) || grudge(second,first)) return;
-    const auto& regions=councilRegions();
-    if (favorsWar(first,second,regions) || favorsWar(second,first,regions)) {
+    if (favorsWar(first,second) || favorsWar(second,first)) {
         if (fresh || atPeace(first,second)) setRivalAccord(first,second,false);
         return;
     }
@@ -197,6 +216,10 @@ void Game::reviewContacts(int owner) {
     auto surprise=surpriseAttacks_.find(owner);
     if (surprise!=surpriseAttacks_.end() && !surprise->second && !random(rules_.rivalCouncil.surpriseRange)) surprise->second=true;
     if (turn_%uint64_t(rules_.rivalCouncil.contactPeriod)) return;
+    if (auto it=dosRivalTreaties_.find(owner);it!=dosRivalTreaties_.end()) {
+        if (!(it->second&16)) it->second&=~1;
+        it->second&=~16;
+    }
     for (auto it=pairContacts_.begin();it!=pairContacts_.end();) {
         const auto [a,b]=it->first;
         if (a!=owner && b!=owner) {++it;continue;}

@@ -422,13 +422,54 @@ def compare_industrial_turn(directory, slot, save, map_file, recordings):
     return round_number > 0
 
 
-def compare(image, modules, sve, imported, calendar):
+def compare_council(loaded, image, sve, path):
+    # Enter the first half of the bilateral review. The native caller checks
+    # the military recommendation, the Great Wall and the judge's government.
+    cpu = Uc(UC_ARCH_X86, UC_MODE_16)
+    cpu.mem_map(0, 0x100000)
+    cpu.mem_write(0, image[:0x2a1b0])
+    cpu.mem_write(DATA, bytes(loaded.mem_read(DATA,65536)))
+    cpu.reg_write(UC_X86_REG_DS,DATA//16)
+    cpu.reg_write(UC_X86_REG_SS,DATA//16)
+    human, alive = word(cpu, DATA+0xe710), sve[12]
+    rivals = [i for i in range(1,8) if i != human and alive & (1 << i)]
+    pairs = {(a,b) for a in rivals for b in rivals if a != b}
+    rows = path.read_text(encoding="ascii").splitlines()
+    votes = {(a,b):vote for a,b,vote in (map(int,line.split()) for line in rows)}
+    if set(votes) != pairs or len(rows) != len(pairs):
+        raise ValueError("Council roster differs from the living DOS rivals")
+    stop = cpu.hook_add(UC_HOOK_CODE, lambda c,*_: c.emu_stop(), begin=0x158ce, end=0x158ce)
+    try:
+        for (a,b), vote in votes.items():
+            cpu.reg_write(UC_X86_REG_CS,0x14f6)
+            cpu.reg_write(UC_X86_REG_BP,0xd000)
+            cpu.reg_write(UC_X86_REG_SP,0xcff0)
+            cpu.mem_write(DATA+0xd006,struct.pack("<HH",a,b))
+            cpu.emu_start(0x157b3,0x157e6,count=3000)
+            pc = 16*cpu.reg_read(UC_X86_REG_CS)+cpu.reg_read(UC_X86_REG_IP)
+            if pc not in (0x157e6,0x158ce) or vote != int(pc==0x158ce):
+                raise ValueError(f"Council vote {a} against {b} differs, game {vote}, DOS branch {pc:#x}")
+    finally:
+        cpu.hook_del(stop)
+    return len(votes)
+
+
+def loaded_campaign(image, modules, sve):
     cpu = Uc(UC_ARCH_X86, UC_MODE_16)
     cpu.mem_map(0, 0x100000)
     cpu.mem_write(DATA, image[0x2a1b0:][:65536])
     for reg, val in [(UC_X86_REG_CS, CODE//16),(UC_X86_REG_DS, DATA//16),(UC_X86_REG_SS, DATA//16)]:
         cpu.reg_write(reg, val)
     fields = native_load(cpu, modules[11], sve)
+    return cpu, fields
+
+
+def compare(image, modules, sve, imported, calendar, council):
+    cpu, fields = loaded_campaign(image, modules, sve)
+    for name,offset in (("dos_troop_census",0x6d8),("dos_military_power",0x718)):
+        if list(map(int,imported[name])) != [word(cpu,fields[offset]+2*i) for i in range(8)]:
+            raise ValueError(f"Incorrect native table {name}")
+    votes = compare_council(cpu, image, sve, council)
     plans = imported["replacement_sites"]["dos_plans"]
     for slot in range(8):
         for rank in range(16):
@@ -443,7 +484,27 @@ def compare(image, modules, sve, imported, calendar):
     if cpu.reg_read(UC_X86_REG_IP) != 0x2597 or word(cpu, fields[0x93ba]) != int(imported["peace_turns"]):
         raise ValueError("The resumed DOS peace clock differs")
     events = native_history(cpu, modules[9], fields)
-    rows = imported["campaign_history"]["events"]
+    compare_history(sve, imported, events, calendar)
+    return len(fields), len(events), retirement_turn(cpu,image), sites, votes
+
+
+def compare_history(sve, imported, events, calendar):
+    history = imported["campaign_history"]
+    rows = history["events"][:int(history["dos_entries"])]
+    human = int.from_bytes(sve[2:4], "little")
+    alternate = int.from_bytes(sve[0x93de:0x93e0], "little")
+    rules = json.loads(Path("assets/data/rules.json").read_text(encoding="utf8"))
+    ids = json.loads(Path("assets/data/dos_saves.json").read_text(encoding="utf8"))
+    cities = {}
+
+    def nation(slot):
+        if slot == human:
+            return imported["civilization"]
+        if not slot:
+            return "barbarians"
+        return rules["competition"]["slots"][slot-1][(alternate >> slot) & 1]
+
+
     kinds = {1:"found",2:"war",3:"peace",5:"discovery",6:"first_unit",8:"government",
              9:"capture",10:"wonder",11:"census",12:"standings",13:"elimination"}
     if len(rows) != len(events):
@@ -466,11 +527,42 @@ def compare(image, modules, sve, imported, calendar):
             displayed += turn-calendar["calendar"][-1][0]
         if displayed != year:
             raise ValueError(f"Replay calendar differs on turn {turn}: {displayed}, DOS {year}")
-        if tag in (1,9) and (row["x"], row["y"]) != (payload[2],payload[3]):
-            raise ValueError("Replay city moved")
-        if tag == 11 and (int(row["cities"]),int(row["population"])) != (payload[0],10000*int.from_bytes(payload[1:3],"big")):
-            raise ValueError("Replay census differs")
-    return len(fields), len(events), retirement_turn(cpu,image), sites
+        slot, detail = human, None
+        if tag in (1,9):
+            slot, name, x, y = payload[:4]
+            if (row["x"],row["y"]) != (x,y):
+                raise ValueError("Replay city moved")
+            if slot == 255:
+                slot = cities.pop((x,y),0)
+            else:
+                cities[x,y] = slot
+            address = 0x6970 + 13*name
+            detail = sve[address:address+13].split(b"\0",1)[0].decode("cp437").rstrip(" ")
+        elif tag in (2,3):
+            slot, detail = payload[0] >> 4, nation(payload[0] & 15)
+        elif tag in (5,6,8,10):
+            slot, index = payload[:2]
+            if tag == 5:
+                detail = rules["research"]["offer_selection"]["order"][index]
+            elif tag == 10:
+                detail = ids["buildings"][index+23]
+            else:
+                detail = ids["units" if tag == 6 else "governments"][index]
+        elif tag == 11:
+            if (int(row["cities"]),int(row["population"])) != (payload[0],10000*int.from_bytes(payload[1:3],"big")):
+                raise ValueError("Replay census differs")
+        elif tag == 12:
+            order = [nation(n) for pair in payload[:4] for n in (pair >> 4,pair & 15) if n]
+            if row["order"] != order:
+                raise ValueError(f"Replay standings differ on turn {turn}")
+        elif tag == 13:
+            slot, victor = payload[:2]
+            if victor:
+                detail = nation(victor)
+        if (row["slot"],row["nation"],row.get("detail","")) != (slot,nation(slot),detail or ""):
+            raise ValueError(f"Replay payload differs on turn {turn}: {row}, expected {slot}, {nation(slot)}, {detail}")
+        if tag == 13:
+            alternate ^= 1 << slot
 
 
 def advisor_fixture(save):
@@ -512,7 +604,7 @@ def compare_report_frames(game, installation, slot, frames):
                 raise ValueError(f"Complete {report} screen differs in slot {slot}")
 
 
-def replay_dos_scenario(game, test_program, installation, slot, scenario):
+def replay_dos_scenario(game, test_program, installation, slot, scenario, reference):
     with tempfile.TemporaryDirectory(prefix="dos-replay-", dir="build") as name:
         saves = Path(name).resolve()
         subprocess.run([str(game.resolve()), "--resources", str(installation.resolve()), "--dos-slot", str(slot),
@@ -521,9 +613,42 @@ def replay_dos_scenario(game, test_program, installation, slot, scenario):
         manifest.write_text(json.dumps([{"path": str(scenario), "dos_slot": slot}]), encoding="utf8")
         subprocess.run([str(test_program.resolve()), "--resume-scenarios", str(manifest), str(saves),
                         str(installation.resolve())], check=True)
+        snapshot = json.loads((saves/"resume.json").read_text(encoding="utf8"))
+        final = snapshot.get("payload",snapshot)
+        image, modules, calendar = reference
+        sve = (installation/f"CIVIL{slot}.SVE").read_bytes()
+        cpu, fields = loaded_campaign(image, modules, sve)
+        events = native_history(cpu, modules[9], fields)
+        compare_history(sve, final, events, calendar)
+        print(f"{scenario.stem}: {len(events)} DOS events intact through turn {final['turn']}")
+        return final
 
 
-def compare_ending_boundary(game, test_program, source, map_file, sample):
+def compare_flight(launch, arrival, strict):
+    # The earlier save has the following years of rival decisions still to play.
+    # The later save records their outcome in its historical log.
+    first, last = (row["campaign_history"] for row in (launch, arrival))
+    start, end = int(first["dos_entries"]), int(last["dos_entries"])
+    if first["events"][:start] != last["events"][:start] or end <= start:
+        raise ValueError("The two checkpoints do not share the launch history")
+    original = last["events"][start:end]
+    actual = first["events"][start:]
+    # Both peace agreements, the change of government and the new settlement
+    # were recorded on the same turn. Their order matters.
+    if [event for event in actual if event["turn"]=="436"] != [event for event in original if event["turn"]=="436"]:
+        raise ValueError("Diplomacy or settlement orders differ on the 1886 turn")
+    if launch["turn"]!=arrival["turn"] or launch["outcome"]!=arrival["outcome"]:
+        raise ValueError("Flight outcomes differ between launch and approach")
+    print(f"Flight: {start} common historical events, {len(original)} further DOS events")
+    for name, rows, other in (("DOS",original,actual),("FirstDawn",actual,original)):
+        for event in rows:
+            if event not in other:
+                print(f"  {name} only: turn {event['turn']} {event['nation']} {event['kind']} {event.get('detail','')}")
+    if strict and (original!=actual or launch["civilization_score"]!=arrival["civilization_score"]):
+        raise ValueError("The full flight history or score breakdown differs from the DOS recording")
+
+
+def compare_ending_boundary(game, test_program, source, map_file, sample, reference):
     state = bytearray(source)
     for offset,value in sample["header_words"]:
         struct.pack_into("<h",state,offset,value)
@@ -534,10 +659,10 @@ def compare_ending_boundary(game, test_program, source, map_file, sample):
         (directory/"CIVIL0.SVE").write_bytes(state)
         (directory/"CIVIL0.MAP").write_bytes(map_file)
         scenario = Path("tests/scenarios")/(sample["scenario"]+".json")
-        replay_dos_scenario(game, test_program, directory, 0, scenario)
+        replay_dos_scenario(game, test_program, directory, 0, scenario, reference)
 
 
-def compare_last_capital(game, test_program, source, map_file, samples):
+def compare_last_capital(game, test_program, source, map_file, samples, reference):
     """Recreate the two recorded Babylon positions from the original Russian start."""
     state = bytearray(source)
     human, rival = 1, 2
@@ -560,7 +685,7 @@ def compare_last_capital(game, test_program, source, map_file, samples):
         for y in (36, 37, 38):
             state[0x56c0 + x * 50 + y] |= 1 << human
     for sample in samples:
-        compare_ending_boundary(game, test_program, state, map_file, sample)
+        compare_ending_boundary(game, test_program, state, map_file, sample, reference)
 
 
 def compare_tacubaya_battle(image, launch, arrival, sample):
@@ -617,7 +742,10 @@ def main():
     parser.add_argument("--game", type=Path, help="Replay the retirement order in the built game at every checkpoint")
     parser.add_argument("--file-ui", type=Path, help="Compare the original file screens using firstdawn_startup_ui_tests and the recorded slots")
     parser.add_argument("--advisors", type=Path, help="Compare paginated reports and embassy dossiers using firstdawn_information_tests")
+    parser.add_argument("--strict-flight", action="store_true", help="Require identical flight histories and score components")
     args = parser.parse_args()
+    if args.strict_flight and not args.recorded_flight:
+        parser.error("--strict-flight requires --recorded-flight")
     raw = (args.installation/"CIV.EXE").read_bytes()
     if hashlib.sha256(raw).hexdigest() != SUPPORTED_SHA256:
         raise ValueError("Unsupported DOS executable")
@@ -652,7 +780,7 @@ def main():
                         if got[field]!=value:
                             raise ValueError(f"Original rival turn {n} differs in {field}: {got[field]}")
                 print(f"Slot {slot}: two recorded DOS turns matched for all seven civilizations")
-            buffers, events, retired, sites = compare(image,modules,saves[slot],saved,calendar)
+            buffers, events, retired, sites, votes = compare(image,modules,saves[slot],saved,calendar,name/f"council-{slot}.txt")
             if args.game:
                 outcome = subprocess.run([str(args.game.resolve()),"--resources",str(args.installation.resolve()),
                     "--dos-slot",str(slot),"--simulate","tests/scenarios/dos_retirement.json","--save-dir",name],
@@ -667,7 +795,7 @@ def main():
                     compare_report_frames(args.game, args.installation, slot, score["report_frames"])
                     print(f"Slot {slot}: {score['points']} points, {score['rating']}% and "
                           f"{len(score['report_frames'])} complete 64,000-pixel reports matched")
-            print(f"Slot {slot}: {buffers} native transfers, {sites} rival settlement targets, {events} replay entries, retirement on turn {retired}")
+            print(f"Slot {slot}: {buffers} native transfers, {sites} rival settlement targets, {votes} council votes, {events} replay entries, retirement on turn {retired}")
             count += 1
             total += events
     if not count:
@@ -719,10 +847,15 @@ def main():
             for file in directory.glob("slot-*.json"):
                 slot = int(file.stem.split("-")[1])
                 source = args.recorded_turns/f"CIVIL{slot}"
-                matched += compare_industrial_turn(directory,slot,source.with_suffix(".SVE").read_bytes(),
+                sve = source.with_suffix(".SVE").read_bytes()
+                state = json.loads(file.read_text(encoding="utf8"))
+                _,events,_,_,votes = compare(image,modules,sve,state.get("payload",state),calendar,directory/f"council-{slot}.txt")
+                print(f"Industrial slot {slot}: {events} historical events and {votes} council votes matched")
+                matched += compare_industrial_turn(directory,slot,sve,
                                                    source.with_suffix(".MAP"),reference["industrial_turns"])
             if matched != len(reference["industrial_turns"]):
                 raise ValueError("Missing recorded industrial continuation checkpoints")
+    native = image, modules, calendar
     if args.recorded_flight:
         if not args.game:
             parser.error("--recorded-flight requires --game")
@@ -732,7 +865,7 @@ def main():
             files = [base.with_suffix(ext) for ext in (".SVE", ".MAP")]
             if all(f.is_file() for f in files):
                 sources[tuple(hashlib.sha256(f.read_bytes()).hexdigest() for f in files)] = slot
-        flight_states = {}
+        flight_states, finals = {}, {}
         for checkpoint in reference["spaceflight_checkpoints"]:
             slot = sources.get((checkpoint["sve_sha256"],checkpoint["map_sha256"]))
             if slot is None:
@@ -740,15 +873,16 @@ def main():
             base = args.recorded_flight/f"CIVIL{slot}"
             flight_states[checkpoint["year"]] = base.with_suffix(".SVE").read_bytes()
             scenario = Path("tests/scenarios")/(checkpoint["scenario"]+".json")
-            replay_dos_scenario(args.game, args.test_program, args.recorded_flight, slot, scenario)
+            finals[checkpoint["year"]] = replay_dos_scenario(args.game, args.test_program, args.recorded_flight, slot, scenario, native)
             if checkpoint["year"]==1892:
                 compare_ending_boundary(args.game,args.test_program,flight_states[1892],
-                                        base.with_suffix(".MAP").read_bytes(),reference["ending_boundaries"]["rival_arrival"])
+                                        base.with_suffix(".MAP").read_bytes(),reference["ending_boundaries"]["rival_arrival"],native)
         compare_tacubaya_battle(image,flight_states[1884],flight_states[1892],reference["tacubaya_combat"])
+        compare_flight(finals[1884],finals[1892],args.strict_flight)
     if args.game and 0 in saves and hashlib.sha256(saves[0]).hexdigest()==reference["rival_turns"]["sve_sha256"]:
         map_file = (args.installation/"CIVIL0.MAP").read_bytes()
-        compare_ending_boundary(args.game,args.test_program,saves[0],map_file,reference["ending_boundaries"]["calendar"])
-        compare_last_capital(args.game,args.test_program,saves[0],map_file,reference["ending_boundaries"]["last_capital"])
+        compare_ending_boundary(args.game,args.test_program,saves[0],map_file,reference["ending_boundaries"]["calendar"],native)
+        compare_last_capital(args.game,args.test_program,saves[0],map_file,reference["ending_boundaries"]["last_capital"],native)
     print(f"{count} DOS campaigns, {total} matched historical events")
 
 if __name__ == "__main__":

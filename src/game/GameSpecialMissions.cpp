@@ -34,8 +34,11 @@ std::optional<EmbassyReport> Game::embassyReport(int owner,bool overview) const 
     }));
     for (const auto& other:participants_) {
         if (other.owner==owner || eliminated(other.owner)) continue;
-        const bool peace=atPeace(owner,other.owner);
-        if (hasContact(owner,other.owner) || (peace && (overview || !dosTribeFlags_))) report.relations.emplace_back(other.owner,peace);
+        // Intelligence reports show the player's knowledge of their own contacts.
+        // A rival can remember a meeting after it has expired on the player's side.
+        const bool peace=other.owner ? atPeace(owner,other.owner) : atPeace(0,owner);
+        const bool contact=other.owner ? hasContact(owner,other.owner) : hasContact(0,owner);
+        if (contact || (peace && (overview || !dosTribeFlags_))) report.relations.emplace_back(other.owner,peace);
     }
     std::sort(report.relations.begin(),report.relations.end(),[&](const auto& a,const auto& b) {
         return participant(a.first)->slot<participant(b.first)->slot;

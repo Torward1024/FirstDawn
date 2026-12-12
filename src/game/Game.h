@@ -364,6 +364,7 @@ public:
     const std::vector<WorldAction>& worldActions() const { return worldActions_; }
     bool atPeace(int first,int second) const;
     bool allied(int first,int second) const;
+    bool favorsWar(int judge,int other) const;
     const Audience& audience() const { return audience_; }
     const std::map<int,DiplomaticContact>& contacts() const { return contacts_; }
     bool contactDue(int owner) const;
@@ -500,6 +501,7 @@ private:
     std::optional<int> dosTribeFlags_;
     bool barbarianSlotActive_=true;
     std::optional<std::array<uint64_t,8>> dosTroopCensus_;
+    std::optional<std::array<uint64_t,8>> dosMilitaryPower_;
     struct EconomyState { std::string government; std::array<int,3> rates; bool unrest=false; };
     // Missing entries use JSON starting policies, never the human's current state.
     std::map<int,EconomyState> foreignEconomies_;
@@ -507,6 +509,8 @@ private:
     std::set<int> embassies_;
     std::map<std::pair<int,int>,bool> peaceTreaties_; // True when the native alliance bit accompanies peace.
     std::map<int,DiplomaticContact> contacts_;
+    // DOS can retain a different contact or treaty on the rival's side of the table.
+    std::map<int,int> dosRivalTreaties_;
     struct PairContact {bool recent=true;};
     std::map<std::pair<int,int>,PairContact> pairContacts_;
     int fitRivalShip(int owner,int kind,int& success);
@@ -521,7 +525,6 @@ private:
     void launchRivalMissile(const Unit& missile);
     void meetRivals(int first,int second);
     void reviewContacts(int owner);
-    bool favorsWar(int judge,int other,const std::vector<size_t>& regions) const;
     int exchangeAdvance(int recipient,int donor,bool weighted=false) const;
     void setRivalAccord(int first,int second,bool peace);
     bool campaignCouncil() const {return campaignTurns_ && rules_.rivalCouncil.enabled;}

@@ -205,7 +205,8 @@ int main(){try{
     for(int t=0;t<12;++t)CHECK(disabled.apply({Order::EndTurn},error));
     CHECK(towns(disabled,2)==1 && towns(disabled,3)==1);
     auto capped=limits;capped.cities=2;Game full(rules,capped);CHECK(full.restore(start,error));
-    for(int t=0;t<8;++t)CHECK(full.apply({Order::EndTurn},error));CHECK(full.cities().size()==2);
+    for(int t=0;t<8;++t) CHECK(full.apply({Order::EndTurn},error));
+    CHECK(full.cities().size()==2);
     // Free rail movement cannot spin forever when all founding decisions are rejected.
     auto railRules=rules;railRules.rivalOpening.distanceThreshold=1000;field(field(railRules.source,"rival_opening"),"distance_threshold").number=1000;
     Game rail(railRules,limits);auto railState=start;field(railState,"rules")=railRules.source;

@@ -10,12 +10,14 @@ bool sameVisual(const Unit& a,const Unit& b) {
 }
 }
 bool Game::allied(int first,int second) const {
+    if (!second) if (auto it=dosRivalTreaties_.find(first);it!=dosRivalTreaties_.end()) return it->second&4;
     const auto it=peaceTreaties_.find(std::minmax(first,second));
     return it!=peaceTreaties_.end() && it->second;
 }
 bool Game::atPeace(int first,int second) const {
     const auto attack=surpriseAttacks_.find(first);
     if (!second && attack!=surpriseAttacks_.end() && attack->second) return false;
+    if (!second) if (auto it=dosRivalTreaties_.find(first);it!=dosRivalTreaties_.end()) return it->second&2;
     return first==second || peaceTreaties_.count(std::minmax(first,second))!=0;
 }
 std::vector<Unit> Game::moveObservers(const Unit& mover,int x,int y) const {

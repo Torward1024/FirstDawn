@@ -1360,7 +1360,8 @@ void Game::newGame(uint32_t seed,const std::string& civilization,int difficulty,
     huts_.clear();reducedHutSites_.clear();pendingTribe_=0;
     rivalMissionRequests_.clear();
     settlementSites_.clear();
-    dosRegionPlans_.reset();dosTroopCensus_.reset();
+    dosRegionPlans_.reset();dosTroopCensus_.reset();dosMilitaryPower_.reset();
+    dosRivalTreaties_.clear();
     landSectors_.reset();councilRegions_.reset();landRouteField_={};
     foreignTreasuries_.clear();foreignEconomies_.clear();foreignResearch_.clear();dosResearchAdjustment_.clear();dosForceAdjustment_.clear();dosTribeFlags_.reset();conquestOwner_=-1;
     barbarianSlotActive_=true;
@@ -2374,6 +2375,11 @@ scrp::JsonValue Game::snapshot() const {
         for (auto value:*dosTroopCensus_) counts.array.push_back(scrp::Json::uint64Value(value));
         put(root,"dos_troop_census",std::move(counts));
     }
+    if (dosMilitaryPower_) {
+        auto power=array();
+        for (auto value:*dosMilitaryPower_) power.array.push_back(scrp::Json::uint64Value(value));
+        put(root,"dos_military_power",std::move(power));
+    }
     if (!dosForceAdjustment_.empty()) {
         auto counts=array();
         for (const auto& [key,adjustment]:dosForceAdjustment_) {
@@ -2515,6 +2521,13 @@ scrp::JsonValue Game::snapshot() const {
     if (!nuclearWarnings_.empty()) {
         auto owners=array();for (int owner:nuclearWarnings_) owners.array.push_back(num(owner));
         put(root,"nuclear_warnings",std::move(owners));
+    }
+    if (!dosRivalTreaties_.empty()) {
+        auto rows=array();
+        for (const auto& [owner,flags]:dosRivalTreaties_) {
+            auto row=array();row.array={num(owner),num(flags)};rows.array.push_back(std::move(row));
+        }
+        put(root,"dos_rival_treaties",std::move(rows));
     }
     if (!pairContacts_.empty()) {
         auto rows=array();
@@ -3197,6 +3210,14 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
             auto& census=next.dosTroopCensus_.emplace();
             for (size_t i=0;i<census.size();++i)
                 if (!scrp::Json::readUInt64(counts.at(i),census[i])) throw std::runtime_error("Invalid DOS troop count");
+        }
+        if (root.contains("dos_military_power")) {
+            const auto& power=root["dos_military_power"];
+            if (!next.dosTribeFlags_ || !power.isArray() || power.size()!=8) throw std::runtime_error("Invalid DOS military census");
+            auto& values=next.dosMilitaryPower_.emplace();
+            for (size_t i=0;i<values.size();++i)
+                if (!scrp::Json::readUInt64(power.at(i),values[i]) || values[i]>uint64_t(INT64_MAX)/2)
+                    throw std::runtime_error("Invalid DOS military strength");
         }
         if (root.contains("dos_force_adjustments")) {
             const auto& counts=root["dos_force_adjustments"];
@@ -3938,6 +3959,18 @@ bool Game::restore(const scrp::JsonValue& root, std::string& error) {
                     next.eliminated(int(a)) || next.eliminated(int(b)) ||
                     !next.pairContacts_.emplace(std::make_pair(int(a),int(b)),PairContact{row.at(2).asBool()}).second)
                     throw std::runtime_error("Invalid saved rival contact");
+            }
+        }
+        if (root.contains("dos_rival_treaties")) {
+            const auto& rows=root["dos_rival_treaties"];
+            if (!next.dosTribeFlags_ || !rows.isArray()) throw std::runtime_error("Invalid DOS treaty table");
+            for (const auto& row:rows.array) {
+                uint64_t owner=0,flags=0;
+                if (!row.isArray() || row.size()!=2 || !scrp::Json::readUInt64(row.at(0),owner) || !owner || owner>=8 ||
+                    !next.participant(int(owner)) || next.eliminated(int(owner)) ||
+                    !scrp::Json::readUInt64(row.at(1),flags) || (flags&~uint64_t(0x17)) ||
+                    !next.dosRivalTreaties_.emplace(int(owner),int(flags)).second)
+                    throw std::runtime_error("Invalid DOS treaty");
             }
         }
         if (root.contains("diplomatic_contacts")) {

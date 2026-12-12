@@ -354,7 +354,12 @@ void DosCampaignReader::diplomacy() {
                 g.contacts_[b.owner]={uint64_t(std::clamp(met,0,header.turn)),true,uint64_t(std::max(0,met-header.turn))};
             }
         }
-        if (a.owner && !b.owner && (flags&0x300) && (flags&2)) g.surpriseAttacks_[a.owner]=bool(flags&0x200);
+        if (a.owner && !b.owner) {
+            const int humanFlags=word(0x648+2*(8*b.slot+a.slot));
+            const int contact=header.turn%g.rules_.rivalCouncil.contactPeriod || (humanFlags&16) ? humanFlags&1 : 0;
+            if ((flags&7)!=((humanFlags&6)|contact)) g.dosRivalTreaties_[a.owner]=flags&0x17;
+            if ((flags&0x300) && (flags&2)) g.surpriseAttacks_[a.owner]=bool(flags&0x200);
+        }
         if (a.owner>=b.owner) continue;
         if (flags&2) g.peaceTreaties_[{a.owner,b.owner}]=bool(flags&4);
         if (a.owner && (flags&1)) g.pairContacts_[{a.owner,b.owner}]={bool(flags&16)};
@@ -481,7 +486,11 @@ void DosCampaignReader::read() {
     g.randomCounter_=header.seed;g.campaignTurns_=true;g.nextId_=0;
     players();world();cities();armies();diplomacy();spaceAndPower();replay();
     auto& troops=g.dosTroopCensus_.emplace();
-    for (size_t slot=0;slot<troops.size();++slot) troops[slot]=word(0x6d8+2*slot);
+    auto& power=g.dosMilitaryPower_.emplace();
+    for (size_t slot=0;slot<troops.size();++slot) {
+        troops[slot]=word(0x6d8+2*slot);
+        power[slot]=word(0x718+2*slot);
+    }
     // Both the advisor and the rival production chooser use these signed running tallies.
     for (int slot=0;slot<8;++slot) {
         const int id=owner(slot);
