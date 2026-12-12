@@ -1,14 +1,14 @@
-# Implementation audit, updated 2026-12-06
+# Implementation audit, updated 2026-12-12
 
-The development build after **0.81.1** has **119 verified, 2 partial, 0 missing and 0 unresearched** requirements. The inventory covers 121 original-game contracts, 47 commands, 173 catalog entries, 52 effect keys and 24 native modules.
+**1.0.0** has **120 verified, 1 partial, 0 missing and 0 unresearched** requirements. The inventory covers 121 original-game contracts, 47 commands, 173 catalog entries, 52 effect keys and 24 native modules.
 
 All eleven presentation contracts are verified. The 23-city advisor fixture adds 13 full-frame matches, including paginated reports and embassy dossiers. The primary six advisor screens and the losses sheet match the complete 1170 AD DOS frames. All 173 catalog entries, 52 effects and 47 commands now reference their verified behavior. [Presentation comparisons](PRESENTATION.md)
 
-The current development build also retains all 330 rival settlement targets and all 5,120 regional plan values across the reference saves. Two subsequent turns from 3980 BC match all seven cities and treasuries, each field order, research balance, census and power sample. The comparison includes the founding of Samarkand and the first Greek garrison order. Saving to disk and reopening for each of 326 orders preserves the full state across 72 campaign replays. A new Roman game also preserves the complete state across all 316 orders through defeat on turn 305. The diplomatic exchange of Alphabet matches the original reading page, fact sheet and return to court.
+The DOS importer preserves separate national strength and troop counts, the direction of diplomatic contacts and the regional assessments used by rival councils. All 220 decisions in the ten installation slots and 80 in four industrial checkpoints agree with the resident council routine. The 1882 position occurs in both sets. The comparison covers 330 settlement targets and 5,120 regional values across the ten installation slots. Two turns from 3980 BC match all seven cities, treasuries, units, research balances, census and power samples. The 72 scenario replays preserve all 326 orders. Two fresh Roman campaigns reach defeat on turn 305 and calendar retirement on turn 650. All 1,001 orders produce identical state after a disk save and reload. The resident DOS code agrees on all 955 year changes and 957 retirement checks.
 
 Ten DOS checkpoints pass native save transfers, historical replay and deterministic resumed turns. The original dispatchers consume 81 buffers and reproduce 1,234 replay entries. The same voluntary retirement order reaches the ending on the same turn from all ten checkpoints. The startup SDL test selects either source in a shared slot. Two new Earth campaigns were played in DOSBox. The Roman retirement on Prince matches the treasury, all seven capitals, final turn, score and rating. Losing the last Russian settlers on Emperor reaches defeat with two surviving rival capitals. Two Russian retirements match the original score screens and Hall of Fame, with 366 points and 36% in 1170 and 731 points and 14% in 1882. The loader preserves packed city defenders as well as the signed field tally. [DOS campaign comparisons](DOS_CAMPAIGNS.md)
 
-The 1884 Russian spacecraft arrives in 1893 in both games. From the 1892 checkpoint the ending matches all 733 points and the 14% rating. From launch, the Aztec tank now attacks the Tacubaya riflemen. The Chinese found Mecca in 1886 at (71, 13), matching the DOS replay. With the default import seed the riflemen win and Russia finishes at 751 points and 15%. The recorded DOS campaign lost the city in 1888. [Recorded flight](DOS_CAMPAIGNS.md#the-1884-russian-spaceflight)
+The 1884 Russian launch reaches Alpha Centauri in 1893. All four events in 1886 match the DOS log in order, including both peace agreements, the Aztec Republic and the founding of Mecca. The Chinese government and the Aztec capture still diverge. The default continuation finishes at 737 points and 14%. Starting at the 1892 checkpoint reproduces the recorded 733 points and 14%. [Recorded flight and strict comparison](DOS_CAMPAIGNS.md#the-1884-russian-spaceflight)
 
 Two controlled DOS endings also match. A rival Russian landing scores 146 for the Aztecs. Reaching the Emperor calendar limit scores four points before the new year’s city turns. The original save written after continuing records the next peace turn. All seven treasury balances and all 45 local trade amounts match the 1883 checkpoint.
 
@@ -20,7 +20,7 @@ Across six imported ending scenarios, the complete game state survives a disk
 save before each of 27 commands and after each final outcome. This includes
 both versions of Babylon, both Russian flight checkpoints, the Aztec loss and
 calendar retirement.
-
+The Windows suite passed all 156 tests, including a version check that runs without a DOS installation. The licensed checks cover 157 mounted resources and 116 images.
 The Windows suite passed all 155 tests. The optimized executable verified 157 mounted resources, decoded all 116 images without errors and replayed both fresh campaigns.
 
 ## Verification by milestone
@@ -93,7 +93,7 @@ remains partial. Each row records the evidence and remaining scope at the time o
 | Spaceships and every ending | 8 | 0 | 0 | 0 |
 | Advisors, reports and Civilopedia | 5 | 0 | 0 | 0 |
 | Close graphics, input and audio comparisons | 11 | 0 | 0 | 0 |
-| Persistence and full-game release validation | 4 | 2 | 0 | 0 |
+| Persistence and full-game release validation | 5 | 1 | 0 | 0 |
 
 The inventory tracks 47 commands. Home, disband, retirement, year-limit decisions, research choices, purchases, wonder assistance, embassy, investigation and sabotage have comparisons. Embarkation and unloading have cargo, landing and SDL comparisons. All six fitting choices and launch have DOS comparisons, including a World-menu flight and a saved arrival.
 
@@ -106,12 +106,12 @@ The inventory tracks 47 commands. Home, disband, retirement, year-limit decision
 - Version 0.42 added knowledge reinitialization and 0.43 added early military respawn. Version 0.75 covers elimination across military and starvation losses, founder survival, replacement and conquest.
 - The supported DOS executable and the Tenochtitlan save and screen now have repeatable checks. The driver headers and climate logic are identified. The remaining sound drivers and complete campaign comparisons are tracked in the compatibility package.
 
-## Current campaign blockers
+## Open campaign comparisons
 
 | Priority | Finding | Implementation evidence / remaining outcome |
 | --- | --- | --- |
-| P1 | Continue the original industrial campaign. | Both Russian research and city-ledger transitions match. Compare the foreign unit orders and production choices that still differ. |
-| P1 | Record the remaining complete games. | Match conquest, calendar retirement and both spaceflight outcomes from new games. The existing title-to-ending comparisons cover voluntary retirement and defeat. |
+| P1 | Extend the industrial replay. | Both peace agreements match. Trace the Chinese government choice and the Aztec assault, including earlier orders, production and random draws. |
+| P1 | Record additional complete games. | Compare matched player inputs from new games through conquest, calendar retirement and both space outcomes. The native title-to-ending pairs cover retirement and defeat. The other endings have controlled DOS comparisons. |
 
 
 The complete transfer sequence and the active delivery queue are in [ROADMAP.md](ROADMAP.md).

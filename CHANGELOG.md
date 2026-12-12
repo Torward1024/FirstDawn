@@ -1,6 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.0] - 2026-12-12
+
+- Restore DOS military estimates, regional garrison strength and one-sided diplomatic contacts. The two peace agreements in 1886 now match the recorded Russian spaceflight.
+- Check 300 council decisions, compare full replay records and verify the original calendar through a 650-turn game. The Russian flight from launch still differs at the Chinese government change and the Aztec capture.
+- Add a resource-independent `--version` command and release archives for Windows x64, Linux x64 and macOS on Intel and Apple Silicon. Each archive includes SDL2, runtime licenses and a separate SHA-256 checksum.
 
 - Preserve the barbarian roster bit in imported DOS campaigns and FirstDawn saves. Capturing the last rival capital now gives the original conquest or continuation result for both recorded versions of the Babylon position.
 - Load FirstDawn saves made before the DOS route setting was introduced. Compare disk saves before all 27 orders in the two Russian flight checkpoints, the Aztec landing report, the Emperor calendar ending and both final assaults on Babylon.

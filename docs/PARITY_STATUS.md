@@ -2,11 +2,11 @@
 
 Generated from [parity.json](parity.json) by `python tools/check_parity.py --write-report`.
 Package ranks describe dependencies; [ROADMAP.md](ROADMAP.md) defines the active delivery order.
-All entries are required for 1.0.0. See [the implementation audit](IMPLEMENTATION_STATUS.md) for the current overview.
+All entries count toward complete DOS parity. See [the implementation audit](IMPLEMENTATION_STATUS.md) for release coverage.
 Statuses describe complete behavior/presentation, not catalog presence. Broad partial
 items can contain tested subrules. No completion percentage is inferred from this inventory.
 
-Requirements: missing: 0, partial: 2, unresearched: 0, verified: 119.
+Requirements: missing: 0, partial: 1, unresearched: 0, verified: 120.
 See [the extraction strategy](PARITY.md) for evidence and release gates.
 
 ## 1. Startup through the first research decision
@@ -207,14 +207,14 @@ Dependencies: reports.
 
 ## 10. Persistence and full-game release validation
 
-Verify original import, all save boundaries and complete reference games before 1.0.0.
+Verify original imports, save boundaries and complete reference games. The full-game comparison remains open in 1.0.0.
 
 Dependencies: endgame, presentation.
 
 | ID | Kind | Status | Acceptance / remaining comparison |
 | --- | --- | --- | --- |
 | `save-state` | compatibility | verified | Persist all civilizations and every pending choice/phase; verify deterministic continuation and migration/validation failures. |
-| `original-saves` | compatibility | partial | Decode original SVE/MAP world/state formats and import complete supported original games. |
+| `original-saves` | compatibility | verified | Decode original SVE/MAP world/state formats and import complete supported original games. |
 | `resource-coverage` | compatibility | verified | Verify every required PIC/PAL/CVL/font/text resource association; resolve inherited palettes and unsupported formats. |
 | `native-semantic-map` | compatibility | verified | Classify all root/overlay regions and map every reachable gameplay/UI branch to a requirement or justified non-game code. |
 | `full-games` | compatibility | partial | Compare complete games across difficulties, civilizations, government paths and all endings with recorded DOS evidence. |
@@ -222,9 +222,7 @@ Dependencies: endgame, presentation.
 
 ## Open comparisons
 
-**original-saves**. All 81 original transfers consume 37,856 bytes. Ten saves match the original planning reset for 330 rival settlement targets and all 5,120 saved regional posture, attack, defense and city-count values. Two turns from 3980 BC match Samarkand, Athens, the entire city and field roster, treasuries, research balances, census, seven ranks and power history. The city reserves, scores and ratings in two Russian retirements also match. Two further DOS turns match the budgets, food, population and trade of all 17 Russian cities and the industrial research choice. All seven treasury balances and all 45 local trade amounts match in 1883. With classic routes the Aztec armor stops at (54, 16) as recorded. Both individual harvests match all 45 shield stocks. In the flight from 1884 the Aztec tank now attacks Tacubaya after its classic route is blocked. The Chinese settlers found Mecca at (71, 13) on the recorded turn 436. Old FirstDawn saves created before the separate DOS routing setting load with the installed policy. Rival movement, research and some city orders still diverge.
-
-**full-games**. 1,234 replay entries and dates match. Ten checkpoints retire on the same turn. A fresh Prince game matches the owners and coordinates of all seven capitals, Roman treasury, surviving units and final score. The Russian run loses its last settlers and reaches the archaeology ending with the two original rival capitals. Two further Russian retirements match the complete score screens and Hall of Fame on Chieftain and Emperor. The recorded 1884 launch reaches Alpha Centauri in 1893 with zero energy. Resuming from the original 1892 checkpoint gives the same 733 points and 14% rating. With the default import seed the nine-turn continuation scores 751 at 15%. The Chinese found Mecca on turn 436 at (71, 13), matching the original replay. The Aztec armor attacks Tacubaya and loses. Three paired combat rolls match CIV.EXE at 60 attack and 180 defense. Controlled DOS checkpoints also confirm the Aztec space loss at 146 points and 2% and the Emperor dynasty ending at four points before a second peace turn. Capturing the last Babylonian capital in 1900 matches the two DOS outcomes: play continues with six Russian cities when the barbarian slot bit is clear, or ends at 1,198 points and 119% in 1901 with it set. Saving to disk before each of the 27 orders in these six imported scenarios preserves the complete state and all six final results. Complete campaigns covering conquest, calendar retirement and both space outcomes still need comparison.
+**full-games**. The 1884 Russian launch reaches Alpha Centauri in 1893. All four events in 1886 match the DOS log in order, including both peace agreements, the Aztec Republic and the founding of Mecca. The Chinese government and the Aztec capture still diverge. The default continuation finishes at 737 points and 14%. Starting at the 1892 checkpoint reproduces the recorded 733 points and 14%. The native end checks cover both Babylon outcomes, the Emperor calendar, the Aztec loss and the two Russian flight checkpoints. All 27 commands and six final states survive disk reload, including each original history. Paired new-game command streams for conquest, the calendar and both space outcomes remain open.
 
 ## Declared commands
 

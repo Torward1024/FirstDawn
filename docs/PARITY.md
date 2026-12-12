@@ -1,10 +1,10 @@
 # Restoring the complete original game
 
-The current development version is 0.81.1. The [implementation audit](IMPLEMENTATION_STATUS.md) lists each package and the [generated inventory](PARITY_STATUS.md) lists every acceptance contract.
+The 1.0.0 audit records 120 verified requirements and one partial comparison, `full-games`. The [implementation audit](IMPLEMENTATION_STATUS.md) lists each package and the [generated inventory](PARITY_STATUS.md) lists every acceptance contract.
 
-My target for 1.0.0 is the full original Civilization: rules, opponents, every
-screen, graphics, input, sound and complete games. Feature priorities determine
-the order of implementation; none of these areas is optional.
+I released 1.0.0 with the full-game comparison still open. The inventory
+covers rules, opponents, every screen, graphics, input, sound and complete
+games. It tracks original parity independently of the release number.
 
 ## One inventory
 
@@ -101,9 +101,9 @@ Unindexed native regions remain unknown. Screenshots, disassembly, extracted
 resources, traces and reports stay ignored; public files contain code, factual
 rules, evidence descriptions and independent fixtures.
 
-## Release gate
+## Criteria for complete DOS parity
 
-Before 1.0.0, close every required behavior and screen, complete the native semantic
+To verify full parity, close every required behavior and screen, complete the native semantic
 map with no unexplained reachable gameplay/UI branches, and verify all catalog
 effects. Compare full games across difficulties and civilizations, government
 changes, wars, diplomacy, trade, nuclear/global events and every ending.
@@ -111,6 +111,16 @@ Save/reload at modal and turn boundaries must preserve outcomes. Review all nati
 palettes, screen layouts, animations, music and sound triggers. Passing unit tests
 or finishing this initial list alone cannot establish complete original parity.
 
+
+## Full-game comparisons
+
+I run the installed DOS executable's save transfers, council decisions, event
+reader and calendar against local checkpoints. The public tests use synthetic
+fixtures. The [campaign comparison](DOS_CAMPAIGNS.md) separates full games,
+historical logs and controlled ending positions. The recorded launch and
+approach agree on the winner, year and rating. The flight from launch still
+differs on two historical events and four points. The extra `--strict-flight`
+check requires identical events and score components.
 
 ## Native control flow
 

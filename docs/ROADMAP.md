@@ -1,17 +1,16 @@
 # Complete Civilization transfer roadmap
 
-My target is complete DOS Civilization: gameplay, opponents, every screen,
-graphics, controls, sound and all endings. Version 1.0.0 requires verified
-original parity. Extensions follow that baseline; 0.x versions count releases,
-not the fraction of the original game restored.
+I released **1.0.0** with all six endings and one open comparison. Complete
+DOS parity remains my target. The [campaign log](DOS_CAMPAIGNS.md) records
+the two events and four points that differ in the Russian spaceflight.
 
 ## Baseline and progress
 
-Work toward 1.0 restores the saved settlement and continent plans in all ten DOS checkpoints. The native load and planning routines agree on 330 targets and 5,120 regional values. Two subsequent turns recorded in DOSBox now match the founding of Samarkand, the Greek garrison, every city, field unit, treasury, research balance, census and power rank. The executable map covers 278 resident game functions, 158 overlay functions, all resident service imports and the shared storage. In the industrial game 1883 and 1884 now match Russian research, gold, city population, stored food and local trade. The exchange of Alphabet now matches the complete DOS reading, facts and return-to-court frames. All 72 registered and documented scenario replays survive a disk save before each of 326 orders. A full Roman game also reaches defeat on turn 305 after restoring all 316 orders.
+The DOS importer preserves separate national strength and troop counts, the direction of diplomatic contacts and the regional assessments used by rival councils. All 220 decisions in the ten installation slots and 80 in four industrial checkpoints agree with the resident council routine. The 1882 position occurs in both sets. [DOS campaign checks](DOS_CAMPAIGNS.md#rival-councils-after-loading)
 
-The 1884 Russian spacecraft arrives in 1893 in both games. From the 1892 checkpoint the ending matches all 733 points and the 14% rating. From launch, the Aztec tank now attacks the Tacubaya riflemen. The Chinese found Mecca in 1886 at (71, 13), matching the DOS replay. With the default import seed the riflemen win and Russia finishes at 751 points and 15%. The recorded DOS campaign lost the city in 1888. [Recorded flight](DOS_CAMPAIGNS.md#the-1884-russian-spaceflight)
+The 1884 Russian launch reaches Alpha Centauri in 1893. All four events in 1886 match the DOS log in order, including both peace agreements, the Aztec Republic and the founding of Mecca. The Chinese government and the Aztec capture still diverge. The default continuation finishes at 737 points and 14%. Starting at the 1892 checkpoint reproduces the recorded 733 points and 14%. [Recorded flight](DOS_CAMPAIGNS.md#the-1884-russian-spaceflight)
 
-Controlled DOS checks now cover both sides of the 1893 landing and the Emperor calendar boundary. The Aztec loss scores 146, and the 2020 dynasty ending scores four before the next peace turn. The long campaigns through those endings remain open.
+Two fresh Roman campaigns reach defeat on turn 305 and calendar retirement on turn 650. All 1,001 orders produce identical state after a disk save and reload. The resident DOS code agrees on all 955 year changes and 957 retirement checks. Controlled DOS checks cover both sides of the 1893 landing, the Emperor deadline and both versions of the final assault on Babylon.
 
 Two captures of Babylon now match the DOS result. With the barbarian slot active, the Emperor campaign ends in 1901 at 1,198 points and 119%. With that slot inactive, the militia receives a new order and Russia keeps playing with six cities. [Conquest comparison](CONQUEST.md#capture-of-babylon-in-1900)
 
@@ -37,17 +36,17 @@ The 2026-11-06 audit remains the baseline for the full scope.
 validation. [parity.json](parity.json) owns requirement statuses;
 [PARITY_STATUS.md](PARITY_STATUS.md) is the complete generated list of 121 contracts.
 
-The inventory has **119 verified, 2 partial, 0 missing and 0 unresearched** requirements. The new comparisons cover starts, research choices, the calendar, city income and purchases, diplomacy, sea travel, control, climate and retirement.
+The inventory has **120 verified, 1 partial, 0 missing and 0 unresearched** requirements. The remaining comparison covers full campaigns.
 
 | Area | Available in the current build | Still required for original parity |
 | --- | --- | --- |
-| Engine and data | Separate pinned SCRP; JSON rules/limits/localization; image/font decoders; audited catalog fields. | Compare the orders issued on subsequent turns after loading a DOS campaign. |
+| Engine and data | Separate pinned SCRP, JSON rules, limits and localization, image and font decoders. | Original campaign loading and the saved planning tables have native comparisons. |
 | New game and world | Expanded maps, setup choices, starting sites and bonuses, research offers, terrain specials, villages, periodic uprisings and pirate landings. | Record complete games with matching inputs from world creation to the ending. |
 | Research and economy | Advance catalog/prerequisites, owner science/treasuries, tax/luxury/science, maintenance, purchases/sales and production availability. | Trace budgets and discoveries through the remaining full campaigns. |
 | Cities | All 17 city contracts have comparisons, including founding, labor, food, support, trade, mood, production and the four original city views. | Complete-game comparisons continue in the compatibility section. |
 | Rivals and phases | Settlement, engineering, production/research/rates, routed assaults, city relief, occupation, replacement, elimination, escorted expeditions, frontier sampling, patrols, mixed-stack watches, coastal reports, interception, coastal fire, air sorties, replay and saved meetings. | Compare complete DOS campaigns through rival turns, diplomacy and the endings. |
 | Units and warfare | All nineteen orders and combat contracts have comparisons, including native and weighted land travel, embarkation, combat, fallout, capital loss, occupation and replacement. | Complete-game comparisons continue in the compatibility section. |
-| Diplomacy and trade | All fifteen contracts have comparisons covering meetings, treaties, espionage, courts, intelligence and trade. The Alphabet exchange matches through the return to court. | Compare the dates of rival peace agreements in the industrial campaign. |
+| Diplomacy and trade | All fifteen contracts have comparisons covering meetings, treaties, espionage, courts, intelligence and trade. The Alphabet exchange matches through the return to court. | Both peace agreements in the 1886 replay match the original turn. |
 | Governments and global systems | All twelve contracts have DOS comparisons, including revolutions, the cabinet, all 21 wonders, pollution, disasters and climate. | Full campaign comparisons continue in the compatibility section. |
 | Interfaces and presentation | Map and minimap navigation, responsive city canvas, Game and World menus, six advisors, Civilopedia and Help. | The discovery, court and paginated advisor comparisons are complete. |
 | Endings and compatibility | Schema-3 saves and migration, colony landing, defeat, conquest, retirement, frozen scores, DOS standings, Hall of Fame, historical comparison, PowerGraph, score report and map replay with export. | Compare resumed AI decisions, saved dialogs and live games from setup through the ending. |
@@ -72,7 +71,7 @@ presentation stage closes comparisons instead of postponing all graphics.
 | G. Every information path | Game and World, the six advisors, Civilopedia and Help have comparisons in 0.79. Device and presentation options continue in graphics, input and audio. | `screen-main`, `screen-discovery`, `screen-game-menu`, `screen-advisors`, `screen-world-menu`, `screen-civilopedia`, `screen-options` |
 | H. Endings | Completed in 0.78, including the physical ship, launch, simultaneous arrivals, colony score, original ending displays, replay and Hall of Fame. | `spaceship-assembly`, `spaceship-launch`, `victory`, `score`, `screen-ending`, `screen-score` |
 | I. Presentation and audio | All eleven contracts verified, including the discovery return to court, paginated advisors and foreign dossiers. Roland is compared at the original driver output. | `graphics-screens` |
-| J. Compatibility and 1.0 gate | Installation coverage and the file menu are verified. Continue DOS rival-turn comparisons and full DOS campaigns. | `original-saves`, `save-state`, `native-semantic-map`, `full-games` |
+| J. Compatibility and full games | Installation coverage, imports, saved decisions and the file menu are verified. The full campaign comparison remains open. | `original-saves`, `save-state`, `native-semantic-map`, `full-games` |
 
 ## Active delivery queue
 
@@ -116,15 +115,15 @@ Version 0.72 adds historical Earth, the full setup sequence, the science advisor
 
 Version 0.73 closes independent civilizations and rival turns. Rival spacecraft production, fit and launch now contribute to the separate endgame contracts. [Independent turns](INDEPENDENT_TURNS.md)
 
-The first nine packages are complete. Two compatibility contracts remain partial. All 47 orders, 173 catalog entries and 52 effect keys now link to their owning comparisons.
+The first nine packages are complete. Five of the six compatibility contracts are verified. All 47 orders, 173 catalog entries and 52 effect keys link to their owning comparisons.
 
 | Order | Priority | Next playable milestone | Acceptance / unresolved work |
 | --- | --- | --- | --- |
-| 1 | P2 | Full campaigns and compatibility | Compare original AI plans and their subsequent orders, and extend the recorded retirement and defeat runs to the remaining endings and difficulties. |
+| 1 | P2 | Full campaigns | Resolve the two diverging events during the Russian flight. Record paired games from setup through conquest, calendar retirement and both space outcomes. |
 
-P0 identifies absent/blocked campaign capabilities; P1 completes original features;
-P2 closes exhaustive comparisons on usable paths. All are required for 1.0.0.
-Observed defects blocking play take precedence. Stage J contains the remaining work.
+P0 covers blocked campaign capabilities. P1 completes original features.
+P2 covers comparisons on playable paths. Play-blocking defects take priority.
+The remaining work belongs to stage J.
 
 ## Transfer and validation process
 
@@ -146,5 +145,5 @@ Observed defects blocking play take precedence. Stage J contains the remaining w
    requires a blocking defect, acceptance dependency or explicit priority change.
 
 The supported native image is mapped. Newly discovered behavior enters the ledger.
-[PARITY.md](PARITY.md) defines evidence/release gates. Historical deliveries are in
+[PARITY.md](PARITY.md) defines the criteria for full parity. Historical deliveries are in
 [DEVELOPMENT_HISTORY.md](DEVELOPMENT_HISTORY.md) and [CHANGELOG.md](../CHANGELOG.md).

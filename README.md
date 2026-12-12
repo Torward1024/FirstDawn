@@ -1,4 +1,4 @@
-# FirstDawn (work in progress)
+# FirstDawn
 
 [![SCRP 0.2.0](https://img.shields.io/badge/SCRP-0.2.0-blue)](https://github.com/Torward1024/SCRP/tree/a1dbfb914e99c5777db1d6d612a484c17f6265fa)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C)](CMakeLists.txt)
@@ -18,7 +18,39 @@ The shared engine, **SCRP**, lives in its own
 [repository](https://github.com/Torward1024/SCRP). FirstDawn and Scrapheart use an
 exact engine commit recorded in `scrp.lock.json`.
 
+## Download and play
+
+Download the archive for your system from [Releases](https://github.com/Torward1024/FirstDawn/releases).
+I build Windows x64, Linux x64 and a universal macOS binary for Apple Silicon
+and Intel. Extract the archive and point the executable at your own DOS
+Civilization installation. I use revision 475.01 for comparisons.
+Each package includes FirstDawn, its JSON files and SDL2.
+
+```powershell
+.\firstdawn.exe --resources "D:\Games\Dos\Civ"
+```
+
+```sh
+./firstdawn --resources "$HOME/Games/Civ"
+```
+
+[Installation and file checks](docs/INSTALL.md) · [Build from source](#windows-build)
+· [Compatibility](docs/DOS_CAMPAIGNS.md)
+
 ## Current state
+
+FirstDawn **1.0.0** supports new campaigns, original DOS saves and all six
+endings. I can also save a pending decision and return to it later. I tested two
+full Roman campaigns with a save and reload at each of 1,001 orders.
+
+**Known difference in imported games.** The DOS save records the map seed
+without the running random state. The Russian launch in 1884 reaches the
+same space victory in 1893 with the same 14% rating. The default continuation
+scores 737 points. I recorded 733 in DOS. The government in China and the
+Aztec capture differ. Resuming in 1892 matches the recorded score.
+[Comparison details](docs/DOS_CAMPAIGNS.md#the-1884-russian-spaceflight)
+
+## Earlier milestones
 
 In **0.81.1**, I can open the original DOS saves from the title menu and continue them in FirstDawn. The original installation supplies the graphics, fonts, music drivers and campaign files. [Playing DOS campaigns](docs/DOS_CAMPAIGNS.md)
 
@@ -148,7 +180,7 @@ you collect any captured advance and see your conquest score. To try the last mo
 run `firstdawn.exe --script tests/scenarios/conquest.json`, move one tile east and
 choose Writing. [World conquest](docs/CONQUEST.md)
 
-The playable development slice includes settlers, eight-direction movement,
+The campaign includes settlers, eight-direction movement,
 exploration, founding cities, worked tiles, food and growth, unit production
 and saving/loading. [Diplomatic meetings](docs/DIPLOMACY.md)
 interrupt human land encounters before combat and support ordinary peace proposals,
@@ -168,16 +200,10 @@ native cities/settlers condition, save the result and stop further orders.
 Capital capture can cause a civil war. A colony arriving at Alpha Centauri triggers
 the space victory, final score and Hall of Fame. [Campaign endings](docs/SPACEFLIGHT.md)
 [Revolutions and government choice](docs/GOVERNMENTS.md) are playable through
-GAME, including Anarchy and Pyramids. Full Civ1 reproduction is still ahead.
+GAME, including Anarchy and Pyramids.
 
-Version **1.0.0 is reserved for complete reproduction of the original Civilization**:
-all original gameplay systems and a complete, verified game through victory or
-defeat. Development remains on `0.x` until then; `0.10.0`, `0.11.0` and later minor
-versions follow `0.9.0`. A development version number does not measure completeness.
-
-See the [implementation audit](docs/IMPLEMENTATION_STATUS.md) for completed slices,
-partial systems and missing functionality, and the [roadmap](docs/ROADMAP.md) for
-the active priorities and acceptance checkpoints.
+See the [implementation audit](docs/IMPLEMENTATION_STATUS.md) for tested
+behaviour and the [roadmap](docs/ROADMAP.md) for the remaining full-game comparisons.
 
 Rival land settlers now continue founding cities beyond the opening. Their
 heading and independent exploration survive saves; see
@@ -394,6 +420,29 @@ python tools/sync_engine.py --update
 
 Commit the updated lock with the consumer change. Builds never silently follow a
 moving branch. See [SCRP integration](docs/SCRP.md).
+
+### Release builds
+
+The [release workflow](.github/workflows/release.yml) builds all three systems
+from the same commit with the SCRP revision in `scrp.lock.json`. Run it on a
+branch to preview the archives. A numeric version tag publishes a GitHub
+release when every package passes. The tag must match `src/Version.h` and
+have notes in `docs/releases/<version>.md`. If a commit skips push workflows,
+run the release workflow manually on the tag.
+
+The jobs test the extracted game using a synthetic city and a headless SDL
+frame. The publishing job verifies all three SHA-256 files and checks the
+list of archive members before uploading the six attachments.
+
+After a local Windows Release build I create a portable ZIP and its SHA-256 file under
+`dist`. The packaging script checks both DLLs against the selected MSYS2
+installation. It extracts the ZIP to a temporary folder and runs the packaged
+version check, resource verification and a headless render using the system DLL
+search path.
+
+```powershell
+python tools/package_release.py --prefix C:/msys64/ucrt64 --resources D:/Games/Dos/Civ
+```
 
 ## CMake build
 

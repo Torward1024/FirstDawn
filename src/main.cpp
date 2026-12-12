@@ -37,8 +37,13 @@ int run(int argc, char** argv) {
     bool explicitSeed=false;
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
+        if (arg == "--version") {
+            std::cout << "FirstDawn " FIRSTDAWN_VERSION "\n";
+            return 0;
+        }
         if (arg == "--help") {
-            std::cout << "FirstDawn " FIRSTDAWN_VERSION " - Civ1 research and city development on SCRP\n"
+            std::cout << "FirstDawn " FIRSTDAWN_VERSION " - Civilization for DOS on SCRP\n"
+                      << "  --version         Print the game version and exit\n"
                       << "  --game / --gallery  Play (default) or browse original images\n"
                       << "  --seed NUMBER     World seed\n"
                       << "  --language TAG    Select a configured language (default from JSON)\n"

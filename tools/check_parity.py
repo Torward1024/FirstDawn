@@ -147,7 +147,7 @@ def render(registry):
         "# Original parity backlog", "",
         "Generated from [parity.json](parity.json) by `python tools/check_parity.py --write-report`.",
         "Package ranks describe dependencies; [ROADMAP.md](ROADMAP.md) defines the active delivery order.",
-        "All entries are required for 1.0.0. See [the implementation audit](IMPLEMENTATION_STATUS.md) for the current overview.",
+        "All entries count toward complete DOS parity. See [the implementation audit](IMPLEMENTATION_STATUS.md) for release coverage.",
         "Statuses describe complete behavior/presentation, not catalog presence. Broad partial",
         "items can contain tested subrules. No completion percentage is inferred from this inventory.", "",
         "Requirements: " + ", ".join(f"{s}: {counts[s]}" for s in sorted(STATUSES)) + ".",

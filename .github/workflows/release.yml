@@ -1,0 +1,133 @@
+name: Release
+
+on:
+  push:
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    name: Build ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-x64
+            runner: windows-2025
+          - platform: linux-x64
+            runner: ubuntu-22.04
+          - platform: macos-universal
+            runner: macos-15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Check repository and release version
+        shell: bash
+        run: |
+          python tools/check_repository.py
+          python tools/check_parity.py
+          version=$(awk -F '"' '/^#define FIRSTDAWN_VERSION / {print $2}' src/Version.h)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test -s "docs/releases/$version.md"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            test "$GITHUB_REF_NAME" = "$version"
+          fi
+
+      - name: Install Windows dependencies
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        id: msys2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            git
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-SDL2
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+      - name: Windows build and archive
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          SDL_PREFIX: ${{ steps.msys2.outputs.msys2-location }}/ucrt64
+        run: |
+          $env:PATH = "$env:SDL_PREFIX/bin;$env:PATH"
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DCMAKE_CXX_COMPILER=g++ "-DCMAKE_PREFIX_PATH=$env:SDL_PREFIX"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build build --target firstdawn --parallel 2
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tools/package_release.py --prefix "$env:SDL_PREFIX"
+
+      - name: Linux build and archive
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsdl2-dev ninja-build
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DCMAKE_BUILD_RPATH='$ORIGIN'
+          cmake --build build --target firstdawn --parallel 3
+          python3 tools/package_release.py --prefix /usr
+
+      - name: Universal macOS build and archive
+        if: runner.os == 'macOS'
+        env:
+          MACOSX_DEPLOYMENT_TARGET: '12.0'
+        run: |
+          curl -fsSL --retry 3 https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10.tar.gz -o "$RUNNER_TEMP/SDL2.tar.gz"
+          echo "5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165  $RUNNER_TEMP/SDL2.tar.gz" | shasum -a 256 -c -
+          tar -xzf "$RUNNER_TEMP/SDL2.tar.gz" -C "$RUNNER_TEMP"
+          prefix="$RUNNER_TEMP/sdl"
+          options=(-DCMAKE_BUILD_TYPE=Release '-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64' -DCMAKE_POLICY_VERSION_MINIMUM=3.5)
+          cmake -S "$RUNNER_TEMP/SDL2-2.32.10" -B "$RUNNER_TEMP/sdl-build" "${options[@]}" \
+            -DCMAKE_INSTALL_PREFIX="$prefix" -DCMAKE_INSTALL_NAME_DIR=@rpath \
+            -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST=OFF -DSDL_TESTS=OFF
+          cmake --build "$RUNNER_TEMP/sdl-build" --target install --parallel 3
+          cp "$RUNNER_TEMP/SDL2-2.32.10/LICENSE.txt" "$prefix/LICENSE.txt"
+          cmake -S . -B build "${options[@]}" -DBUILD_TESTING=OFF -DCMAKE_PREFIX_PATH="$prefix" \
+            -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON -DCMAKE_INSTALL_RPATH=@loader_path
+          cmake --build build --target firstdawn --parallel 3
+          python3 tools/package_release.py --prefix "$prefix"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: firstdawn-${{ matrix.platform }}
+          path: dist/FirstDawn-*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: firstdawn-*
+          path: dist
+          merge-multiple: true
+      - name: Verify all three archives and publish one release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 tools/verify_release.py "$GITHUB_REF_NAME" dist
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "FirstDawn $GITHUB_REF_NAME" \
+            --notes-file "docs/releases/$GITHUB_REF_NAME.md" dist/FirstDawn-*
