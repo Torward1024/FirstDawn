@@ -4772,7 +4772,8 @@ int play(const PlayOptions& options) {
                     else if (x>=ui.population.w-8) roster.page(1,city.population);
                     else {
                         const auto output=game.cityOutput(city.id,false);roster.clamp(city.population);
-                        const auto workers=output.worked.size(),content=workers-output.happy-output.unhappy;
+                        const uint64_t workers=output.worked.size();
+                        const uint64_t content=workers-output.happy-output.unhappy;
                         for (unsigned n=roster.visible(city.population);n>0;--n) {
                             const auto index=roster.first+n-1;
                             if (index<workers) break;
