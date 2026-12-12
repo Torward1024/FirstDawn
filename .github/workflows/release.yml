@@ -56,21 +56,28 @@ jobs:
           install: >-
             git
             mingw-w64-ucrt-x86_64-gcc
-            mingw-w64-ucrt-x86_64-SDL2
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
       - name: Windows build and archive
         if: runner.os == 'Windows'
         shell: pwsh
         env:
-          SDL_PREFIX: ${{ steps.msys2.outputs.msys2-location }}/ucrt64
+          UCRT_PREFIX: ${{ steps.msys2.outputs.msys2-location }}/ucrt64
         run: |
-          $env:PATH = "$env:SDL_PREFIX/bin;$env:PATH"
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DCMAKE_CXX_COMPILER=g++ "-DCMAKE_PREFIX_PATH=$env:SDL_PREFIX"
+          $env:PATH = "$env:UCRT_PREFIX/bin;$env:PATH"
+          # MSYS2 can resolve SDL2 to sdl2-compat, which also requires SDL3 at runtime.
+          $zip = Join-Path $env:RUNNER_TEMP SDL2.zip
+          Invoke-WebRequest https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-devel-2.32.10-mingw.zip -OutFile $zip -MaximumRetryCount 3
+          if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne 'f15cff5fca62ec9381a016ef1d42a95c638cd72d2f226ba5781c76fe43dbd1ac') {
+            throw 'SDL2 archive checksum mismatch'
+          }
+          Expand-Archive -LiteralPath $zip -DestinationPath $env:RUNNER_TEMP
+          $sdk = Join-Path $env:RUNNER_TEMP SDL2-2.32.10
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DCMAKE_CXX_COMPILER=g++ "-DSDL2_DIR=$sdk/x86_64-w64-mingw32/lib/cmake/SDL2"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           cmake --build build --target firstdawn --parallel 2
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python tools/package_release.py --prefix "$env:SDL_PREFIX"
+          python tools/package_release.py --prefix "$env:UCRT_PREFIX" --sdl-mingw "$sdk"
 
       - name: Linux build and archive
         if: runner.os == 'Linux'
@@ -96,9 +103,10 @@ jobs:
             -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST=OFF -DSDL_TESTS=OFF
           cmake --build "$RUNNER_TEMP/sdl-build" --target install --parallel 3
           cp "$RUNNER_TEMP/SDL2-2.32.10/LICENSE.txt" "$prefix/LICENSE.txt"
-          cmake -S . -B build "${options[@]}" -DBUILD_TESTING=OFF -DCMAKE_PREFIX_PATH="$prefix" \
+          cmake -S . -B build "${options[@]}" -DBUILD_TESTING=ON -DCMAKE_PREFIX_PATH="$prefix" \
             -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON -DCMAKE_INSTALL_RPATH=@loader_path
-          cmake --build build --target firstdawn --parallel 3
+          cmake --build build --target firstdawn scrp_tests --parallel 3
+          ctest --test-dir build -R '^scrp_core$' --no-tests=error --output-on-failure
           python3 tools/package_release.py --prefix "$prefix"
 
       - uses: actions/upload-artifact@v7

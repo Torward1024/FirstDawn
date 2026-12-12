@@ -30,9 +30,9 @@ On Linux or macOS the same options work in a terminal.
 ./firstdawn --resources "$HOME/Games/Civ"
 ```
 
-The Linux package targets x86-64 desktop systems with glibc. It includes
-SDL2 and uses the system graphics and audio libraries. The macOS executable
-and SDL2 library support both Apple Silicon and Intel. The macOS files have
+The Linux package targets x86-64 desktop systems compatible with Ubuntu 22.04.
+It includes SDL2 and uses the system graphics and audio libraries. The macOS
+build targets macOS 12 or later on Apple Silicon and Intel. The macOS files have
 local ad hoc signatures and no Apple notarization.
 
 ## Check the installation

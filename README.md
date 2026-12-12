@@ -1,6 +1,6 @@
 # FirstDawn
 
-[![SCRP 0.2.0](https://img.shields.io/badge/SCRP-0.2.0-blue)](https://github.com/Torward1024/SCRP/tree/a1dbfb914e99c5777db1d6d612a484c17f6265fa)
+[![SCRP 0.2.0](https://img.shields.io/badge/SCRP-0.2.0-blue)](https://github.com/Torward1024/SCRP/tree/3b5f8044bc87a9da7840082f4b184112cda82bbc)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C)](CMakeLists.txt)
 [![SDL2](https://img.shields.io/badge/SDL-2-194B6A)](https://www.libsdl.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
@@ -430,13 +430,20 @@ release when every package passes. The tag must match `src/Version.h` and
 have notes in `docs/releases/<version>.md`. If a commit skips push workflows,
 run the release workflow manually on the tag.
 
+Windows and macOS use SDL 2.32.10 with pinned download checksums. Windows
+uses the official MinGW SDK and macOS builds both architectures from source.
+Linux packages the SDL2 library from Ubuntu 22.04. The macOS job also tests
+SCRP's JSON number conversions on Apple libc++.
+
 The jobs test the extracted game using a synthetic city and a headless SDL
 frame. The publishing job verifies all three SHA-256 files and checks the
 list of archive members before uploading the six attachments.
 
 After a local Windows Release build I create a portable ZIP and its SHA-256 file under
-`dist`. The packaging script checks both DLLs against the selected MSYS2
-installation. It extracts the ZIP to a temporary folder and runs the packaged
+`dist`. By default the packaging script checks both DLLs against the selected
+MSYS2 installation. For a build using the official SDL2 SDK, pass
+`--sdl-mingw` with the extracted SDK root containing `LICENSE.txt` and
+`x86_64-w64-mingw32`. The script extracts the ZIP and runs the packaged
 version check, resource verification and a headless render using the system DLL
 search path.
 

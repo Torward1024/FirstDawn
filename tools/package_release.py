@@ -16,13 +16,14 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def runtime(prefix):
+def runtime(prefix, sdl_mingw):
     if sys.platform=="win32":
-        files = {"licenses/SDL2.txt": prefix/"share/licenses/SDL2/LICENSE.txt",
+        sdl = sdl_mingw/"x86_64-w64-mingw32" if sdl_mingw else prefix
+        files = {"licenses/SDL2.txt": sdl_mingw/"LICENSE.txt" if sdl_mingw else prefix/"share/licenses/SDL2/LICENSE.txt",
                  "licenses/libwinpthread.txt": prefix/"share/licenses/libwinpthread/COPYING"}
-        for dll in ("SDL2.dll","libwinpthread-1.dll"):
+        for dll, source in (("SDL2.dll", sdl), ("libwinpthread-1.dll", prefix)):
             files[dll] = ROOT/dll
-            if files[dll].read_bytes() != (prefix/"bin"/dll).read_bytes():
+            if files[dll].read_bytes() != (source/"bin"/dll).read_bytes():
                 raise ValueError(f"{dll} differs from the selected runtime installation")
         return "windows-x64", "firstdawn.exe", files
     if sys.platform=="linux":
@@ -36,9 +37,9 @@ def runtime(prefix):
     raise ValueError(f"Unsupported system {sys.platform}")
 
 
-def package(prefix, resources):
+def package(prefix, resources, sdl_mingw=None):
     version = re.search(r'FIRSTDAWN_VERSION "([0-9.]+)"', (ROOT/"src/Version.h").read_text(encoding="utf8"))[1]
-    system, binary, files = runtime(prefix)
+    system, binary, files = runtime(prefix, sdl_mingw)
     if sys.platform!="darwin" and platform.machine().lower() not in ("amd64","x86_64"):
         raise ValueError("The Windows and Linux packages require x86-64")
     name = f"FirstDawn-{version}-{system}"
@@ -60,6 +61,8 @@ def package(prefix, resources):
     with tempfile.TemporaryDirectory(dir=output) as temp:
         stage = Path(temp)/name
         for entry,path in sorted(files.items()):
+            if not path.is_file():
+                raise FileNotFoundError(f"Missing release input for {entry}: {path}")
             target = stage/entry
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(path,target)
@@ -114,7 +117,8 @@ def package(prefix, resources):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--prefix",type=Path,required=True,help="SDL2 installation prefix")
+    parser.add_argument("--prefix",type=Path,required=True,help="Runtime installation prefix")
+    parser.add_argument("--sdl-mingw",type=Path,help="Extracted SDL2 MinGW SDK used for the Windows build")
     parser.add_argument("--resources",type=Path,help="Local DOS installation for additional checks")
     args = parser.parse_args()
-    package(args.prefix,args.resources)
+    package(args.prefix,args.resources,args.sdl_mingw)
